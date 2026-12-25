@@ -20,6 +20,7 @@ pub(crate) mod chart;
 mod control_values;
 mod edits;
 mod frames; // FRAMES (pf9/frames, D-16-FRAMES): the labelled frames
+mod gate_leaders; // gate leaders: the leader into a Mode or Claim gate (gates design pass)
 mod grid; // GRID hook (D-16-NO-BANDS): the ruler guides and Snap to Grid.
 mod insert_flow;
 mod leader_defaults; // Options › Leader Defaults (to-do 272 L4)
@@ -28,6 +29,7 @@ pub(crate) mod library_panel;
 mod lights;
 mod make_flow;
 mod setup;
+mod sizes; // the size the person gave an item, Reset Size (gates design pass)
 mod status;
 #[cfg(test)]
 mod tests;
@@ -48,6 +50,8 @@ mod tests_follow;
 #[cfg(test)]
 mod tests_frames; // FRAMES (pf9/frames)
 #[cfg(test)]
+mod tests_gate_leaders;
+#[cfg(test)]
 mod tests_grid;
 #[cfg(test)]
 mod tests_items;
@@ -59,6 +63,8 @@ mod tests_library;
 mod tests_mode_focus;
 #[cfg(test)]
 mod tests_setup_claims;
+#[cfg(test)]
+mod tests_sizes;
 #[cfg(test)]
 mod tests_values;
 mod text_sizes; // G10: Options › Text Size, and the Options menu's settings

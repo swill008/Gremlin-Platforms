@@ -9,17 +9,17 @@
 //! `flowEditor.central.move {central, x, y}`, each one named step on the one Undo list. They
 //! change the layout only, so like a box's move they run while the profile runs (04 S49).
 //!
-//! A new central box is saved where the gates' own rules draw it then (the Mode gate centred on
-//! its paths, a Claim gate at the Mode gate's points), as a world point; it stays there until
-//! it is moved.
+//! A new central box is saved where the central concept puts it (29 a, G1; `central::arrange_join`:
+//! compact, trunks, even points, side by side), as a world point, and the items in its way move
+//! right in the same step; it stays there until it is moved.
 
-use gremlin_core::flow::{FlowGraph, Place};
+use gremlin_core::flow::{FlowGraph, Place, SavedSize};
 use gremlin_core::flow_layout::joined::{joined_of, Joined};
-use gremlin_core::flow_layout::{self, GateKind};
+use gremlin_core::flow_layout::{self, GateKind, LayoutInput};
 use gremlin_core::profile_model::{normalize_uuid, StepKind};
 use serde_json::json;
 
-use super::central_json;
+use super::chart;
 use super::FlowEditor;
 
 /// The id the place is asked for before the gate has its own.
@@ -47,9 +47,9 @@ impl FlowEditor {
             let mode = chart.laid.members.get(start)?.mode;
             let mode = chart.laid.modes.get(mode)?.mode.clone();
             let device = binding["control"]["device"].as_str().map(normalize_uuid);
-            Some((joinable, mode, device, chart.laid.clone()))
+            Some((joinable, mode, device, chart.heights.clone()))
         });
-        let Some(Some((joinable, mode, device, mut laid))) = found else {
+        let Some(Some((joinable, mode, device, heights))) = found else {
             return self.refuse(format!("No {gate} gate is drawn on {start}."));
         };
         if !joinable {
@@ -60,31 +60,56 @@ impl FlowEditor {
         } else {
             None
         };
-        // Where the gates' rules draw it now, as a world point.
-        let known = self.known();
+        // Where the central concept puts it now (29 a, G1): compact, trunks, even points, side by
+        // side; the items in its way move right, all in this one step.
         let asked = Joined {
             id: ASKED.to_owned(),
             mode: mode.clone(),
             kind,
             device: device.clone(),
             place: None,
-            size: gremlin_core::flow::SavedSize::default(),
+            size: SavedSize::default(),
         };
-        let place = self.read(|m| {
-            let graph = FlowGraph::of(m.document());
-            let paths = central_json::paths_of(m, &graph, &laid, &known);
-            let rows = central_json::rows_of(&paths);
-            let mut joined = joined_of(m.document());
+        let view = self.view.clone();
+        let planned = self.read(|m| {
+            let doc = m.document();
+            let graph = FlowGraph::of(doc);
+            let placed = chart::kept_places(m);
+            let lanes = flow_layout::lanes_of(doc);
+            let central = flow_layout::central::joined_rects(&graph, doc);
+            let sizes = flow_layout::sizes_of(doc);
+            let input = LayoutInput {
+                graph: &graph,
+                modes: m.mode_list(),
+                shown: chart::shown_of(doc, &view),
+                placed: &placed,
+                lanes: &lanes,
+                heights: &heights,
+                sizes: &sizes,
+                central: &central,
+                grid: m.new_item_grid(),
+            };
+            let mut joined = joined_of(doc);
             joined.push(asked);
-            flow_layout::central::gather(&mut laid, &rows, &joined, known.run.paused);
-            let gate = laid.central.iter().find(|g| g.id == ASKED)?;
-            Some(gate.place)
+            let plan = flow_layout::central::arrange_join(&input, &joined, ASKED);
+            let place = plan
+                .central
+                .iter()
+                .find(|(id, _, _)| id == ASKED)
+                .map(|(_, place, _)| *place)?;
+            Some((place, plan.moved))
         });
-        let Some(Some(place)) = place else {
+        let Some(Some((place, moved))) = planned else {
             return self.refuse("No other path in this mode passes this gate.".to_owned());
         };
         match self.edit(StepKind::Move, "Make a Central Box", |m| {
-            m.join_gate(&mode, kind, device.as_deref(), place)
+            let id = m.join_gate(&mode, kind, device.as_deref(), place)?;
+            if !moved.is_empty() {
+                let refs: Vec<(&str, Place)> =
+                    moved.iter().map(|(id, at)| (id.as_str(), *at)).collect();
+                m.move_boxes(&refs)?;
+            }
+            Ok(id)
         }) {
             Ok(id) => json!({ "central": id }).to_string(),
             Err(refusal) => refusal.0,

@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The rows' `hover` role (16 S121; addendum D5): a small picture of each of the control's
-//! bindings, `{"bindings": [{start, gates, boxes: [{id, kind, name, place: {x, y}}],
-//! connections: [{id, from, point, to, order}]}]}` in the control's binding order, and
+//! bindings, `{"bindings": [{start, gates, gate_leaders: {mode, claim}, boxes: [{id, kind, name,
+//! place: {x, y}}], connections: [{id, from, point, to, order}]}]}` (`gate_leaders` "whole" or
+//! "detached" per gate, `claim` null without a Claim gate: the picture draws the break, 44 a)
+//! in the control's binding order, and
 //! `{"bindings": []}` for a row with none. One owner of the shape: the layout profile backend's
 //! `ProfileAccess::paths_of` calls [`control_pictures`] under its one lock (one graph, the gates'
 //! facts and R8's state taken before it).
@@ -11,7 +13,7 @@ use std::collections::HashMap;
 
 use gremlin_core::action_registry;
 use gremlin_core::binding_summary::{gates_in, Gates};
-use gremlin_core::flow::{BoxId, FlowGraph, Lane, Place, StartRef};
+use gremlin_core::flow::{BoxId, FlowGraph, Gate, Lane, Place, SavedSize, StartRef};
 use gremlin_core::flow_layout::{
     keep_shown, lanes_of, lay_out, places_of, Laid, LayoutInput, Shown,
 };
@@ -33,6 +35,8 @@ pub struct PictureSource<'a> {
     lanes: HashMap<BoxId, Lane>,
     /// Every box `BOX.h` high: a picture shows no value lines.
     heights: HashMap<BoxId, i32>,
+    /// No saved sizes: a picture draws every box at its normal size.
+    sizes: HashMap<BoxId, SavedSize>,
     /// The view of everything, laid out once for every picture: each binding is drawn where it
     /// draws it, its placed and laid-out boxes in one frame (D-16-WORLD-CANVAS, D-16-NO-BANDS).
     everything: Laid,
@@ -48,6 +52,7 @@ impl<'a> PictureSource<'a> {
     ) -> Self {
         let lanes = lanes_of(profile);
         let heights = HashMap::new();
+        let sizes = HashMap::new();
         let placed = places_of(profile);
         let central = gremlin_core::flow_layout::central::joined_rects(graph, profile);
         let everything = lay_out(&LayoutInput {
@@ -57,6 +62,7 @@ impl<'a> PictureSource<'a> {
             placed: &placed,
             lanes: &lanes,
             heights: &heights,
+            sizes: &sizes,
             central: &central,
             grid: None,
         });
@@ -70,6 +76,7 @@ impl<'a> PictureSource<'a> {
             everything,
             lanes,
             heights,
+            sizes,
         }
     }
 
@@ -93,6 +100,7 @@ impl<'a> PictureSource<'a> {
             placed: &self.placed,
             lanes: &self.lanes,
             heights: &self.heights,
+            sizes: &self.sizes,
             central: &[],
             grid: None,
         };
@@ -145,7 +153,27 @@ pub fn picture(
             |c| json!({"id": c.id, "from": c.from, "point": c.point, "to": c.to, "order": c.order}),
         )
         .collect();
-    json!({"start": start.start, "gates": gates, "boxes": boxes, "connections": connections})
+    let broken = gate_leaders(profile, start, gates);
+    json!({"start": start.start, "gates": gates, "gate_leaders": broken, "boxes": boxes, "connections": connections})
+}
+
+/// The picture draws the break (44 a): each gate's leader as `bindings.get` words it, "whole"
+/// or "detached", and null for the Claim gate a path doesn't have.
+fn gate_leaders(profile: &Profile, start: &StartRef, gates: &Gates) -> Value {
+    let leaders = profile
+        .inputs
+        .iter()
+        .flat_map(|input| &input.bindings)
+        .find(|b| b.id == start.start)
+        .map(|b| &b.gate_leaders);
+    let word = |gate: Gate| match leaders {
+        Some(leaders) if !leaders.is_whole(gate) => "detached",
+        _ => "whole",
+    };
+    json!({
+        "mode": word(Gate::Mode),
+        "claim": gates.claim.as_ref().map(|_| word(Gate::Claim)),
+    })
 }
 
 fn box_element<'a>(profile: &'a Profile, id: &str) -> Option<&'a Element> {
@@ -184,6 +212,8 @@ mod tests {
         assert_eq!(one["start"], json!(start.start));
         assert!(one["gates"]["mode"]["text"].is_string(), "{one}");
         assert!(one["gates"].get("pause").is_none(), "{one}");
+        // The break the picture draws (44 a): a sample binding is whole at its Mode gate.
+        assert_eq!(one["gate_leaders"]["mode"], "whole", "{one}");
         let boxes = one["boxes"].as_array().unwrap();
         assert!(boxes
             .iter()

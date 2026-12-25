@@ -390,7 +390,11 @@ fn six_bindings_in_a_lane_draw_one_mode_and_one_claim_gate() {
     for gate in [mode, claim] {
         assert_eq!(numbers(gate), [1, 2, 3, 4, 5, 6], "{gate}");
         assert_eq!(row_starts(gate), ["s1", "s2", "s3", "s4", "s5", "s6"]);
-        assert_eq!(gate["size"], json!({"w": BOX.w, "h": 192}), "{gate}");
+        assert_eq!(
+            gate["size"],
+            json!({"w": BOX.w, "h": 192, "saved": false}),
+            "{gate}"
+        );
     }
     assert_eq!(mode["title"], "Mode: Default");
     assert_eq!(mode["count"], "6 paths");

@@ -22,6 +22,8 @@
 use std::collections::HashMap;
 
 use gremlin_core::action_registry::{self, BoxValue, ValueEditor};
+use gremlin_core::binding_summary;
+use gremlin_core::profile_model::box_name;
 use gremlin_core::profile_xml::{Binding, Element, Input, Profile};
 use gremlin_core::usages::shared_items::{boxes_using, SharedRef};
 use gremlin_core::usages::UsageFacts;
@@ -237,6 +239,23 @@ pub fn put(entry: &mut Value, (lines, h): (Value, i32)) {
             entry.insert(key, value);
         }
         entry.insert("h".into(), json!(h));
+    }
+}
+
+/// A box's chip (LG5, 47 a): its short kind and key detail in the row chips' own words
+/// (`summarize_action`), "Map · vJoy 1 B12"; the one text the chart's box and chips both read, so
+/// a chip is never cut to a part of it.
+pub fn chip_of(facts: &dyn UsageFacts, action: &Element) -> String {
+    let (name, line) = binding_summary::summarize_action(facts, action);
+    let name = if name.is_empty() {
+        box_name(action)
+    } else {
+        name
+    };
+    if line.is_empty() || line == name {
+        name
+    } else {
+        format!("{name} · {line}")
     }
 }
 

@@ -6,7 +6,7 @@
 //! to-do 272: there was no `leaders` key, no leader call and no leader default (the window drew
 //! `connections` and had only `connect`, `delete_connection` and `select_connection`).
 
-use gremlin_core::flow::{FlowGraph, InEnd, OutEnd, Place};
+use gremlin_core::flow::{self, FlowGraph, Gate, InEnd, OutEnd, Place};
 use gremlin_core::flow_layout;
 use gremlin_core::profile_model::ProfileModel;
 use serde_json::{json, Value};
@@ -14,8 +14,29 @@ use serde_json::{json, Value};
 use super::tests::{editor, fake, fake_on, parsed, set_running, Fake, PROFILE};
 use super::FlowEditor;
 
-/// `flowEditor.leader.draw` from `from`'s `point` ("" for none named) to the box `to`.
+/// Where a path's connection starts since the gates became boxes (37 a): the last gate of the
+/// control `from` (its Claim gate, or its Mode gate while the path has no Claim gate); any other
+/// box is itself.
+pub(super) fn last_gate(ed: &FlowEditor, from: &str) -> String {
+    ed.read(|m| {
+        let graph = FlowGraph::of(m.document());
+        if !graph.starts().iter().any(|s| s.start == from) {
+            return from.to_owned();
+        }
+        let gate = if graph.has_claim_gate(from) {
+            Gate::Claim
+        } else {
+            Gate::Mode
+        };
+        flow::gate_id(from, gate)
+    })
+    .unwrap_or_else(|| from.to_owned())
+}
+
+/// `flowEditor.leader.draw` from `from`'s `point` ("" for none named) to the box `to`; a control
+/// draws from its last gate.
 pub(super) fn draw(ed: &mut FlowEditor, from: &str, point: &str, to: &str) -> String {
+    let from = last_gate(ed, from);
     let mut args = json!({"from_box": from, "to_box": to});
     if !point.is_empty() {
         args["from_point"] = json!(point);
@@ -149,8 +170,7 @@ fn a_refused_draw_leaves_the_end_free_where_it_was_let_go() {
         "no place: refused"
     );
     assert_eq!(undo_label(&env), before, "no step");
-    let args =
-        json!({"from_box": "s1", "from_point": "out", "to_box": "rc1", "to_x": 700, "to_y": 90});
+    let args = json!({"from_box": last_gate(&ed, "s1"), "from_point": "out", "to_box": "rc1", "to_x": 700, "to_y": 90});
     assert_eq!(ed.draw_leader(&args.to_string()), checked);
     assert_eq!(ed.refusal(), checked);
     let label = undo_label(&env).unwrap_or_default();
