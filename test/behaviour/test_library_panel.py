@@ -170,7 +170,7 @@ def test_the_panel_has_four_groups_and_the_new_rows(
     """16 S157: Open Library, Show, Level, the four groups in order, the foot
     line with its (i) words. Fails on the old build: one group and no such rows."""
     items = ui.read(editor)
-    words = ("Open Library", "Show:", "Level:", "All", "Actions", "Flows", "Any")
+    words = ("Open Library", "Show", "Level", "All", "Actions", "Flows", "Any")
     for word in (*words, "Simple", "Advanced"):
         assert has_text(items, word), f"{word!r} is not shown: {texts(items)}"
     heads = group_lines(ui, editor)

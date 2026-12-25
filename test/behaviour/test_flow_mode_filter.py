@@ -444,7 +444,7 @@ def test_a_mode_the_profile_lacks_is_not_found_and_changes_nothing(
     wait_for(ui, title, "Combat")
     with pytest.raises(ctl.CallError) as refused:
         ui.act(title, SHOW_MODE, mode="Nope")
-    assert "not_found" in str(refused.value), refused.value
+    assert refused.value.code == "not_found", refused.value
     assert "No mode Nope." in str(refused.value), refused.value
     assert_dim(chart(ui, title), "Default")
     assert chart(ui, title)["modeFocus"] == "Combat"

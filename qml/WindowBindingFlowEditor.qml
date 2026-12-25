@@ -533,8 +533,6 @@ ApplicationWindow {
                     anchors.bottom: parent.bottom
                     minWidth: Style.dp(220)
                     maxWidth: Style.dp(560)
-                    // Wide enough for Show and Level on one row (G9) until a kept width is put back.
-                    panelWidth: _libraryPanel.defaultWidth
                     onChanged: _panels.changedByUser(_librarySide, "library")
                     onStripClicked: _setupSide.foldIfUnpinned()
                     onTakenWidthChanged: Qt.callLater(_panels.fit)

@@ -541,8 +541,10 @@ def test_insert_frame_works_while_the_profile_runs(
         "window.drag", window=title, **{"from": [x0, y0], "to": [x0 + 160, y0 + 100]}
     )
     deadline = time.monotonic() + WAIT_S
-    while len(labels(ui)) < 2:
-        assert time.monotonic() < deadline, f"no frame drawn by the drag: {labels(ui)}"
+    # The editor's own frame list, not the drawn labels: the new frame's label is in
+    # rename (16 S341), so no flowFrameLabel shows for it yet.
+    while len(live_frames(ui)) < 2:
+        assert time.monotonic() < deadline, f"no frame drawn by the drag: {live_frames(ui)}"
         time.sleep(POLL_S)
     assert geometry(ui, title)["width"] > 0  # the window is still there
     assert ui.act(title, "flowEditor.undo")["ran"] is True  # frames undo while running

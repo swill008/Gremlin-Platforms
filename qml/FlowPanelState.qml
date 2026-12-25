@@ -46,6 +46,10 @@ QtObject {
             var kept = Number(st.width)
             if (kept > 0)
                 side.panelWidth = kept * Style.uiScale / 100
+            else if (ids[i] === "library")
+                // No kept width: wide enough for Show and Level on one row (G9). Set here, not
+                // bound in the window, so the kept width doesn't overwrite a binding.
+                side.panelWidth = _win.libraryPanel.defaultWidth
             side.pinned = !!st.pinned
             side.open = !!st.open
         }
