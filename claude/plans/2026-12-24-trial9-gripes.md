@@ -38,3 +38,10 @@ Suites before it: workspace 7415/1, ui 2021/1 (the same History timing test; pas
 | F11 | unit test_spec_test_tags::test_every_test_tag_names_a_test_that_exists | FAILED | a spec tag names a test that no longer exists (spec/map edits) |
 | F12 | unit test_temporary_code::test_j3_gate_no_row_is_open | FAILED | EXPECTED (TMP-1243, 1244, 1254 open) |
 Pictures: tour NEW-STANDARD (16 candidate shots for the user's accept/reject, 80 a); stage1 41 shots ok, 1 failure (F7), 54 new candidates.
+### Fix round (FIXB, Sonnet, 23:21-23:41) -> pf9/t9gripe f8ced518a, INSTALLED 23:40
+- F1 FIXED (program): the side panel's width binding clashed with the saved panel state; FlowPanelState.restore() now applies defaultWidth when no width is saved; the window audit is clean (8/8).
+- F2, F4, F5, F7, F9, F10, F11 FIXED (tests): frame label in rename mode (wait on the frame list); the call error's code; the panel labels without colons (G9); the Before-box picture shot now checks the insert lands at once (G3); Privacy lines drawn one by one (wait for all three); the wider panel (view 1500 wide); stale test tags on page 16.
+- F3, F12 EXPECTED (unchanged).
+- F6 FOR THE USER: test_a_swap_backup_made_under_another_profile_lands_as_one_block passes alone (3/3) and fails after another test in its file (4/4): "No row called 'set-...'" in the Device Library window, which then lists only "Swap Backup Other" devices. Leftover test state, or a stale Library list after a profile change (a program fault)? Unproven; trace it next round?
+- F8 FOR THE USER: test_vjoy_viewer_complaint's profile is old-layout; no converter outside the program's window. Convert a copy with the program's Update Files and point the test at it (the old file stays), or leave the test skipped?
+Install: backup E:/RustBuild/backup/gremlin-data-20261224-2340 (790 files, OK); installer E:/RustBuild/installers/trial9/Gremlin-Platforms-R2-2.0.7-Setup-trial9-f8ced518a.exe (sha256 3813cd72...5e79); log E:/RustBuild/tmp/install-trial9c-20261224-2340.log succeeded; started 23:41 via the shortcut (built 23:33, no window errors).
