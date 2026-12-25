@@ -78,16 +78,39 @@ pub fn groups(graph: &FlowGraph, unbound: &Unbound) -> Vec<Vec<BoxId>> {
     out
 }
 
-/// Whether the view keeps the free control box of this control: the view of one control with
-/// Show Unbound Items on keeps every one, else the view's own rule (the control it shows).
+/// Whether the view keeps the free control box of this control in `mode`: the view of one
+/// control with Show Unbound Items on keeps every one, else the view's own rule (the control it
+/// shows). The Overview with parts unticked keeps it only while its device, control and mode are
+/// ticked and so are Unbound and Unbound's group of its mode (the View pass, 2026-12-25): a free
+/// control box is an unbound item, so both ticks govern it.
 pub(super) fn keeps_free(
     input: &LayoutInput,
     device: &str,
     input_type: &str,
     input_id: &str,
+    mode: &str,
 ) -> bool {
-    (input.unbound && matches!(input.shown, Shown::Control { .. }))
-        || arrange::shows_free(&input.shown, device, input_type, input_id)
+    let shows = arrange::shows_free(&input.shown, device, input_type, input_id, mode);
+    match &input.shown {
+        Shown::Control { .. } => input.unbound || shows,
+        Shown::Picked(picked) => {
+            shows && input.unbound && !picked.unbound_modes.iter().any(|hidden| hidden == mode)
+        }
+        Shown::Everything | Shown::Binding { .. } => shows,
+    }
+}
+
+/// The mode Setup's Unbound group lists a group of unbound boxes under, from its head `id`
+/// ([`groups`]): the head's `<lane mode>` when the mode list names it, else the first mode in
+/// Manage Modes' order ("Default" when there is none), as `flow_editor_window/unbound.rs` does.
+pub(super) fn mode_of<'a>(input: &'a LayoutInput, id: &str) -> &'a str {
+    input
+        .lanes
+        .get(id)
+        .map(|lane| lane.mode.as_str())
+        .filter(|mode| input.modes.iter().any(|known| known.name == *mode))
+        .or_else(|| input.modes.first().map(|mode| mode.name.as_str()))
+        .unwrap_or("Default")
 }
 
 /// The boxes no start reaches, in graph order (the one rule; [`unbound`] and the walk of the view
