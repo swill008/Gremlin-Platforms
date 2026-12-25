@@ -391,7 +391,7 @@ def test_b2_a_new_binding_or_an_edit_leaves_every_other_item_where_it_is(
         device=STICK_ID,
         control="button 4",
         mode="Default",
-        kind="map-to-keyboard",
+        kind="map-to-vjoy",
     )
     assert made["result"]["binding"]
     ran(ui, title, "box.add", kind="tempo", after={"box": first})
@@ -449,7 +449,7 @@ def test_b3_a_control_dropped_on_empty_chart_is_a_free_box_that_is_kept_and_then
         device=STICK_ID,
         control="button 3",
         mode="Default",
-        kind="map-to-keyboard",
+        kind="map-to-vjoy",
     )
     start = str(made["result"]["binding"])
     c = chart(ui, title)
@@ -464,7 +464,7 @@ def test_b4_a_library_row_dropped_on_a_control_box_is_inserted_and_connected(
     ui: Ui, program: Program, base: Path
 ) -> None:
     """B4 (53; the code: edits.rs insert_item/insert_plain, 16 S189): the drop of the
-    Plain action "Map to Keyboard" onto a control's box adds one box of that kind
+    Plain action "Map to vJoy" onto a control's box adds one box of that kind
     connected after the control, as ONE Undo step; while the Run is going it is
     refused with "The profile is running.". Fails on a build before 53: `flow.insert`
     is `not_found` (the way was Insert from the out point's right-click)."""
@@ -472,10 +472,10 @@ def test_b4_a_library_row_dropped_on_a_control_box_is_inserted_and_connected(
     start = starts_of(program, 1)[0]
     title = open_editor(ui)
     before = chart(ui, title)
-    made = ran(ui, title, "flow.insert", item="Map to Keyboard", onto=start)
+    made = ran(ui, title, "flow.insert", item="Map to vJoy", onto=start)
     new = str(made["result"]["box"])
     c = chart(ui, title)
-    assert box(c, new)["kind"] == "map-to-keyboard"
+    assert box(c, new)["kind"] == "map-to-vjoy"
     assert len(c["boxes"]) == len(before["boxes"]) + 1
     assert any(x["from"] == start and x["to"] == new for x in c["connections"])
     ran(ui, title, "undo")
@@ -483,7 +483,7 @@ def test_b4_a_library_row_dropped_on_a_control_box_is_inserted_and_connected(
 
     need(program, "run.start")
     refused = ui.act(
-        title, "flowEditor.flow.insert", item="Map to Keyboard", onto=start
+        title, "flowEditor.flow.insert", item="Map to vJoy", onto=start
     )
     assert refused == {"ran": False, "reason": RUNNING}, refused
 
@@ -496,10 +496,10 @@ def test_b4_a_library_row_dropped_on_empty_chart_lands_there_unconnected(
     53: `flow.insert` is `not_found`."""
     add_binding(program, 1, 1)
     title = open_editor(ui)
-    made = ran(ui, title, "flow.insert", item="Map to Keyboard", x=1600, y=480)
+    made = ran(ui, title, "flow.insert", item="Map to vJoy", x=1600, y=480)
     new = str(made["result"]["box"])
     c = chart(ui, title)
-    assert box(c, new)["kind"] == "map-to-keyboard"
+    assert box(c, new)["kind"] == "map-to-vjoy"
     assert pt(box(c, new)["place"]) == (1600, 480)
     assert not [x for x in c["connections"] if x["to"] == new], "dropped unconnected"
 

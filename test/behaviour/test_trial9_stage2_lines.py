@@ -512,31 +512,42 @@ def test_g12_an_output_in_use_asks_before_inserting_and_cancel_adds_nothing(
 # -- G17 ----------------------------------------------------------------------
 
 
+def unfinished_box(ui: Ui, program: Program) -> None:
+    """A Map to Keyboard with no keys on Button 2, made in the editor
+    (`binding.add {kind}`): the program keeps it but calls it unfinished (13 S20).
+    `bindings.add` can't make one: it refuses an incomplete box when it is made."""
+    title = open_editor(ui)
+    made = ui.act(
+        title,
+        "flowEditor.binding.add",
+        device=STICK_ID,
+        control="button 2",
+        mode="Default",
+        kind="map-to-keyboard",
+    )
+    assert made.get("ran") is True, made
+
+
 def test_g17_profile_save_refuses_unfinished_boxes_and_names_them(
-    program: Program, base: Path
+    ui: Ui, program: Program, base: Path
 ) -> None:
-    """G17 (33 a; the code: profile_model/unfinished_ask.rs, 13 S20, S61): a Play Sound
-    with no file is an unfinished box; `profile.save` refuses with "1 box isn't
-    finished and would be left out: Play Sound in ... Finish it first, or give
+    """G17 (33 a; the code: profile_model/unfinished_ask.rs, 13 S20, S61): a Map to
+    Keyboard with no keys is an unfinished box (the program has no way to make a
+    Play Sound with no file through `bindings.add`: it refuses it);
+    `profile.save` refuses with "1 box isn't
+    finished and would be left out: Map to Keyboard in ... Finish it first, or give
     without_unfinished: true to save without it" and writes nothing; with
     `without_unfinished: true` it saves. Fails on a build without 33 a: the save runs
     and the box is dropped without a word."""
     add_binding(program, 1, 21)
-    need(
-        program,
-        "bindings.add",
-        device=STICK_ID,
-        input={"type": "button", "id": 2},
-        mode="Default",
-        action={"type": "play-sound"},
-    )
+    unfinished_box(ui, program)
     before = base.read_bytes()
     try:
         with pytest.raises(ctl.CallError) as refused:
             need(program, "profile.save")
         text = str(refused.value)
         assert "1 box isn't finished and would be left out" in text, text
-        assert "Play Sound" in text and "Button 2 (Default)" in text, text
+        assert "Map to Keyboard in Button 2 (Default)" in text, text
         assert "give without_unfinished: true to save without it" in text, text
         assert base.read_bytes() == before, "a refused save wrote the file"
     finally:  # never leave the unfinished box unsaved for the next test
@@ -545,19 +556,12 @@ def test_g17_profile_save_refuses_unfinished_boxes_and_names_them(
 
 
 def test_g17_program_exit_with_save_asks_first_and_the_program_stays(
-    program: Program, base: Path
+    ui: Ui, program: Program, base: Path
 ) -> None:
     """G17: `program.exit {save: true}` with an unfinished box is refused with the same
     question (naming the box) and the program keeps running. Last in the file: on a
     build without 33 a the call would end the program. Fails there."""
-    need(
-        program,
-        "bindings.add",
-        device=STICK_ID,
-        input={"type": "button", "id": 2},
-        mode="Default",
-        action={"type": "play-sound"},
-    )
+    unfinished_box(ui, program)
     try:
         with pytest.raises(ctl.CallError) as refused:
             need(program, "program.exit", save=True)
