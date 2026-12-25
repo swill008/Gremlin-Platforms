@@ -67,6 +67,9 @@ impl ProfileModel {
             plugin_command: None,
             place: None,
             gate_places: crate::flow::GatePlaces::default(),
+            size: crate::flow::SavedSize::default(),
+            gate_sizes: crate::flow::GateSizes::default(),
+            gate_leaders: crate::flow::GateLeaders::default(),
             connections: Vec::new(),
         });
         self.edited();
@@ -208,6 +211,7 @@ impl ProfileModel {
                 input_id: key.input_id.to_string(),
                 mode: key.mode.clone(),
                 place,
+                size: crate::flow::SavedSize::default(),
             }),
         }
         self.edited();

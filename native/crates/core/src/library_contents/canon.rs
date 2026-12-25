@@ -281,6 +281,13 @@ impl<'a> Actions<'a> {
             Some(curve) => parts.extend(self.past_the_curve(binding, curve)),
             None => parts.push(self.points(&binding.connections, &mut Vec::new())),
         }
+        // A cut gate leader is a difference (gates pass 35 a, 16 S97); its look, free ends and
+        // the sizes are layout.
+        for gate in crate::flow::Gate::ALL {
+            if let Some(cut) = binding.gate_leaders.get(gate).cut {
+                parts.push(format!("cut {} {}", gate.name(), cut.name()));
+            }
+        }
         // Boxes only its lane holds (no connection reaches them) are part of it too.
         let mut lane: Vec<String> = self
             .lanes
@@ -544,6 +551,9 @@ mod tests {
             note: String::new(),
             place: None,
             gate_places: crate::flow::GatePlaces::default(),
+            size: crate::flow::SavedSize::default(),
+            gate_sizes: crate::flow::GateSizes::default(),
+            gate_leaders: crate::flow::GateLeaders::default(),
             plugin_command: None,
             connections: to
                 .iter()
@@ -592,6 +602,25 @@ mod tests {
         let moved = [Some((40, 120)), Some((-5, 9)), None];
         let (lib2, s2) = fork(["a9", "b9", "c9"], moved, ["z1", "z2", "z3"]);
         assert_eq!(text(&lib1, &s1), text(&lib2, &s2));
+    }
+
+    /// Gates pass 35 a (16 S97): a cut gate leader makes the Library's "differs"; its look, a
+    /// moved free end and a size don't. Fails on a9e14cddf: `Binding` had no gate leaders.
+    #[test]
+    fn a_cut_gate_leader_is_a_difference_and_its_look_is_not() {
+        use crate::flow::{GateCut, Place};
+        let (lib, whole) = fork(["a1", "b1", "c1"], [None; 3], ["k1", "k2", "k3"]);
+        let mut cut = whole.clone();
+        cut.gate_leaders.claim.cut = Some(GateCut::Input(Place { x: 1, y: 2 }));
+        assert_ne!(text(&lib, &whole), text(&lib, &cut));
+        let mut moved = cut.clone();
+        moved.gate_leaders.claim.cut = Some(GateCut::Input(Place { x: 9, y: 9 }));
+        moved.gate_leaders.claim.look.color = "#ff0000".to_owned();
+        moved.size.w = Some(300);
+        assert_eq!(text(&lib, &cut), text(&lib, &moved));
+        let mut styled = whole.clone();
+        styled.gate_leaders.mode.look.weight = 20;
+        assert_eq!(text(&lib, &whole), text(&lib, &styled));
     }
 
     #[test]

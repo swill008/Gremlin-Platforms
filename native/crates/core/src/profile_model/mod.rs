@@ -18,6 +18,8 @@ mod central_boxes;
 mod devices;
 mod flow_edit;
 mod flow_insert;
+// Gate leaders (gates pass 35 a): cutting, mending, drawing and styling the leaders into the gates.
+pub mod gate_leader_edit;
 // GRID hook (D-16-NO-BANDS): the Flow Editor's ruler guides, the grid new items land on.
 mod guides;
 mod inputs;
@@ -54,6 +56,8 @@ mod tests_flow_edit;
 mod tests_flow_insert;
 #[cfg(test)]
 mod tests_frames; // FRAMES (pf9/frames)
+#[cfg(test)]
+mod tests_gate_leader_edit;
 #[cfg(test)]
 mod tests_guides;
 #[cfg(test)]

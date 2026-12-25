@@ -424,6 +424,7 @@ fn a_free_control_box_round_trips_as_a_layout_entry() {
         input_id: "9".to_owned(),
         mode: mode.clone(),
         place: Place { x: 700, y: 64 },
+        size: crate::flow::SavedSize::default(),
     });
     let text = write(&profile);
     let entry = format!(
@@ -459,4 +460,59 @@ fn the_flow_layout_section_round_trips_and_a_file_without_it_is_unchanged() {
         SAMPLE,
         "a file with no flow-layout is written as before"
     );
+}
+
+/// Gates pass 31 a, 35 a (16 S96, S366): a start's size rides on its `<place>`, its gates' on
+/// their `<place gate>`, and a cut or styled gate leader is a `<gate-leader>` after the gate
+/// places, before the connections; all are written back and read again as they were, and a
+/// binding whole and unsized writes as before. Fails on a9e14cddf: `Binding` had no `size`,
+/// `gate_sizes` or `gate_leaders`, and the reader dropped `w`, `h` and `<gate-leader>`.
+#[test]
+fn sizes_and_gate_leaders_round_trip_on_the_binding() {
+    use crate::flow::{GateCut, SavedSize};
+    let plain = write(&sample());
+    let mut profile = sample();
+    let fire = profile
+        .inputs
+        .iter_mut()
+        .flat_map(|i| &mut i.bindings)
+        .find(|b| b.id == FIRE)
+        .unwrap();
+    assert_eq!(fire.gate_leaders, crate::flow::GateLeaders::default());
+    fire.size = SavedSize {
+        w: Some(240),
+        h: None,
+    };
+    fire.gate_places.claim = Some(Place { x: 400, y: 0 });
+    fire.gate_sizes.claim = SavedSize {
+        w: None,
+        h: Some(96),
+    };
+    fire.gate_leaders.claim.cut = Some(GateCut::Input(Place { x: 610, y: 350 }));
+    fire.gate_leaders.mode.look.weight = 20;
+    let text = write(&profile);
+    let binding = &text[text.find(&format!(r#"<binding id="{FIRE}""#)).unwrap()..];
+    let at = |needle: &str| {
+        binding
+            .find(needle)
+            .unwrap_or_else(|| panic!("{needle}: {binding}"))
+    };
+    let own = at(r#"<place x="40" y="120" w="240"/>"#);
+    let gate = at(r#"<place gate="claim" x="400" y="0" h="96"/>"#);
+    let mode = at(r#"<gate-leader into="mode">"#);
+    let claim = at(r#"<gate-leader into="claim" cut="input" in-x="610" in-y="350"/>"#);
+    let connect = at("<connect");
+    assert!(
+        own < gate && gate < mode && mode < claim && claim < connect,
+        "{binding}"
+    );
+    let back = read(&text).unwrap();
+    assert_eq!(back, profile);
+    assert_eq!(write(&back), text);
+    assert_eq!(
+        write(&read(&plain).unwrap()),
+        plain,
+        "whole and unsized: as before"
+    );
+    assert!(!plain.contains("gate-leader"));
 }

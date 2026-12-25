@@ -68,6 +68,7 @@ impl FlowEditor {
             kind,
             device: device.clone(),
             place: None,
+            size: gremlin_core::flow::SavedSize::default(),
         };
         let place = self.read(|m| {
             let graph = FlowGraph::of(m.document());

@@ -576,11 +576,7 @@ fn push_binding(
             }],
             id: format!("{action_id}:start"),
             behavior: input_type.name().to_owned(),
-            virtual_button: None,
-            note: String::new(),
-            plugin_command: None,
-            place: None,
-            gate_places: gremlin_core::flow::GatePlaces::default(),
+            ..Binding::default()
         }],
         action_name: String::new(),
     });

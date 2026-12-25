@@ -10,9 +10,9 @@ use crate::error::{
 };
 use crate::flow::xml::{
     connections_of, for_each_id, free_control_of, fresh_duplicate_ids, gate_places_of,
-    lane_place_of, place_of, FreshIds,
+    gate_sizes_of, lane_place_of, place_of, size_of, FreshIds,
 };
-use crate::flow::Place;
+use crate::flow::{gate_leaders_of, Place};
 use crate::profile_model::normalize_uuid;
 
 use super::{
@@ -396,6 +396,9 @@ fn read_binding(
             .map(str::to_owned),
         place: place_of(entry),
         gate_places: gate_places_of(entry),
+        size: size_of(entry),
+        gate_sizes: gate_sizes_of(entry),
+        gate_leaders: gate_leaders_of(entry),
         connections: connections_of(entry),
     })
 }

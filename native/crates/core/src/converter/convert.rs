@@ -203,6 +203,9 @@ impl<'a, 'n> Walk<'a, 'n> {
             plugin_command: old_reader::plugin_command(root),
             place: None,
             gate_places: crate::flow::GatePlaces::default(),
+            size: crate::flow::SavedSize::default(),
+            gate_sizes: crate::flow::GateSizes::default(),
+            gate_leaders: crate::flow::GateLeaders::default(),
         })
     }
 

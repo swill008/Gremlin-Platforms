@@ -6,12 +6,14 @@
 //!
 //! The one owner of each job: [`xml`] reads and writes a box's three non-setting children
 //! (`<place>`, `<connect>`, `<lane>`) and a start's gate places, [`graph`] is the one walker of
-//! connections, [`places`] takes places out before anything compares two copies (16 S97), and
-//! [`items`] names the chart's items that are not boxes (the gates, a lane's inherited chip).
+//! connections, [`places`] takes places out before anything compares two copies (16 S97),
+//! [`items`] names the chart's items that are not boxes (the gates, a lane's inherited chip) and
+//! [`gate_leader`] keeps the leaders into a start's gates and their `<gate-leader>`.
 
 #[cfg(any(test, feature = "count-graph-builds"))]
 pub mod build_count; // ROWS-PERF-2: test-only counts of graph builds
 pub mod frames; // FRAMES (pf9/frames, D-16-FRAMES): labelled frames, layout like places
+pub mod gate_leader; // gate leaders (16 S68, S70; gates pass 35 a): into the Mode and Claim gates
 pub mod graph;
 // GRID hook (D-16-NO-BANDS): the Flow Editor's ruler guides and grid rounding.
 pub mod grid;
@@ -22,9 +24,11 @@ pub mod places;
 pub mod xml;
 
 pub use frames::Frame;
+pub use gate_leader::{gate_leaders_of, set_gate_leaders, GateCut, GateLeader, GateLeaders};
 pub use graph::{FlowGraph, Holder};
 pub use items::{
-    central_id, chip_id, free_id, gate_id, is_drawn_only, item_of, Gate, GatePlaces, Item,
+    central_id, chip_id, free_id, gate_id, gate_leader_id, gate_leader_of, is_drawn_only, item_of,
+    Gate, GatePlaces, GateSizes, Item,
 };
 pub use leader::{
     shift_spines, End, Head, InEnd, LeaderLook, LookChange, LooseLeader, OutEnd, Outline, Shape,
@@ -33,9 +37,10 @@ pub use leader::{
 pub use places::{strip_places, strip_places_text};
 pub use xml::{
     add_connection, connections_of, for_each_id, fresh_duplicate_ids, fresh_ids_against,
-    fresh_ids_line, fresh_repeated_connection_ids, gate_places_of, lane_of, move_connection,
-    place_of, remap_box_names, remap_ids, remove_connection, set_gate_places, set_lane, set_look,
-    set_place, settings_of, with_settings, FreshIds,
+    fresh_ids_line, fresh_repeated_connection_ids, gate_places_of, gate_sizes_of, lane_of,
+    move_connection, place_of, remap_box_names, remap_ids, remove_connection, set_gate_places,
+    set_gate_sizes, set_lane, set_look, set_place, set_size, settings_of, size_of, with_settings,
+    FreshIds,
 };
 
 /// A box's id, or a binding start's id.
@@ -59,6 +64,32 @@ pub struct BoxConnection {
     pub look: LeaderLook,
 }
 
+/// A size in chart units: an item's drawn size.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, serde::Serialize)]
+pub struct Size {
+    pub w: i32,
+    pub h: i32,
+}
+
+/// The size the person gave an item by dragging its handles (gates pass 31 a): each side its
+/// own, None = automatic (the box's width, the height its lines need). Saved as `w` and `h` on
+/// the item's `<place>` (16 S96), so it goes wherever the place goes and is dropped with it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, serde::Serialize)]
+pub struct SavedSize {
+    pub w: Option<i32>,
+    pub h: Option<i32>,
+}
+
+impl SavedSize {
+    /// Neither side was given.
+    pub fn is_auto(&self) -> bool {
+        self.w.is_none() && self.h.is_none()
+    }
+}
+
+/// The smallest size an item may be given (Rust's floor; the chart keeps the title's own).
+pub const MIN_SIZE: Size = Size { w: 40, h: 24 };
+
 /// A box's saved place on the chart, in chart units (16 S96).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, serde::Serialize)]
 pub struct Place {
@@ -77,6 +108,8 @@ pub struct FreeControl {
     pub input_id: String,
     pub mode: String,
     pub place: Place,
+    /// The size the person gave it (`w`, `h` on its entry).
+    pub size: SavedSize,
 }
 
 /// The mode lane of a box no connection reaches (04 S14), and the start it came from when it

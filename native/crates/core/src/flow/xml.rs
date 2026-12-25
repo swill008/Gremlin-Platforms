@@ -2,7 +2,9 @@
 
 //! The one reader and writer of a box's three non-setting children: `<place x y>`,
 //! `<connect id point to>` and `<lane mode binding?>`. They come after the settings, in that
-//! order; a start's gate places (`<place gate x y>`) come after its own place. Every function works on a start (`<binding>`) as well as on a box (`<action>`): a
+//! order; a start's gate places (`<place gate x y>`) come after its own place. A size the
+//! person gave an item rides on its place as `w` and/or `h` (gates pass 31 a), each only when
+//! given, and is dropped with it. Every function works on a start (`<binding>`) as well as on a box (`<action>`): a
 //! start has one point, [`OUT`], so its `<connect>` has no `point` attribute.
 //!
 //! The order of the connections on one point is their order in the file (16 S19, S20): the
@@ -11,7 +13,9 @@
 
 use std::collections::{HashMap, HashSet};
 
-use super::{BoxConnection, FreeControl, Gate, GatePlaces, Lane, Place, OUT};
+use super::{
+    BoxConnection, FreeControl, Gate, GatePlaces, GateSizes, Lane, Place, SavedSize, MIN_SIZE, OUT,
+};
 use crate::action_registry;
 use crate::profile_xml::{Element, Node};
 
@@ -55,9 +59,10 @@ pub fn place_of(element: &Element) -> Option<Place> {
     read_place(place)
 }
 
-/// Sets the saved place (None removes it). It goes after the settings, before the gate places
-/// and the connections.
+/// Sets the saved place (None removes it, and the size with it). It goes after the settings,
+/// before the gate places and the connections; a size it had is kept.
 pub fn set_place(element: &mut Element, place: Option<Place>) {
+    let size = size_of(element);
     element.children.retain(|node| !is_place(node, false));
     if let Some(place) = place {
         let at = element
@@ -67,9 +72,85 @@ pub fn set_place(element: &mut Element, place: Option<Place>) {
                 is_child(child, PLACE) || is_child(child, CONNECT) || is_child(child, LANE)
             })
             .unwrap_or(element.children.len());
-        element
-            .children
-            .insert(at, Node::Element(place_element(place, None)));
+        let mut node = place_element(place, None);
+        write_size(&mut node, size);
+        element.children.insert(at, Node::Element(node));
+    }
+}
+
+/// The size the person gave a box or start, from its own `<place>` (gates pass 31 a);
+/// automatic when it has none.
+pub fn size_of(element: &Element) -> SavedSize {
+    element
+        .elements()
+        .find(|e| e.tag == PLACE && e.attribute(GATE).is_none())
+        .map_or_else(SavedSize::default, read_size)
+}
+
+/// Gives a box or start the size `size` on its own `<place>`; false when it has no place (no
+/// size without a place: a resize saves the drawn place first).
+pub fn set_size(element: &mut Element, size: SavedSize) -> bool {
+    let place = element.children.iter_mut().find_map(|node| match node {
+        Node::Element(e) if e.tag == PLACE && e.attribute(GATE).is_none() => Some(e),
+        _ => None,
+    });
+    match place {
+        Some(place) => {
+            write_size(place, size);
+            true
+        }
+        None => size.is_auto(),
+    }
+}
+
+/// The sizes of a start's gates, from their `<place gate>` (the first for a gate wins).
+pub fn gate_sizes_of(start: &Element) -> GateSizes {
+    let mut sizes = GateSizes::default();
+    let mut seen = [false; 2];
+    for place in start.elements().filter(|e| e.tag == PLACE) {
+        if let Some(gate) = place.attribute(GATE).and_then(Gate::named) {
+            if !std::mem::replace(&mut seen[gate.column() as usize - 1], true) {
+                sizes.set(gate, read_size(place));
+            }
+        }
+    }
+    sizes
+}
+
+/// Puts a start's gate sizes on their `<place gate>`. A gate with no saved place keeps no size
+/// (it is dropped with its place, as a box's is).
+pub fn set_gate_sizes(start: &mut Element, sizes: GateSizes) {
+    for node in &mut start.children {
+        if let Node::Element(place) = node {
+            if place.tag == PLACE {
+                if let Some(gate) = place.attribute(GATE).and_then(Gate::named) {
+                    write_size(place, sizes.get(gate));
+                }
+            }
+        }
+    }
+}
+
+/// A `<place>`'s `w` and `h`: each a whole number, at least [`MIN_SIZE`]'s; one that isn't a
+/// number is automatic.
+fn read_size(place: &Element) -> SavedSize {
+    let number = |name: &str| place.attribute(name)?.trim().parse::<i32>().ok();
+    SavedSize {
+        w: number("w").map(|w| w.max(MIN_SIZE.w)),
+        h: number("h").map(|h| h.max(MIN_SIZE.h)),
+    }
+}
+
+/// Writes `size` on a `<place>`: `w` and `h` after `x` and `y`, each only when given.
+fn write_size(place: &mut Element, size: SavedSize) {
+    place
+        .attributes
+        .retain(|(name, _)| name != "w" && name != "h");
+    if let Some(w) = size.w {
+        place.set_attribute("w", &w.to_string());
+    }
+    if let Some(h) = size.h {
+        place.set_attribute("h", &h.to_string());
     }
 }
 
@@ -89,8 +170,10 @@ pub fn gate_places_of(start: &Element) -> GatePlaces {
 }
 
 /// Sets a start's gate places: after its own place, before its connections, the Mode gate's
-/// first. None writes nothing, so a file whose gates never moved is as before.
+/// first. None writes nothing, so a file whose gates never moved is as before; a size a gate
+/// had is kept with its place.
 pub fn set_gate_places(start: &mut Element, places: GatePlaces) {
+    let sizes = gate_sizes_of(start);
     start.children.retain(|node| !is_place(node, true));
     let mut at = start
         .children
@@ -99,9 +182,9 @@ pub fn set_gate_places(start: &mut Element, places: GatePlaces) {
         .unwrap_or(start.children.len());
     for gate in Gate::ALL {
         if let Some(place) = places.get(gate) {
-            start
-                .children
-                .insert(at, Node::Element(place_element(place, Some(gate))));
+            let mut node = place_element(place, Some(gate));
+            write_size(&mut node, sizes.get(gate));
+            start.children.insert(at, Node::Element(node));
             at += 1;
         }
     }
@@ -133,7 +216,7 @@ pub(crate) fn lane_place_element(mode: &str, place: Place) -> Element {
 }
 
 /// A free control box's layout entry in the inputs (16 S63, D-16-FREE-CONTROL):
-/// `<place device input-type input-id mode x y>`.
+/// `<place device input-type input-id mode x y w? h?>`.
 pub(crate) fn free_control_element(free: &FreeControl) -> Element {
     let mut node = Element::new(PLACE);
     node.set_attribute("device", &free.device_id);
@@ -142,6 +225,7 @@ pub(crate) fn free_control_element(free: &FreeControl) -> Element {
     node.set_attribute("mode", &free.mode);
     node.set_attribute("x", &free.place.x.to_string());
     node.set_attribute("y", &free.place.y.to_string());
+    write_size(&mut node, free.size);
     node
 }
 
@@ -157,6 +241,7 @@ pub(crate) fn free_control_of(node: &Element) -> Option<FreeControl> {
         input_id: text("input-id")?,
         mode: text("mode")?,
         place: read_place(node)?,
+        size: read_size(node),
     })
 }
 

@@ -48,12 +48,8 @@ use crate::profile_xml::{Mode, Profile};
 pub use arrange::{align, distribute};
 pub use arrival::{arrival_shift, Arriving};
 
-/// A size in chart units.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Size {
-    pub w: i32,
-    pub h: i32,
-}
+/// A size in chart units (its one owner is `flow`: an item's saved size is there too).
+pub use crate::flow::Size;
 
 /// The Device Mapping Editor's Align choices (`deviceMap.align.*`, 16 S101): to the left, right,
 /// top or bottom edge of the selection, or to its middle across (`Center`) or down (`Middle`).

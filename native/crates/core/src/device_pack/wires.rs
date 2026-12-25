@@ -106,6 +106,10 @@ impl<'a> PackImport<'a> {
                             input_id: number,
                             mode: name.clone(),
                             place: crate::flow::Place { x, y },
+                            size: crate::flow::SavedSize {
+                                w: place("w").map(|w| w.max(crate::flow::MIN_SIZE.w)),
+                                h: place("h").map(|h| h.max(crate::flow::MIN_SIZE.h)),
+                            },
                         });
                     }
                 }

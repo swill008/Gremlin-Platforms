@@ -503,12 +503,19 @@ pub fn collect_wires_report(
         if only.is_some_and(|m| !m.contains(&mode)) {
             continue;
         }
-        bucket_of(&mut buckets, &mode).free.push(json!({
+        let mut entry = json!({
             "inputType": free.input_type,
             "inputId": free.input_id,
             "x": free.place.x,
             "y": free.place.y,
-        }));
+        });
+        // Its size travels with its place (gates pass 31 a), each side only when given.
+        for (key, side) in [("w", free.size.w), ("h", free.size.h)] {
+            if let Some(side) = side {
+                entry[key] = json!(side);
+            }
+        }
+        bucket_of(&mut buckets, &mode).free.push(entry);
     }
     // What the file gets: the boxes some start reaches with no left-out box on the way, and the
     // connections between them (and from the starts) only.

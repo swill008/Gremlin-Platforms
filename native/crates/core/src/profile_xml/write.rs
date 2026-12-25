@@ -7,8 +7,8 @@
 use std::collections::HashSet;
 
 use crate::flow::xml::{
-    add_connection, free_control_element, lane_of, lane_place_element, set_gate_places, set_look,
-    set_place,
+    add_connection, free_control_element, lane_of, lane_place_element, set_gate_places,
+    set_gate_sizes, set_look, set_place, set_size,
 };
 use crate::flow::{FlowGraph, OUT};
 
@@ -294,8 +294,9 @@ fn input_node(input: &Input, starts: &[&Binding]) -> Element {
     node
 }
 
-/// A binding start (`<binding id>`): Treat as, the virtual button, the Note, the place, the gate
-/// places and the connections from `out` in order, written by `flow::xml` (no `point` attribute on a start).
+/// A binding start (`<binding id>`): Treat as, the virtual button, the Note, the place and size,
+/// the gate places and sizes, the gate leaders and the connections from `out` in order, written
+/// by `flow::xml` and `flow::gate_leader` (no `point` attribute on a start).
 fn binding_element(binding: &Binding) -> Element {
     let mut entry = Element::new("binding");
     entry.set_attribute("id", &binding.id);
@@ -310,7 +311,10 @@ fn binding_element(binding: &Binding) -> Element {
         push_text(&mut entry, "note", &binding.note);
     }
     set_place(&mut entry, binding.place);
+    set_size(&mut entry, binding.size);
     set_gate_places(&mut entry, binding.gate_places);
+    set_gate_sizes(&mut entry, binding.gate_sizes);
+    crate::flow::set_gate_leaders(&mut entry, &binding.gate_leaders);
     for connection in &binding.connections {
         add_connection(&mut entry, &connection.id, OUT, &connection.to, None);
         set_look(&mut entry, &connection.id, &connection.look);
