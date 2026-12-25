@@ -77,7 +77,7 @@ function topics() {
                 + _table(["Menu", "What it holds"], [
                     ["<b>File</b>", "<b>Close</b> (Ctrl+W)"],
                     ["<b>Edit</b>", "<b>Undo</b> (Ctrl+Z) and <b>Redo</b> (Ctrl+Y), each with the change's name; <b>Select All</b> (Ctrl+A); <b>Duplicate</b> (Ctrl+D); <b>Delete</b> (Delete)"],
-                    ["<b>View</b>", "<b>Zoom In</b> (Ctrl+=), <b>Zoom Out</b> (Ctrl+-), <b>Reset View</b> (Ctrl+0), <b>Show Everything</b>, <b>Show Only the Picked Control</b>, <b>Follow Presses</b>, <b>Fade Highlights</b>, <b>Setup</b> (F6), <b>Action Library</b> (F7), <b>Reset Panels</b>"],
+                    ["<b>View</b>", "<b>Zoom In</b> (Ctrl+=), <b>Zoom Out</b> (Ctrl+-), <b>Reset View</b> (Ctrl+0). <b>Show Everything</b>, <b>Show Only the Picked Control</b>, <b>Show Only a Mode</b>, <b>Follow Presses</b>, <b>Fade Highlights</b>. <b>Setup</b> (F6), <b>Action Library</b> (F7), <b>Reset Panels</b>"],
                     ["<b>Insert</b>", "<b>Action…</b>"],
                     ["<b>Arrange</b>", "<b>Tidy Everything</b>, <b>Tidy Selection</b>, every Align and Distribute command, <b>Zoom to Selection</b> (Ctrl+2), <b>Zoom to Fit</b> (Ctrl+1)"],
                     ["<b>Help</b>", "<b>Help</b> (F1), which opens this chapter, and <b>Keyboard Shortcuts…</b> (Ctrl+K), which opens the Keyboard Shortcuts window"]
@@ -90,6 +90,7 @@ function topics() {
                 ])
                 + _good([
                     "<b>Follow Presses</b> is a checkbox, clear at first. See " + _link("live", "Watch a press") + ".",
+                    "<b>Show Only a Mode</b> opens a list of the modes. See " + _link("show-mode", "Show only one mode") + ".",
                     "<b>Fade Highlights</b> is a checkbox, selected at first. Clear it to keep each control's lights on until that control's next event.",
                     "<b>Insert</b> is grayed while the profile is running.",
                     "The two side panels can be pinned and folded, and you can drag their inner edge to resize them. In a narrow window they give way to the chart."
@@ -111,7 +112,7 @@ function topics() {
                     "A control dropped on empty chart does nothing.",
                     "To start a binding on a control that has none, see " + _link("start-binding", "Start a binding on a control with no binding") + "."
                 ]),
-            related: ["binding-flow-editor-start-binding", "binding-flow-editor-lanes", "binding-flow-editor-about"]
+            related: ["binding-flow-editor-start-binding", "binding-flow-editor-lanes", "binding-flow-editor-show-mode", "binding-flow-editor-about"]
         },
         // ---- Build a binding ----
         {
@@ -255,39 +256,71 @@ function topics() {
             id: "binding-flow-editor-lanes",
             section: watch,
             title: "Modes, gates and claims on the chart",
-            body: "<p>Each mode is a lane on the chart, in Manage Modes' order. A binding is drawn in the lane of the mode it lives in.</p>"
+            body: "<p>The chart is one blank map. Each binding starts as a row of boxes, and the rows go down from the top left in Manage Modes' order. You can move any box anywhere.</p>"
                 + _see([
-                    "A lane is titled \"Mode Default\", or \"Mode Squad · inherits from Default\" when the mode has a parent.",
+                    "When the profile has more than one mode, each control box shows a small tag with its mode's name, for example \"Combat\". With one mode there is no tag.",
                     "Every path starts with its control, then two dashed gates, then its boxes.",
                     "The <b>Mode</b> gate says \"active\" when the path's mode is the current mode, and \"not active\" when it isn't. A path a child mode inherits reads \"active (inherited by &lt;child&gt;)\".",
                     "The <b>Claim</b> gate says \"claimed: &lt;device&gt;\" or \"not claimed\". Double-click it to open Module Setup for that device.",
-                    "A child's lane shows only its own bindings as boxes. The bindings it inherits are one dashed chip that names the controls.",
+                    "A child mode's own bindings are drawn as boxes. The bindings it inherits are one dashed chip, with the mode's tag, that names the controls. You can move the chip like a box.",
                     "While the profile is paused, a <b>Pause</b> gate is drawn on each path, and the boxes that keep running while paused are marked."
                 ])
                 + _good([
                     "The gates are read-only. They aren't saved in the profile and they aren't Undo steps.",
+                    "A central box joins the paths that pass the same Mode or Claim gate. You can select it, and <b>Delete</b> splits it back into gates, as <b>Split into Gates</b> does. That is one Undo step.",
                     "A mode's own bindings for a control replace its parent's. For a control it has no bindings for, the parent's run.",
+                    "Two modes may reach the same box. It is drawn once, with the first such mode in Manage Modes' order, and carries the \"shared\" mark.",
+                    "A box you drop on an empty part of the map belongs to the mode shown in the status bar. It has no binding until you connect it.",
                     "Switching modes stays allowed while the profile is running. The status bar and the Mode gates follow the current mode."
                 ]),
             related: ["binding-flow-editor-setup", "modes-modes", "binding-flow-editor-running"]
         },
         {
+            id: "binding-flow-editor-show-mode",
+            section: watch,
+            title: "Show only one mode",
+            body: "<p>Use <b>View › Show Only a Mode</b> to look at one mode's bindings without the others in the way. The other modes stay on the chart, dimmed, so you keep your bearings.</p>"
+                + _how([
+                    "Choose <b>View › Show Only a Mode</b>, then the mode. Its row shows a check. The first row, <b>All Modes</b>, shows every mode at full strength.",
+                    "Choose <b>View › Show Everything</b> to show every path again. It leaves the mode choice alone."
+                ])
+                + _see([
+                    "Boxes, gates and chips of the other modes turn dimmed. You can't click, select, drag or connect them; clicks go to the empty map. Frames stay as they are.",
+                    "The status bar says what is shown, for example \"Showing: T.16000M (4 controls) · Combat only, other modes dimmed\"."
+                ])
+                + _good([
+                    "Show Only a Mode changes how the chart looks, not what it holds. It moves nothing, makes no Undo step and doesn't change the profile.",
+                    "A box that the picked mode also reaches is drawn at full strength, even if another mode's binding reaches it too.",
+                    "Tidy Everything still tidies the dimmed boxes. A frame you drag carries only the boxes at full strength.",
+                    "It works while the profile is running, and the lights on dimmed boxes are dimmed too.",
+                    "The picked mode is kept for the whole program, like Follow Presses and Fade Highlights. A profile that has no such mode shows all modes. It is cleared if that mode is deleted.",
+                    "<b>Show Only the Picked Control</b> is a separate choice: it narrows the chart to one control's paths. You can use both."
+                ]),
+            related: ["binding-flow-editor-lanes", "binding-flow-editor-setup", "modes-modes"]
+        },
+        {
             id: "binding-flow-editor-move-and-tidy",
             section: watch,
             title: "Move, tidy and zoom the boxes",
-            body: "<p>Drag boxes to put them where you want. A box you haven't moved is laid out for you, left to right inside its lane. The control comes first, then its gates, each step by its depth, then the outputs.</p>"
+            body: "<p>Drag boxes to put them where you want. A box you haven't moved is laid out in rows from the top left. A new binding goes on the next free row below the lowest box.</p>"
                 + _how([
                     "Drag a box, or several selected boxes. The move is one Undo step, made when you let go.",
-                    "Choose <b>Arrange › Tidy Everything</b> to lay out every box in the shown lanes, or <b>Tidy Selection</b> for the selected boxes.",
+                    "Choose <b>Arrange › Tidy Everything</b> to lay out every box in rows from the top left. One mode follows the next, with an empty row between them.",
+                    "Choose <b>Tidy Selection</b> to line up only the selected boxes in rows, from where they are now.",
                     "Use the Align and Distribute commands on the <b>Arrange</b> menu to line boxes up.",
                     "Zoom with <b>View › Zoom In</b> and <b>Zoom Out</b>, from 10% to 400%. <b>Zoom to Fit</b> shows everything.",
-                    "The mouse wheel zooms at the pointer, as in the Device Mapping Editor. <b>Shift+wheel</b> scrolls across. <b>Ctrl+wheel</b> scrolls up and down. To pan, drag with the middle mouse button anywhere, or hold <b>Space</b> and drag with the left button; the pointer is a hand while you pan. The chart reaches past the outermost box, so you can drag a box into empty space."
+                    "The mouse wheel zooms at the pointer, as in the Device Mapping Editor. <b>Shift+wheel</b> scrolls across. <b>Ctrl+wheel</b> scrolls up and down.",
+                    "To pan, drag with the middle mouse button anywhere, or hold <b>Space</b> and drag with the left button. The pointer is a hand while you pan.",
+                    "The chart reaches past the outermost box, so you can drag a box into empty space."
                 ])
                 + _good([
                     "A box's place is saved on the box in the profile. It travels with the binding in an export, a Device Library configuration, a restore and a Device Pack.",
                     "A move doesn't write a recovery copy by itself, and it makes no History entry. It is saved with your next ordinary save.",
                     "Tidy is one Undo step named \"Tidy Everything\" or \"Tidy Selection\", however many boxes move.",
                     "Zoomed out below 60%, a box shrinks to a chip with its title only, and a path's two gates become one dashed \"Mode · Claim\" chip.",
+                    "Items from another profile, such as a Device Pack or a Device Library configuration, keep their shape. They land together on the first free rows below everything.",
+                    "Restore and importing a whole profile keep every box where it was saved.",
+                    "The Swap's automatic backup puts everything back where it was, boxes included.",
                     "Moving and tidying boxes still work while the profile is running."
                 ]),
             related: ["binding-flow-editor-undo", "binding-flow-editor-running", "binding-flow-editor-lanes", "binding-flow-editor-grid"]
@@ -322,7 +355,7 @@ function topics() {
             id: "binding-flow-editor-frames",
             section: watch,
             title: "Frames",
-            body: "<p>A frame is a labelled rectangle you draw round part of the chart, to keep its boxes together and give them a name, for example \"Throttle\". A frame is drawn behind the boxes and belongs to no mode, so you see it in every view.</p>"
+            body: "<p>A frame is a labelled rectangle you draw round part of the chart. It keeps its boxes together and gives them a name, for example \"Throttle\". A frame is drawn behind the boxes and belongs to no mode, so you see it in every view.</p>"
                 + _how([
                     "Choose <b>Insert › Frame</b>, then drag on the chart where the frame goes. Type its label and press <b>Enter</b>.",
                     "Drag the frame by its label or its edge. Every box that is fully inside it moves with it.",
@@ -333,7 +366,7 @@ function topics() {
                 ])
                 + _good([
                     "Nothing is put into a frame for you. A box belongs to a frame only while it sits fully inside it.",
-                    "Each change to a frame is one Undo step. Moving, resizing, renaming and deleting a frame also work while the profile is running, and so does drawing a frame with <b>Insert › Frame</b>; the rest of the Insert menu is grayed then.",
+                    "Each change to a frame is one Undo step. Moving, resizing, renaming and deleting a frame also work while the profile is running. So does drawing a frame with <b>Insert › Frame</b>, but the rest of the Insert menu is grayed then.",
                     "A frame is saved with the profile's layout. It makes no History entry, and Compare doesn't count it.",
                     "<b>Tidy Everything</b> and <b>Tidy Selection</b> never move a frame.",
                     "Frames stay in the profile: an export of a device or a Device Library configuration doesn't take them."
@@ -366,7 +399,7 @@ function topics() {
                 + _see([
                     "The control, gates, boxes and connections the event took light up green. The ones it didn't take stay gray. The control's box and the output boxes it reached are bright green, so the two ends of the path stand out.",
                     "Each control lights on its own, so two controls pressed together are both lit, and so are their rows in <b>Setup</b>. A new event on a control replaces that control's lights.",
-                    "A control's light fades 2 seconds after its last event. While the control is held (a button down, a hat pushed, an axis moved well off centre) it stays lit, and fades 2 seconds after you let it go.",
+                    "A control's light fades 2 seconds after its last event. While the control is held (a button down, a hat pushed, an axis moved well off centre) it stays lit. It fades 2 seconds after you let it go.",
                     "To keep the lights on, clear <b>View › Fade Highlights</b>. Each control's lights then stay until its next event.",
                     "A release that comes less than half a second after its press keeps the press's path lit beside its own. A quick tap then shows what the press reached, and the status bar says, for example, \"Last press and release: Button 3 → vJoy 1 Button 5 in 0.06 ms end to end\".",
                     "A box that ran more than once for one press shows a small count, \"×3\", or \"round 3\" inside a Wait loop.",
@@ -381,7 +414,7 @@ function topics() {
                     "The stop reason says the same words as Trace's Path row."
                 ])
                 + "<h4>Find a control by pressing it</h4>"
-                + "<p>With the editor open, press a control on a device, whether or not the profile is running. The editor selects it in <b>Setup</b> and scrolls the tree to it, with a green edge round its row, brings its path into view in every lane that has one, and outlines it in green. It finds joystick buttons, axes and hats only, not keys or the Logical Device.</p>"
+                + "<p>With the editor open, press a control on a device, whether or not the profile is running.</p><p>The editor selects it in <b>Setup</b> and scrolls the tree to it, with a green edge round its row. It brings its path into view in every mode that has one, and outlines it in green. It finds joystick buttons, axes and hats only, not keys or the Logical Device.</p>"
                 + _good([
                     "It switches what is shown to that control only while <b>View › Follow Presses</b> is selected. It is clear at first.",
                     "With it clear, pressing a control that isn't shown names it in the status bar. It finds it only when everything is shown."

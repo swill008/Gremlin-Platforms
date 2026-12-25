@@ -23,7 +23,7 @@ _EDITOR_TOPICS = {
     "binding-flow-editor-start-binding", "binding-flow-editor-connections",
     "binding-flow-editor-share-box", "binding-flow-editor-box-settings",
     "binding-flow-editor-control-box", "binding-flow-editor-loops", "binding-flow-editor-lanes",
-    "binding-flow-editor-move-and-tidy", "binding-flow-editor-frames", "binding-flow-editor-running",
+    "binding-flow-editor-show-mode", "binding-flow-editor-move-and-tidy", "binding-flow-editor-frames", "binding-flow-editor-running",
     "binding-flow-editor-live",
     "binding-flow-editor-undo", "binding-flow-editor-library-panel", "binding-flow-editor-small-path",
 }
@@ -93,3 +93,12 @@ def test_wait_topic_never_loops_a_box_into_itself(qapp: QtCore.QCoreApplication)
     topic = next(t for t in help_book.load()[1] if t["id"] == "device-bindings-actions-wait")
     assert "Wait box itself" not in topic["body"]
     assert "back through the Wait box" in topic["body"]
+
+
+def test_the_chart_help_has_no_lane_or_band_wording(qapp: QtCore.QCoreApplication) -> None:
+    # The map has no bands (user, 2026-12-24): Help says "map", "row" and "mode".
+    bad = [
+        t["id"] for t in help_book.chapter_topics("binding-flow-editor")
+        if re.search(r"\b(lane|lanes|band|bands)\b", t["body"], re.I)
+    ]
+    assert not bad, bad
