@@ -6,6 +6,7 @@
 .import "flow_insert_actions.js" as InsertActions
 .import "flow_frames.js" as FlowFrames
 .import "flow_snap.js" as Snap
+.import "flow_text.js" as Sizes
 
 // The Binding Flow Editor's declared actions (13 S161, S168-S177; 16 S61): one list, written
 // once, that the window declares under its key `flowEditor` when it opens. Every menu row,
@@ -325,6 +326,27 @@ function list(w) {
           function(args) { return answer(w.editor.setSnapGrid(args.on ? Math.round(Number(args.size)) : 0)) },
           { args: [ arg("on", "bool", true, "Snap to Grid is on."),
                     arg("size", "int", true, "The grid's size, chart units.") ] }),
+        // The Options menu (the user: "these should be in a new menu for options, so we have a
+        // place to put them."; G7 question 68 a, G10 questions 71, 72 a): program settings, the
+        // same for every profile, kept by the editor (`optionsJson`); nothing goes in the profile
+        // and no History line. A text size redraws the map at once.
+        a("option.followSwitch", "Switch the Map to the Control You Move",
+          function(args) {
+              var on = _on(args, Sizes.followSwitch(w.editor))
+              return answer(w.editor.setOption(Sizes.FOLLOW_SWITCH, JSON.stringify(on)))
+          },
+          { args: [ onArg ], checked: function() { return Sizes.followSwitch(w.editor) } }),
+        a("option.textSize", "Text Size",
+          function(args) {
+              var k = Sizes.kind(String(args.kind))
+              if (!k)
+                  throw Menus.Commands.fail("bad_args", "kind is title, detail, label or note.")
+              return answer(w.editor.setOption(k.key, String(Math.round(Number(args.size)))))
+          },
+          { args: [ arg("kind", "choice", true, "The kind of map text: box titles, box details, point labels or small notes.",
+                        Sizes.KINDS.map(function(k) { return k.name })),
+                    arg("size", "int", true, "The size in pixels at 100%: one Options › Text Size offers for that kind.") ] }),
+        a("option.resetTextSizes", "Reset Text Sizes", function() { return answer(w.editor.resetTextSizes()) }),
         a("zoom", "Zoom", function(args) { return answer(w.editor.setZoom(Math.round(Number(args.percent)))) },
           { args: [ arg("percent", "int", true, "The zoom, 10 to 400 (Reset View is 100).") ] }),
         a("zoomToSelection", "Zoom to Selection", function() { w.canvas.zoomToSelection() },

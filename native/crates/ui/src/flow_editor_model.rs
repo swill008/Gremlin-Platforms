@@ -48,6 +48,8 @@ pub mod qobject {
         #[qproperty(bool, insert_open, READ = get_insert_open, NOTIFY = changed)]
         #[qproperty(QString, save_flow_reason, READ = get_save_flow_reason, NOTIFY = changed)]
         #[qproperty(bool, value_editing, READ = get_value_editing, NOTIFY = changed)]
+        // G10, question 68: the editor's Options menu settings by key (`text_sizes.rs`).
+        #[qproperty(QString, options_json, READ = get_options_json, NOTIFY = changed)]
         type FlowEditor = super::FlowEditorRust;
 
         fn get_title(self: &FlowEditor) -> QString;
@@ -73,6 +75,7 @@ pub mod qobject {
         fn get_insert_open(self: &FlowEditor) -> bool;
         fn get_save_flow_reason(self: &FlowEditor) -> QString;
         fn get_value_editing(self: &FlowEditor) -> bool;
+        fn get_options_json(self: &FlowEditor) -> QString;
 
         /// The chart, the selection, a panel, the status bar or the Undo state changed.
         #[qsignal]
@@ -317,6 +320,10 @@ pub mod qobject {
         fn set_panel_state(self: Pin<&mut FlowEditor>, panel: &QString, json: &QString) -> QString;
         #[qinvokable]
         fn reset_panels(self: Pin<&mut FlowEditor>) -> QString;
+        #[qinvokable]
+        fn set_option(self: Pin<&mut FlowEditor>, key: &QString, value: &QString) -> QString;
+        #[qinvokable]
+        fn reset_text_sizes(self: Pin<&mut FlowEditor>) -> QString;
         #[qinvokable]
         fn place_control(
             self: Pin<&mut FlowEditor>,
@@ -637,6 +644,10 @@ impl qobject::FlowEditor {
 
     fn get_status_json(&self) -> QString {
         qs(&self.read(Rules::status_json))
+    }
+
+    fn get_options_json(&self) -> QString {
+        qs(&self.read(Rules::options_json))
     }
 
     fn get_lights_json(&self) -> QString {
@@ -1078,6 +1089,15 @@ impl qobject::FlowEditor {
 
     fn reset_panels(self: Pin<&mut Self>) -> QString {
         self.step(Rules::reset_panels)
+    }
+
+    fn set_option(self: Pin<&mut Self>, key: &QString, value: &QString) -> QString {
+        let (key, value) = (key.to_string(), value.to_string());
+        self.step(|r| r.set_option(&key, &value))
+    }
+
+    fn reset_text_sizes(self: Pin<&mut Self>) -> QString {
+        self.step(Rules::reset_text_sizes)
     }
 
     fn add_binding(

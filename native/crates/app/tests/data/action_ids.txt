@@ -489,6 +489,9 @@ flowEditor.library.open
 flowEditor.library.rename
 flowEditor.library.select
 flowEditor.library.showInFolder
+flowEditor.option.followSwitch
+flowEditor.option.resetTextSizes
+flowEditor.option.textSize
 flowEditor.panel.fold
 flowEditor.panel.pin
 flowEditor.panel.reset

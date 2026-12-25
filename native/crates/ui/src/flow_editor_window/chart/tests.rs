@@ -130,6 +130,7 @@ fn chart_of(xml: &str) -> Value {
         facts: None,
         run: FlowRunState::default(),
         values: Default::default(),
+        text: Default::default(),
     };
     build(&model, &known, &View::Everything, "").json
 }

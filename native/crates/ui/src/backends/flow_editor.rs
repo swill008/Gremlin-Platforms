@@ -94,6 +94,17 @@ pub trait FlowEditorEnv: Send + Sync {
     fn editor_backend(&self) -> Option<Arc<RustEditorBackend>> {
         crate::action_editor_backend::installed()
     }
+    /// One of the editor's Options menu settings (`global/internal/<name>`, the settings
+    /// registry; `flow_editor_window/text_sizes.rs`): its saved value, or None when none can be
+    /// read (a test's env), and the editor uses the default.
+    fn option(&self, _name: &str) -> Option<serde_json::Value> {
+        None
+    }
+    /// Keeps one of them for the program, never in the profile (no History line: History
+    /// leaves the `internal` group out); false when it can't be kept.
+    fn set_option(&self, _name: &str, _value: &serde_json::Value) -> bool {
+        false
+    }
 }
 
 /// R8: whether the profile runs, whether it is paused, and the mode the gates read (the Run's

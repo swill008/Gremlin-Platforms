@@ -6,12 +6,12 @@
 
 use gremlin_core::event::InputType;
 use gremlin_core::flow_layout::BOX;
-use serde_json::Value;
+use serde_json::{Map, Value};
 
-use super::box_lines::{height_of, joined_text, LINE_H};
+use super::box_lines::{control_height_of, height_of, joined_text};
 use super::tests::parsed;
 use super::tests_values::{editor, env};
-use super::FlowEditor;
+use super::{FlowEditor, TextSizes, FOLLOW_SWITCH, KINDS};
 
 fn chart_box<'a>(chart: &'a Value, id: &str) -> &'a Value {
     chart["boxes"]
@@ -29,15 +29,17 @@ fn chart_control<'a>(chart: &'a Value, start: &str) -> &'a Value {
         .map_or(&Value::Null, |b| &b["control"])
 }
 
-/// README-C: 56 for one line, 16 more per line after it, three lines at most.
+/// README-C: 56 for one line, 16 more per line after it, three lines at most (at today's text
+/// sizes, the defaults of Options › Text Size, G10).
 #[test]
 fn heights_follow_the_lines() {
-    assert_eq!(LINE_H, 16);
-    assert_eq!(height_of(0), BOX.h);
-    assert_eq!(height_of(1), 56);
-    assert_eq!(height_of(2), 72);
-    assert_eq!(height_of(3), 88);
-    assert_eq!(height_of(5), 88);
+    let text = TextSizes::default();
+    assert_eq!(text.step(), 16);
+    assert_eq!(height_of(0, &text), BOX.h);
+    assert_eq!(height_of(1, &text), 56);
+    assert_eq!(height_of(2, &text), 72);
+    assert_eq!(height_of(3, &text), 88);
+    assert_eq!(height_of(5, &text), 88);
 }
 
 /// C-4: Send OSC is 88 high with three lines; Map to vJoy 56 with one; an editor box has no
@@ -70,9 +72,152 @@ fn chart_boxes_carry_lines_and_heights() {
     assert_eq!(chart["layout"]["box"]["h"], BOX.h, "the unit box stays");
 }
 
+/// G6: a control box draws its own line ("your control") first and its value lines under it, so
+/// it is 56 with none and 16 more for each (three at most).
+#[test]
+fn a_control_box_has_a_row_for_its_own_line_and_one_for_each_value_line() {
+    let text = TextSizes::default();
+    assert_eq!(control_height_of(0, &text), BOX.h);
+    assert_eq!(control_height_of(1, &text), 72);
+    assert_eq!(control_height_of(2, &text), 88);
+    assert_eq!(control_height_of(3, &text), 104);
+    assert_eq!(control_height_of(5, &text), 104);
+}
+
+/// G10 (the user: "lets use what ever font size it is now as default"): the defaults are
+/// today's sizes (FlowBox.qml's 13 bold title, 11 details, 10 point names and notes), and each
+/// kind offers today's size with smaller and larger ones. Fails on d754d96c8: there were no
+/// text sizes.
+#[test]
+fn the_text_sizes_default_to_todays() {
+    let text = TextSizes::default();
+    assert_eq!(
+        (text.title, text.detail, text.label, text.note),
+        (13, 11, 10, 10)
+    );
+    for kind in &KINDS {
+        assert!(kind.sizes.contains(&kind.default), "{}", kind.key);
+        assert!(kind.sizes.iter().any(|s| *s < kind.default), "{}", kind.key);
+        assert!(kind.sizes.iter().any(|s| *s > kind.default), "{}", kind.key);
+    }
+}
+
+/// A three-line control box (an axis as a button with a Note): Treat as, Activate between and
+/// the Note under its own line.
+fn three_line_control(env: &super::tests_values::Env) {
+    env.with(|m| {
+        m.set_behavior("s6", InputType::JoystickButton)
+            .and_then(|()| m.set_note("s6", "gear"))
+    })
+    .expect("an axis as a button with a Note");
+}
+
+/// G10 (questions 71, 72 a: "boxes grow to fit"): a larger Box Details size makes a three-line
+/// control box taller, its title and four rows inside it at the new size; the chart's
+/// `layout.text` carries the size, the program keeps it and the profile gets no Undo step.
+/// Fails on d754d96c8: there was no `set_option`, and the box stayed 104 at any size.
+#[test]
+fn a_larger_box_details_size_makes_a_three_line_control_box_taller() {
+    let env = env();
+    three_line_control(&env);
+    let mut ed = editor(&env);
+    let before = chart_control(&parsed(&ed.chart_json()), "s6")["h"].clone();
+    assert_eq!(before, 104);
+    let undo = env.undo_label();
+    assert_eq!(ed.set_option("flow-editor-text-detail", "14"), "");
+    let chart = parsed(&ed.chart_json());
+    let axis = chart_control(&chart, "s6");
+    let text = ed.text_sizes();
+    assert_eq!(text.detail, 14);
+    let h = axis["h"].as_i64().unwrap_or_default();
+    assert!(h > 104, "{axis}");
+    // Title, its own line and three value lines, each row at the new size, all inside.
+    let block = i64::from(text.title_h() + 4 * text.step());
+    assert!(block < h, "the text block {block} is inside the box {h}");
+    assert_eq!(chart["layout"]["text"]["detail"], 14, "{}", chart["layout"]);
+    assert_eq!(
+        chart["layout"]["box"]["h"], BOX.h,
+        "the points keep their unit box"
+    );
+    assert_eq!(env.options.lock().unwrap()["flow-editor-text-detail"], 14);
+    assert_eq!(env.undo_label(), undo, "nothing in the profile");
+}
+
+/// G10 (Options › Reset Text Sizes): every kind goes back to today's size and the boxes to
+/// today's heights. Fails on d754d96c8: there was no `reset_text_sizes`.
+#[test]
+fn reset_text_sizes_puts_the_defaults_back() {
+    let env = env();
+    three_line_control(&env);
+    let mut ed = editor(&env);
+    assert_eq!(ed.set_option("flow-editor-text-title", "18"), "");
+    assert_eq!(ed.set_option("flow-editor-text-detail", "16"), "");
+    assert_eq!(ed.set_option("flow-editor-text-note", "8"), "");
+    assert!(chart_control(&parsed(&ed.chart_json()), "s6")["h"].as_i64() > Some(104));
+    assert_eq!(ed.reset_text_sizes(), "");
+    assert_eq!(ed.text_sizes(), TextSizes::default());
+    assert_eq!(chart_control(&parsed(&ed.chart_json()), "s6")["h"], 104);
+    let options = parsed(&ed.options_json());
+    for kind in &KINDS {
+        assert_eq!(options[kind.key], kind.default, "{options}");
+        assert_eq!(env.options.lock().unwrap()[kind.key], kind.default);
+    }
+}
+
+/// G10, question 68 a: the Options menu's five settings by their keys, Switch the Map on by
+/// default; a size the menu doesn't offer is refused; a new window reads the kept ones. Fails on
+/// d754d96c8: there was no `options_json`.
+#[test]
+fn the_options_are_kept_by_key_and_read_back() {
+    let env = env();
+    let mut ed = editor(&env);
+    let options = parsed(&ed.options_json());
+    assert_eq!(options[FOLLOW_SWITCH], true, "{options}");
+    assert_eq!(options.as_object().map(Map::len), Some(5), "{options}");
+    assert!(!ed.set_option("flow-editor-text-title", "7").is_empty());
+    assert!(!ed.set_option("flow-editor-text-size", "12").is_empty());
+    assert_eq!(ed.set_option(FOLLOW_SWITCH, "false"), "");
+    assert_eq!(ed.set_option("flow-editor-text-label", "12"), "");
+    let again = editor(&env);
+    let options = parsed(&again.options_json());
+    assert_eq!(options[FOLLOW_SWITCH], false, "{options}");
+    assert_eq!(options["flow-editor-text-label"], 12, "{options}");
+    assert_eq!(again.text_sizes().label, 12);
+}
+
+/// The five settings are registered program settings (the settings registry), so they are kept
+/// like the others, in the `internal` group History leaves out. Fails on d754d96c8: none was
+/// registered.
+#[test]
+fn the_options_are_registered_settings_history_leaves_out() {
+    let mut keys: Vec<&str> = KINDS.iter().map(|k| k.key).collect();
+    keys.push(FOLLOW_SWITCH);
+    for key in keys {
+        let spec = gremlin_core::settings_registry::SPECS
+            .iter()
+            .find(|s| s.name == key)
+            .unwrap_or_else(|| panic!("{key} is not registered"));
+        assert_eq!((spec.section, spec.group), ("global", "internal"), "{key}");
+    }
+}
+
+/// G6 (the user: "we need the text to fit in the cells"): a plain axis shows "Treat as Axis" under
+/// its own line, so its box is 72 high, with that line's bottom inside it. Fails on ff881a065: the
+/// first value line was counted as the box's own line, so the box stayed 56 and "Treat as Axis"
+/// (drawn at 45 to 59) spilled over its bottom edge.
+#[test]
+fn an_axis_control_box_is_tall_enough_for_its_treat_as_line() {
+    let env = env();
+    let ed = editor(&env);
+    let chart = parsed(&ed.chart_json());
+    let axis = chart_control(&chart, "s6");
+    assert_eq!(axis["lines"].as_array().map(Vec::len), Some(1), "{axis}");
+    assert_eq!(axis["h"], 72, "{axis}");
+}
+
 /// 3.11: a button control with no Note is 56 with only today's line; an axis treated as a
-/// button with a Note is 88 (its Activate between line, then the Note). Fails on the old code:
-/// `control_json` has no `"lines"`.
+/// button with a Note is 104 (its own line, then Treat as, its Activate between line and the
+/// Note). Fails on ff881a065: it was 88, one row short.
 #[test]
 fn chart_control_boxes_carry_lines_and_heights() {
     let env = env();
@@ -87,7 +232,7 @@ fn chart_control_boxes_carry_lines_and_heights() {
     assert_eq!(button["h"], 56, "{button}");
     assert!(!joined_text(button).contains("gear"), "{button}");
     let axis = chart_control(&chart, "s6");
-    assert_eq!(axis["h"], 88, "{axis}");
+    assert_eq!(axis["h"], 104, "{axis}");
     assert!(joined_text(axis).contains("gear"), "{axis}");
     // The out point stays at BOX.h / 2 from the top: the unit box the points count from is
     // unchanged (the QML pin is 5.5's `a_taller_box_keeps_its_points`).

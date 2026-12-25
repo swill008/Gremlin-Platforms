@@ -195,7 +195,7 @@ TestCase {
                   values: [{ key: "k" }] } } }
         compare(Values.boxLines(n).length, 1)
         compare(Values.boxValues(n)[0].key, "k")
-        compare(Hit.nodeHeight(n, layout), 88)
+        compare(Values.drawnHeight(n, layout), 88)
     }
 
     function test_several_boxes_press_off_is_unchecked() {
@@ -478,10 +478,11 @@ TestCase {
         // The joining words are drawn but are not values.
         var words = b.parts.filter(function(p) { return !p.editable }).map(function(p) { return p.text })
         compare(words, [" · ", " · ", " – "])
-        // A line is 16 units under the one before.
+        // A line is 16 units under the one before, the first under the title, the block in the
+        // middle of the box (question 70 a).
         var ys = b.parts.map(function(p) { return p.y })
-        compare(ys[0], Values.FIRST_Y)
-        compare(ys[ys.length - 1], Values.FIRST_Y + 2 * Values.STEP)
+        compare(ys[0], Values.rowY(b.node, layout, 0))
+        compare(ys[ys.length - 1] - ys[0], 2 * 16)
         // The library's box (one `line`, no `lines`) still draws as before.
         var lib = createTemporaryObject(boxComp, make().stage, { node: { id: "b2", kind: "box", x: 0, y: 0,
             box: { name: "Wait", line: "200 ms", points: [] } }, layout: layout })
@@ -525,7 +526,9 @@ TestCase {
         // An action box of 88 units: the way in at 28 and the out points spread over 56, as today.
         var act = oscBox(88, 224, 40)
         act.box.points = [{ name: "a", label: "A", number_shown: false }, { name: "b", label: "B", number_shown: false }]
+        // A one-line box is 56 (G6: a box is never drawn shorter than its lines need).
         var plain = oscBox(56, 224, 40)
+        plain.box.lines = [plain.box.lines[0]]
         plain.box.points = act.box.points
         compare(Hit.inPoint(act, layout), { x: 224, y: 40 + 28 })
         compare(Hit.outPoints(act, layout).map(function(p) { return p.y }),

@@ -244,6 +244,7 @@ fn known(sendable: bool) -> Known {
         facts: sendable.then(|| Arc::new(Sendable(true)) as Arc<dyn UsageFacts + Send + Sync>),
         run: FlowRunState::default(),
         values: Default::default(),
+        text: Default::default(),
     }
 }
 
@@ -253,6 +254,7 @@ fn vjoy_not_found() -> Known {
         facts: Some(Arc::new(Sendable(false)) as Arc<dyn UsageFacts + Send + Sync>),
         run: FlowRunState::default(),
         values: Default::default(),
+        text: Default::default(),
     }
 }
 

@@ -57,27 +57,35 @@ function pointLabelShown(points, index) {
     return points.length >= 2 && !!points[index].label
 }
 
+// Whether a point's name sits below its level first stretch (16 S20, S68; G6). The connection
+// leaves level, runs to the middle between the boxes, and turns there; the name is above the
+// stretch unless a line leaving this point turns upward (it would run through the name), and then
+// it is below, unless one also turns downward. `connections` is flow_cull.js's made connections
+// {c, pts}.
+function nameBelow(connections, nodeId, pointName) {
+    var up = false
+    var down = false
+    for (var i = 0; i < connections.length; i++) {
+        var m = connections[i]
+        if (m.c.from !== nodeId || (m.c.point || "") !== pointName || m.c.loop_back || m.pts.length < 4)
+            continue
+        var dy = m.pts[2].y - m.pts[1].y
+        up = up || dy < 0
+        down = down || dy > 0
+    }
+    return up && !down
+}
+
 // The topmost node under (px, py): the last one drawn wins.
 function nodeAt(nodes, px, py, layout) {
     for (var i = nodes.length - 1; i >= 0; i--) {
         var n = nodes[i]
-        if (inRect(px, py, n.x, n.y, layout.box.w, nodeHeight(n, layout)))
+        // A box's drawn height (flow_values.js drawnHeight): the connection points stay on
+        // `layout.box.h`, so a box that grows lines never moves its points or saved places.
+        if (inRect(px, py, n.x, n.y, layout.box.w, Values.drawnHeight(n, layout)))
             return n
     }
     return null
-}
-
-// A box's own height: chart_json's `h` (a box with value lines is taller, 16 S67), else the
-// layout's. Only the hit rectangle and the drawing use it: the connection points above stay on
-// `layout.box.h`, so a box that grows lines never moves its points, the gates or saved places.
-function nodeHeight(node, layout) {
-    if (node && node.h)
-        return node.h
-    if (node && node.kind === "box" && node.box && node.box.h)
-        return node.box.h
-    if (node && node.binding && node.binding.control && node.binding.control.h)
-        return node.binding.control.h
-    return layout.box.h
 }
 
 // The value part under (px, py): {box, key, rect} or null (the click that edits a value, 16 S83).

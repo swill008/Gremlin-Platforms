@@ -5,6 +5,7 @@ import QtQuick
 import QtQuick.Shapes
 import Gremlin.Style
 import "flow_cull.js" as Cull
+import "flow_text.js" as Sizes
 
 // One gate on a path (16 S70-S72, S75, S102): read-only and drawn dashed, the
 // Mode gate, then the Claim gate, then (while the profile is paused) the Pause
@@ -107,7 +108,7 @@ Item {
         text: _gate.title
         color: _gate._muted ? Style.fgSoft : Style.fgStrong
         font.bold: true
-        font.pixelSize: 13
+        font.pixelSize: Sizes.size(_gate.layout, "title")
         elide: Text.ElideRight
     }
 
@@ -120,10 +121,11 @@ Item {
         x: _gate.folded ? 4 : _title.x
         width: parent.width - 2 * x
         y: _gate.folded ? 0 : _title.y + _title.height + 2
-        height: _gate.folded ? parent.height : 16
+        // A small note ("claimed: ..."): the Small Notes size (G10; 11 at the default).
+        height: _gate.folded ? parent.height : Math.ceil(Sizes.px(_gate.layout, "note", 16))
         text: _gate.shownText
         color: _gate._muted ? Style.fgMuted : _gate.folded ? Style.fg : Style.fgSoft
-        font.pixelSize: _gate.folded ? 10 / Math.max(0.01, _gate.zoom) : 11
+        font.pixelSize: _gate.folded ? 10 / Math.max(0.01, _gate.zoom) : Sizes.px(_gate.layout, "note", 11)
         fontSizeMode: _gate.folded ? Text.Fit : Text.HorizontalFit
         minimumPixelSize: _gate.folded ? 6 / Math.max(0.01, _gate.zoom) : 9
         verticalAlignment: Text.AlignVCenter
@@ -142,7 +144,7 @@ Item {
         height: Cull.NOTE_H - 2
         text: _gate.note
         color: Style.dangerText
-        font.pixelSize: 10
+        font.pixelSize: Sizes.size(_gate.layout, "note")
         fontSizeMode: Text.VerticalFit
         minimumPixelSize: 6
         verticalAlignment: Text.AlignVCenter

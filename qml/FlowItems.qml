@@ -70,6 +70,7 @@ Item {
         delegate: FlowConnection {
             required property var modelData
             connectionId: modelData.id
+            layout: _items.layout
             opacity: World.opacityOf(modelData.dim)
             // A loop's uprights keep clear of the live words (flow_cull.js).
             pts: modelData.c.loop_back
@@ -91,6 +92,7 @@ Item {
         delegate: FlowConnection {
             required property var modelData
             objectName: "flowRowLine:" + modelData.start + ":" + modelData.index
+            layout: _items.layout
             opacity: World.opacityOf(modelData.dim)
             pts: modelData.pts
             selected: _items.canvas.hoverStart === modelData.start
@@ -107,6 +109,7 @@ Item {
         delegate: FlowCentralGate {
             required property var modelData
             gate: modelData
+            layout: _items.layout
             opacity: World.opacityOf(modelData.dim)
             // A central box is an item (16 S72, question 37 a): selected and moved as a box is,
             // by its id "central/<id>"; its Pause box follows its Claim box. Drawn where the
@@ -183,6 +186,7 @@ Item {
             // A control box, a free or pending one, or a box (D-16-MODE-DIM).
             opacity: World.opacityOf(modelData.dim)
             layout: _items.layout
+            connections: _items.made.connections
             chip: _items.chips
             paused: _items.canvas.paused
             // FRAMES hook (pf9/frames, 16 S342): the canvas's movedPlace, so a frame's drag

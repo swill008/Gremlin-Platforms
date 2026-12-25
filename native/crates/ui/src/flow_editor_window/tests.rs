@@ -1410,6 +1410,7 @@ fn one_name_for_a_control_everywhere() {
                 facts: None,
                 run: FlowRunState::default(),
                 values: Default::default(),
+                text: Default::default(),
             }
             .facts(),
             logical,
