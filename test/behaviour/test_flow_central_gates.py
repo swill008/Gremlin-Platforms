@@ -186,7 +186,12 @@ def open_editor(ui: Ui) -> str:
     """The editor, opened on the stick's Button 1 as `window.open` does, then Show
     Everything; its title. Opened on one control the editor shows only that
     control's one path (16 S63), and a central box is drawn only while two or more
-    of its paths are drawn (16 S70), so every test here needs the whole lane."""
+    of its paths are drawn (16 S70), so every test here needs the whole lane.
+    The window is made 1600 x 1000 first: a press finds its control, and when the
+    found paths don't fit the view the zoom goes down to fit them (16 S105,
+    D-16-WORLD-CANVAS); in the program's first size (778 x 744 here, the side
+    panels docked) Button 3's path took it to 55%, where a central box shows only
+    its title (16 S102). The program's zoom is left alone."""
     ui.call(
         "window.open",
         id="tools.bindingFlowEditor",
@@ -200,6 +205,8 @@ def open_editor(ui: Ui) -> str:
             break
         assert time.monotonic() < deadline, f"no shown window titled '{EDITOR}'"
         time.sleep(POLL_S)
+    size = ui.call("window.resize", window=title, width=1600, height=1000)
+    assert (size["width"], size["height"]) == (1600, 1000), size
     ui.act(title, "flowEditor.show.everything")
     return title
 
