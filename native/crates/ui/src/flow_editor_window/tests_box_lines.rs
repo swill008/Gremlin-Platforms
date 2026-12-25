@@ -218,7 +218,7 @@ fn the_next_free_row_lands_on_the_grid_while_snap_to_grid_is_on() {
     let env = env();
     let mut ed = editor(&env);
     assert_eq!(ed.move_box("osc1", 624, 3000), "");
-    env.with(|m| m.set_new_item_grid(Some(16)));
+    assert_eq!(ed.set_snap_grid(16), "");
     assert_eq!(ed.show_control(STICK, "button 3", "Combat"), "");
     let chart = parsed(&ed.chart_json());
     let pending = chart["bindings"]
@@ -276,7 +276,7 @@ fn a_new_binding_lands_where_its_pending_box_was_drawn_on_the_grid() {
     use super::tests_values::STICK;
     let env = env();
     let mut ed = editor(&env);
-    env.with(|m| m.set_new_item_grid(Some(8)));
+    assert_eq!(ed.set_snap_grid(8), "");
     assert_eq!(ed.show_control(STICK, "button 3", "Combat"), "");
     let chart = parsed(&ed.chart_json());
     let pending = chart["bindings"]
