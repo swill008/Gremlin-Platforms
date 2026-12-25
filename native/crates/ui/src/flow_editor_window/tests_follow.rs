@@ -73,7 +73,10 @@ fn with_the_switch_off_the_map_stays_and_the_row_is_still_found() {
     let env = fake();
     let mut ed = editor(&env);
     assert_eq!(ed.set_follow_presses(false), "");
-    assert!(!env.follow_switch.load(Ordering::SeqCst), "the program's option is set");
+    assert!(
+        !env.follow_switch.load(Ordering::SeqCst),
+        "the program's option is set"
+    );
     ed.show_control(STICK, "axis 1", "");
     ed.take_out();
 

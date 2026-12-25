@@ -257,16 +257,23 @@ TestCase {
     readonly property var liveTexts: ["flowBoxNote", "flowLoopMark", "flowLoopNote", "flowGateNote",
                                       "flowGatePauseText"]
 
-    // Sets the live words' font (a box's and a gate's words, the Pause gate's
-    // and a loop's note at `px`, the loop's mark a fifth larger, as drawn); 0
-    // leaves the runner's font.
+    // Sets the live words' size: a box's and a gate's words and a loop's note at
+    // `px` through the chart's own note size (Options › Text Size › Small Notes,
+    // `layout.text`, G10: the words are bound to it), the loop's mark a fifth
+    // larger, as drawn; 0 puts today's sizes back.
     function growWords(px) {
+        var chart = JSON.parse(win.ed.chartJson)
+        var had = chart.layout.text !== undefined
+        if (px)
+            chart.layout.text = { title: 13, detail: 11, label: 10, note: px }
+        else
+            delete chart.layout.text
+        if (px || had)
+            win.ed.chartJson = JSON.stringify(chart)
         if (!px)
             return
         walkAll(win.contentItem, function(item) {
-            if (["flowBoxNote", "flowLoopNote", "flowGateNote", "flowGatePauseText"].indexOf(item.objectName) >= 0)
-                item.font.pixelSize = px
-            else if (item.objectName === "flowLoopMark")
+            if (item.objectName === "flowLoopMark")
                 item.font.pixelSize = Math.round(px * 1.2)
         })
     }

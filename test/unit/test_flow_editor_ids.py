@@ -51,7 +51,7 @@ FRAME = [
 STAGE1_IDS = {
     "flowEditor." + i
     for i in (
-        "undo redo show.control show.everything setup.select setup.filter followPresses zoom "
+        "undo redo show.control show.everything setup.select setup.filter zoom "
         "zoomToSelection zoomFit panel.fold panel.pin panel.reset help "
         "select.box select.connection select.area select.all select.none "
         "box.move align distribute tidy.everything tidy.selection "
@@ -135,7 +135,6 @@ MENUS: dict[str, list[tuple[str, str | None, str]]] = {
         # Show Only a Mode (D-16-MODE-DIM): All Modes, then a row per mode, no key.
         ("flowEditor.show.allModes", "All Modes", ""),
         ("flowEditor.show.mode", None, ""),
-        ("flowEditor.followPresses", "Follow Presses", ""),
         ("flowEditor.fadeHighlights", "Fade Highlights", ""),
         ("flowEditor.guides.show", "Show Guides", "Ctrl+;"),
         ("flowEditor.guides.clear", "Clear Guides", ""),

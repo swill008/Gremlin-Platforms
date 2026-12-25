@@ -583,7 +583,7 @@ def test_c6_a_press_whose_paths_lie_far_apart_zooms_out_and_stays(
     ui: Ui, program: Program, base: Path
 ) -> None:
     """C6 (S105 follow-up "a"; 9fcebd70d; the code: FlowCanvas `_showFound`): with
-    Follow Presses on, a press of a control whose two paths sit next to each other
+    Switch the Map to the Control You Move on, a press of a control whose two paths sit next to each other
     changes no zoom (the status bar's "View 100%" stays once the press is shown); after
     one of its paths is moved far away (6000 units) the next press brings the view
     down just enough to show both and it stays there after the release. Fails on a
@@ -593,9 +593,9 @@ def test_c6_a_press_whose_paths_lie_far_apart_zooms_out_and_stays(
     second = starts_of(program, 1)[1]
     title = open_editor(ui)
     resize(ui, title)
-    follow_was = checked_of(ui, title, "flowEditor.followPresses")  # program-wide
+    follow_was = checked_of(ui, title, "flowEditor.option.followSwitch")  # program-wide
     try:
-        ran(ui, title, "followPresses", on=True)
+        ran(ui, title, "option.followSwitch", on=True)
         ran(ui, title, "zoom", percent=100)
         wait_named(ui, title, "flowStatusView", lambda t: t == "View 100%", "100%")
         need(program, "run.start")
@@ -621,7 +621,7 @@ def test_c6_a_press_whose_paths_lie_far_apart_zooms_out_and_stays(
         press(program, 1, down=False)
         assert settled_view(ui, title) == shown, "the zoom stays"
     finally:
-        ran(ui, title, "followPresses", on=follow_was)
+        ran(ui, title, "option.followSwitch", on=follow_was)
 
 
 # -- C8 -----------------------------------------------------------------------

@@ -88,8 +88,8 @@ TestCase {
         }
     }
 
-    // A stand-in FlowEditor's Options menu settings, kept by key as Rust's `optionsJson` gives
-    // them; setOption refuses a size the menu doesn't offer, as Rust does.
+    // A stand-in FlowEditor's Options menu settings: the text sizes kept by key as Rust's
+    // `optionsJson` gives them, Switch the Map as its `followPresses` (on, the program's default).
     Component {
         id: editorComp
         QtObject {
@@ -101,13 +101,12 @@ TestCase {
             property bool canUndo: false
             property bool canRedo: false
             property string saveFlowReason: ""
-            property bool followPresses: false
+            property bool followPresses: true
             property bool fadeHighlights: true
             property string modeFocus: ""
             function defaults() {
-                return { "flow-editor-follow-switch": true, "flow-editor-text-title": 13,
-                         "flow-editor-text-detail": 11, "flow-editor-text-label": 10,
-                         "flow-editor-text-note": 10 }
+                return { "flow-editor-text-title": 13, "flow-editor-text-detail": 11,
+                         "flow-editor-text-label": 10, "flow-editor-text-note": 10 }
             }
             function setOption(key, value) {
                 calls.push(["setOption", key, value])
@@ -116,11 +115,14 @@ TestCase {
                 optionsJson = JSON.stringify(o)
                 return ""
             }
+            function setFollowPresses(on) {
+                calls.push(["setFollowPresses", on])
+                followPresses = on
+                return ""
+            }
             function resetTextSizes() {
                 calls.push(["resetTextSizes"])
-                var o = defaults()
-                o["flow-editor-follow-switch"] = JSON.parse(optionsJson)["flow-editor-follow-switch"]
-                optionsJson = JSON.stringify(o)
+                optionsJson = JSON.stringify(defaults())
                 return ""
             }
         }
@@ -297,7 +299,8 @@ TestCase {
         // A click flips a check box's row before it runs (the View menu's rows read `checked`).
         follow.toggle()
         follow.triggered()
-        compare(win.editor.calls[1], ["setOption", "flow-editor-follow-switch", "false"])
+        compare(win.calls[1], { id: "option.followSwitch", args: { on: false } })
+        compare(win.editor.calls[1], ["setFollowPresses", false])
         verify(!follow.checked)
 
         // Reset Text Sizes puts every kind back to today's size; Switch the Map stays as chosen.

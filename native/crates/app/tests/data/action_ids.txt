@@ -459,7 +459,6 @@ flowEditor.flow.export
 flowEditor.flow.import
 flowEditor.flow.insert
 flowEditor.flow.save
-flowEditor.followPresses
 flowEditor.frame.add
 flowEditor.frame.delete
 flowEditor.frame.move

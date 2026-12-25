@@ -363,8 +363,16 @@ TestCase {
         mousePress(row, p.x, p.y)
         mouseRelease(row, p.x, p.y)
         compare(clicks, ["clicked"], "a click still selects")
-        row.canDrag = false
+        // A greyed row (its list row not enabled) starts no drag, even while pressed.
+        var l = JSON.parse(list)
+        l.groups[1].rows[0].enabled = false
+        win.library.listJson = JSON.stringify(l)
+        waitForRendering(win.contentItem)
+        row = rowItem(win, "Hold to repeat a key")
+        verify(row !== null && !row.canDrag)
+        mousePress(row, p.x, p.y)
         compare(row.area.drag.target, null, "a greyed row starts no drag")
+        mouseRelease(row, p.x, p.y)
     }
 
     function test_import_flow_with_a_path_imports_through_c_s_file_boxes() {

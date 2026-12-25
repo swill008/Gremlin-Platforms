@@ -33,6 +33,7 @@ TestCase {
         QtObject {
             property var modes: ["Default", "Combat"]
             property string modeFocus: ""
+            // Options › Switch the Map to the Control You Move reads it.
             property bool followPresses: false
             property bool fadeHighlights: true
             property string setupJson: "{\"filter\":\"all\"}"
@@ -52,7 +53,6 @@ TestCase {
                 return ""
             }
             function setupFilter(filter, find) { setupJson = JSON.stringify({ filter: filter }); return "" }
-            function setFollowPresses(on) { followPresses = on; return "" }
             function setFadeHighlights(on) { fadeHighlights = on; return "" }
             function showControl(device, control, mode) { return "" }
             function setupSelect(row) { return "" }
@@ -158,7 +158,8 @@ TestCase {
         var at = shown.indexOf("Show Only the Picked Control")
         verify(at >= 0, shown)
         compare(shown[at + 1], "Show Only a Mode >")
-        compare(shown[at + 2], "Follow Presses")
+        // View › Follow Presses is gone: the switch is Options › Switch the Map (G8).
+        compare(shown[at + 2], "Fade Highlights")
         view.close()
     }
 

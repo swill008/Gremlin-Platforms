@@ -91,7 +91,8 @@ function topics() {
                 ])
                 + _good([
                     "<b>Switch the Map to the Control You Move</b> in the <b>Options</b> menu is a checkbox, selected at first. See " + _link("live", "Watch a press") + ".",
-                    "<b>Text Size</b> opens four lists of sizes, one for each kind of text on the chart: box titles, box details, point labels and small notes. Each list marks the size the editor started with as \"(default)\". A change redraws the chart at once and changes nothing in the profile. <b>Reset Text Sizes</b> puts every kind back. A box grows to fit larger text, and the lines in a box sit in the middle of it from top to bottom.",
+                    "<b>Text Size</b> opens four lists of sizes, one for each kind of text on the chart: box titles, box details, point labels and small notes. Each list marks the size the editor started with as \"(default)\". A change redraws the chart at once and changes nothing in the profile.",
+                    "<b>Reset Text Sizes</b> puts every kind back. A box grows to fit larger text, and the lines in a box sit in the middle of it from top to bottom.",
                     "The options in the <b>Options</b> menu are the same for every profile.",
                     "<b>Show Only a Mode</b> opens a list of the modes. See " + _link("show-mode", "Show only one mode") + ".",
                     "The guide, grid and snap rows work as in the Device Mapping Editor. See " + _link("grid", "Use the grid, snapping and guides") + ".",
@@ -428,7 +429,7 @@ function topics() {
                     "A found path comes into view whole, with its control box's mode tag.",
                     "While <b>Options › Switch the Map to the Control You Move</b> is selected, which it is at first, the map switches to that control. If you are looking at one control, the map shows the control you moved. If the map shows everything, the control is found where it is.",
                     "With it clear, the map stays as it is. The control's row is still found in <b>Setup</b>, and the status bar says \"Pressed: &lt;control&gt; (not shown)\".",
-                    "A control the map doesn't show is found in <b>Setup</b> only while <b>Options › Input highlighting</b> is on and nothing holds it (Calibration, Listen, a running profile), as on the Device Bindings page. A control the map shows is found whether or not the profile is running."
+                    "A control the map doesn't show is found in <b>Setup</b> only while <b>Options › Input highlighting</b> is on and nothing holds it. Calibration, Listen and a running profile hold it, as on the Device Bindings page. A control the map shows is found whether or not the profile is running."
                 ]),
             related: ["binding-flow-editor-running", "tools-trace", "binding-flow-editor-lanes"]
         },

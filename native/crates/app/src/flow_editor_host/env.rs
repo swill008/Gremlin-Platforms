@@ -227,20 +227,15 @@ impl FlowEditorEnv for ProgramFlowEnv {
         crate::layout_pages::follow_state(&self.config, held, running)
     }
 
+    /// Kept with the Options menu's other settings (`option`); on when it can't be read.
     fn follow_switch(&self) -> bool {
-        registered(FOLLOW_SWITCH)
-            .and_then(|(section, group)| self.config.value(section, group, FOLLOW_SWITCH).ok())
-            .is_none_or(|value| matches!(value, config::Value::Bool(true)))
+        self.option(FOLLOW_SWITCH)
+            .and_then(|value| value.as_bool())
+            .unwrap_or(true)
     }
 
     fn set_follow_switch(&self, on: bool) {
-        let Some((section, group)) = registered(FOLLOW_SWITCH) else {
-            ::log::warn!(target: "system", "Binding Flow Editor: {FOLLOW_SWITCH} is not registered");
-            return;
-        };
-        if let Err(e) = self.config.set(section, group, FOLLOW_SWITCH, config::Value::Bool(on)) {
-            ::log::warn!(target: "system", "Binding Flow Editor: {FOLLOW_SWITCH} not kept: {e}");
-        }
+        self.set_option(FOLLOW_SWITCH, &Value::Bool(on));
     }
 
     fn setup_source(&self) -> SetupSource {
@@ -434,15 +429,6 @@ const VJOY_DEVICES: u32 = 16;
 /// Options › Switch the Map to the Control You Move (16 S106): the option's name in the
 /// program's registry; on when it can't be read.
 const FOLLOW_SWITCH: &str = "flow-editor-follow-switch";
-
-/// The section and group the program's registry (`settings_registry`) keeps the setting
-/// `name` in.
-fn registered(name: &str) -> Option<(&'static str, &'static str)> {
-    gremlin_core::settings_registry::SPECS
-        .iter()
-        .find(|spec| spec.name == name)
-        .map(|spec| (spec.section, spec.group))
-}
 
 #[cfg(test)]
 mod tests;

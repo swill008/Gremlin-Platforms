@@ -193,16 +193,6 @@ ThemedMenuBar {
                 }
             }
         }
-        ThemedMenuItem {
-            actionId: "flowEditor.followPresses"
-            text: "Follow Presses"
-            checkable: true
-            checked: _win.editor.followPresses
-            onTriggered: {
-                _win.act("followPresses", { on: checked }, "menu-item")
-                checked = Qt.binding(() => _win.editor.followPresses)
-            }
-        }
         // On by default: each control's lights fade 2 s after its last event; off, they stay
         // until that control's next event (16 S107, D-16-LIGHTS-PER-CONTROL).
         ThemedMenuItem {
@@ -443,15 +433,16 @@ ThemedMenuBar {
         objectName: "flowMenuOptions"
         title: "Options"
         compact: false
-        // On by default (question 68 a): moving another control switches the map to it.
+        // On by default (question 68 a): moving another control switches the map to it. The
+        // editor's `followPresses`, the program's option (16 S106).
         ThemedMenuItem {
             actionId: "flowEditor.option.followSwitch"
             text: "Switch the Map to the Control You Move"
             checkable: true
-            checked: Sizes.followSwitch(_win.editor)
+            checked: _win.editor.followPresses
             onTriggered: {
                 _win.act("option.followSwitch", { on: checked }, "menu-item")
-                checked = Qt.binding(() => Sizes.followSwitch(_win.editor))
+                checked = Qt.binding(() => _win.editor.followPresses)
             }
         }
         ThemedMenuSeparator {}

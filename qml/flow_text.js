@@ -17,9 +17,6 @@
 // Today's sizes: the defaults (Rust's `KINDS`).
 var DEFAULTS = { title: 13, detail: 11, label: 10, note: 10 }
 
-// Options › Switch the Map to the Control You Move (question 68 a), a program setting.
-var FOLLOW_SWITCH = "flow-editor-follow-switch"
-
 // Options › Text Size's submenus, in order: each kind's program setting and the sizes it offers,
 // today's among them (Rust's `text_sizes.rs` `KINDS`; test_flow_text_sizes.py keeps them equal).
 var KINDS = [
@@ -43,18 +40,13 @@ function sizeText(k, s) {
     return s === DEFAULTS[k.name] ? s + " (default)" : String(s)
 }
 
-// The editor's Options menu settings now (its `optionsJson`, by key), or {} when it has none.
+// The editor's text sizes now (its `optionsJson`, by key), or {} when it has none.
 function options(editor) {
     try {
         return JSON.parse(String(editor && editor.optionsJson || "{}")) || {}
     } catch (e) {
         return {}
     }
-}
-
-// Switch the Map to the Control You Move: on unless the editor says it is off.
-function followSwitch(editor) {
-    return options(editor)[FOLLOW_SWITCH] !== false
 }
 
 // The chosen size of a kind: the editor's, else today's.

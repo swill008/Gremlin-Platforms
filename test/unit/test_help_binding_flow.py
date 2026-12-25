@@ -153,7 +153,8 @@ def test_the_menu_table_names_every_menu_row(qapp: QtCore.QCoreApplication) -> N
     topic = next(t for t in help_book.load()[1]
                  if t["id"] == "binding-flow-editor-window")
     menus = _menu_rows()
-    assert set(menus) == {"File", "Edit", "View", "Insert", "Arrange", "Help"}
+    # Options (16 S347, G10): the editor's own options, between Arrange and Help.
+    assert set(menus) == {"File", "Edit", "View", "Insert", "Arrange", "Options", "Help"}
     missing: list[str] = []
     for menu, rows in menus.items():
         row = r"<tr><td><b>" + re.escape(menu) + r"</b></td><td>(.*?)</td></tr>"

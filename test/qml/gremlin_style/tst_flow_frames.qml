@@ -79,6 +79,7 @@ TestCase {
                 property string redoText: ""
                 property bool canUndo: false
                 property bool canRedo: false
+                // Options › Switch the Map to the Control You Move reads it.
                 property bool followPresses: false
                 // What FlowMenuBar.qml reads since the split menus (Save as Flow…, Fade Highlights).
                 property string saveFlowReason: ""

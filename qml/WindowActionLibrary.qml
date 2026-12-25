@@ -204,6 +204,9 @@ ApplicationWindow {
             text: _choice.label
             font.pixelSize: Style.dp(12)
             color: Style.fgMuted
+            // The owner's short word (Show, Level); a longer one is cut (09 S196).
+            elide: Text.ElideRight
+            Layout.maximumWidth: Style.dp(80)
         }
         Repeater {
             model: _choice.choices

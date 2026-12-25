@@ -288,14 +288,6 @@ function list(w) {
           },
           { args: [ arg("filter", "choice", false, "All, the bound controls, or the controls with no binding.", ["all", "bound", "notBound"]),
                     arg("find", "string", false, "The text in Find a control….") ] }),
-        // The program option Switch the Map to the Control You Move (16 S106): the program
-        // keeps it, not the window's view.
-        a("followPresses", "Follow Presses",
-          function(args) {
-              var on = args.on !== undefined ? !!args.on : !w.editor.followPresses
-              return answer(w.editor.setFollowPresses(on))
-          },
-          { args: [ onArg ], checked: function() { return w.editor.followPresses } }),
         a("fadeHighlights", "Fade Highlights",
           function(args) {
               var on = args.on !== undefined ? !!args.on : !w.editor.fadeHighlights
@@ -328,14 +320,12 @@ function list(w) {
                     arg("size", "int", true, "The grid's size, chart units.") ] }),
         // The Options menu (the user: "these should be in a new menu for options, so we have a
         // place to put them."; G7 question 68 a, G10 questions 71, 72 a): program settings, the
-        // same for every profile, kept by the editor (`optionsJson`); nothing goes in the profile
-        // and no History line. A text size redraws the map at once.
+        // same for every profile; nothing goes in the profile and no History line. Switch the Map
+        // is the program option the editor reads at each press (`followPresses`, 16 S106); the
+        // text sizes are kept by the editor (`optionsJson`) and redraw the map at once.
         a("option.followSwitch", "Switch the Map to the Control You Move",
-          function(args) {
-              var on = _on(args, Sizes.followSwitch(w.editor))
-              return answer(w.editor.setOption(Sizes.FOLLOW_SWITCH, JSON.stringify(on)))
-          },
-          { args: [ onArg ], checked: function() { return Sizes.followSwitch(w.editor) } }),
+          function(args) { return answer(w.editor.setFollowPresses(_on(args, w.editor.followPresses))) },
+          { args: [ onArg ], checked: function() { return w.editor.followPresses } }),
         a("option.textSize", "Text Size",
           function(args) {
               var k = Sizes.kind(String(args.kind))

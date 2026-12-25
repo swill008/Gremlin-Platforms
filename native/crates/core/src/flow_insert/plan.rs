@@ -1,16 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The plan before inserting a flow (16 S194-S197, 08 S149, 09 S200, 10 S69, S83; contract D
-//! 3.5, D-Q1 a): what the flow's boxes need from this profile and this PC, whether the box
-//! **Before you insert "<name>"** must open, and the box's model in the one shape
-//! `LibraryBefore.qml` reads for Copy and Restore.
+//! 3.5, D-Q1 a): what the flow's boxes need from this profile and this PC, and the program's own
+//! picks the insert goes in with (S194: no box, no question).
 //!
 //! From the flow's boxes only. The world's answers come in [`PlanFacts`], read before the
 //! profile's lock; this module reads the model and the facts and changes nothing.
 
 use std::collections::{BTreeMap, BTreeSet, HashSet};
-
-use serde_json::{json, Map, Value};
 
 use crate::action_library::flow::stick_id;
 use crate::action_library::SavedFlow;
@@ -18,7 +15,7 @@ use crate::action_registry::modes_named;
 use crate::device_pack::plan_lines::{self, LinkPlace};
 use crate::device_pack::{vjoy_number, Facts, NoWorld, OscIdent, PackWorld};
 use crate::event::InputType;
-use crate::library_copy::{output_uses, vjoy_sends, Before, Choices, MissingLogical, OutputUse};
+use crate::library_copy::{output_uses, vjoy_sends, Choices, MissingLogical, OutputUse};
 use crate::pack_refs::{rewrite, RefMoves};
 use crate::profile_model::actions::et_tostring;
 use crate::profile_model::modes::same_mode_name;
@@ -33,8 +30,7 @@ use super::{InsertAt, InsertChoices, MADE_MODES_GO_UNDER};
 pub struct FlowPlan {
     pub name: String,
     pub boxes: usize,
-    /// The control it connects to ("Button 4"), "" when nothing is connected (the closing
-    /// line, S197). The editor may put its own shown name here before [`FlowPlan::before_json`].
+    /// The control it connects to ("Button 4"), "" when nothing is connected (S197).
     pub control: String,
     /// `library_copy::OutputUse` with `in_use`: the outputs this PC lacks, and the outputs the
     /// profile already sends to (S195).
@@ -127,22 +123,9 @@ pub fn plan_flow(
 }
 
 impl FlowPlan {
-    /// S194: a vJoy this PC lacks, a tested mode the profile lacks, an output in use, a missing
-    /// Logical Device input, OSC input or OSC target. Keys, addresses, sounds and programs
-    /// alone never open the box (S197).
-    pub fn needs_choice(&self) -> bool {
-        let output = |o: &OutputUse| (is_vjoy(&o.name) && !o.here) || o.in_use > 0;
-        self.outputs.iter().any(output)
-            || !self.tests_modes.is_empty()
-            || !self.missing_logical.is_empty()
-            || !self.osc_inputs.is_empty()
-            || !self.osc_targets.is_empty()
-            || !self.lost_osc_targets.is_empty()
-    }
-
-    /// The choices the box starts with: every Create selected (S196 "selected at first";
-    /// S197, 09 S200 the same Create as 08 S122), no output moved yet (each `to` is the plan's
-    /// own pick). Each entry is the text the box lists for it.
+    /// The program's own picks the insert goes in with (S194): every Create selected (S196,
+    /// S197, 09 S200 the same Create as 08 S122), no output moved (each `to` is the plan's own
+    /// pick).
     pub fn first_choices(&self) -> InsertChoices {
         InsertChoices {
             outputs: BTreeMap::new(),
@@ -161,77 +144,7 @@ impl FlowPlan {
         }
     }
 
-    /// The Before box's model: `library_copy::Before::json`'s keys (so `LibraryBefore.qml`
-    /// reads one shape) plus `title`, `whose: "profile"`, `testsModes`, `lostOscTargets` and
-    /// `closing` (contract D 3.5). `makesModes` stays empty: a flow's modes are `testsModes`.
-    pub fn before_json(&self) -> Value {
-        let before = Before {
-            facts: self.facts.clone(),
-            outputs: self.outputs.clone(),
-            missing_logical: self.logical_names(),
-            makes_modes: Vec::new(),
-            osc_inputs: self
-                .osc_inputs
-                .iter()
-                .map(PlanFacts::osc_input_name)
-                .collect(),
-            osc_targets: self
-                .osc_targets
-                .iter()
-                .map(|row| {
-                    let name = plan_lines::row_text(row, "name");
-                    if name.trim().is_empty() {
-                        plan_lines::row_text(row, "id")
-                    } else {
-                        name
-                    }
-                })
-                .collect(),
-            other_devices: self.other_devices.clone(),
-            refused: String::new(),
-        };
-        let modes: Vec<Value> = self
-            .tests_modes
-            .iter()
-            .map(|mode| {
-                json!({"mode": mode, "create": self.choices.make_modes.contains(mode),
-                       "under": self.under})
-            })
-            .collect();
-        let mut map: Map<String, Value> = Map::new();
-        map.insert("title".into(), json!(self.title()));
-        map.insert("whose".into(), json!("profile"));
-        map.extend(before.json());
-        map.insert("testsModes".into(), modes.into());
-        map.insert("lostOscTargets".into(), json!(self.lost_osc_targets));
-        map.insert("closing".into(), json!(self.closing()));
-        Value::Object(map)
-    }
-
-    /// "Before you insert "<name>"" (10 S69, 16 S194).
-    pub fn title(&self) -> String {
-        format!("Before you insert \"{}\"", self.name)
-    }
-
-    /// S197's last line, with n and the control filled in; with nothing connected it leaves
-    /// "connected to <control>" out (detail 3.10 c).
-    pub fn closing(&self) -> String {
-        let boxes = match self.boxes {
-            1 => "1 box".to_owned(),
-            n => format!("{n} boxes"),
-        };
-        let connected = if self.control.is_empty() {
-            ",".to_owned()
-        } else {
-            format!(", connected to {}", self.control)
-        };
-        format!(
-            "Inserting only adds: copies of the flow's {boxes}{connected} where you dropped it. \
-             Nothing in your profile is replaced. One Undo takes the whole insert back."
-        )
-    }
-
-    /// "Button 3": the Logical Device inputs as the box lists them (Copy's words).
+    /// "Button 3": the missing Logical Device inputs by name (Copy's words).
     fn logical_names(&self) -> Vec<String> {
         let mut names: Vec<String> = Vec::new();
         for (kind, number, _) in &self.missing_logical {
@@ -244,13 +157,13 @@ impl FlowPlan {
     }
 }
 
-/// How the Before box lists a missing Logical Device input, "Button 3" (the one rule: the box's rows, the
-/// choices that name them, and the Create that reads them back).
+/// A missing Logical Device input's name, "Button 3" (the one rule: the choices that name them
+/// and the Create that reads them back).
 pub(crate) fn logical_name(kind: &str, number: i64) -> String {
     format!("{} {number}", plan_lines::kind_word(kind))
 }
 
-/// The control as the box names it: "Button 4", "X Axis", "Hat 1" (keys by their number; the
+/// The control by name: "Button 4", "X Axis", "Hat 1" (keys by their number; the
 /// editor may name them better, see [`FlowPlan::control`]).
 fn control_name(key: &InputKey) -> String {
     control_word(

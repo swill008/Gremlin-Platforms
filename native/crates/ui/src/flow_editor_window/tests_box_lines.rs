@@ -11,7 +11,10 @@ use serde_json::{Map, Value};
 use super::box_lines::{control_height_of, height_of, joined_text};
 use super::tests::parsed;
 use super::tests_values::{editor, env};
-use super::{FlowEditor, TextSizes, FOLLOW_SWITCH, KINDS};
+use super::{FlowEditor, TextSizes, KINDS};
+
+/// Options › Switch the Map to the Control You Move: the program option `follow_presses` keeps.
+const FOLLOW_SWITCH: &str = "flow-editor-follow-switch";
 
 fn chart_box<'a>(chart: &'a Value, id: &str) -> &'a Value {
     chart["boxes"]
@@ -160,27 +163,40 @@ fn reset_text_sizes_puts_the_defaults_back() {
     let options = parsed(&ed.options_json());
     for kind in &KINDS {
         assert_eq!(options[kind.key], kind.default, "{options}");
-        assert_eq!(env.options.lock().unwrap()[kind.key], kind.default);
+        // A kind that was changed is written back; one never changed was never written.
+        let kept = env.options.lock().unwrap().get(kind.key).cloned();
+        assert!(
+            kept.as_ref().is_none_or(|v| *v == kind.default),
+            "{}: {kept:?}",
+            kind.key
+        );
     }
+    assert_eq!(
+        editor(&env).text_sizes(),
+        TextSizes::default(),
+        "a new window reads them"
+    );
 }
 
-/// G10, question 68 a: the Options menu's five settings by their keys, Switch the Map on by
-/// default; a size the menu doesn't offer is refused; a new window reads the kept ones. Fails on
+/// G10, question 68 a: the Options menu's four text sizes by their keys; a size the menu doesn't
+/// offer is refused; a new window reads the kept ones. Switch the Map has one owner, the
+/// editor's `follow_presses` (on by default), so `set_option` refuses its key. Fails on
 /// d754d96c8: there was no `options_json`.
 #[test]
 fn the_options_are_kept_by_key_and_read_back() {
     let env = env();
     let mut ed = editor(&env);
     let options = parsed(&ed.options_json());
-    assert_eq!(options[FOLLOW_SWITCH], true, "{options}");
-    assert_eq!(options.as_object().map(Map::len), Some(5), "{options}");
+    assert_eq!(options.as_object().map(Map::len), Some(4), "{options}");
+    assert!(ed.follow_presses(), "on by default");
     assert!(!ed.set_option("flow-editor-text-title", "7").is_empty());
     assert!(!ed.set_option("flow-editor-text-size", "12").is_empty());
-    assert_eq!(ed.set_option(FOLLOW_SWITCH, "false"), "");
+    assert!(!ed.set_option(FOLLOW_SWITCH, "false").is_empty());
+    assert_eq!(ed.set_follow_presses(false), "");
     assert_eq!(ed.set_option("flow-editor-text-label", "12"), "");
     let again = editor(&env);
     let options = parsed(&again.options_json());
-    assert_eq!(options[FOLLOW_SWITCH], false, "{options}");
+    assert!(!again.follow_presses(), "the program's option is read back");
     assert_eq!(options["flow-editor-text-label"], 12, "{options}");
     assert_eq!(again.text_sizes().label, 12);
 }

@@ -442,8 +442,15 @@ fn with_mode_kinds<R>(f: impl FnOnce() -> R) -> R {
     crate::action_registry::with_declarations(declarations, f)
 }
 
+/// The plan's outputs, one object each, by the fields the tests compare.
 fn output_json(plan: &FlowPlan) -> Value {
-    plan.before_json()["outputs"].clone()
+    plan.outputs
+        .iter()
+        .map(|o| {
+            json!({"name": o.name, "actions": o.actions, "here": o.here, "to": o.to,
+                   "choices": o.choices, "shared": o.shared, "inUse": o.in_use})
+        })
+        .collect()
 }
 
 // ---- the pin: the moved line builders answer as before (D-Q1 a) -------------------------------
@@ -561,13 +568,14 @@ fn the_moved_line_builders_answer_as_before() {
 
 // ---- S194, S195: the outputs --------------------------------------------------------------------
 
-/// S194, 10 S83: vJoy 1 is here and nothing of the profile sends to it: no box.
+/// S194, 10 S83: vJoy 1 is here and nothing of the profile sends to it: it stays, with
+/// nothing else to make.
 #[test]
 fn a_flow_with_nothing_to_choose_needs_no_box() {
     let flow = flow("Press", &[vjoy_box("b1", 1, "button", 1)], vec![]);
     let model = profile(&[("Default", None)], &[("Default", 1, "button", 2)]);
     let plan = planned(&flow, &model, &pc(&[1, 2]), &chart());
-    assert!(!plan.needs_choice(), "{plan:?}");
+    assert_eq!(plan.first_choices(), InsertChoices::default(), "{plan:?}");
     assert_eq!(
         output_json(&plan),
         json!([{"name": "vJoy 1", "actions": 1, "here": true, "to": "vJoy 1", "choices": [],
@@ -582,7 +590,6 @@ fn a_vjoy_this_pc_lacks_needs_a_choice_unused_first() {
     let flow = flow("Press", &[vjoy_box("b1", 4, "button", 1)], vec![]);
     let model = profile(&[("Default", None)], &[("Default", 1, "button", 7)]);
     let plan = planned(&flow, &model, &pc(&[1, 2, 3]), &chart());
-    assert!(plan.needs_choice());
     assert_eq!(
         output_json(&plan),
         json!([{"name": "vJoy 4", "actions": 1, "here": false, "to": "vJoy 2",
@@ -607,7 +614,6 @@ fn an_output_the_profile_uses_needs_a_choice_with_the_flows_vjoy_first() {
     for mode in ["Default", "Combat"] {
         let model = profile(&modes, &[(mode, 1, "button", 1)]);
         let plan = planned(&flow, &model, &pc(&[1, 2]), &chart());
-        assert!(plan.needs_choice(), "used in {mode}");
         assert_eq!(
             output_json(&plan),
             json!([{"name": "vJoy 1", "actions": 1, "here": true, "to": "vJoy 1",
@@ -618,13 +624,12 @@ fn an_output_the_profile_uses_needs_a_choice_with_the_flows_vjoy_first() {
     let model = profile(&modes, &[("Combat", 1, "button", 2)]);
     let plan = planned(&flow, &model, &pc(&[1, 2]), &chart());
     assert_eq!(plan.outputs[0].in_use, 0);
-    assert!(!plan.needs_choice());
 }
 
 // ---- S196: the modes ----------------------------------------------------------------------------
 
 /// S196: a Condition tests Landing, which the profile lacks: listed, made under Default, and
-/// Create is selected at first; with no Default the line says it is made at the top.
+/// Create is selected at first; with no Default it is made at the top.
 #[test]
 fn a_mode_the_flow_tests_that_the_profile_lacks_needs_a_choice() {
     with_mode_kinds(|| {
@@ -635,14 +640,11 @@ fn a_mode_the_flow_tests_that_the_profile_lacks_needs_a_choice() {
         );
         let plan = planned(&flow, &default_only(), &pc(&[1]), &chart());
         assert_eq!(plan.tests_modes, ["Landing"]);
-        assert!(plan.needs_choice());
         let first = plan.first_choices();
         assert_eq!(first.make_modes, ["Landing"]);
         let plan = plan_with(&flow, &default_only(), &pc(&[1]), &chart(), &first);
-        assert_eq!(
-            plan.before_json()["testsModes"],
-            json!([{"mode": "Landing", "create": true, "under": "Default"}])
-        );
+        assert_eq!(plan.choices.make_modes, ["Landing"]);
+        assert_eq!(plan.under, "Default");
         let cleared = plan_with(
             &flow,
             &default_only(),
@@ -650,11 +652,11 @@ fn a_mode_the_flow_tests_that_the_profile_lacks_needs_a_choice() {
             &chart(),
             &InsertChoices::default(),
         );
-        assert_eq!(cleared.before_json()["testsModes"][0]["create"], false);
+        assert!(cleared.choices.make_modes.is_empty());
         let no_default = profile(&[("Flight", None)], &[]);
         let plan = planned(&flow, &no_default, &pc(&[1]), &chart());
         assert_eq!(plan.tests_modes, ["Default", "Landing"]);
-        assert_eq!(plan.before_json()["testsModes"][0]["under"], "");
+        assert_eq!(plan.under, "");
     });
 }
 
@@ -667,7 +669,7 @@ fn a_change_mode_target_the_profile_lacks_is_not_a_reason() {
         assert_eq!(action_registry_modes(&flow.boxes[0]), ["Landing"]);
         let plan = planned(&flow, &default_only(), &pc(&[1]), &chart());
         assert!(plan.tests_modes.is_empty());
-        assert!(!plan.needs_choice());
+        assert_eq!(plan.first_choices(), InsertChoices::default());
     });
 }
 
@@ -686,17 +688,16 @@ fn a_missing_logical_input_osc_input_or_osc_target_needs_a_choice() {
     let model = default_only();
     let logical = flow("L", &[logical_box("b1", "button", 3)], vec![]);
     let plan = planned(&logical, &model, &pc, &chart());
-    assert!(plan.needs_choice());
-    assert_eq!(plan.before_json()["missingLogical"], json!(["Button 3"]));
+    assert_eq!(
+        plan.missing_logical,
+        vec![("button".to_owned(), 3, String::new())]
+    );
     assert_eq!(plan.first_choices().make_logical, ["Button 3"]);
 
     let osc = flow("O", &[input_test("b1", UUID_OSC, "button", 5)], vec![]);
     let plan = planned(&osc, &model, &pc, &chart());
-    assert!(plan.needs_choice());
-    assert_eq!(
-        plan.before_json()["addsOsc"],
-        json!({"inputs": ["Button 5"], "targets": []})
-    );
+    assert_eq!(plan.osc_inputs.len(), 1, "{:?}", plan.osc_inputs);
+    assert!(plan.osc_targets.is_empty());
     assert_eq!(plan.first_choices().make_osc_inputs, ["Button 5"]);
 
     let row = FlowOscTarget {
@@ -707,11 +708,9 @@ fn a_missing_logical_input_osc_input_or_osc_target_needs_a_choice() {
     };
     let sends = flow("S", &[send_osc("b1", "t9", "Mixer")], vec![row]);
     let plan = planned(&sends, &model, &pc, &chart());
-    assert!(plan.needs_choice());
-    assert_eq!(
-        plan.before_json()["addsOsc"],
-        json!({"inputs": [], "targets": ["Mixer"]})
-    );
+    assert!(plan.osc_inputs.is_empty());
+    let targets: Vec<Value> = plan.osc_targets.iter().map(|t| t["name"].clone()).collect();
+    assert_eq!(targets, [json!("Mixer")]);
     assert_eq!(plan.first_choices().make_osc_targets, ["t9"]);
     assert!(plan
         .facts
@@ -733,7 +732,7 @@ fn a_missing_logical_input_osc_input_or_osc_target_needs_a_choice() {
         &chart(),
         &InsertChoices::default(),
     );
-    assert!(!plan.needs_choice(), "{plan:?}");
+    assert!(plan.osc_targets.is_empty(), "{plan:?}");
     assert_eq!(
         plan.osc_target_moves,
         BTreeMap::from([("t9".to_owned(), "h1".to_owned())])
@@ -752,18 +751,14 @@ fn an_osc_target_with_no_row_is_one_the_flow_cant_bring() {
     let plan = planned(&flow, &default_only(), &pc(&[1]), &chart());
     assert!(plan.osc_targets.is_empty());
     assert_eq!(plan.lost_osc_targets, ["Desk"]);
-    assert!(plan.needs_choice());
-    let json = plan.before_json();
-    assert_eq!(json["lostOscTargets"], json!(["Desk"]));
-    assert_eq!(json["addsOsc"]["targets"], json!([]));
     assert!(plan.first_choices().make_osc_targets.is_empty());
 }
 
 // ---- S197, 08 S149: what arrives without a question ----------------------------------------------
 
-/// S197, 08 S149: keys, a network address, a sound and a program ask nothing, yet the box lists
-/// them when it opens (here for a vJoy this PC lacks): "Types keys", the address, the sound
-/// (not on this PC) and the program with Link....
+/// S197, 08 S149: keys, a network address, a sound and a program ask nothing and make nothing,
+/// yet the plan's lines name them: "Types keys", the address, the sound (not on this PC) and the
+/// program with Link....
 #[test]
 fn keys_addresses_sounds_and_programs_ask_nothing_but_are_listed() {
     let (mut world, store) = pc(&[1]);
@@ -777,13 +772,12 @@ fn keys_addresses_sounds_and_programs_ask_nothing_but_are_listed() {
     ];
     let model = default_only();
     let plan = planned(&flow("Quiet", &quiet, vec![]), &model, &pc, &on_button(4));
-    assert!(!plan.needs_choice(), "{plan:?}");
+    assert_eq!(plan.first_choices(), InsertChoices::default(), "{plan:?}");
     let mut loud = quiet.to_vec();
     loud.push(vjoy_box("b5", 4, "button", 1));
     let plan = planned(&flow("Loud", &loud, vec![]), &model, &pc, &on_button(4));
-    assert!(plan.needs_choice());
     assert_eq!(
-        plan.before_json()["facts"],
+        plan.facts.to_value(),
         json!({
             "links": [{"kind": "program", "path": "C:\\Games\\tool.exe", "arguments": "--quiet",
                        "inputs": ["Button 4 in Default"]}],
@@ -815,11 +809,10 @@ fn controls_this_vjoy_lacks_are_listed() {
         plan.facts.does,
         ["vJoy 1 here doesn't have Button 30. Actions that send to it do nothing."]
     );
-    assert!(!plan.needs_choice());
 }
 
-/// S197, detail 3.10 c: the closing line counts the boxes and names the control; with nothing
-/// connected it names none.
+/// S197, detail 3.10 c: the plan counts the boxes and names the control; with nothing connected
+/// it names none.
 #[test]
 fn the_closing_line_counts_the_boxes_and_names_the_control() {
     let boxes = [
@@ -830,24 +823,14 @@ fn the_closing_line_counts_the_boxes_and_names_the_control() {
     let flow = flow("Toggle by mode", &boxes, vec![]);
     let model = default_only();
     let onto = planned(&flow, &model, &pc(&[1]), &on_button(4));
-    let json = onto.before_json();
-    assert_eq!(json["title"], "Before you insert \"Toggle by mode\"");
-    assert_eq!(json["whose"], "profile");
-    assert_eq!(
-        json["closing"],
-        "Inserting only adds: copies of the flow's 3 boxes, connected to Button 4 where you \
-         dropped it. Nothing in your profile is replaced. One Undo takes the whole insert back."
-    );
+    assert_eq!(onto.name, "Toggle by mode");
+    assert_eq!((onto.boxes, onto.control.as_str()), (3, "Button 4"));
     let dropped = planned(&flow, &model, &pc(&[1]), &chart());
-    assert_eq!(
-        dropped.closing(),
-        "Inserting only adds: copies of the flow's 3 boxes, where you dropped it. Nothing in \
-         your profile is replaced. One Undo takes the whole insert back."
-    );
+    assert_eq!((dropped.boxes, dropped.control.as_str()), (3, ""));
 }
 
-/// 08 S149: no whole-device lines for a flow (no mode counts, no map pictures, no backup): the
-/// box's keys are Copy's plus the insert's own, and Copy's "makes modes" stays empty.
+/// 08 S149: no whole-device lines for a flow (no mode counts, no map pictures, no backup): a
+/// flow's modes are the ones it tests.
 #[test]
 fn whole_device_lines_are_never_shown_for_a_flow() {
     with_mode_kinds(|| {
@@ -861,32 +844,9 @@ fn whole_device_lines_are_never_shown_for_a_flow() {
             &pc(&[1]),
             &chart(),
         );
-        let json = plan.before_json();
-        let keys: Vec<&str> = json
-            .as_object()
-            .unwrap()
-            .keys()
-            .map(String::as_str)
-            .collect();
-        assert_eq!(
-            keys,
-            [
-                "title",
-                "whose",
-                "facts",
-                "outputs",
-                "missingLogical",
-                "makesModes",
-                "addsOsc",
-                "otherDevices",
-                "refused",
-                "testsModes",
-                "lostOscTargets",
-                "closing"
-            ]
-        );
-        assert_eq!(json["makesModes"], json!([]));
-        assert_eq!(json["facts"]["does"], json!([]));
+        assert_eq!(plan.tests_modes, ["Landing"]);
+        assert!(plan.facts.does.is_empty(), "{:?}", plan.facts);
+        assert!(plan.facts.links.is_empty(), "{:?}", plan.facts);
     });
 }
 
@@ -901,7 +861,6 @@ fn other_devices_are_named_but_not_the_one_dropped_on() {
     let flow = flow("Both", &boxes, vec![]);
     let plan = planned(&flow, &default_only(), &pc(&[1]), &on_button(4));
     assert_eq!(plan.other_devices, ["Throttle"]);
-    assert!(!plan.needs_choice());
     let plan = plan_with(
         &flow,
         &default_only(),
@@ -1038,7 +997,6 @@ fn a_tested_mode_that_differs_only_in_capitals_is_the_profiles_own() {
         );
         let plan = planned(&lower, &model, &pc(&[1]), &chart());
         assert!(plan.tests_modes.is_empty(), "{:?}", plan.tests_modes);
-        assert!(!plan.needs_choice());
         let (world, store) = pc(&[1]);
         let facts = PlanFacts::gather_boxes(&lower.boxes, &[], &world, &store);
         assert_eq!(lacks(&lower.boxes[0], &model, &facts), None);
@@ -1077,5 +1035,5 @@ fn a_missing_osc_input_comes_with_the_flow_files_row() {
     let plan = planned(&osc, &default_only(), &pc(&[1]), &chart());
     assert_eq!(plan.osc_inputs.len(), 1, "{:?}", plan.osc_inputs);
     assert_eq!(Value::Object(plan.osc_inputs[0].clone()), row);
-    assert!(plan.needs_choice());
+    assert_eq!(plan.first_choices().make_osc_inputs.len(), 1);
 }

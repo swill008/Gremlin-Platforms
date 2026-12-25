@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Binding Flow Editor's Options menu, the Rust part (G7 question 68, G10 questions 71 and
-//! 72 a; the user: "these should be in a new menu for options, so we have a place to put
-//! them."): **Switch the Map to the Control You Move** and **Text Size** for the four kinds of
-//! map text. They are program settings (`global/internal/flow-editor-*`, the settings registry),
-//! the same for every profile; a change writes nothing to the profile and no History line
-//! (History leaves the `internal` group out).
+//! The Binding Flow Editor's Options menu, the Rust part (G10 questions 71 and 72 a; the user:
+//! "these should be in a new menu for options, so we have a place to put them."): **Text Size**
+//! for the four kinds of map text. They are program settings (`global/internal/flow-editor-*`,
+//! the settings registry), the same for every profile; a change writes nothing to the profile and
+//! no History line (History leaves the `internal` group out). The menu's **Switch the Map to the
+//! Control You Move** is the editor's `follow_presses` (the program's option, read at each press).
 //!
 //! A box is as tall as its text at the chosen sizes (G6, G10): its title and its rows as one
 //! block, with today's 23 units of space round it, never less than `BOX.h` (the points stay
@@ -17,10 +17,6 @@ use serde_json::{json, Map, Value};
 
 use super::FlowEditor;
 use crate::backends::flow_editor::FlowEditorEnv;
-
-/// The program setting of Options › Switch the Map to the Control You Move (question 68 a): on by
-/// default. The window reads it (`optionsJson`); this file only keeps it.
-pub const FOLLOW_SWITCH: &str = "flow-editor-follow-switch";
 
 /// One kind of map text: its name in `optionsJson` and the chart's `layout.text`, its program
 /// setting, today's size (the default) and the sizes Options › Text Size offers.
@@ -151,16 +147,8 @@ impl TextSizes {
     }
 }
 
-/// The Options menu's settings as the editor holds them.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Options {
-    /// Switch the Map to the Control You Move (question 68 a: on by default).
-    pub follow_switch: bool,
-    pub text: TextSizes,
-}
-
-/// The saved settings: each default where none is saved or the saved size isn't offered.
-pub(super) fn saved(env: &dyn FlowEditorEnv) -> Options {
+/// The saved sizes: each default where none is saved or the saved size isn't offered.
+pub(super) fn saved(env: &dyn FlowEditorEnv) -> TextSizes {
     let mut text = TextSizes::default();
     for kind in &KINDS {
         let size = env
@@ -171,45 +159,29 @@ pub(super) fn saved(env: &dyn FlowEditorEnv) -> Options {
             text.set(kind.name, size);
         }
     }
-    Options {
-        follow_switch: env
-            .option(FOLLOW_SWITCH)
-            .and_then(|v| v.as_bool())
-            .unwrap_or(true),
-        text,
-    }
+    text
 }
 
 impl FlowEditor {
-    /// `optionsJson`: each Options menu setting by its key, `{"flow-editor-follow-switch": true,
-    /// "flow-editor-text-title": 13, ...}`.
+    /// `optionsJson`: each text size by its key, `{"flow-editor-text-title": 13, ...}`.
     pub fn options_json(&self) -> String {
         let mut out = Map::new();
-        out.insert(FOLLOW_SWITCH.into(), json!(self.options.follow_switch));
         for kind in &KINDS {
-            out.insert(kind.key.into(), json!(self.options.text.get(kind.name)));
+            out.insert(kind.key.into(), json!(self.text_sizes.get(kind.name)));
         }
         Value::Object(out).to_string()
     }
 
-    /// `flowEditor.option.set {key, value}`: one Options menu setting, `value` as JSON text
-    /// (`true`, `12`). A text size redraws the chart at once; nothing goes in the profile.
+    /// `flowEditor.option.textSize`: one text size by its key, `value` as JSON text (`12`). It
+    /// redraws the chart at once; nothing goes in the profile.
     pub fn set_option(&mut self, key: &str, value: &str) -> String {
         let Ok(value) = serde_json::from_str::<Value>(value) else {
             return self.refuse(format!("The value of {key} isn't JSON."));
         };
-        if key == FOLLOW_SWITCH {
-            let Some(on) = value.as_bool() else {
-                return self.refuse(format!("{key} is true or false."));
-            };
-            self.options.follow_switch = on;
-            self.env.set_option(key, &Value::Bool(on));
-            return String::new();
-        }
         let Some(kind) = KINDS.iter().find(|k| k.key == key) else {
             return self.refuse(format!("There's no Options setting {key}."));
         };
-        let mut text = self.options.text;
+        let mut text = self.text_sizes;
         let size = value.as_i64().and_then(|n| i32::try_from(n).ok());
         if !size.is_some_and(|size| text.set(kind.name, size)) {
             let sizes: Vec<String> = kind.sizes.iter().map(i32::to_string).collect();
@@ -226,11 +198,11 @@ impl FlowEditor {
 
     /// The sizes now (the tests' read).
     pub fn text_sizes(&self) -> TextSizes {
-        self.options.text
+        self.text_sizes
     }
 
     fn set_text_sizes(&mut self, text: TextSizes) -> String {
-        let was = self.options.text;
+        let was = self.text_sizes;
         if was == text {
             return String::new();
         }
@@ -240,7 +212,7 @@ impl FlowEditor {
                 self.env.set_option(kind.key, &json!(size));
             }
         }
-        self.options.text = text;
+        self.text_sizes = text;
         self.refresh();
         String::new()
     }
