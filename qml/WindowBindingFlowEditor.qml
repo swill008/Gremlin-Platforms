@@ -176,7 +176,7 @@ ApplicationWindow {
 
     // The open profile holds changes that are not on disk: the main window's own question, the
     // same one its Load, New and Quit ask (profileContainsUnsavedChanges: the profile, the
-    // Logical Device, OSC and the held Device Bindings names, 16 S366).
+    // Logical Device, OSC and the held Device Bindings names, 16 S394).
     function _profileUnsaved() {
         return !!backend && !!backend.profileContainsUnsavedChanges
     }
@@ -204,7 +204,7 @@ ApplicationWindow {
         close()
     }
 
-    // File › Save Profile (Ctrl+S): the main window's own save (16 S366). It saves everything the
+    // File › Save Profile (Ctrl+S): the main window's own save (16 S394). It saves everything the
     // profile saves: renames, the Logical Device, OSC. A profile with no file yet opens Save As.
     function saveProfile() {
         var main = Helpers.mainWindow()
@@ -444,7 +444,7 @@ ApplicationWindow {
         onCancelled: pending = null
     }
 
-    // Save / Don't Save / Cancel before closing with unsaved changes in the open profile (16 S366).
+    // Save / Don't Save / Cancel before closing with unsaved changes in the open profile (16 S394).
     DismissibleDialog {
         id: _profileGate
         property var pending: null

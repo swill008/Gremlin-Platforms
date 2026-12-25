@@ -4,7 +4,7 @@
 .pragma library
 .import Gremlin.Menus 1.0 as Menus
 
-// The Binding Flow Editor's save action (16 S366; the user, 2026-12-25: "when I hit save on the
+// The Binding Flow Editor's save action (16 S394; the user, 2026-12-25: "when I hit save on the
 // bindign flow editor I expect the renames to be saved then as well."): `flowEditor.profile.save`
 // (File › Save Profile, Ctrl+S), written once; WindowBindingFlowEditor.qml joins it to the
 // window's one list (13 S161). It runs the main window's own File › Save Profile

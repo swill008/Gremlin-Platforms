@@ -45,7 +45,7 @@ Popup {
     property bool _resultOk: false
 
     // discardLabel: another word for the middle button, for a window whose leaving keeps the
-    // changes in the open profile (the Binding Flow Editor's close, 16 S366); it still answers
+    // changes in the open profile (the Binding Flow Editor's close, 16 S394); it still answers
     // as the Discard button does (message.discard).
     function ask(message, discardLabel) {
         _onYes = null

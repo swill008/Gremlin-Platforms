@@ -2,8 +2,8 @@
 
 # SPDX-License-Identifier: GPL-3.0-only
 
-"""Save Profile in the Binding Flow Editor, and its close question, end to end (Spec: 16 S366,
-S367; 05 S26; the user, 2026-12-25: "when I hit save on the bindign flow editor I expect the
+"""Save Profile in the Binding Flow Editor, and its close question, end to end (Spec: 16 S394,
+S395; 05 S26; the user, 2026-12-25: "when I hit save on the bindign flow editor I expect the
 renames to be saved then as well." and "use the programs exisitng buttons for the save or you
 have unsaved data. 1a").
 
@@ -27,6 +27,7 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
+import mcp_ctl_client as ctl  # pyright: ignore[reportMissingImports]
 import pytest
 from parity_ui.harness import Ui, exit_program, need
 
@@ -34,7 +35,6 @@ from .harness import PROFILES, STICK_ID, AnotherCopyOpen, Program
 from .osc_support import wait_until
 from .test_binding_flow import EDITOR, editor_title, open_editor, open_page
 
-NEW_NAME = "Fire Alpha"
 STICK_MODULE = ("Gremlin Platforms", "modules", "Test Stick", "module.json")
 
 
@@ -95,16 +95,22 @@ def friendly_names(program: Program) -> list[str]:
     return [str(v) for v in friendly.values()]
 
 
-def rename_on_the_page(ui: Ui, program: Program, row: dict[str, Any]) -> None:
+def rename_on_the_page(ui: Ui, program: Program, row: dict[str, Any], new_name: str) -> None:
     """A rename on the Device Bindings page: held in the open profile, not on disk."""
     page = open_page(ui, program)
-    answer = ui.act(page, "bindings.row.rename", row=str(row["input"]["name"]), name=NEW_NAME)
+    answer = ui.act(page, "bindings.row.rename", row=str(row["input"]["name"]), name=new_name)
     assert isinstance(answer, dict) and answer.get("ran") is True, answer
-    assert NEW_NAME not in friendly_names(program), "a rename waits for a save"
+    assert new_name not in friendly_names(program), "a rename waits for a save"
 
 
 def message_ids(ui: Ui, title: str) -> set[str]:
     return {str(a["id"]) for a in ui.actions(title) if str(a["id"]).startswith("message.")}
+
+
+def close_asks(ui: Ui, title: str) -> None:
+    """Asks the window to close; the program says it stayed open (it asks about unsaved changes)."""
+    with pytest.raises(ctl.CallError, match="stayed open"):
+        ui.close(title)
 
 
 def editor_is_open(ui: Ui) -> bool:
@@ -114,24 +120,25 @@ def editor_is_open(ui: Ui) -> bool:
 def test_save_profile_in_the_editor_writes_the_renames_to_the_module_file(
     ui: Ui, program: Program, profile: Path
 ) -> None:
-    """16 S366: File > Save Profile of the editor (`flowEditor.profile.save`) is the main
+    """16 S394: File > Save Profile of the editor (`flowEditor.profile.save`) is the main
     window's own save, so a rename held from the Device Bindings page reaches the module file
     and the profile counts as saved. Fails on bf14f5904: `flowEditor.profile.save` is not
     declared by the editor (`not_found`), so there is no save in the editor."""
     row = first_row(program)
-    rename_on_the_page(ui, program, row)
+    new_name = "Fire Alpha"
+    rename_on_the_page(ui, program, row, new_name)
     assert need(program, "state").get("unsaved") is True
     open_editor(ui, program, control_of(row))
     answer = ui.act(editor_title(ui), "flowEditor.profile.save")
     assert isinstance(answer, dict) and answer.get("ran") is True, answer
-    assert wait_until(lambda: NEW_NAME in friendly_names(program)), friendly_names(program)
+    assert wait_until(lambda: new_name in friendly_names(program)), friendly_names(program)
     assert need(program, "state").get("unsaved") is False
 
 
 def test_the_close_question_appears_only_with_unsaved_work(
     ui: Ui, program: Program, profile: Path
 ) -> None:
-    """16 S367, 05 S26: with nothing unsaved the editor closes at once and asks nothing; with
+    """16 S395, 05 S26: with nothing unsaved the editor closes at once and asks nothing; with
     a rename held it shows the program's Save / Discard / Cancel question and stays open;
     Cancel keeps it open; the middle button ("Don't Save") closes it and the rename stays in
     the open profile (closing never loses changes); Save writes the file, then closes. Fails on
@@ -145,10 +152,11 @@ def test_the_close_question_appears_only_with_unsaved_work(
     ui.wait_for(title, gone=True)
     assert not editor_is_open(ui), "nothing unsaved: it closed with no question"
 
-    rename_on_the_page(ui, program, row)
+    new_name = "Fire Beta"
+    rename_on_the_page(ui, program, row, new_name)
     open_editor(ui, program, control)
     title = editor_title(ui)
-    ui.close(title)
+    close_asks(ui, title)
     assert wait_until(lambda: {"message.save", "message.discard", "message.cancel"} <= message_ids(ui, title))
     assert editor_is_open(ui), "the question holds the window open"
 
@@ -156,18 +164,18 @@ def test_the_close_question_appears_only_with_unsaved_work(
     assert wait_until(lambda: not message_ids(ui, title))
     assert editor_is_open(ui), "Cancel stays in the editor"
 
-    ui.close(title)
+    close_asks(ui, title)
     assert wait_until(lambda: "message.discard" in message_ids(ui, title))
     ui.act(title, "message.discard")
     ui.wait_for(title, gone=True)
     assert need(program, "state").get("unsaved") is True, "closing kept the rename in the profile"
-    assert NEW_NAME not in friendly_names(program)
+    assert new_name not in friendly_names(program)
 
     open_editor(ui, program, control)
     title = editor_title(ui)
-    ui.close(title)
+    close_asks(ui, title)
     assert wait_until(lambda: "message.save" in message_ids(ui, title))
     ui.act(title, "message.save")
     ui.wait_for(title, gone=True)
-    assert wait_until(lambda: NEW_NAME in friendly_names(program)), friendly_names(program)
+    assert wait_until(lambda: new_name in friendly_names(program)), friendly_names(program)
     assert need(program, "state").get("unsaved") is False
