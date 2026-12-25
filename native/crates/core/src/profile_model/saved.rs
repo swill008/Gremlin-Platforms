@@ -9,8 +9,9 @@ impl ProfileModel {
     // ---- saved state -------------------------------------------------------------
 
     /// The profile as it is saved: every box the file holds ([`profile_xml::write`]), the
-    /// unfinished and broken ones kept as they are (04 S11, to-do 271): the same text for the
-    /// file, a recovery copy, the Run's copy, a Device Pack and History.
+    /// unfinished and broken ones kept as they are (04 S11, to-do 271): the same text for a
+    /// recovery copy, the Run's copy, a Device Pack, History and the unsaved-changes compare; the
+    /// file adds the editor's views ([`Self::file_text`], D-16-VIEWS).
     pub fn xml_text(&self) -> String {
         profile_xml::write(&self.writable())
     }
@@ -167,8 +168,9 @@ impl ProfileModel {
 
     /// Writes the profile as it is, unfinished boxes included (04 S11): device names of the
     /// profile's inputs are filled in first (`name_of` gives a connected device's name), then
-    /// `write` gets the file's bytes (UTF-8 with a byte order mark), then the profile counts as
-    /// saved.
+    /// `write` gets the file's bytes (UTF-8 with a byte order mark: [`Self::file_text`], the
+    /// editor's views included), then the profile counts as saved. The saved snapshot and
+    /// [`Saved`]'s texts are [`Self::xml_text`], with no views (D-16-VIEWS).
     pub fn save(
         &mut self,
         path: &Path,
@@ -178,7 +180,7 @@ impl ProfileModel {
         self.update_device_names(name_of);
         let text = self.xml_text();
         let mut bytes = "\u{feff}".as_bytes().to_vec();
-        bytes.extend_from_slice(text.as_bytes());
+        bytes.extend_from_slice(self.file_text().as_bytes());
         write(path, &bytes)?;
         // The file now holds the placeholders: the question was answered once (04 S110).
         self.characters_replaced = false;

@@ -130,3 +130,22 @@ fn only_a_gate_leaders_cut_is_compared() {
     );
     assert_eq!(text(&whole), text(&sized), "a size is no difference");
 }
+
+/// 16 S55, D-16-VIEWS: a profile's `<views>` section is no part of what is compared, so a saved
+/// file (which holds the views) and the model's text or a recovery copy (which never do) compare
+/// equal. Fails on the old code: `strip_places` kept `<views>`, so every reopened profile with
+/// views offered its recovery copy and `profile.diff` named a difference.
+#[test]
+fn the_views_section_is_not_compared() {
+    let bare = format!("<profile><library>{BOX}</library></profile>");
+    let with_views = bare.replace(
+        "</library>",
+        r#"</library><views current="1"><view kind="overview" zoom="100" x="0" y="0"/><view kind="device" device="d1" zoom="150" x="3" y="4"><select id="a"/></view></views>"#,
+    );
+    let text = strip_places_text(&with_views);
+    assert!(!text.contains("<views"), "{text}");
+    assert_eq!(text, strip_places_text(&bare));
+    // Only a profile's own section goes: a box's child of that name is its content.
+    let inner = parse_element(r#"<action id="a"><views/></action>"#).unwrap();
+    assert!(strip_places(&inner).child("views").is_some());
+}

@@ -21,6 +21,9 @@ pub mod items;
 pub mod leader; // leaders (to-do 272): looks, spines, loose leaders
 mod of_profile; // FlowGraph::of, the whole profile's graph (FORMAT, 16 S1, S2)
 pub mod places;
+#[cfg(test)]
+mod tests_views;
+pub mod views; // the View pass (16 S55, D-16-VIEWS): the Overview and the opened views, saved
 pub mod xml;
 
 pub use frames::Frame;
@@ -35,6 +38,7 @@ pub use leader::{
     Spine,
 };
 pub use places::{strip_places, strip_places_text};
+pub use views::{Hidden, ViewKind, ViewRecord, Views};
 pub use xml::{
     add_connection, connections_of, for_each_id, fresh_duplicate_ids, fresh_ids_against,
     fresh_ids_line, fresh_repeated_connection_ids, gate_places_of, gate_sizes_of, lane_of,

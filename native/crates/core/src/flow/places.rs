@@ -9,7 +9,9 @@
 //! never differs. A size goes with its `<place>` (gates pass 31 a). Of a start's `<gate-leader>`
 //! only its `cut` is compared (gates pass 35 a): its free ends and `<look>` go, and a leader left
 //! with no `cut` goes, so a cut or a rejoin differs and a look, a spine or a moved free end
-//! doesn't.
+//! doesn't. The editor's views are no part of the profile's content either (16 S55, D-16-VIEWS):
+//! its `<views>` section goes, so a saved file, which holds them, and the model's text or a
+//! recovery copy, which never do, compare equal.
 
 use crate::profile_model::actions::et_tostring;
 use crate::profile_xml::{parse_element, Element, Node};
@@ -17,8 +19,9 @@ use crate::profile_xml::{parse_element, Element, Node};
 const PLACE: &str = "place";
 
 /// A deep copy of `element` with every `<place>` and every `<connect>`'s `<look>` removed, at
-/// any depth, and a profile's `<frames>` and `<leaders>` sections (FRAMES, pf9/frames; leaders,
-/// to-do 272); a `<gate-leader>` keeps only its gate and its `cut`, and goes when whole.
+/// any depth, and a profile's `<frames>`, `<leaders>` and `<views>` sections (FRAMES,
+/// pf9/frames; leaders, to-do 272; views, D-16-VIEWS); a `<gate-leader>` keeps only its gate and
+/// its `cut`, and goes when whole.
 pub fn strip_places(element: &Element) -> Element {
     let profile = element.tag == "profile";
     let connect = element.tag == "connect";
@@ -32,6 +35,7 @@ pub fn strip_places(element: &Element) -> Element {
                 Node::Element(child) if child.tag == PLACE => None,
                 Node::Element(child) if profile && child.tag == super::frames::SECTION => None,
                 Node::Element(child) if profile && child.tag == super::leader::SECTION => None,
+                Node::Element(child) if profile && child.tag == super::views::SECTION => None,
                 Node::Element(child) if connect && child.tag == super::leader::LOOK => None,
                 Node::Element(child) if child.tag == super::gate_leader::GATE_LEADER => {
                     strip_gate_leader(child).map(Node::Element)

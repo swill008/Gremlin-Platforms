@@ -281,6 +281,11 @@ pub struct Profile {
     /// `<frames>`, written only when there is one); a leader with both ends on points is a
     /// `<connect>`.
     pub leaders: Vec<crate::flow::LooseLeader>,
+    /// The Binding Flow Editor's views (16 S55, D-16-VIEWS): the Overview's ticks, the views
+    /// opened and the one shown (`<views>` after `<leaders>`, written only when not the default).
+    /// A model keeps them outside its document (`ProfileModel::views`), so the text it compares
+    /// never holds them; a file read and written outside a model keeps them.
+    pub views: crate::flow::Views,
     /// GRID hook (D-16-NO-BANDS, 16 S339): the Flow Editor's ruler guides, layout entries after the
     /// free control boxes (`<inputs><place guide x>`, [`crate::flow::grid`]).
     pub guides: crate::flow::grid::Guides,
@@ -309,6 +314,7 @@ impl Default for Profile {
             free_controls: Vec::new(),
             frames: Vec::new(),
             leaders: Vec::new(),
+            views: crate::flow::Views::default(),
             guides: crate::flow::grid::Guides::default(),
             scripts: Element::new("scripts"),
             devices: Vec::new(),
