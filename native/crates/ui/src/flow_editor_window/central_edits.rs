@@ -14,12 +14,13 @@
 //! right in the same step; it stays there until it is moved.
 
 use gremlin_core::flow::{FlowGraph, Place, SavedSize};
+use gremlin_core::flow_layout::central::JoinInput;
 use gremlin_core::flow_layout::joined::{joined_of, Joined};
-use gremlin_core::flow_layout::{self, GateKind, LayoutInput};
+use gremlin_core::flow_layout::{self, GateKind};
 use gremlin_core::profile_model::{normalize_uuid, StepKind};
 use serde_json::json;
 
-use super::chart;
+use super::central_json;
 use super::FlowEditor;
 
 /// The id the place is asked for before the gate has its own.
@@ -47,9 +48,9 @@ impl FlowEditor {
             let mode = chart.laid.members.get(start)?.mode;
             let mode = chart.laid.modes.get(mode)?.mode.clone();
             let device = binding["control"]["device"].as_str().map(normalize_uuid);
-            Some((joinable, mode, device, chart.heights.clone()))
+            Some((joinable, mode, device, chart.laid.clone()))
         });
-        let Some(Some((joinable, mode, device, heights))) = found else {
+        let Some(Some((joinable, mode, device, laid))) = found else {
             return self.refuse(format!("No {gate} gate is drawn on {start}."));
         };
         if !joinable {
@@ -70,24 +71,16 @@ impl FlowEditor {
             place: None,
             size: SavedSize::default(),
         };
-        let view = self.view.clone();
+        let known = self.known();
         let planned = self.read(|m| {
             let doc = m.document();
             let graph = FlowGraph::of(doc);
-            let placed = chart::kept_places(m);
-            let lanes = flow_layout::lanes_of(doc);
-            let central = flow_layout::central::joined_rects(&graph, doc);
-            let sizes = flow_layout::sizes_of(doc);
-            let input = LayoutInput {
-                graph: &graph,
-                modes: m.mode_list(),
-                shown: chart::shown_of(doc, &view),
-                placed: &placed,
-                lanes: &lanes,
-                heights: &heights,
-                sizes: &sizes,
-                central: &central,
-                grid: m.new_item_grid(),
+            let paths = central_json::paths_of(m, &graph, &laid, &known);
+            let rows = central_json::rows_of(&paths);
+            let input = JoinInput {
+                laid: &laid,
+                rows: &rows,
+                paused: known.run.paused,
             };
             let mut joined = joined_of(doc);
             joined.push(asked);

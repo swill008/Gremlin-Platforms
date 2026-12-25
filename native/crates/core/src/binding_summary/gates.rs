@@ -7,7 +7,7 @@
 //! A gate's `text` is its line under the gate's title (the chart writes the titles: "Mode:
 //! <mode>" from the path's mode, and "Claim"); `state` is how it is drawn.
 
-use crate::_registry::{self, Heading};
+use crate::action_registry::{self, Heading};
 use crate::event::InputType;
 use crate::flow::{FlowGraph, StartRef};
 use crate::health::Facts;

@@ -69,8 +69,6 @@ mod tests_leader_edit;
 #[cfg(test)]
 mod tests_load;
 #[cfg(test)]
-mod tests_size_edit;
-#[cfg(test)]
 mod tests_ops;
 #[cfg(test)]
 mod tests_undo;

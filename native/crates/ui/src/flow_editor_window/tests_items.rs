@@ -9,7 +9,7 @@
 use std::collections::HashMap;
 
 use gremlin_core::flow::{self, Gate, Place};
-use gremlin_core::flow_layout::gate_home;
+use gremlin_core::flow_layout::{gate_home, BOX};
 use gremlin_core::profile_xml::Profile;
 use serde_json::json;
 
@@ -51,7 +51,10 @@ fn a_gate_is_selected_and_moved_as_one_step_saved_with_its_binding() {
     let mut ed = editor(&env);
     assert_eq!(ed.select_box("s1/mode", false), "");
     assert_eq!(ed.selection().boxes, ["s1/mode"]);
-    assert_eq!(ed.saved_now("s1/mode"), Some(gate_home(Gate::Mode)));
+    assert_eq!(
+        ed.saved_now("s1/mode"),
+        Some(gate_home(Gate::Mode, BOX.w, BOX.w))
+    );
     assert_eq!(parsed(&ed.box_named("s1/mode")), json!({"box": "s1/mode"}));
     assert_eq!(parsed(&ed.box_named("s9/mode"))["code"], "not_found");
     assert_eq!(ed.move_box("s1/mode", AWAY.x, AWAY.y), "");

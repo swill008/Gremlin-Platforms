@@ -295,9 +295,9 @@ impl FlowEditor {
             Some((claim, matches!(leaders.get(gate).cut, Some(GateCut::Gone))))
         });
         let label = match gone {
-            Some((false, _)) => return self.refuse(NO_CLAIM.to_owned()),
-            Some((true, false)) => return self.refuse(HAS_LEADER.to_owned()),
-            Some((true, true)) => self
+            Some(Some((false, _))) => return self.refuse(NO_CLAIM.to_owned()),
+            Some(Some((true, false))) => return self.refuse(HAS_LEADER.to_owned()),
+            Some(Some((true, true))) => self
                 .named(|_, n| {
                     format!(
                         "Draw leader {} → {}",
@@ -306,6 +306,7 @@ impl FlowEditor {
                     )
                 })
                 .unwrap_or_default(),
+            Some(None) => return self.refuse(format!("No box is named {start}.")),
             None => return self.refuse(NO_PROFILE.to_owned()),
         };
         answer(self.edit(StepKind::Wiring, &label, |m| {
@@ -605,14 +606,5 @@ fn detach_label(output: bool) -> String {
         "Detach output end".to_owned()
     } else {
         "Detach input end".to_owned()
-    }
-}
-
-/// A gate leader's word on a row: "whole" or "detached" (`bindings.get`, the row picture).
-pub fn word(leaders: &flow::GateLeaders, gate: Gate) -> &'static str {
-    if leaders.is_whole(gate) {
-        "whole"
-    } else {
-        "detached"
     }
 }
