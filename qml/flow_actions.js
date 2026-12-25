@@ -82,12 +82,15 @@ function _pointAnswer(text) {
     return answer(t)
 }
 
-// The selection's counts, from the editor's selectionJson ({boxes, connections, frames}).
+// The selection's counts, from the editor's selectionJson ({boxes, connections, frames}); `central`
+// counts its central boxes ("central/<id>", 16 S72).
 function _selected(w) {
     var s = _json(String(w.editor.selectionJson || "{}")) || {}
-    var boxes = (s.boxes || []).length
+    var ids = s.boxes || []
+    var central = ids.filter(function(id) { return String(id).indexOf("central/") === 0 }).length
     // FRAMES hook (pf9/frames): selected frames count for Delete only (16 S342).
-    return { boxes: boxes, all: boxes + (s.connections || []).length, frames: (s.frames || []).length }
+    return { boxes: ids.length, all: ids.length + (s.connections || []).length, central: central,
+             frames: (s.frames || []).length }
 }
 
 // When the rows that work on the selection can be used: the one rule that both the menus
@@ -95,14 +98,15 @@ function _selected(w) {
 // action.run) read, so an action's state is its control's (13 S127). Delete and Duplicate
 // change the profile, so not while it is running; Tidy, Align and Distribute only move boxes
 // and work while it is running (16 S93, S100, S101). A duplicate of a named box (the box's
-// right-click menu) needs no selection.
+// right-click menu) needs no selection. Delete of central boxes alone splits them into gates,
+// layout only, so it works while running too (16 S72, question 37 a).
 function canDelete(w) {
     var s = _selected(w)
     // FRAMES hook (pf9/frames, 16 S343): a frame is layout, so a selection of frames alone is
     // deleted while the profile is running too, as a move is (16 S93).
     if (s.all === 0)
         return s.frames > 0
-    return !w.editor.running
+    return !w.editor.running || s.all === s.central
 }
 function canDuplicate(w, box) {
     return !w.editor.running && (box !== undefined || _selected(w).boxes === 1)
@@ -196,9 +200,11 @@ function list(w) {
         return o
     }
     var boxArg = arg("box", "string", true, "The box's id as bindings.get gives it, or a label one box has.")
-    // Selecting and moving take every item of the chart (D-16-MOVE-ANY): a box, a gate, a chip.
+    // Selecting and moving take every item of the chart (D-16-MOVE-ANY): a box, a gate, a chip,
+    // a central box (16 S72).
     var itemArg = arg("box", "string", true, "The box's id as bindings.get gives it, or a label one box has; "
-                      + "a gate as \"<start>/mode\" or \"<start>/claim\"; a mode's inherited chip as \"inherited/<mode>\".")
+                      + "a gate as \"<start>/mode\" or \"<start>/claim\"; a mode's inherited chip as \"inherited/<mode>\"; "
+                      + "a central box as \"central/<id>\".")
     var connectionArg = arg("connection", "string", true, "The connection's id as bindings.get gives it.")
     var bindingArg = arg("binding", "string", true, "The binding's id (its start's id, as bindings.list gives it).")
     var onArg = arg("on", "bool", false, "On or off; left out, it flips.")

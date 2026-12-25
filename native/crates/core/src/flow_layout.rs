@@ -180,7 +180,8 @@ pub struct Member {
 
 impl Laid {
     /// The saved place (16 S96) of a shown item drawn at `drawn`: a gate's from its start's drawn
-    /// place, every other item's the drawn point itself (the world plane, D-16-WORLD-CANVAS).
+    /// place, every other item's (a central box's too) the drawn point itself (the world plane,
+    /// D-16-WORLD-CANVAS).
     /// None for an id this chart doesn't draw.
     pub fn saved_place(&self, id: &str, drawn: Place) -> Option<Place> {
         self.saved_place_beside(id, drawn, &HashMap::new())
@@ -217,6 +218,8 @@ impl Laid {
                 .any(|group| group.mode == mode && group.inherited_place.is_some())
                 .then_some(drawn),
             Item::Free { .. } => self.free.contains_key(id).then_some(drawn),
+            // A central box's `<central-box x y>` is its drawn world point (16 S72).
+            Item::Central { .. } => self.drawn_place(id).map(|_| drawn),
         }
     }
 
@@ -230,7 +233,9 @@ impl Laid {
             .collect()
     }
 
-    /// Where a shown item is drawn: a box or start, a gate, a mode's inherited chip.
+    /// Where a shown item is drawn: a box or start, a gate, a mode's inherited chip, a Mode or
+    /// Claim central box (after [`central::gather`]; its Pause box follows its Claim box and is
+    /// no item).
     pub fn drawn_place(&self, id: &str) -> Option<Place> {
         match flow::item_of(id) {
             Item::Box(id) => self.places.get(id).copied(),
@@ -248,6 +253,11 @@ impl Laid {
                     .inherited_place
             }
             Item::Free { .. } => self.free.get(id).copied(),
+            Item::Central { id } => self
+                .central
+                .iter()
+                .find(|g| g.id == id && matches!(g.kind, GateKind::Mode | GateKind::Claim))
+                .map(|g| g.place),
         }
     }
 

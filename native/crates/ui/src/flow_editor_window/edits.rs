@@ -366,8 +366,10 @@ impl FlowEditor {
     // ---- deleting (16 S82; 13 S174) ----------------------------------------------------------
 
     /// Edit › Delete: the selection as one step, no question (16 S82). A selected control box
-    /// removes its binding (13 S72). A selected gate or inherited chip can't be deleted (16
-    /// S72): the boxes and connections go, it stays selected.
+    /// removes its binding (13 S72). A selected central box is split back into gates, as Split
+    /// into Gates does, in the same step (16 S72, question 37 a); alone it is the step "Split
+    /// into Gates", layout only, so it runs while the profile runs. A selected gate or inherited
+    /// chip can't be deleted (16 S72): the boxes and connections go, it stays selected.
     pub fn delete_selection(&mut self) -> String {
         let mut selection = self.selection().clone();
         let kept: Vec<String> = selection
@@ -381,21 +383,48 @@ impl FlowEditor {
             // FRAMES hook (pf9/frames, 16 S342): selected frames go, nothing inside them.
             return self.delete_selected_frames();
         }
+        let central_of = |id: &str| match flow::item_of(id) {
+            flow::Item::Central { id } => Some(id.to_owned()),
+            _ => None,
+        };
+        let central: Vec<String> = selection
+            .boxes
+            .iter()
+            .filter_map(|id| central_of(id))
+            .collect();
+        selection.boxes.retain(|id| central_of(id).is_none());
+        let only_central = selection.boxes.is_empty() && selection.connections.is_empty();
         // A free control box goes by its own rule (16 S63, D-16-FREE-CONTROL).
         let is_free = |id: &str| matches!(flow::item_of(id), flow::Item::Free { .. });
         let label = self
-            .named(
-                |m, n| match (selection.boxes.as_slice(), selection.connections.as_slice()) {
-                    ([one], []) => format!("Delete {}", n.name(one)),
-                    ([], [one]) => connection_name(m, n, one).map_or_else(
+            .named(|m, n| {
+                match (
+                    selection.boxes.as_slice(),
+                    selection.connections.as_slice(),
+                    central.len(),
+                ) {
+                    ([], [], 1) => "Split into Gates".to_owned(),
+                    ([one], [], 0) => format!("Delete {}", n.name(one)),
+                    ([], [one], 0) => connection_name(m, n, one).map_or_else(
                         || "Delete connection".to_owned(),
                         |c| format!("Delete connection {c}"),
                     ),
                     _ => "Delete selection".to_owned(),
-                },
-            )
+                }
+            })
             .unwrap_or_default();
-        let result = self.edit(StepKind::Wiring, &label, |m| {
+        let kind = if only_central {
+            StepKind::Move
+        } else {
+            StepKind::Wiring
+        };
+        let result = self.edit(kind, &label, |m| {
+            for id in &central {
+                m.split_gate(id)?;
+            }
+            if only_central {
+                return Ok(());
+            }
             let graph = FlowGraph::of(m.document());
             let starts: Vec<&str> = selection
                 .boxes
@@ -959,8 +988,9 @@ impl FlowEditor {
     /// `flowEditor.box.move {box, x, y}` (13 S171, 16 S96; USER 16 a): the item is drawn at
     /// (x, y), a point on the world plane (a gate's less its control box's, 13 S125, answer 3a)
     /// and, when it is selected, every other selected item moves by the same offset, all as one
-    /// step. Each saves the place its new drawn point stands for (a box drawn one column right
-    /// while paused one column left of it, 16 S75).
+    /// step; a central box (`central/<id>`, 16 S72) is one of these items. Each saves the place
+    /// its new drawn point stands for (a box drawn one column right while paused one column left
+    /// of it, 16 S75).
     pub fn move_box(&mut self, id: &str, x: i32, y: i32) -> String {
         // A path gate joined into a drawn central box has no item of its own (16 S70; the
         // lead, 2026-12-24): it isn't moved by its id, and nothing changes.
@@ -1072,7 +1102,8 @@ impl FlowEditor {
         self.tidy(Some(which), "Tidy Selection")
     }
 
-    /// The selection's drawn places with each item's size (a box's, a gate's, a chip's).
+    /// The selection's drawn places with each item's size (a box's, a gate's, a chip's, a
+    /// central box's).
     fn selected_places(&self) -> Vec<(String, Place, flow_layout::Size)> {
         let boxes = self.selection().boxes.clone();
         self.with_chart(|chart| {

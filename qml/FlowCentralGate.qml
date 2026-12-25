@@ -11,8 +11,10 @@ import "flow_cull.js" as Cull
 // with a numbered point on each side for every path, nothing drawn inside and
 // no line through it. On top its title, the state most paths have and how many
 // paths have it (chart_json's words); a path that differs shows its own words
-// ("4 · not active") in place of its number. Read-only: a gate takes no
-// selection and no connection (16 S72). Lights: a lit path's points are green,
+// ("4 · not active") in place of its number. A Mode or Claim central box is
+// selected and moved like any box (16 S72, question 37 a): selected, its frame
+// is drawn in the selection colour. Read-only: nothing inside it is edited and
+// it takes no connection (16 S72). Lights: a lit path's points are green,
 // the path that was stopped here shows red on its left point with the reason in
 // place of its number and grey on its right one (16 S109); hover lights one
 // path's points in the selection colour. Below 60% zoom only the title stays,
@@ -30,6 +32,9 @@ Item {
     property bool chip: false
     // The path the pointer is on (the control box, a point or a piece), or "".
     property string hoverStart: ""
+    // Selected like a box (16 S72, question 37 a): the canvas's selection holds
+    // "central/<id>".
+    property bool selected: false
     // flow_lights.js gateLit / gateText for this gate's kind: function(start) -> bool
     // / string. Called inside a binding, so a new record redraws the points.
     property var lit: function(start) { return false }
@@ -55,8 +60,8 @@ Item {
         visible: _gate.window === undefined || Cull.meets(_gate.window, { x: _gate.x, y: _gate.y, w: _gate.width, h: _gate.height })
         preferredRendererType: Shape.CurveRenderer
         ShapePath {
-            strokeWidth: 1
-            strokeColor: Style.lineStrong
+            strokeWidth: _gate.selected ? 2 : 1
+            strokeColor: _gate.selected ? Style.accent : Style.lineStrong
             strokeStyle: ShapePath.DashLine
             dashPattern: [4, 3]
             fillColor: Style.bgWell

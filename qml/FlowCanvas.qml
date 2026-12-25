@@ -133,7 +133,6 @@ Item {
     onCoveredRightChanged: if (_ready) _coverChanged()
     onCoveredLeftChanged: if (_ready) _coverChanged()
     property bool _ready: false
-    property var _pressHit: null
     property bool _pressAdd: false
     // The value a press landed on, opened on release only when no drag happened (16 S83, 45 a).
     property var _pressValue: null
@@ -462,7 +461,6 @@ Item {
 
     function pressAt(wx, wy, add) {
         var hit = hitAt(wx, wy)
-        _pressHit = hit
         _pressAdd = add
         var p = FlowDrag.press(hit, !!(editor && editor.running), selection, chart.modes, add, wx, wy, zoom)
         _setDrag = p.drag
@@ -505,10 +503,7 @@ Item {
         _setDrag = FlowDrag.idle()
         var top = d.kind === "band" ? { x: Math.min(d.x0, d.x), y: Math.min(d.y0, d.y) } : null
         var bottom = d.kind === "band" ? { x: Math.max(d.x0, d.x), y: Math.max(d.y0, d.y) } : null
-        // The item pressed: a box, or a gate or inherited chip (D-16-MOVE-ANY).
-        var item = !_pressHit ? null : _pressHit.node || _pressHit.gate || _pressHit.chip || null
-        var pressed = item ? item.id : ""
-        _runCall(FlowDrag.release(d, pressed, _pressAdd, selection.boxIds.length, top, bottom))
+        _runCall(FlowDrag.release(d, _pressAdd, selection.boxIds.length, top, bottom))
         // A click on a value (no move past the drag threshold, FlowDrag START_PX) opens it in place.
         var v = _pressValue
         _pressValue = null

@@ -104,9 +104,9 @@ function finishConnect(state) {
 // A move of `ids` (the selection, or the grabbed box alone) by the box
 // `grabbed` ({id, x, y, origin?}: its drawn place and, for a gate, its control
 // box's drawn place, which its saved place counts from).
-// A central box moves the same way, alone (`grabbed.central` its id, `ids`
-// ["central:<id>"]): the person's own central box (16 S70) moves like any item;
-// its place is a plain world point, so it has no origin.
+// A central box moves the same way, with the selection (`grabbed.id`
+// "central/<id>", 16 S72, question 37 a); its place is a plain world point, so
+// it has no origin.
 function startMove(ids, grabbed, x, y, scale) {
     return { kind: "move", ids: ids, grabbed: grabbed, x0: x, y0: y, dx: 0, dy: 0,
              started: false, scale: scale || 1 }
@@ -131,18 +131,14 @@ function movedPlace(state, id, x, y) {
 // The one `box.move` a drag runs, on release only (16 S96: one step per
 // drag), for the grabbed box (13 S171): its drawn point on the world as it is
 // (D-16-WORLD-CANVAS; 13 S125, answer 3a), a gate's less its control box's
-// (`origin`; arithmetic only). Rust takes off the column a box is drawn right
-// of its place while paused (16 S75) and moves the rest of the selection by
-// the same offset (`move_box`, 2.1).
+// (`origin`; arithmetic only), a central box's its drawn place. Rust takes off
+// the column a box is drawn right of its place while paused (16 S75) and moves
+// the rest of the selection by the same offset (`move_box`, 2.1).
 function finishMove(state) {
     if (state.kind !== "move" || !state.started || (state.dx === 0 && state.dy === 0))
         return null
     var g = state.grabbed
     var o = g.origin || { x: 0, y: 0 }
-    // A central box's place is a world point: its drawn place (D-16-WORLD-CANVAS).
-    if (g.central)
-        return { id: "central.move", args: { central: g.central, x: Math.round(g.x + state.dx - o.x),
-                                             y: Math.round(g.y + state.dy - o.y) } }
     return { id: "box.move", args: { box: g.id, x: Math.round(g.x + state.dx - o.x),
                                      y: Math.round(g.y + state.dy - o.y) } }
 }
@@ -238,9 +234,6 @@ function finishSetupDrop(control, target) {
 // something is selected and the pointer has left the chart (outside), so the drop can land on
 // Mine. Inside the chart a drag keeps moving the boxes (16 S96).
 function handsOver(state, selected, outside) {
-    // A central box's move never hands the selection over: it moves alone.
-    if (state.grabbed && state.grabbed.central)
-        return false
     return state.kind === "move" && state.started && selected > 0 && !!outside
 }
 
@@ -266,18 +259,18 @@ function press(hit, running, selection, modes, add, wx, wy, scale) {
         // (D-16-MOVE-ANY); a folded gate chip is its Mode gate.
         var item = hit.kind === "gate" ? hit.gate : hit.kind === "chip" ? hit.chip : hit.node
         var id = item.id
-        var chosen = Select.hasBox(selection, id)
-        var grabbed = { id: id, x: item.x, y: item.y, origin: item.origin }
-        var call = !add && !chosen ? { id: "select.box", args: { box: id, add: false } } : null
-        return { drag: startMove(Select.moving(selection, id), grabbed, wx, wy, scale), call: call }
+        return _pressItem(id, { id: id, x: item.x, y: item.y, origin: item.origin }, selection, add,
+                          wx, wy, scale)
     }
     if (hit.kind === "connection")
         return { drag: idle(), call: { id: "select.connection", args: { connection: hit.connection } } }
-    // A Mode or Claim central box moves alone, like any item, and selects nothing (16 S70, S72).
+    // A Mode or Claim central box is selected and moved as a box is (16 S72,
+    // question 37 a): its item id is "central/<id>", its drawn place a world
+    // point. A Pause central box follows its Claim box and takes no press.
     if (hit.kind === "central" && (hit.gate.kind === "mode" || hit.gate.kind === "claim")) {
-        var c = hit.gate
-        var held = { id: "central:" + c.id, central: c.id, x: c.x, y: c.y }
-        return { drag: startMove([held.id], held, wx, wy, scale), call: null }
+        var central = "central/" + hit.gate.id
+        return _pressItem(central, { id: central, x: hit.gate.x, y: hit.gate.y }, selection, add,
+                          wx, wy, scale)
     }
     if (hit.kind === "chart")
         return { drag: startBand(wx, wy, add, scale), call: null }
@@ -285,19 +278,16 @@ function press(hit, running, selection, modes, add, wx, wy, scale) {
 }
 
 // What letting the mouse go runs. A move that never started is a click: with
-// Ctrl it adds the item (a box, a gate, a chip) to the selection, in a
-// selection of several it selects the item alone. `top`, `bottom`: a band's
-// corners as drawn places.
-function release(state, pressed, add, selected, top, bottom) {
+// Ctrl it adds the item the press grabbed (a box, a gate, a chip, a central
+// box) to the selection, in a selection of several it selects the item alone.
+// `top`, `bottom`: a band's corners as drawn places.
+function release(state, add, selected, top, bottom) {
     if (state.kind === "connect")
         return finishConnect(state)
     if (state.kind === "move") {
         if (state.started)
             return finishMove(state)
-        // A click on a central box selects nothing (it is no box, 16 S72).
-        if (state.grabbed && state.grabbed.central)
-            return null
-        return add || selected > 1 ? { id: "select.box", args: { box: pressed, add: add } } : null
+        return add || selected > 1 ? { id: "select.box", args: { box: state.grabbed.id, add: add } } : null
     }
     if (state.kind === "band")
         return finishBand(state, top, bottom)
@@ -346,6 +336,14 @@ function menuContext(hit) {
 function pendingOf(n, modes) {
     var m = modes ? modes[n.mode] : null
     return { device: n.binding.control.device, control: n.binding.control.control, mode: m ? m.mode : "" }
+}
+
+// A press on an item that is selected and moved as a box is (D-16-MOVE-ANY):
+// it selects the item at once unless Ctrl is held or it is selected already,
+// and moves it with the selection; `grabbed` is {id, x, y, origin?}.
+function _pressItem(id, grabbed, selection, add, wx, wy, scale) {
+    var call = !add && !Select.hasBox(selection, id) ? { id: "select.box", args: { box: id, add: false } } : null
+    return { drag: startMove(Select.moving(selection, id), grabbed, wx, wy, scale), call: call }
 }
 
 function _copy(state) {

@@ -1,17 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The items of the Binding Flow Editor's chart that are not boxes, and their ids (16 S72, S74,
-//! S96; D-16-MOVE-ANY): a binding's Mode and Claim gates and a mode lane's inherited chip. Each
-//! can be selected and moved like a box, and its place is saved: a gate's on its binding start
-//! (`<place gate="mode" x y>`, measured from the start's own place, so the gates follow their
-//! control box), the chip's with its lane (`<modes><place mode x y>`, a point on the chart's
-//! world plane, D-16-WORLD-CANVAS). The one owner of their ids: every reader and writer of a selection, a move or a place
-//! goes through [`item_of`].
+//! S96; D-16-MOVE-ANY): a binding's Mode and Claim gates, a mode lane's inherited chip and a
+//! central box the person made (16 S70, S72; question 37 a). Each can be selected and moved like
+//! a box, and its place is saved: a gate's on its binding start (`<place gate="mode" x y>`,
+//! measured from the start's own place, so the gates follow their control box), the chip's with
+//! its lane (`<modes><place mode x y>`), a central box's in `<flow-layout>` (`<central-box x y>`),
+//! each a point on the chart's world plane (D-16-WORLD-CANVAS). The one owner of their ids: every
+//! reader and writer of a selection, a move or a place goes through [`item_of`].
 //!
 //! A box's and a start's id is a uuid, so it never holds a `/`: a gate is `<start>/mode` or
-//! `<start>/claim`, the chip `inherited/<mode>`, a free control box (16 S63, D-16-FREE-CONTROL)
-//! `free/<device>/<input type>/<input id>/<mode>`. The Pause gate drawn while the profile is
-//! paused (16 S75) is part of the last gate and moves with it.
+//! `<start>/claim`, the chip `inherited/<mode>`, a central box `central/<central-box id>`, a free
+//! control box (16 S63, D-16-FREE-CONTROL) `free/<device>/<input type>/<input id>/<mode>`. The
+//! Pause gate drawn while the profile is paused (16 S75) is part of the last gate and moves with
+//! it; a Pause central box follows its Claim box and is no item.
 
 use super::{FreeControl, Place};
 
@@ -83,6 +85,10 @@ pub enum Item<'a> {
     Chip {
         mode: &'a str,
     },
+    /// A Mode or Claim central box the person made (16 S70, S72): its `<central-box>` id.
+    Central {
+        id: &'a str,
+    },
     /// A control box with no binding yet (16 S63): its control as the file spells it, its mode.
     Free {
         device: &'a str,
@@ -94,6 +100,7 @@ pub enum Item<'a> {
 
 const CHIP: &str = "inherited/";
 const FREE: &str = "free/";
+const CENTRAL: &str = "central/";
 
 /// The id of a free control box.
 pub fn free_id(free: &FreeControl) -> String {
@@ -116,10 +123,18 @@ pub fn chip_id(mode: &str) -> String {
     format!("{CHIP}{mode}")
 }
 
+/// The id of a central box, by its `<central-box>` id (`Joined::id`).
+pub fn central_id(joined: &str) -> String {
+    format!("{CENTRAL}{joined}")
+}
+
 /// What `id` names, by its shape alone.
 pub fn item_of(id: &str) -> Item<'_> {
     if let Some(mode) = id.strip_prefix(CHIP) {
         return Item::Chip { mode };
+    }
+    if let Some(joined) = id.strip_prefix(CENTRAL).filter(|j| !j.is_empty()) {
+        return Item::Central { id: joined };
     }
     if let Some(rest) = id.strip_prefix(FREE) {
         let mut parts = rest.splitn(4, '/');
@@ -146,7 +161,26 @@ pub fn item_of(id: &str) -> Item<'_> {
 
 /// True for a gate or a chip: an item that can be selected and moved but not deleted,
 /// duplicated, edited or given connections (16 S72). A free control box is not: it can be
-/// deleted, and its first connection makes it a binding.
+/// deleted, and its first connection makes it a binding. Nor is a central box: Delete splits it
+/// back into gates, as Split into Gates does (question 37 a).
 pub fn is_drawn_only(id: &str) -> bool {
     matches!(item_of(id), Item::Gate { .. } | Item::Chip { .. })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// 16 S72 (question 37 a): `central/<id>` names a central box, even when its id is a gate's
+    /// name, and Delete acts on it. Fails on a7e14ab94: there is no `Item::Central`, so
+    /// `central/jm` was a box's id and `central/mode` the Mode gate of a start "central".
+    #[test]
+    fn a_central_id_names_a_central_box_that_delete_acts_on() {
+        assert_eq!(central_id("jm"), "central/jm");
+        assert_eq!(item_of("central/jm"), Item::Central { id: "jm" });
+        assert_eq!(item_of("central/mode"), Item::Central { id: "mode" });
+        assert!(!is_drawn_only("central/jm"));
+        assert_eq!(item_of("central/"), Item::Box("central/"));
+        assert!(is_drawn_only("s1/mode"));
+    }
 }

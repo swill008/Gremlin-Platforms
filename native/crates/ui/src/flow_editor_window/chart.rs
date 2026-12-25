@@ -115,8 +115,8 @@ impl UsageFacts for NothingKnown {}
 pub struct Chart {
     pub json: Value,
     pub laid: Laid,
-    /// Every drawn item that can be selected and moved: boxes, starts, gates and inherited
-    /// chips, by item id (`flow::items`, D-16-MOVE-ANY).
+    /// Every drawn item that can be selected and moved: boxes, starts, gates, inherited chips
+    /// and Mode and Claim central boxes, by item id (`flow::items`, D-16-MOVE-ANY; 16 S72).
     pub drawn: HashSet<String>,
     /// Each drawn item's drawn place and size, in the order drawn (select_area, Align).
     pub items: Vec<(String, Place, Size)>,
@@ -440,6 +440,8 @@ impl<'a> Names<'a> {
                 gate: Gate::Claim, ..
             } => return "Claim gate".to_owned(),
             flow::Item::Chip { .. } => return "inherited chip".to_owned(),
+            // "Move Central Box" (the glossary's Undo name).
+            flow::Item::Central { .. } => return "Central Box".to_owned(),
             flow::Item::Free {
                 device,
                 input_type,
@@ -609,6 +611,16 @@ pub fn build_with(
             if let Some(kept) = laid.saved_place(id, *place) {
                 fresh.push((id.clone(), kept));
             }
+        }
+    }
+    // A Mode or Claim central box is selected and moved like any box, at its own size (16 S72,
+    // question 37 a: "a click selects it, area select and Align include it"); its Pause box
+    // follows its Claim box and is no item.
+    for gate in &laid.central {
+        if gate.kind != flow_layout::GateKind::Pause {
+            let id = flow::central_id(&gate.id);
+            drawn.insert(id.clone());
+            items.push((id, gate.place, gate.size));
         }
     }
     // Laid out once (16 S99): in the view of one control, every item the view of everything laid

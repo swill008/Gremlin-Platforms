@@ -22,7 +22,9 @@ pub mod xml;
 
 pub use frames::Frame;
 pub use graph::{FlowGraph, Holder};
-pub use items::{chip_id, free_id, gate_id, is_drawn_only, item_of, Gate, GatePlaces, Item};
+pub use items::{
+    central_id, chip_id, free_id, gate_id, is_drawn_only, item_of, Gate, GatePlaces, Item,
+};
 pub use places::{strip_places, strip_places_text};
 pub use xml::{
     add_connection, connections_of, for_each_id, fresh_duplicate_ids, fresh_ids_against,

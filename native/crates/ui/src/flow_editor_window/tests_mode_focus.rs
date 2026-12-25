@@ -161,6 +161,46 @@ fn a_central_gate_is_dim_with_its_mode() {
     assert!(gates.iter().any(|g| g.get("dim").is_none()));
 }
 
+/// A central box of another mode is dim by its item id (`central/<id>`, 16 S72, question 37 a),
+/// so a choice made while it is selected, Select All and an area over it all leave it out. Fails
+/// when dim.rs names it by its bare id (`jm-default`), which no selection holds: the faint box
+/// stays selected, and Select All and the area take it.
+#[test]
+fn a_dim_central_box_is_left_out_of_every_selection() {
+    let default_mode = "central/jm-default".to_owned();
+    let combat_mode = "central/jm-combat".to_owned();
+    let paths = [
+        Path("s1", STICK, "Default", 1),
+        Path("s2", STICK, "Default", 2),
+        Path("s3", STICK, "Combat", 3),
+        Path("s4", STICK, "Combat", 4),
+    ];
+    let env = central::env_with(&paths, "Default", JOIN_ALL);
+    let mut ed = central::editor(&env);
+    assert_eq!(ed.select_all(), "");
+    let all = ed.selection().boxes.clone();
+    assert!(all.contains(&default_mode), "{all:?}");
+    assert!(all.contains(&combat_mode), "{all:?}");
+
+    assert_eq!(ed.set_mode_focus("Combat"), "");
+    let kept = ed.selection().boxes.clone();
+    assert!(!kept.contains(&default_mode), "what turns dim leaves the selection: {kept:?}");
+    assert!(kept.contains(&combat_mode), "{kept:?}");
+
+    assert_eq!(ed.select_all(), "");
+    let all = ed.selection().boxes.clone();
+    assert!(!all.contains(&default_mode), "{all:?}");
+    assert!(all.contains(&combat_mode), "{all:?}");
+
+    let gate = central::only(&central::lane(&central::chart_of(&ed), "Default"), "mode").clone();
+    assert_eq!(gate["dim"], true, "{gate}");
+    let at = central::place(&gate["place"]);
+    let size = |k: &str| i32::try_from(gate["size"][k].as_i64().expect("a size")).unwrap();
+    assert_eq!(ed.select_area(at.x - 2, at.y - 2, size("w") + 4, size("h") + 4), "");
+    let area = ed.selection().boxes.clone();
+    assert!(!area.contains(&default_mode), "{area:?}");
+}
+
 /// Contract 7 test 2: a mode the profile lacks is `not_found` and changes nothing; a mode
 /// renamed or removed ends with All Modes (no error), nothing dim.
 #[test]

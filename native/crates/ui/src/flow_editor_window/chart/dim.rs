@@ -78,8 +78,9 @@ pub(super) fn apply(chart: &mut Value, graph: &FlowGraph, focus: &str) -> HashSe
     for entry in chart["central"].as_array_mut().into_iter().flatten() {
         if off(entry) {
             entry["dim"] = json!(true);
+            // By its item id, as the selection names it (`central/<id>`, 16 S72, question 37 a).
             if let Some(id) = entry["id"].as_str() {
-                dim.insert(id.to_owned());
+                dim.insert(flow::central_id(id));
             }
         }
     }

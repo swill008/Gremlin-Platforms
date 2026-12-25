@@ -108,10 +108,14 @@ Item {
             required property var modelData
             gate: modelData
             opacity: World.opacityOf(modelData.dim)
-            // A central box being moved is drawn where the pointer takes it (16 S70); the
-            // canvas's movedPlace, as every item here (FRAMES hook, pf9/frames, 16 S342), so
-            // a frame's drag would carry it on screen if Rust's `inside` listed it.
-            readonly property var place: _items.canvas.movedPlace("central:" + modelData.id, modelData.x, modelData.y)
+            // A central box is an item (16 S72, question 37 a): selected and moved as a box is,
+            // by its id "central/<id>"; its Pause box follows its Claim box. Drawn where the
+            // pointer takes it by the canvas's movedPlace, as every item here (FRAMES hook,
+            // pf9/frames, 16 S342), so a frame's drag would carry it on screen if Rust's `inside`
+            // listed it.
+            readonly property string itemId: "central/" + modelData.id
+            readonly property var place: _items.canvas.movedPlace(itemId, modelData.x, modelData.y)
+            selected: modelData.kind !== "pause" && _items.canvas.isBoxSelected(itemId)
             x: place.x
             y: place.y
             chip: _items.chips
