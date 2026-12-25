@@ -20,7 +20,7 @@ use crate::action_registry;
 use crate::event::InputType;
 use crate::flow::grid::Guides;
 use crate::flow::xml::{connections_of, lane_of};
-use crate::flow::{self, BoxConnection, FlowGraph, Frame, FreeControl, Place};
+use crate::flow::{self, BoxConnection, FlowGraph, Frame, FreeControl, LooseLeader, Place};
 use crate::profile_xml::{input_element, Element, Input, Mode, Profile};
 
 use super::refusal::Refusal;
@@ -70,6 +70,8 @@ pub struct ModelChange {
     /// FRAMES (pf9/frames, D-16-FRAMES): the labelled frames it added, changed or took away, by
     /// id. A frame belongs to no mode, so it names none.
     frames: Vec<Changed<String, Frame>>,
+    /// Leaders (to-do 272): the loose leaders it drew, changed or took away, by id.
+    leaders: Vec<Changed<String, LooseLeader>>,
     /// GRID hook (D-16-NO-BANDS, 16 S339): the ruler guides before and after, when it changed them.
     guides: Option<(Guides, Guides)>,
     modes: Vec<String>,
@@ -142,6 +144,7 @@ struct Capture {
     lane_places: BTreeMap<String, Place>,
     free_controls: Vec<FreeControl>,
     frames: Vec<Frame>,
+    leaders: Vec<LooseLeader>,
     guides: Guides,
     obj_gen: HashMap<String, u64>,
     made_types: HashMap<String, InputType>,
@@ -158,6 +161,7 @@ impl Capture {
             free_controls: model.doc.free_controls.clone(),
             layout: model.doc.flow_layout.clone(),
             frames: model.doc.frames.clone(),
+            leaders: model.doc.leaders.clone(),
             guides: model.doc.guides.clone(),
             obj_gen: model.obj_gen.clone(),
             made_types: model.made_types.clone(),
@@ -316,6 +320,15 @@ fn listed_frames(frames: &[Frame]) -> Vec<(String, usize, &Frame)> {
         .collect()
 }
 
+/// The loose leaders, by id, each with its place in the list (to-do 272).
+fn listed_leaders(leaders: &[LooseLeader]) -> Vec<(String, usize, &LooseLeader)> {
+    leaders
+        .iter()
+        .enumerate()
+        .map(|(at, l)| (l.id.clone(), at, l))
+        .collect()
+}
+
 /// The lanes' inherited chip places, by mode (D-16-MOVE-ANY).
 fn listed_lanes(places: &BTreeMap<String, Place>) -> Vec<(String, usize, &Place)> {
     places
@@ -471,6 +484,10 @@ impl ModelChange {
             listed_frames(&before.frames),
             listed_frames(&model.doc.frames),
         );
+        let leaders = changes(
+            listed_leaders(&before.leaders),
+            listed_leaders(&model.doc.leaders),
+        );
         // GRID hook (D-16-NO-BANDS): the ruler guides, as one whole.
         let guides = (before.guides != model.doc.guides)
             .then(|| (before.guides.clone(), model.doc.guides.clone()));
@@ -528,6 +545,7 @@ impl ModelChange {
             lanes,
             free,
             frames,
+            leaders,
             guides,
             modes: each_once(found),
             marked: each_once(marked),
@@ -555,6 +573,7 @@ impl ModelChange {
             && self.free.is_empty()
             && self.layout.is_none()
             && self.frames.is_empty()
+            && self.leaders.is_empty()
             && self.guides.is_none()
     }
 
@@ -1122,6 +1141,13 @@ impl ProfileModel {
                 return Err(NotPlayed::changed(why));
             }
         }
+        for c in &change.leaders {
+            let now = self.doc.leaders.iter().find(|l| l.id == c.key);
+            if now != c.side(!back).map(|h| &h.item) {
+                let why = format!("the leader {} was changed since", c.key);
+                return Err(NotPlayed::changed(why));
+            }
+        }
         self.leaves_no_loose_connection(change, back)
     }
 
@@ -1400,6 +1426,16 @@ impl ProfileModel {
         for held in frames {
             let at = held.at.min(self.doc.frames.len());
             self.doc.frames.insert(at, held.item.clone());
+        }
+        self.doc
+            .leaders
+            .retain(|l| !change.leaders.iter().any(|c| c.key == l.id));
+        let mut leaders: Vec<&Held<LooseLeader>> =
+            change.leaders.iter().filter_map(|c| c.side(back)).collect();
+        leaders.sort_by_key(|h| h.at);
+        for held in leaders {
+            let at = held.at.min(self.doc.leaders.len());
+            self.doc.leaders.insert(at, held.item.clone());
         }
         if let Some(side) = change.layout_side(back) {
             self.doc.flow_layout.clone_from(side);

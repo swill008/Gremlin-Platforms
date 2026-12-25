@@ -39,6 +39,7 @@ pub fn connections_of(action: &Element) -> Vec<BoxConnection> {
                 point,
                 to: connect.attribute("to").unwrap_or_default().to_owned(),
                 order: *order,
+                look: super::leader::look_of(connect),
             }
         })
         .collect()
@@ -219,6 +220,18 @@ pub fn add_connection(action: &mut Element, id: &str, point: &str, to: &str, at:
     action.children.insert(index, Node::Element(connect));
 }
 
+/// Sets the look of the connection `id`'s leader (to-do 272): its `<look>` child, none for the
+/// default look. False when the box or start has no such connection.
+pub fn set_look(action: &mut Element, id: &str, look: &super::LeaderLook) -> bool {
+    let Some(index) = connect_index(action, id) else {
+        return false;
+    };
+    if let Node::Element(connect) = &mut action.children[index] {
+        super::leader::put_look(connect, look);
+    }
+    true
+}
+
 /// Removes the connection `id`; the later ones on its point close up (16 S20). False when the
 /// box has no such connection.
 pub fn remove_connection(action: &mut Element, id: &str) -> bool {
@@ -295,6 +308,8 @@ fn id_names(tag: &str) -> &'static [&'static str] {
         ACTION | START => &["id"],
         CONNECT => &["id", "to"],
         LANE => &["binding"],
+        // A loose leader (to-do 272): its id and the box or start each attached end is on.
+        "leader" => &["id", "from", "to"],
         _ => &[],
     }
 }

@@ -59,3 +59,31 @@ fn text_that_is_not_xml_comes_back_unchanged() {
         assert_eq!(strip_places_text(text), text);
     }
 }
+
+#[test]
+fn a_leaders_look_and_the_loose_leaders_are_skipped_by_every_comparison() {
+    // Fails on the old code: strip_places kept <look> and <leaders>, so a leader restyled or a
+    // loose leader drawn made a History entry and a profile.diff line (16 S97).
+    let plain = format!("<profile><library>{BOX}</library><modes/></profile>");
+    let styled = plain.replace(
+        r#"<connect id="c1" point="out" to="b"/>"#,
+        r##"<connect id="c1" point="out" to="b"><look weight="20" color="#ffa500"><spine x="4" y="9" shape="curved"/></look></connect>"##,
+    );
+    let loose = plain.replace(
+        "<modes/>",
+        r#"<modes/><leaders><leader id="c9" from="a" point="out" in-x="610" in-y="350"/></leaders>"#,
+    );
+    assert_ne!(plain, styled);
+    assert_eq!(strip_places_text(&plain), strip_places_text(&styled));
+    assert_eq!(strip_places_text(&plain), strip_places_text(&loose));
+    // Attaching or detaching changes a <connect>, so it still differs.
+    let rewired = plain.replace(r#"to="b""#, r#"to="c""#);
+    assert_ne!(strip_places_text(&plain), strip_places_text(&rewired));
+}
+
+#[test]
+fn a_look_outside_a_connect_is_not_layout() {
+    // Only a connection's <look> is a leader's; anything else named so is kept.
+    let text = r#"<action id="a" type="x"><look keep="yes"/></action>"#;
+    assert!(strip_places_text(text).contains("<look"));
+}

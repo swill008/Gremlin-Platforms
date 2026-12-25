@@ -341,3 +341,26 @@ fn normalized_keeps_only_the_osc_input_rows_a_box_names_once_each() {
     assert_eq!(got.normalized(&places()), got, "idempotent");
     assert!(press("None").normalized(&places()).osc_inputs.is_empty());
 }
+
+#[test]
+fn a_flow_keeps_its_leaders_looks_and_their_spines_move_with_the_places() {
+    // To-do 272 (16 S181): a look travels with its <connect> into a saved flow, and the places
+    // from 0 take the spines along. Fails on the old code: there was no look, and nothing
+    // moved spines, so a bend point would sit far off its boxes in the flow.
+    let mut tempo_box = tempo("t", Some((340, 120)), &[("conn-9", "short", "v")]);
+    let mut look = crate::flow::LeaderLook {
+        weight: 30,
+        ..crate::flow::LeaderLook::default()
+    };
+    look.spines.push(crate::flow::Spine {
+        x: 400,
+        y: 100,
+        shape: crate::flow::Shape::Curved,
+    });
+    assert!(crate::flow::set_look(&mut tempo_box, "conn-9", &look));
+    let input = flow("x", vec![tempo_box, vjoy("v", 1, Some((560, 60)))], &[]);
+    let got = input.normalized(&places());
+    let kept = &connections_of(&got.boxes[0])[0].look;
+    assert_eq!(kept.weight, 30);
+    assert_eq!((kept.spines[0].x, kept.spines[0].y), (60, 40));
+}

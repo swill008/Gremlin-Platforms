@@ -269,6 +269,10 @@ pub struct Profile {
     /// FRAMES (pf9/frames, D-16-FRAMES): the chart's labelled frames, in the order drawn, each a
     /// rectangle on the chart's world plane (`<frames>`, written only when there is one).
     pub frames: Vec<crate::flow::Frame>,
+    /// Leaders (to-do 272, 16 S3): the leaders with a free end, layout only (`<leaders>` after
+    /// `<frames>`, written only when there is one); a leader with both ends on points is a
+    /// `<connect>`.
+    pub leaders: Vec<crate::flow::LooseLeader>,
     /// GRID hook (D-16-NO-BANDS, 16 S339): the Flow Editor's ruler guides, layout entries after the
     /// free control boxes (`<inputs><place guide x>`, [`crate::flow::grid`]).
     pub guides: crate::flow::grid::Guides,
@@ -296,6 +300,7 @@ impl Default for Profile {
             lane_places: std::collections::BTreeMap::new(),
             free_controls: Vec::new(),
             frames: Vec::new(),
+            leaders: Vec::new(),
             guides: crate::flow::grid::Guides::default(),
             scripts: Element::new("scripts"),
             devices: Vec::new(),

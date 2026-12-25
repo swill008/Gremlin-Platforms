@@ -554,6 +554,8 @@ mod tests {
                     point: OUT.to_owned(),
                     to: (*to).to_owned(),
                     order,
+                    // Layout is never compared (16 S97): always the default look.
+                    look: crate::flow::LeaderLook::default(),
                 })
                 .collect(),
         }

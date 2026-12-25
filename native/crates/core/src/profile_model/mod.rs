@@ -21,6 +21,8 @@ mod flow_insert;
 // GRID hook (D-16-NO-BANDS): the Flow Editor's ruler guides, the grid new items land on.
 mod guides;
 mod inputs;
+// Leaders (to-do 272): drawing, attaching, detaching, looks and spines.
+pub mod leader_edit;
 mod library;
 mod load;
 mod load_error;
@@ -56,6 +58,8 @@ mod tests_frames; // FRAMES (pf9/frames)
 mod tests_guides;
 #[cfg(test)]
 mod tests_items;
+#[cfg(test)]
+mod tests_leader_edit;
 #[cfg(test)]
 mod tests_load;
 #[cfg(test)]

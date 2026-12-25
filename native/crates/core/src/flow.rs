@@ -16,6 +16,7 @@ pub mod graph;
 // GRID hook (D-16-NO-BANDS): the Flow Editor's ruler guides and grid rounding.
 pub mod grid;
 pub mod items;
+pub mod leader; // leaders (to-do 272): looks, spines, loose leaders
 mod of_profile; // FlowGraph::of, the whole profile's graph (FORMAT, 16 S1, S2)
 pub mod places;
 pub mod xml;
@@ -25,12 +26,16 @@ pub use graph::{FlowGraph, Holder};
 pub use items::{
     central_id, chip_id, free_id, gate_id, is_drawn_only, item_of, Gate, GatePlaces, Item,
 };
+pub use leader::{
+    shift_spines, End, Head, InEnd, LeaderLook, LookChange, LooseLeader, OutEnd, Outline, Shape,
+    Spine,
+};
 pub use places::{strip_places, strip_places_text};
 pub use xml::{
     add_connection, connections_of, for_each_id, fresh_duplicate_ids, fresh_ids_against,
     fresh_ids_line, fresh_repeated_connection_ids, gate_places_of, lane_of, move_connection,
-    place_of, remap_box_names, remap_ids, remove_connection, set_gate_places, set_lane, set_place,
-    settings_of, with_settings, FreshIds,
+    place_of, remap_box_names, remap_ids, remove_connection, set_gate_places, set_lane, set_look,
+    set_place, settings_of, with_settings, FreshIds,
 };
 
 /// A box's id, or a binding start's id.
@@ -42,7 +47,8 @@ pub type ConnectionId = String;
 pub const OUT: &str = "out";
 
 /// One connection leaving the box `from` at its point `point` for the box `to` (16 S2).
-/// `order` is its number on that point, from 1 (16 S19, S20).
+/// `order` is its number on that point, from 1 (16 S19, S20). `look` is how its leader is drawn
+/// (to-do 272, 16 S68): layout only, never compared.
 #[derive(Clone, Debug, PartialEq, Eq, Hash, serde::Serialize)]
 pub struct BoxConnection {
     pub id: ConnectionId,
@@ -50,6 +56,7 @@ pub struct BoxConnection {
     pub point: String,
     pub to: BoxId,
     pub order: u32,
+    pub look: LeaderLook,
 }
 
 /// A box's saved place on the chart, in chart units (16 S96).

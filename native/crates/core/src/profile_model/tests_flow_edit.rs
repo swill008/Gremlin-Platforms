@@ -68,6 +68,7 @@ fn start(id: &str, behavior: &str, to: &[(&str, &str)]) -> Binding {
                 point: OUT.to_owned(),
                 to: (*to).to_owned(),
                 order,
+                look: flow::LeaderLook::default(),
             })
             .collect(),
     }

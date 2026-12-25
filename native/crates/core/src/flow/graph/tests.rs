@@ -29,6 +29,7 @@ fn start_to(id: &str, n: u32, to: &[&str]) -> (StartRef, Vec<BoxConnection>) {
             point: OUT.to_owned(),
             to: (*to).to_owned(),
             order: u32::try_from(i + 1).unwrap(),
+            look: crate::flow::LeaderLook::default(),
         })
         .collect();
     (start(id, n), connections)
