@@ -93,7 +93,8 @@ UNKNOWN_PROFILE = (
     + "</device-id><input-type>button</input-type><mode>Default</mode><input-id>1"
     '</input-id><binding id="s1"><behavior>button</behavior><connect id="s1-u1" '
     'to="u1"/></binding></input></inputs><settings><startup-mode>Default'
-    "</startup-mode><macro-default-delay>0.05</macro-default-delay></settings>"
+    "</startup-mode><macro-default-delay>0.05</macro-default-delay>"
+    "<macro-delay-source>options</macro-delay-source></settings>"
     '<library><action id="u1" type="not-a-real-kind"/></library><modes><mode>'
     "Default</mode></modes><scripts/><devices/></profile>"
 )
@@ -300,10 +301,11 @@ def test_a4_undo_waits_with_the_close_the_settings_words_while_a_boxs_settings_a
     title = open_editor(ui)
     ui.act(title, "flowEditor.box.edit", box=box)
     deadline = time.monotonic() + WAIT_S
-    while action_row(ui, title, "flowEditor.undo").get("enabled") is not False:
-        assert time.monotonic() < deadline, "Undo stays enabled with the settings open"
+    # Undo is greyed on a fresh editor too: wait for the HELD reason, not for greyed.
+    while action_row(ui, title, "flowEditor.undo").get("reason") != UNDO_HELD:
+        assert time.monotonic() < deadline, "Undo never gave the settings-open reason"
         time.sleep(POLL_S)
-    assert action_row(ui, title, "flowEditor.undo").get("reason") == UNDO_HELD
+    assert action_row(ui, title, "flowEditor.undo").get("enabled") is False
     refused = ui.act(title, "flowEditor.undo")
     assert refused == {"ran": False, "reason": UNDO_HELD}, refused
     assert action_row(ui, title, "flowEditor.redo").get("reason") == (

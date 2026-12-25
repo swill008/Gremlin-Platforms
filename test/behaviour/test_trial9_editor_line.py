@@ -167,6 +167,32 @@ def open_editor(ui: Ui, number: int = 1) -> str:
     return title
 
 
+def resize(ui: Ui, title: str) -> None:
+    """The window at 1600 x 1000 after it is open, so a path fits at 100% and a press
+    that finds a control zooms only when its paths really do not fit."""
+    ui.call("window.resize", window=title, width=1600, height=1000)
+
+
+def checked_of(ui: Ui, title: str, action: str) -> bool:
+    rows = [a for a in ui.actions(title) if a["id"] == action]
+    assert rows, f"no {action}"
+    return bool(rows[0].get("checked"))
+
+
+def settled_view(ui: Ui, title: str) -> str:
+    """The status bar's view text once two reads, a poll apart, agree (a zoom runs
+    after the press is shown); bounded."""
+    deadline = time.monotonic() + WAIT_S
+    last = named_text(ui, title, "flowStatusView")
+    while True:
+        time.sleep(POLL_S)
+        now = named_text(ui, title, "flowStatusView")
+        if now == last:
+            return now
+        assert time.monotonic() < deadline, f"the view never settled: {last!r}, {now!r}"
+        last = now
+
+
 def chart(ui: Ui, title: str) -> dict[str, Any]:
     data = ui.call("window.read", window=title)["flowEditor"]
     return dict(json.loads(data) if isinstance(data, str) else data)
@@ -494,6 +520,7 @@ def test_b5_the_status_bar_names_the_newest_press_and_release(
     add_binding(program, 1, 5)
     add_binding(program, 2, 6)
     title = open_editor(ui)
+    resize(ui, title)
     need(program, "run.start")
     press(program, 1, down=True)
     wait_named(
@@ -537,12 +564,16 @@ def test_b8_fade_highlights_is_an_on_off_row_that_reads_back(
         assert rows, "no flowEditor.fadeHighlights"
         return bool(rows[0].get("checked"))
 
-    ran(ui, title, "fadeHighlights", on=True)
-    assert checked() is True
-    ran(ui, title, "fadeHighlights", on=False)
-    assert checked() is False
-    ran(ui, title, "fadeHighlights")
-    assert checked() is True, "left out, it flips"
+    was = checked()  # program-wide: put back as found
+    try:
+        ran(ui, title, "fadeHighlights", on=True)
+        assert checked() is True
+        ran(ui, title, "fadeHighlights", on=False)
+        assert checked() is False
+        ran(ui, title, "fadeHighlights")
+        assert checked() is True, "left out, it flips"
+    finally:
+        ran(ui, title, "fadeHighlights", on=was)
 
 
 # -- C6 -----------------------------------------------------------------------
@@ -561,30 +592,36 @@ def test_c6_a_press_whose_paths_lie_far_apart_zooms_out_and_stays(
     add_binding(program, 1, 2)
     second = starts_of(program, 1)[1]
     title = open_editor(ui)
-    ran(ui, title, "followPresses", on=True)
-    ran(ui, title, "zoom", percent=100)
-    wait_named(ui, title, "flowStatusView", lambda t: t == "View 100%", "View 100%")
-    need(program, "run.start")
-    press(program, 1, down=True)
-    wait_named(
-        ui, title, "flowStatusNow", lambda t: t.startswith("Last press"), "the press"
-    )
-    assert named_text(ui, title, "flowStatusView") == "View 100%", "paths that fit"
-    press(program, 1, down=False)
+    resize(ui, title)
+    follow_was = checked_of(ui, title, "flowEditor.followPresses")  # program-wide
+    try:
+        ran(ui, title, "followPresses", on=True)
+        ran(ui, title, "zoom", percent=100)
+        wait_named(ui, title, "flowStatusView", lambda t: t == "View 100%", "100%")
+        need(program, "run.start")
+        press(program, 1, down=True)
+        wait_named(
+            ui, title, "flowStatusNow", lambda t: t.startswith("Last press"), "a press"
+        )
+        assert settled_view(ui, title) == "View 100%", "paths that fit changed it"
+        press(program, 1, down=False)
 
-    ran(ui, title, "box.move", box=second, x=6000, y=24)
-    press(program, 1, down=True)
-    shown = wait_named(
-        ui,
-        title,
-        "flowStatusView",
-        lambda t: bool(re.fullmatch(r"View \d+%", t)) and t != "View 100%",
-        "a zoom below 100%",
-    )
-    percent = int(shown.removeprefix("View ").removesuffix("%"))
-    assert percent < 100, shown
-    press(program, 1, down=False)
-    assert named_text(ui, title, "flowStatusView") == shown, "the zoom stays"
+        ran(ui, title, "box.move", box=second, x=6000, y=24)
+        press(program, 1, down=True)
+        wait_named(
+            ui,
+            title,
+            "flowStatusView",
+            lambda t: bool(re.fullmatch(r"View \d+%", t)) and t != "View 100%",
+            "a zoom below 100%",
+        )
+        shown = settled_view(ui, title)
+        percent = int(shown.removeprefix("View ").removesuffix("%"))
+        assert percent < 100, shown
+        press(program, 1, down=False)
+        assert settled_view(ui, title) == shown, "the zoom stays"
+    finally:
+        ran(ui, title, "followPresses", on=follow_was)
 
 
 # -- C8 -----------------------------------------------------------------------
@@ -623,7 +660,8 @@ def test_c10_the_canvas_reaches_every_item_however_many_bindings(
     """C10 (S104 removed; D-16-WORLD-CANVAS): a profile with 14 bindings is never cut
     off by a scrolling lane: the chart's `bounds` holds the whole of every control box
     and box, so the one plane reaches all of them. Fails on a build that clips a
-    long lane: an item lies outside `bounds`."""
+    long lane: an item lies outside `bounds`. (`bounds` is built from every item, so
+    this holds by construction; it only catches a clipping bug.)"""
     for number in range(1, 15):
         add_binding(program, number, number)
     title = open_editor(ui)

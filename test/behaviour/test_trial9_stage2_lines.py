@@ -133,7 +133,11 @@ def load_text(program: Program, path: Path, text: str) -> Path:
     path.write_text(text, encoding="utf-8")
     need(program, "run.stop")
     if need(program, "state").get("unsaved"):
-        need(program, "profile.save")
+        try:
+            need(program, "profile.save")
+        except ctl.CallError:
+            # A test left an unfinished box (G17): save without it, as discarding.
+            need(program, "profile.save", without_unfinished=True)
     need(program, "profile.load", path=str(path))
     return path
 
@@ -236,6 +240,21 @@ def ran(ui: Ui, title: str, action: str, **args: Any) -> dict[str, Any]:  # noqa
     return answer
 
 
+def asked_of(answer: dict[str, Any]) -> str:
+    """The question a flow.insert answers when the box Before you insert opens
+    (`{ran: true, asked: 'Before you insert "<name>"'}`, flow_insert_open.js)."""
+    asked = answer.get("asked") or (answer.get("result") or {}).get("asked") or ""
+    return str(asked)
+
+
+def box_open(ui: Ui, answer: dict[str, Any]) -> bool:
+    """The box Before you insert is open: the run's `asked`, else its popup (a QML
+    Popup, FlowInsertBefore.qml, read as the other tests read popups)."""
+    return asked_of(answer).startswith("Before you insert") or any(
+        t.startswith("Before you insert") for t in ui.popup_texts()
+    )
+
+
 def library_title(ui: Ui) -> str:
     ui.call("window.open", id="tools.actionLibrary")
     deadline = time.monotonic() + WAIT_S
@@ -311,10 +330,11 @@ def test_a_gate_joined_into_a_central_box_cannot_be_moved(
 def test_g5_a_box_shared_by_two_bindings_says_shared_with_in_its_settings(
     ui: Ui, program: Program, base: Path
 ) -> None:
-    """G5 (05 S62; the code: edits.rs `shared_line`): Button 2's start connected to
-    Button 1's Map to vJoy box makes it a shared box; its settings (`box.edit`) say
-    "Shared with <device> Button 1 (Default), <device> Button 2 (Default). OK changes
-    it for every input that uses it." and one edit of it (`bindings.set`) is read
+    """G5 (05 S62; the code: edits.rs `shared_note`, which leaves out the control the
+    box is titled by, unit test tests.rs:731): Button 2's start connected to Button 1's
+    Map to vJoy box makes it a shared box; its settings (`box.edit`, titled by Button
+    1) say "Shared with <device> Button 2 (Default). OK changes it for every input
+    that uses it." (Button 1 is absent) and one edit of it (`bindings.set`) is read
     back by both bindings (one box, reached by both starts). Fails on a build without
     the line: no text matches."""
     shared = add_binding(program, 1, 21)
@@ -325,10 +345,11 @@ def test_g5_a_box_shared_by_two_bindings_says_shared_with_in_its_settings(
     ran(ui, title, "flowEditor.box.edit", box=shared)
     line = wait_text(ui, title, r"^Shared with .*\. OK changes it for every input")
     assert re.fullmatch(
-        r"Shared with .*Button 1 \(Default\).*Button 2 \(Default\)\. "
+        r"Shared with .*Button 2 \(Default\)\. "
         r"OK changes it for every input that uses it\.",
         line,
     ), line
+    assert "Button 1" not in line, line
     ran(ui, title, "flowEditor.box.cancel")
     need(program, "bindings.set", id=shared, settings={"vjoy-input-id": 23})
     for start in (one, two):
@@ -357,6 +378,12 @@ def test_g7_the_nine_built_in_flows_are_listed_read_only_with_four_sections(
     assert re.search(r"Built-in flows \(9\)", shown), shown
     for name in BUILT_IN_FLOWS:
         ran(ui, title, "actionLibrary.select", row=name)
+        # The details are of THIS flow: its name is shown beside the facts line (the
+        # row's own text is in the list too, so the name must appear twice).
+        deadline = time.monotonic() + WAIT_S
+        while sum(name == t.strip() for t in texts_of(ui, title)) < 2:
+            assert time.monotonic() < deadline, f"the details never named {name}"
+            time.sleep(POLL_S)
         facts = wait_text(ui, title, r"^Built-in · .* · read-only$")
         assert facts.startswith("Built-in · ") and facts.endswith(" · read-only"), facts
         deadline = time.monotonic() + WAIT_S
@@ -385,10 +412,10 @@ def test_g7_each_built_in_flow_inserts_and_one_undo_takes_it_back(
             title, "flowEditor.flow.insert", item=name, x=1600 + 8 * index, y=480
         )
         assert answer.get("ran") is True, (name, answer)
+        if box_open(ui, answer):
+            ran(ui, title, "flowEditor.insert.ok")
         deadline = time.monotonic() + WAIT_S
         while len(chart(ui, title)["boxes"]) == before:
-            if any(t.startswith("Before you insert") for t in texts_of(ui, title)):
-                ran(ui, title, "flowEditor.insert.ok")
             assert time.monotonic() < deadline, f"{name} added no box"
             time.sleep(POLL_S)
         assert len(chart(ui, title)["boxes"]) > before, name
@@ -443,24 +470,32 @@ def test_g12_an_output_in_use_asks_before_inserting_and_cancel_adds_nothing(
     start_boxes = len(chart(ui, title)["boxes"])
     first = ui.act(title, "flowEditor.flow.insert", item=flow, onto=one)
     assert first.get("ran") is True, first
+    if box_open(ui, first):
+        ran(ui, title, "flowEditor.insert.ok")
     deadline = time.monotonic() + WAIT_S
     while len(chart(ui, title)["boxes"]) == start_boxes:
-        if any(t.startswith("Before you insert") for t in texts_of(ui, title)):
-            ran(ui, title, "flowEditor.insert.ok")
         assert time.monotonic() < deadline, "the first insert added nothing"
         time.sleep(POLL_S)
     old = {b["id"] for b in chart(ui, title)["boxes"]}
     boxes = len(old)
 
-    ran(ui, title, "flowEditor.flow.insert", item=flow, onto=two)
-    wait_text(ui, title, r'^Before you insert "Short / long press"$')
-    closing = wait_text(ui, title, r"One Undo takes the whole insert back\.$")
-    assert closing.startswith("Inserting only adds:"), closing
+    asked = ran(ui, title, "flowEditor.flow.insert", item=flow, onto=two)
+    assert asked_of(asked) == 'Before you insert "Short / long press"', asked
+    deadline = time.monotonic() + WAIT_S
+    while True:  # the box's last line, in its popup (or the window's texts)
+        shown = [*ui.popup_texts(), *texts_of(ui, title)]
+        tail = "One Undo takes the whole insert back."
+        closing = [t for t in shown if t.endswith(tail)]
+        if closing:
+            break
+        assert time.monotonic() < deadline, "the box never said One Undo takes it back"
+        time.sleep(POLL_S)
+    assert closing[0].startswith("Inserting only adds:"), closing
     ran(ui, title, "flowEditor.insert.cancel")
     assert len(chart(ui, title)["boxes"]) == boxes, "Cancel added boxes"
 
-    ran(ui, title, "flowEditor.flow.insert", item=flow, onto=two)
-    wait_text(ui, title, r'^Before you insert "Short / long press"$')
+    again = ran(ui, title, "flowEditor.flow.insert", item=flow, onto=two)
+    assert asked_of(again) == 'Before you insert "Short / long press"', again
     ran(ui, title, "flowEditor.insert.ok")
     c = chart(ui, title)
     assert len(c["boxes"]) > boxes
@@ -496,14 +531,16 @@ def test_g17_profile_save_refuses_unfinished_boxes_and_names_them(
         action={"type": "play-sound"},
     )
     before = base.read_bytes()
-    with pytest.raises(ctl.CallError) as refused:
-        need(program, "profile.save")
-    text = str(refused.value)
-    assert "1 box isn't finished and would be left out" in text, text
-    assert "Play Sound" in text and "Button 2 (Default)" in text, text
-    assert "give without_unfinished: true to save without it" in text, text
-    assert base.read_bytes() == before, "a refused save wrote the file"
-    need(program, "profile.save", without_unfinished=True)
+    try:
+        with pytest.raises(ctl.CallError) as refused:
+            need(program, "profile.save")
+        text = str(refused.value)
+        assert "1 box isn't finished and would be left out" in text, text
+        assert "Play Sound" in text and "Button 2 (Default)" in text, text
+        assert "give without_unfinished: true to save without it" in text, text
+        assert base.read_bytes() == before, "a refused save wrote the file"
+    finally:  # never leave the unfinished box unsaved for the next test
+        need(program, "profile.save", without_unfinished=True)
     assert base.read_bytes() != before, "the save without the box wrote nothing"
 
 
@@ -521,7 +558,12 @@ def test_g17_program_exit_with_save_asks_first_and_the_program_stays(
         mode="Default",
         action={"type": "play-sound"},
     )
-    with pytest.raises(ctl.CallError) as refused:
-        need(program, "program.exit", save=True)
-    assert "isn't finished and would be left out" in str(refused.value), refused.value
-    assert need(program, "state")["mode"], "the program stopped answering"
+    try:
+        with pytest.raises(ctl.CallError) as refused:
+            need(program, "program.exit", save=True)
+        assert "isn't finished and would be left out" in str(refused.value), (
+            refused.value
+        )
+        assert need(program, "state")["mode"], "the program stopped answering"
+    finally:
+        need(program, "profile.save", without_unfinished=True)
