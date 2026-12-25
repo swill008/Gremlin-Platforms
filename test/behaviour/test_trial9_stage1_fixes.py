@@ -177,12 +177,7 @@ def load_text(program: Program, path: Path, text: str) -> None:
     path.write_text(text, encoding="utf-8")
     need(program, "run.stop")
     if need(program, "state").get("unsaved"):
-        try:
-            need(program, "profile.save")
-        except ctl.CallError:
-            # The last test left a box the program calls unfinished (13 S20): save
-            # without it; this is only the way to a clean load.
-            need(program, "profile.save", without_unfinished=True)
+        need(program, "profile.save")
     need(program, "profile.load", path=str(path))
 
 
@@ -488,12 +483,7 @@ def test_a9_a_vjoy_that_is_not_there_keeps_the_capital_f_of_the_glossary(
     path = _edited(PROFILES / "avjoy_map_to_vjoy.xml", tmp_path, changes)
     need(program, "run.stop")
     if need(program, "state").get("unsaved"):
-        try:
-            need(program, "profile.save")
-        except ctl.CallError:
-            # The last test left a box the program calls unfinished (13 S20): save
-            # without it; this is only the way to a clean load.
-            need(program, "profile.save", without_unfinished=True)
+        need(program, "profile.save")
     need(program, "profile.load", path=str(path))
     found = health_rows(program, "notFound")
     details = [str(c["detail"]) for c in found]
