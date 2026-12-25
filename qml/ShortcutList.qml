@@ -204,20 +204,16 @@ Item {
                         color: Style.menuText
                         elide: Text.ElideRight
                     }
-                    TextMetrics {
-                        id: _keysSize
-                        text: _row.modelData.keys || ""
-                        font.pixelSize: Style.menuTextPx - Style.dp(1)
-                    }
                     Text {
                         id: _keys
                         objectName: "shortcutKeys"
                         anchors.verticalCenter: parent.verticalCenter
                         anchors.right: parent.right
                         anchors.rightMargin: Style.dp(10)
-                        // The key's own laid-out width (advance, not the tighter bounding width,
-                        // which wrapped "Ctrl+Z" after "Ctrl+"), at most 55% of the row; longer text wraps.
-                        width: Math.ceil(Math.min(_keysSize.advanceWidth, parent.width * 0.55))
+                        // The key's own laid-out width: the Text's implicitWidth, not a separate
+                        // TextMetrics (a pixel short, it wrapped "Ctrl+W"; the tighter bounding width
+                        // wrapped "Ctrl+Z" after "Ctrl+"), at most 55% of the row; longer text wraps.
+                        width: Math.ceil(Math.min(implicitWidth, parent.width * 0.55))
                         wrapMode: Text.Wrap
                         horizontalAlignment: Text.AlignRight
                         text: _row.modelData.keys || ""
