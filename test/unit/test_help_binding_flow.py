@@ -143,6 +143,14 @@ def _menu_rows() -> dict[str, list[tuple[str, str]]]:
                  if (m := _NAMED.match(line))]
         menus[heads[0][1]] = [(name, _key_after(block, n)) for n, name in heads[1:]]
         start = end
+    # The Leader menu's rows are made by flow_leader_menu.js (the one builder of the menu bar's
+    # menu and the right-click menu), in its order, with the keys of its two format rows.
+    builder = (_MENU_BAR.parent / "flow_leader_menu.js").read_text(encoding="utf-8")
+    menus["Leader"] = [
+        (name, "Ctrl+Alt+C" if name == "Copy Format" else "Ctrl+Alt+V" if name == "Paste Format" else "")
+        for name in re.findall(
+            r'\b(?:M\.action|M\.pick|M\.submenu|styleRow|pickShape|endRow)\("([^"]+)"', builder)
+    ]
     return menus
 
 
@@ -153,8 +161,8 @@ def test_the_menu_table_names_every_menu_row(qapp: QtCore.QCoreApplication) -> N
     topic = next(t for t in help_book.load()[1]
                  if t["id"] == "binding-flow-editor-window")
     menus = _menu_rows()
-    # Options (16 S347, G10): the editor's own options, between Arrange and Help.
-    assert set(menus) == {"File", "Edit", "View", "Insert", "Arrange", "Options", "Help"}
+    # Leader (to-do 272, L5) between Arrange and Options; Options (16 S347, G10) before Help.
+    assert set(menus) == {"File", "Edit", "View", "Insert", "Arrange", "Leader", "Options", "Help"}
     missing: list[str] = []
     for menu, rows in menus.items():
         row = r"<tr><td><b>" + re.escape(menu) + r"</b></td><td>(.*?)</td></tr>"

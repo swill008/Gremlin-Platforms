@@ -2,15 +2,20 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 import QtQuick
+import QtQuick.Dialogs
 import Gremlin.Menus
 import "control_menu_insert.js" as InsertMenu
 import "flow_cull.js" as Cull
+import "flow_leader_menu.js" as LeaderMenu
+import "flow_leader_actions.js" as LeaderActions
 
 // The right-click menu of the Binding Flow Editor's chart, on the program's
 // shared ContextMenu. Each row runs a declared id through the canvas's `act`
 // (R2; 3.11 "need no new id"): a box's Edit Settings…, Duplicate, Delete and
 // Insert after its point; a control's box's Move Earlier, Move Later (16 S21)
-// and Insert; a connection's Move Earlier, Move Later and Delete (16 S81);
+// and Insert; a leader's Move Earlier, Move Later (attached only, 16 S81) and the Leader, Leader
+// Ends, Outline and Arrowheads rows of flow_leader_menu.js (the menu bar's Leader menu has the
+// same); a box's Reconnect to This Box while a leader with a free end is selected (L14);
 // Insert on empty chart; a path's own Mode or Claim gate's Make a Central Box,
 // greyed with its reason when no other path of the mode passes that gate, and
 // a central box's Split into Gates (16 S70). Insert lists `editor.insertMenu(box, point)` (the
@@ -25,8 +30,8 @@ ContextMenu {
 
     // The FlowCanvas.
     property var canvas: null
-    // What was right-clicked: {kind: "box" | "start" | "pending" | "connection"
-    // | "gate" | "central" | "chart", node?, point?, connection?, gate?, x, y}
+    // What was right-clicked: {kind: "box" | "start" | "pending" | "leader"
+    // | "gate" | "central" | "chart", node?, point?, leader?, segment?, spine?, gate?, x, y}
     // (drawn places, R4).
     property var context: null
 
@@ -63,6 +68,36 @@ ContextMenu {
         return !(_menu.canvas && _menu.canvas.editor && _menu.canvas.editor.running)
     }
 
+    // What flow_leader_menu.js and flow_leader_actions.js call "the window": the editor and the
+    // canvas.
+    function _host() {
+        return { editor: _menu.canvas.editor, canvas: _menu.canvas }
+    }
+
+    // Leader Color…: the leaders it is for are kept while the dialog is open.
+    property string _colorIds: ""
+    ColorDialog {
+        id: _colorDlg
+        title: "Choose Color"
+        onAccepted: _menu.canvas.act("leader.style", { ids: _menu._colorIds, color: selectedColor.toString() })
+    }
+
+    // A box's Reconnect to This Box (L14): shown while one selected leader has a free end; it
+    // attaches that end (both free: the one nearer the box's middle).
+    function _reconnectRow(b, ctx) {
+        var sel = LeaderActions.selectedLeaders(_host())
+        if (sel.length !== 1)
+            return null
+        var l = LeaderActions.leaderOf(_host(), sel[0])
+        var size = _menu.canvas.chart && _menu.canvas.chart.layout ? _menu.canvas.chart.layout.box || {} : {}
+        var end = LeaderMenu.endToReconnect(l, ctx.node.x + (size.w || 0) / 2, ctx.node.y + (size.h || 0) / 2)
+        if (!end.length)
+            return null
+        return MenuModel.action(qsTr("Reconnect to This Box"), _run("leader.reconnect", { id: sel[0], end: end, box: b }),
+                                _editing(), { shownOff: true, tip: _editing() ? "" : qsTr("The profile is running."),
+                                              actionId: "flowEditor.leader.reconnect" })
+    }
+
     // The Insert submenu for `editor.insertMenu(box, point)`, or null when no
     // kind fits; `make(tag)` gives the id and arguments a row runs.
     function insertRows(box, point, make) {
@@ -76,7 +111,7 @@ ContextMenu {
         return sub.quick.length || sub.sections.length ? sub : null
     }
 
-    // The editor's selection: {boxes: [ids], connections: [ids]}.
+    // The editor's selection: {boxes: [ids], leaders: [ids], spine, frames}.
     function _selection() {
         var editor = canvas ? canvas.editor : null
         try {
@@ -115,9 +150,12 @@ ContextMenu {
                                  { actionId: "flowEditor.central.split" })
             ], [])
         }
-        if (ctx.kind === "connection") {
-            var c = ctx.connection
-            return MenuModel.menu("flow-connection", "", [
+        if (ctx.kind === "leader") {
+            var c = String(ctx.leader)
+            var l = LeaderActions.leaderOf(_host(), c)
+            // Move Earlier and Later are for an attached leader (a connection, 16 S21, S81).
+            var attached = !!l && !l.loose
+            var rows = attached ? [
                 MenuModel.action(qsTr("Move Earlier"), _run("connection.moveEarlier", { connection: c }),
                                  on && !_moveWhy(c, true),
                                  { shownOff: on, tip: _moveWhy(c, true),
@@ -125,10 +163,19 @@ ContextMenu {
                 MenuModel.action(qsTr("Move Later"), _run("connection.moveLater", { connection: c }),
                                  on && !_moveWhy(c, false),
                                  { shownOff: on, tip: _moveWhy(c, false),
-                                   actionId: "flowEditor.connection.moveLater" }),
-                MenuModel.action(qsTr("Delete"), _run("connection.delete", { connection: c }), on,
-                                 { danger: true, hint: "Delete", actionId: "flowEditor.connection.delete" })
-            ], [])
+                                   actionId: "flowEditor.connection.moveLater" })
+            ] : []
+            var built = LeaderMenu.rows(_host(), {
+                ctx: ctx,
+                run: function(id, args) { _menu.canvas.act(id, args) },
+                pickColor: function(ids, current) {
+                    _colorIds = ids
+                    if (current.length)
+                        _colorDlg.selectedColor = current
+                    _colorDlg.open()
+                }
+            })
+            return MenuModel.menu("flow-leader", "", rows, built.sections)
         }
         if (ctx.kind === "box") {
             var b = ctx.node.box
@@ -152,6 +199,7 @@ ContextMenu {
             // On a selected box only (16 S177).
             if ((_selection().boxes || []).indexOf(b.id) >= 0)
                 rows.splice(2, 0, _saveFlowRow())
+            rows.push(_reconnectRow(b.id, ctx))
             if (point !== null)
                 rows.push(insertRows(b.id, point, function(tag) {
                     return { id: "box.add", args: { kind: tag, after: { box: b.id, point: point } } }
@@ -172,6 +220,7 @@ ContextMenu {
                                  on && !_bindingMoveWhy(s.start, false),
                                  { shownOff: true, tip: _bindingMoveWhy(s.start, false),
                                    actionId: "flowEditor.binding.moveLater" }),
+                _reconnectRow(s.start, ctx),
                 insertRows(s.start, "", function(tag) {
                     return { id: "box.add", args: { kind: tag, after: { box: s.start } } }
                 })

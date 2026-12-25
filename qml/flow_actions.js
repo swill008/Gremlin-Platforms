@@ -7,6 +7,7 @@
 .import "flow_frames.js" as FlowFrames
 .import "flow_snap.js" as Snap
 .import "flow_text.js" as Sizes
+.import "flow_leader_actions.js" as LeaderActions
 
 // The Binding Flow Editor's declared actions (13 S161, S168-S177; 16 S61): one list, written
 // once, that the window declares under its key `flowEditor` when it opens. Every menu row,
@@ -79,15 +80,21 @@ function _pointAnswer(text) {
     return answer(t)
 }
 
-// The selection's counts, from the editor's selectionJson ({boxes, connections, frames}); `central`
+// The selection's counts, from the editor's selectionJson ({boxes, leaders, spine, frames}); `central`
 // counts its central boxes ("central/<id>", 16 S72).
 function _selected(w) {
     var s = _json(String(w.editor.selectionJson || "{}")) || {}
     var ids = s.boxes || []
     var central = ids.filter(function(id) { return String(id).indexOf("central/") === 0 }).length
     // FRAMES hook (pf9/frames): selected frames count for Delete only (16 S342).
-    return { boxes: ids.length, all: ids.length + (s.connections || []).length, central: central,
-             frames: (s.frames || []).length }
+    var leaders = s.leaders || []
+    // A loose leader is layout: deleting only those (or a spine) works while running (16 S93).
+    var attached = leaders.filter(function(id) {
+        var l = LeaderActions.leaderOf(w, id)
+        return !l || !l.loose
+    }).length
+    return { boxes: ids.length, all: ids.length + leaders.length, central: central,
+             frames: (s.frames || []).length, loose: leaders.length - attached, spine: !!s.spine }
 }
 
 // When the rows that work on the selection can be used: the one rule that both the menus
@@ -101,9 +108,12 @@ function canDelete(w) {
     var s = _selected(w)
     // FRAMES hook (pf9/frames, 16 S343): a frame is layout, so a selection of frames alone is
     // deleted while the profile is running too, as a move is (16 S93).
+    // A selected spine is deleted alone (Delete Spine, a move: works while running too).
+    if (s.spine)
+        return true
     if (s.all === 0)
         return s.frames > 0
-    return !w.editor.running || s.all === s.central
+    return !w.editor.running || s.all === s.central + s.loose
 }
 function canDuplicate(w, box) {
     return !w.editor.running && (box !== undefined || _selected(w).boxes === 1)
@@ -366,9 +376,6 @@ function list(w) {
               return _withBox(w, args.box, function(id) { return answer(w.editor.selectBox(id, !!args.add)) })
           },
           { args: [ itemArg, arg("add", "bool", false, "Add it to the selection (Ctrl+click).") ] }),
-        a("select.connection", "Select a Connection",
-          function(args) { return answer(w.editor.selectConnection(String(args.connection))) },
-          { args: [ connectionArg ] }),
         a("select.area", "Select an Area",
           function(args) {
               return answer(w.editor.selectArea(Number(args.x), Number(args.y), Number(args.width), Number(args.height)))
@@ -426,19 +433,7 @@ function list(w) {
           { args: [ axisArg, guideArg ] }),
 
         // ---- Connections (13 S172, S173) ---------------------------------------------------
-        a("connection.add", "Add a Connection",
-          function(args) {
-              return _withBox(w, args.from, function(from) {
-                  return _withBox(w, args.to, function(to) {
-                      return _pointAnswer(w.editor.connect(from, args.point === undefined ? "" : String(args.point), to))
-                  })
-              })
-          },
-          edit({ args: [ arg("from", "string", true, "The box or binding start the connection leaves."),
-                         arg("point", "string", false, "Its out point; left out only when it has one."),
-                         arg("to", "string", true, "The box it goes to.") ] })),
-        a("connection.delete", "Delete a Connection", function(args) { return answer(w.editor.deleteConnection(String(args.connection))) },
-          edit({ args: [ connectionArg ] })),
+        // Drawing, ending and deleting a leader are flow_leader_actions.js's (leader.draw, leader.delete).
         a("connection.moveEarlier", "Move Earlier", function(args) { return answer(w.editor.moveEarlier(String(args.connection))) },
           edit({ args: [ connectionArg ],
                  enabled: function(args) { return stopped() && !moveWhy(w, args, true).length },
@@ -549,4 +544,6 @@ function list(w) {
     ].concat(InsertActions.actions(w, arg, edit, answer, _withBox, _boxPoint))
         // FRAMES hook (pf9/frames, D-16-FRAMES): the labelled frames' actions (flow_frames.js).
         .concat(FlowFrames.actions(w, answer))
+        // LEADERS (to-dos 272, 271): the leaders' actions (flow_leader_actions.js).
+        .concat(LeaderActions.actions(w, arg, edit, answer, _withBox))
 }

@@ -45,6 +45,15 @@ TestCase {
             property string saveFlowReason: "Select boxes first."
             property string selectionJson: "{\"boxes\":[],\"leaders\":[]}"
             property var focusCalls: []
+            // The Leader menu and Options › Leader Defaults read these (to-do 272).
+            property bool leaderFormatHeld: false
+            property string optionsJson: "{\"flow-editor-leader-weight\":15,\"flow-editor-leader-shape\":\"right-angle\"}"
+            property var leaderCalls: []
+            property var connectionMoveReason: function() { return "" }
+            function setLeaderStyle(ids, style) { leaderCalls.push("style " + ids + " " + style); return "" }
+            function deleteLeaders(ids) { leaderCalls.push("delete " + ids); return "" }
+            function setOption(key, value) { leaderCalls.push("option " + key + " " + value); return "" }
+            function resetLeaderDefaults() { leaderCalls.push("reset"); return "" }
             function setModeFocus(mode) {
                 focusCalls.push(mode)
                 if (mode !== "" && modes.indexOf(mode) < 0)
@@ -100,7 +109,11 @@ TestCase {
             // The FlowCanvas's chart (chart_json parsed): its `modes`, in Manage Modes' order.
             QtObject {
                 id: _canvas
-                property var chart: ({ modes: [{ mode: "Default", parent: "" }, { mode: "Combat", parent: "Default" }] })
+                property var chart: ({ modes: [{ mode: "Default", parent: "" }, { mode: "Combat", parent: "Default" }],
+                                     leaders: [{ id: "c1", loose: false, from: { box: "a1", point: "single" }, to: { box: "a2" },
+                                                 first: "right-angle", spines: [],
+                                                 style: { weight: 15, color: "", outline: "solid", head_start: "none", head_end: "none" } }] })
+                function leaderMid(id, segment) { return { x: 100, y: 50 } }
                 function zoomStep(sign) {}
             }
 
@@ -247,6 +260,135 @@ TestCase {
         p = why.mapFromItem(row, row.width / 2, row.height / 2)
         compare(why.tipAt(p.x, p.y), "")
         view.close()
+    }
+
+    // ---- the Leader menu (to-do 272, L5) and Options › Leader Defaults -------------
+
+    function barMenu(name) {
+        for (var i = 0; i < win.bar.count; i++) {
+            var m = win.bar.menuAt(i)
+            if (m && m.objectName === name)
+                return m
+        }
+        return null
+    }
+
+    function openMenu(name) {
+        var m = barMenu(name)
+        m.open()
+        tryVerify(function() { return m.opened })
+        return m
+    }
+
+    function rowNamed(menu, text) {
+        for (var i = 0; i < menu.count; i++) {
+            var item = menu.itemAt(i)
+            if (item && item.text === text)
+                return item
+        }
+        return null
+    }
+
+    function test_the_leader_menu_sits_between_arrange_and_options() {
+        var names = []
+        for (var i = 0; i < win.bar.count; i++)
+            names.push(win.bar.menuAt(i).objectName)
+        compare(names, ["flowMenuFile", "flowMenuEdit", "flowMenuView", "flowMenuInsert", "flowMenuArrange",
+                        "flowMenuLeader", "flowMenuOptions", "flowMenuHelp"])
+    }
+
+    function test_the_leader_menu_has_the_mapping_editors_rows_greyed_with_no_leader() {
+        var m = openMenu("flowMenuLeader")
+        compare(m.describe(), ["Leader", "Leader Color…", "Weight >", "Add Straight Spine", "Add Curved Spine",
+                               "This Segment >", "All Segments >", "Clear All Spines", "Delete Spine",
+                               "Delete Leader (Delete)", "Copy Format (Ctrl+Alt+C)", "Paste Format (Ctrl+Alt+V)",
+                               "-", "Leader Ends", "Detach Output End", "Detach Input End", "-", "Outline >",
+                               "Arrowheads >"])
+        verify(!rowNamed(m, "Delete Leader").enabled)
+        verify(!rowNamed(m, "Leader Color…").enabled)
+        compare(rowNamed(m, "Delete Leader").actionId, "flowEditor.leader.delete")
+        m.close()
+    }
+
+    function test_a_selected_leader_enables_its_rows_and_a_row_runs_the_declared_action() {
+        win.editor.selectionJson = JSON.stringify({ boxes: [], leaders: ["c1"], spine: null, frames: [] })
+        var m = openMenu("flowMenuLeader")
+        verify(rowNamed(m, "Delete Leader").enabled)
+        verify(rowNamed(m, "Detach Output End").enabled)
+        verify(rowNamed(m, "Add Straight Spine").enabled)
+        // No spine yet: nothing to clear or delete; no format held: nothing to paste.
+        verify(!rowNamed(m, "Clear All Spines").enabled)
+        verify(!rowNamed(m, "Delete Spine").enabled)
+        verify(!rowNamed(m, "Paste Format").enabled)
+        // Outline › Dashed: one leader.style call for the selected leader.
+        var dashed = rowNamed(m, "Outline").subMenu.itemAt(1)
+        compare(dashed.text, "Dashed")
+        dashed.triggered()
+        compare(win.editor.leaderCalls, ['style c1 {"outline":"dashed"}'])
+        compare(win.calls[win.calls.length - 1], { id: "leader.style", args: { ids: "c1", outline: "dashed" } })
+        m.close()
+        // The profile runs: an attached leader's end can't detach or delete (16 S92).
+        win.editor.running = true
+        m = openMenu("flowMenuLeader")
+        verify(!rowNamed(m, "Detach Output End").enabled)
+        verify(!rowNamed(m, "Delete Leader").enabled)
+        verify(rowNamed(m, "Leader Color…").enabled)
+        m.close()
+    }
+
+    function test_options_has_leader_defaults_that_run_the_option_actions() {
+        var m = barMenu("flowMenuOptions")
+        var defaults = null
+        for (var i = 0; i < m.count; i++) {
+            var item = m.itemAt(i)
+            if (item && item.subMenu && item.subMenu.objectName === "flowMenuLeaderDefaults")
+                defaults = item.subMenu
+        }
+        verify(defaults !== null)
+        compare(rowNamed(defaults, "Weight").subMenu.itemAt(2).text, "1.5")
+        verify(rowNamed(defaults, "Weight").subMenu.itemAt(2).checked)
+        verify(rowNamed(defaults, "Shape").subMenu.itemAt(0).checked)
+        rowNamed(defaults, "Weight").subMenu.itemAt(3).triggered()
+        rowNamed(defaults, "Reset Leader Defaults").triggered()
+        compare(win.editor.leaderCalls, ["option flow-editor-leader-weight 20", "reset"])
+    }
+
+    // The canvas's right-click menu on a leader (L4, L10, L11, L14): Move Earlier and Later for an
+    // attached one, then the Leader, Leader Ends and Line sections the menu bar's Leader menu has;
+    // a box's menu offers Reconnect to This Box while a selected leader has a free end.
+    Component {
+        id: canvasMenuComp
+        FlowCanvasMenu { }
+    }
+
+    function test_the_right_click_menu_on_a_leader_has_the_same_rows() {
+        win.editor.selectionJson = JSON.stringify({ boxes: [], leaders: ["c1"], spine: null, frames: [] })
+        win.editor.connectionMoveReason = function() { return "" }
+        var canvas = { editor: win.editor, chart: win.canvas.chart, act: function(id, args) { win.calls.push({ id: id, args: args }) } }
+        var menu = createTemporaryObject(canvasMenuComp, testCase, { canvas: canvas })
+        var m = menu.modelFor({ kind: "leader", leader: "c1", x: 10, y: 20 })
+        compare(m.quick.map(function(r) { return r.text }), ["Move Earlier", "Move Later"])
+        compare(m.sections.map(function(s) { return s.title }), ["Leader", "Leader Ends", "Line"])
+        compare(m.sections[0].items.map(function(r) { return r.text }),
+                ["Leader Color…", "Weight", "Add Straight Spine", "Add Curved Spine", "This Segment", "All Segments",
+                 "Clear All Spines", "Delete Spine", "Delete Leader", "Copy Format", "Paste Format"])
+        var del = m.sections[0].items[8]
+        del.run()
+        compare(win.calls[win.calls.length - 1], { id: "leader.delete", args: { ids: "c1" } })
+        // A loose leader is not a connection: no Move Earlier or Later.
+        canvas = { editor: win.editor, act: canvas.act,
+                   chart: { leaders: [{ id: "c9", loose: true, from: { box: "a1", point: "single" }, to: { x: 5, y: 5 }, spines: [], style: {} }] } }
+        menu.canvas = canvas
+        m = menu.modelFor({ kind: "leader", leader: "c9", x: 10, y: 20 })
+        compare(m.quick.length, 0)
+        // A box's menu while that loose leader is selected: Reconnect to This Box, its free input end.
+        win.editor.selectionJson = JSON.stringify({ boxes: [], leaders: ["c9"], spine: null, frames: [] })
+        var node = { box: { id: "a2", name: "Map", points: [] }, x: 300, y: 100 }
+        var bm = menu.modelFor({ kind: "box", node: node, x: 300, y: 100 })
+        var texts = bm.quick.map(function(r) { return r.text })
+        verify(texts.indexOf("Reconnect to This Box") >= 0, texts.join("|"))
+        bm.quick[texts.indexOf("Reconnect to This Box")].run()
+        compare(win.calls[win.calls.length - 1], { id: "leader.reconnect", args: { id: "c9", end: "input", box: "a2" } })
     }
 
     // ---- the view kept (flow_view_memory.js) -----------------------------------

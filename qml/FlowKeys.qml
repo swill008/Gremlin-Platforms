@@ -156,6 +156,19 @@ Item {
         enabled: _keys.here
         onActivated: _win.act("panel.fold", { panel: "library" }, "shortcut")
     }
+    // Leader › Copy Format and Paste Format (L13; the Device Mapping Editor's keys, 07 S134).
+    Shortcut {
+        property string actionId: "flowEditor.leader.copyFormat"
+        sequence: "Ctrl+Alt+C"
+        enabled: _keys.here
+        onActivated: if (_keys.ok()) _win.act("leader.copyFormat", {}, "shortcut")
+    }
+    Shortcut {
+        property string actionId: "flowEditor.leader.pasteFormat"
+        sequence: "Ctrl+Alt+V"
+        enabled: _keys.here
+        onActivated: if (_keys.ok()) _win.act("leader.pasteFormat", {}, "shortcut")
+    }
     Shortcut {
         property string actionId: "flowEditor.help"
         sequence: "F1"

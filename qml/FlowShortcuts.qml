@@ -35,18 +35,21 @@ ShortcutsWindow {
         { group: "Keys", text: "Cancel a drag, else Select None", keys: "Esc" },
         { group: "Keys", text: "In the Action Library: insert the selected row", keys: "Enter" },
         { group: "Keys", text: "Delete", keys: "Backspace" },
-        { group: "Keys", text: "Redo", keys: "Ctrl+Shift+Z" }
+        { group: "Keys", text: "Redo", keys: "Ctrl+Shift+Z" },
+        { group: "Keys", text: "Copy a leader's format", keys: "Ctrl+Alt+C" },
+        { group: "Keys", text: "Paste the format on the selected leaders", keys: "Ctrl+Alt+V" }
     ]
     mouseRows: [
-        { group: "Mouse", text: "Draw a connection", keys: "Drag from a point to a box, or from a box to a point" },
-        { group: "Mouse", text: "Select a box or a connection", keys: "Click" },
+        { group: "Mouse", text: "Draw a leader", keys: "Drag from a point to a box's input; let go on empty chart for a free end" },
+        { group: "Mouse", text: "Select a box or a leader", keys: "Click" },
         { group: "Mouse", text: "Add to the selection", keys: "Ctrl+click" },
+        { group: "Mouse", text: "Move a leader's end or spine", keys: "Drag its handle; Esc cancels" },
+        { group: "Mouse", text: "Insert, Move Earlier, Move Later, Delete", keys: "Right-click" },
         { group: "Mouse", text: "Select the boxes in an area", keys: "Drag on empty chart" },
         { group: "Mouse", text: "Move boxes", keys: "Drag a box" },
         { group: "Mouse", text: "Skip snapping", keys: "Ctrl while dragging" },
         { group: "Mouse", text: "Open a box's settings", keys: "Double-click a box" },
         { group: "Mouse", text: "Open Module Setup", keys: "Double-click a Claim gate" },
-        { group: "Mouse", text: "Insert, Move Earlier, Move Later, Delete", keys: "Right-click" },
         { group: "Mouse", text: "Place a Plain action", keys: "Drag a row onto the chart" },
         { group: "Mouse", text: "Zoom at the pointer", keys: "Wheel" },
         { group: "Mouse", text: "Scroll up and down", keys: "Ctrl+wheel" },

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 // The Binding Flow Editor's menu bar (16 S57-S60, S101; 01 S66): File, Edit, View, Insert,
-// Arrange, Options and Help, each row with its key beside it (the keys themselves are
+// Arrange, Leader, Options and Help, each row with its key beside it (the keys themselves are
 // FlowKeys.qml). Options holds the editor's own settings (the user: "these should be in a new
 // menu for options, so we have a place to put them."): Switch the Map to the Control You Move
 // (question 68 a) and Text Size with Reset Text Sizes (G10, questions 71, 72 a); no keys.
@@ -20,11 +20,13 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import QtQuick.Dialogs
 
 import Gremlin.Menus
 
 import "flow_actions.js" as FlowActions
 import "flow_snap.js" as FlowSnap
+import "flow_leader_menu.js" as LeaderMenu
 import "flow_text.js" as Sizes
 
 ThemedMenuBar {
@@ -427,6 +429,8 @@ ThemedMenuBar {
             onTriggered: _win.act("zoomFit", {}, "menu-item")
         }
     }
+    // The Leader menu (to-do 272, L5): the rows of the leader right-click menu, FlowLeaderMenu.qml.
+    FlowLeaderMenu {}
     // The editor's own settings, the same for every profile (the editor's `optionsJson`): picks
     // and check boxes, so no keys (07 S133).
     ThemedMenu {
@@ -482,6 +486,126 @@ ThemedMenuBar {
             actionId: "flowEditor.option.resetTextSizes"
             text: "Reset Text Sizes"
             onTriggered: _win.act("option.resetTextSizes", {}, "menu-item")
+        }
+        ThemedMenuSeparator {}
+        // Leader Defaults (to-do 272, L4): what a new leader's look starts from, the same for
+        // every profile (the editor's `optionsJson`); nothing goes in the profile.
+        ThemedMenu {
+            objectName: "flowMenuLeaderDefaults"
+            title: "Leader Defaults"
+            ColorDialog {
+                id: _defaultColorDlg
+                title: "Choose Color"
+                onAccepted: _win.act("option.leaderDefault", { key: LeaderMenu.DEFAULT_KEYS.color, value: selectedColor.toString() }, "menu-item")
+            }
+            ThemedMenu {
+                objectName: "flowMenuLeaderDefaultShape"
+                title: "Shape"
+                Repeater {
+                    model: LeaderMenu.SHAPE_CHOICES
+                    ThemedMenuItem {
+                        required property var modelData
+                        actionId: "flowEditor.option.leaderDefault"
+                        text: modelData.text
+                        checkable: true
+                        checked: LeaderMenu.defaultOf(_win, LeaderMenu.DEFAULT_KEYS.shape) === modelData.value
+                        onTriggered: {
+                            _win.act("option.leaderDefault", { key: LeaderMenu.DEFAULT_KEYS.shape, value: modelData.value }, "menu-item")
+                            checked = Qt.binding(() => LeaderMenu.defaultOf(_win, LeaderMenu.DEFAULT_KEYS.shape) === modelData.value)
+                        }
+                    }
+                }
+            }
+            ThemedMenu {
+                objectName: "flowMenuLeaderDefaultWeight"
+                title: "Weight"
+                Repeater {
+                    model: LeaderMenu.WEIGHT_CHOICES
+                    ThemedMenuItem {
+                        required property var modelData
+                        actionId: "flowEditor.option.leaderDefault"
+                        text: modelData.text
+                        checkable: true
+                        checked: Number(LeaderMenu.defaultOf(_win, LeaderMenu.DEFAULT_KEYS.weight)) === modelData.value
+                        onTriggered: {
+                            _win.act("option.leaderDefault", { key: LeaderMenu.DEFAULT_KEYS.weight, value: modelData.value }, "menu-item")
+                            checked = Qt.binding(() => Number(LeaderMenu.defaultOf(_win, LeaderMenu.DEFAULT_KEYS.weight)) === modelData.value)
+                        }
+                    }
+                }
+            }
+            ThemedMenuItem {
+                actionId: "flowEditor.option.leaderDefault"
+                text: "Color…"
+                onTriggered: {
+                    var now = String(LeaderMenu.defaultOf(_win, LeaderMenu.DEFAULT_KEYS.color) || "")
+                    if (now.length)
+                        _defaultColorDlg.selectedColor = now
+                    _defaultColorDlg.open()
+                }
+            }
+            ThemedMenu {
+                objectName: "flowMenuLeaderDefaultOutline"
+                title: "Outline"
+                Repeater {
+                    model: LeaderMenu.OUTLINE_CHOICES
+                    ThemedMenuItem {
+                        required property var modelData
+                        actionId: "flowEditor.option.leaderDefault"
+                        text: modelData.text
+                        checkable: true
+                        checked: LeaderMenu.defaultOf(_win, LeaderMenu.DEFAULT_KEYS.outline) === modelData.value
+                        onTriggered: {
+                            _win.act("option.leaderDefault", { key: LeaderMenu.DEFAULT_KEYS.outline, value: modelData.value }, "menu-item")
+                            checked = Qt.binding(() => LeaderMenu.defaultOf(_win, LeaderMenu.DEFAULT_KEYS.outline) === modelData.value)
+                        }
+                    }
+                }
+            }
+            ThemedMenu {
+                objectName: "flowMenuLeaderDefaultHeads"
+                title: "Arrowheads"
+                ThemedMenu {
+                    title: "Start"
+                    Repeater {
+                        model: LeaderMenu.HEAD_CHOICES
+                        ThemedMenuItem {
+                            required property var modelData
+                            actionId: "flowEditor.option.leaderDefault"
+                            text: modelData.text
+                            checkable: true
+                            checked: LeaderMenu.defaultOf(_win, LeaderMenu.DEFAULT_KEYS.headStart) === modelData.value
+                            onTriggered: {
+                                _win.act("option.leaderDefault", { key: LeaderMenu.DEFAULT_KEYS.headStart, value: modelData.value }, "menu-item")
+                                checked = Qt.binding(() => LeaderMenu.defaultOf(_win, LeaderMenu.DEFAULT_KEYS.headStart) === modelData.value)
+                            }
+                        }
+                    }
+                }
+                ThemedMenu {
+                    title: "End"
+                    Repeater {
+                        model: LeaderMenu.HEAD_CHOICES
+                        ThemedMenuItem {
+                            required property var modelData
+                            actionId: "flowEditor.option.leaderDefault"
+                            text: modelData.text
+                            checkable: true
+                            checked: LeaderMenu.defaultOf(_win, LeaderMenu.DEFAULT_KEYS.headEnd) === modelData.value
+                            onTriggered: {
+                                _win.act("option.leaderDefault", { key: LeaderMenu.DEFAULT_KEYS.headEnd, value: modelData.value }, "menu-item")
+                                checked = Qt.binding(() => LeaderMenu.defaultOf(_win, LeaderMenu.DEFAULT_KEYS.headEnd) === modelData.value)
+                            }
+                        }
+                    }
+                }
+            }
+            ThemedMenuSeparator {}
+            ThemedMenuItem {
+                actionId: "flowEditor.option.resetLeaderDefaults"
+                text: "Reset Leader Defaults"
+                onTriggered: _win.act("option.resetLeaderDefaults", {}, "menu-item")
+            }
         }
     }
     ThemedMenu {
