@@ -175,3 +175,4 @@
 - `2026-12-24-fresh-pc-lead-start-prompt.md` — the start prompt for the fresh PC lead session.
 - `2026-12-24-pc-lead-tools/` — the lead's helper scripts: the 5-minute slot check, the ready queue, trial 9's build, installer and post-build scripts.
 - `2026-12-24-trial9-prep/` — trial 9's prep: the merge dry run, the no-bands and Show Only a Mode contracts, the spec/Help drafts, the what-to-check list, the new-words lists, the What's New draft, old-code proof reports.
+- 2026-12-24-trial9-gripes.md - the user's gripe list from testing the installed trial 9 (G1 drag, G2 zoom/pan, G3 no Before you insert popup, G4 post-build failures)

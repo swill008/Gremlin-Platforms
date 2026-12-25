@@ -1335,3 +1335,47 @@ Rehearsal script notes: postbuild-s1-trial9.sh:56 REPO defaults to pf9-t9final (
 - 20:38 Drop fix checks: fmt + clippy x3 clean, editor 212/0, core flow 245/0, QML 54/0, map guards (one tag format fixed b01911bc3). TRIAL 9 REBUILT with the drop fix (warm 2m02s) -> E:/RustBuild/stage1-trial9-deploy. Control API reference regenerated from it (189 calls, ff881a065; test 8/0). POST-BUILD STARTED (postbuild-s1-trial9.sh, WT=/e/RustBuild/wt/pf9-t9final3; out: scratch postbuild_t9.out); the picture steps should end NEW-STANDARD for the user's look.
 - 20:49 TRIAL 9 INSTALLED on the user's PC at the user's word ('while the checks are going, go ahead and build and install the program.', ~20:44): installer E:/RustBuild/installers/trial9/Gremlin-Platforms-R2-2.0.7-Setup-trial9-ff881a065.exe (sha256 cf78e0cc...; manifest check 0; the picture gate said NOT PASSED: installed anyway on the user's explicit word, the pictures come after); the user's program was already NOT running when the install began (gremlin-ctl found none; earlier it was PID 1520); backup E:/RustBuild/backup/gremlin-data-20261224-2048 (790 files, 355,502,072 bytes, OK); silent install log E:/RustBuild/tmp/install-trial9-20261224-2048.log 'Installation process succeeded'; started via explorer.exe on gremlin-start-min.lnk (PID 13708, exe built 20:35). Post-build still running on the deploy.
 - 21:03 POST-BUILD on trial 9 (ended 20:59): behaviour 441/13 + 1 error; picture tour NEW-STANDARD (16 shots), stage1 FAIL (4); parity_ui 3 failed + 11 errors; unit 2 failed (one is the J3 gate). The user found: the Action Library drag onto the map never drops (drags start; the API insert works); the zoom/pan clamps and re-centres (wants zoom at the pointer + panning past the edges like the Mapping Editor). Q60 a: STARTED trial9-triage (wf_0f2ea23c-178: TRACE-UI Opus (drag + zoom/pan), TRACE-TESTS Sonnet (every post-build failure), Sonnet check), read-only -> TRIAGE-UI.md + TRIAGE-TESTS.md; fixes only on the user's word.
+
+## 29. HAND-OVER, PC clock ~21:08 (2026-12-24): read this first (supersedes 28)
+
+**TRIAL 9 IS INSTALLED on the user's PC** (20:49, at the user's word "while the checks are going, go ahead and build and install the program."):
+- branch pf9/t9final3 = parts 1-3 + guardfix + pausenews + gloss + negdrop (59 a) + map + reference regen ff881a065;
+- installer E:/RustBuild/installers/trial9/Gremlin-Platforms-R2-2.0.7-Setup-trial9-ff881a065.exe;
+- backup E:/RustBuild/backup/gremlin-data-20261224-2048;
+- install log E:/RustBuild/tmp/install-trial9-20261224-2048.log ("succeeded").
+The picture gate had not passed: there is no standard yet, and the stage1 picture run FAILED (4).
+
+**Full suites on the final branch: all green.**
+- VM: workspace 7401/0, ui 2007/0.
+- PC: app 1832/0, qt_tools 9/0, QML 54/0 after one test fix (tst_flow_value_editor used "ticked"), test/unit (only the J3 gate and the reference before its regen).
+
+**POST-BUILD on the installed build (ended 20:59):**
+- behaviour 441 passed, 13 failed, 1 error;
+- picture tour NEW-STANDARD (16 candidate shots), stage1 FAIL (4);
+- parity_ui 3 failed + 11 errors;
+- unit 2 failed.
+Output: scratch 919146358888/postbuild_t9.out.
+
+**The user's GRIPE LIST has started:** claude/plans/2026-12-24-trial9-gripes.md.
+- G1 the Library drag never drops;
+- G2 zoom/pan clamps and re-centres (they want zoom at the pointer and panning past the edges, like the Mapping Editor);
+- G3 they don't want the Before you insert popup ("I thought we removeed that": the records show it was approved in the Stage 2 answers; discuss what instead);
+- G4 the post-build failures.
+
+**RUNNING:** trial9-triage (wf_0f2ea23c-178), read-only:
+- TRACE-UI (Opus): G1 + G2 -> E:/RustBuild/tmp/check-stage1/TRIAGE-UI.md;
+- TRACE-TESTS (Sonnet): G4 -> TRIAGE-TESTS.md;
+- then a Sonnet check.
+NO FIXES until the user decides each one.
+
+**State of the PC:** the user's program is trial 9, running (started 20:49 via the shortcut). The lead cancelled a Before you insert box once through the API (insert.cancel); nothing was added to the profile. The box is idle; the monitors are off (tokens low).
+
+**The user's rules (memory):**
+- discuss first; new jobs, fixes and stops only on their EXPLICIT word;
+- tokens are low: lean;
+- coding and builds are shared PC/box;
+- parallel suites run one per build folder (56 a); the Elite tests are re-run alone only if they error;
+- the picture standard is the program's accepted screens (50 a);
+- match the program for found differences (to-do 270);
+- to-do 271 is parked;
+- answers 1-60 are in the questions file.
