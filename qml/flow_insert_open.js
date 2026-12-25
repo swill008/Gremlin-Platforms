@@ -12,9 +12,8 @@
 // (13 S119, S180).
 
 // Opens (or raises) the editor at `control` of `device` in `mode` (no control: the editor as it
-// was left), then inserts `item` as the editor's Insert does. Answers what that run answers
-// (`{ran: true, asked: ...}` when the box Before you insert opens); a refusal as the object
-// `{error, code}`, as the main window's open does.
+// was left), then inserts `item` as the editor's Insert does. Answers what that run answers; a
+// refusal as the object `{error, code}`, as the main window's open does.
 function useInFlowEditor(item, device, control, mode) {
     var main = Helpers.mainWindow()
     if (!main || typeof main.openBindingFlowEditor !== "function")

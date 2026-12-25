@@ -294,8 +294,7 @@ function standardActions(page, key, o) {
         // (contract D-Q4 a, risk 8): an item that is exactly a kind's tag is the stage 1 Insert,
         // even when a library flow has that same name. Anything else is a library item: the
         // Binding Flow Editor opens at the row's control in the page's mode and inserts it as
-        // flowEditor.flow.insert does (flow_insert_open.js), and its answer ({ran: true, asked}
-        // included) is this run's.
+        // flowEditor.flow.insert does (flow_insert_open.js), and its answer is this run's.
         { id: key + ".row.insertItem", text: "Insert", page: key,
           args: [_rowArg(T, "The input whose binding gets the box."),
                  { name: "item", type: "string", required: true,

@@ -82,7 +82,7 @@ GRID_IDS = {
 # Stage 2's insert ids (contract D 4; 13 S172, S177): declared with the library insert.
 INSERT_IDS = {
     "flowEditor." + i
-    for i in "insert.sendTo insert.create insert.ok insert.cancel connection.fromSetup".split()
+    for i in "connection.fromSetup".split()
 }
 # Making flows (13 S178; C-UI's `flow_make_actions.js`): Save as Flow…, Import Flow…, Export Flow….
 MAKE_IDS = {"flowEditor.flow.save", "flowEditor.flow.import", "flowEditor.flow.export"}
@@ -282,8 +282,6 @@ def test_no_word_says_flow_window() -> None:
     assert "run_word" in window and "Not running" not in window
 
 
-# Runs whose `to` names an output, not a box: the Before box's Send them to (contract D 4, D-Q8 a).
-_NOT_A_BOX = {"insert.sendTo"}
 # The arguments that name a box (13 S170, S172; addendum 2.1 `box_named`, 2.2); `itemArg` also
 # names a gate or a lane's inherited chip (D-16-MOVE-ANY).
 _BOX_ARGS = re.compile(r'\b(?:boxArg|itemArg)\b|arg\("(?:box|from|to|onto|after)"')
@@ -297,7 +295,7 @@ def test_every_run_naming_a_box_asks_box_named_first() -> None:
     naming = []
     for start, end in zip(starts, starts[1:] + [len(src)]):
         part = src[start:end]
-        if _BOX_ARGS.search(part) and re.match(r'a\("([^"]+)"', part).group(1) not in _NOT_A_BOX:
+        if _BOX_ARGS.search(part):
             naming.append(re.match(r'a\("([^"]+)"', part).group(1))
             assert "_withBox(w, " in part, f"{naming[-1]}: names a box but does not ask boxNamed"
     assert {"select.box", "box.move", "connection.add", "box.add", "box.edit", "flow.insert"} <= set(naming)

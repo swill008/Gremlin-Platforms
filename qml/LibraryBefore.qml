@@ -5,13 +5,6 @@
 // choose about it (10 S69): outputs this PC doesn't have, modes it makes, what the actions do,
 // programs and profiles with Link…, missing Logical Device inputs.
 //
-// The Binding Flow Editor's box Before you insert "<name>" (16 S194-S197, FlowInsertBefore.qml)
-// is its insert form: a plan with `testsModes` (FlowPlan::before_json) also lists the outputs
-// other actions of the profile already use, each mode the flow tests that the profile lacks with
-// **Create the mode that is missing here**, and each missing Logical Device input, OSC input and
-// OSC target with its own **Create** box; its choices go out as `outputPicked` and
-// `createToggled`.
-//
 //   LibraryBefore { id: _before; title: "Before you copy"; onOutputsPicked: replan() }
 //   _before.take(res)   ...   lib.copy(..., _before.choices())
 
@@ -35,28 +28,14 @@ ColumnLayout {
     // The outputs the user picked: "vJoy 2" -> "vJoy 1" (null: none).
     property var picked: null
     property var links: []
-    // Whose other actions use an output (16 S195: "profile" in the insert form).
-    property string whose: "configuration"
-
-    // The insert form: the plan of a flow (it has testsModes).
-    readonly property bool insertForm: !!plan && plan.testsModes !== undefined
-    readonly property var testsModes: insertForm ? (plan.testsModes || []) : []
-    // The insert form's Create rows (16 S197; words D20-D22): {kind, name, line, on}.
-    readonly property var createRows: insertForm ? _createRows(plan) : []
-    // The OSC targets the flow names and holds no address for (no Create).
-    readonly property var lostTargets: insertForm ? (plan.lostOscTargets || []) : []
 
     readonly property var missing: plan ? (plan.missingLogical || []) : []
-    // The outputs the bindings use that this PC doesn't have; in the insert form also those
-    // other actions of the profile already send to (16 S195).
-    readonly property var outputs: plan ? (plan.outputs || []).filter(o => !o.here || (insertForm && (o.inUse || 0) > 0)) : []
+    // The outputs the bindings use that this PC doesn't have.
+    readonly property var outputs: plan ? (plan.outputs || []).filter(o => !o.here) : []
     readonly property var lines: warnings.concat(linesOf(plan))
 
     // Another output was picked: what the plan says may change.
     signal outputsPicked()
-    // The insert form: Send them to picked `to` for `name`; a Create box selected or cleared.
-    signal outputPicked(string name, string to)
-    signal createToggled(string what, bool on)
 
     spacing: Style.dp(8)
 
@@ -94,19 +73,6 @@ ColumnLayout {
         }
     }
 
-    // The choices of Send them to: the plan's, then the output itself (it leaves the actions
-    // where they are), each once; the output is "(not on this PC)" only when it isn't here.
-    function targetsOf(output) {
-        var all = (output.choices || []).slice()
-        if (all.indexOf(output.name) < 0)
-            all.push(output.name)
-        return all
-    }
-
-    function shownTarget(output, target) {
-        return target === output.name && !output.here ? target + " (not on this PC)" : target
-    }
-
     function linesOf(p) {
         if (!p)
             return []
@@ -120,8 +86,7 @@ ColumnLayout {
         }
         if ((p.otherDevices || []).length)
             out.push("Uses another device: " + p.otherDevices.join(", "))
-        // The insert form lists these as Create rows of their own.
-        var osc = p.testsModes !== undefined ? {} : (p.addsOsc || {})
+        var osc = p.addsOsc || {}
         if ((osc.inputs || []).length)
             out.push("Will be added to OSC: " + osc.inputs.join(", "))
         if ((osc.targets || []).length)
@@ -134,28 +99,11 @@ ColumnLayout {
         now[name] = to
         picked = now
         outputsPicked()
-        outputPicked(name, to)
-    }
-
-    function _createRows(p) {
-        var on = p.create || {}
-        var out = []
-        function add(kind, names, chosen, line) {
-            for (var i = 0; i < names.length; i++)
-                out.push({ kind: kind, name: names[i], line: line(names[i]),
-                           on: (chosen || []).indexOf(names[i]) >= 0 })
-        }
-        var osc = p.addsOsc || {}
-        add("logical", p.missingLogical || [], on.logical, n => "The Logical Device has no " + n + ".")
-        add("oscInput", osc.inputs || [], on.oscInputs, n => "OSC has no input " + n + ".")
-        add("oscTarget", osc.targets || [], on.oscTargets, n => "OSC has no target " + n + ".")
-        return out
     }
 
     Rectangle {
         objectName: "libraryBeforeBox"
-        visible: _root.outputs.length + _root.lines.length + _root.testsModes.length
-                 + _root.createRows.length + _root.lostTargets.length > 0
+        visible: _root.outputs.length + _root.lines.length > 0
         Layout.fillWidth: true
         implicitHeight: _box.implicitHeight + Style.dp(20)
         color: Style.bgWell
@@ -179,13 +127,11 @@ ColumnLayout {
                     id: _output
                     required property var modelData
                     // The last choice leaves the actions where they are.
-                    readonly property var targets: _root.targetsOf(modelData)
+                    readonly property var targets: modelData.choices.concat([modelData.name])
                     Layout.fillWidth: true
                     spacing: Style.dp(2)
                     Label {
                         objectName: "libraryBeforeOutputText"
-                        // Only for an output this PC doesn't have (an output in use is here).
-                        visible: !_output.modelData.here
                         Layout.fillWidth: true
                         wrapMode: Text.Wrap
                         text: "•  " + _output.modelData.name + " isn't on this PC, and "
@@ -193,22 +139,8 @@ ColumnLayout {
                               + " to it."
                         color: Style.fg
                     }
-                    Label {
-                        objectName: "libraryBeforeShared"
-                        // 16 S195: other actions use where they go; for an output in use that
-                        // stays on its own vJoy, that vJoy.
-                        visible: (_output.modelData.shared || 0) > 0
-                                 || ((_output.modelData.inUse || 0) > 0 && _output.modelData.to === _output.modelData.name)
-                        Layout.fillWidth: true
-                        wrapMode: Text.Wrap
-                        text: (_output.modelData.here ? "•  " : "")
-                              + "Other actions of this " + _root.whose + " use " + _output.modelData.to
-                              + " too, so two inputs may press the same button."
-                        color: _output.modelData.here ? Style.fg : Style.fgMuted
-                        Layout.leftMargin: _output.modelData.here ? 0 : Style.dp(14)
-                    }
                     RowLayout {
-                        visible: (_output.modelData.choices || []).length > 0
+                        visible: _output.modelData.choices.length > 0
                         Layout.leftMargin: Style.dp(14)
                         spacing: Style.dp(10)
                         Label { text: "Send them to"; color: Style.fg }
@@ -230,84 +162,20 @@ ColumnLayout {
                                 verticalAlignment: Text.AlignVCenter
                                 color: Style.fg
                             }
-                            model: _output.targets.map(t => _root.shownTarget(_output.modelData, t))
+                            model: _output.targets.map(t => t === _output.modelData.name ? t + " (not on this PC)" : t)
                             currentIndex: _output.targets.indexOf(_output.modelData.to)
                             onActivated: (index) => _root._pick(_output.modelData.name, _output.targets[index])
                         }
                     }
-                }
-            }
-            // 16 S196: a mode the flow tests that the profile lacks.
-            Repeater {
-                model: _root.testsModes
-                delegate: ColumnLayout {
-                    id: _mode
-                    required property var modelData
-                    Layout.fillWidth: true
-                    spacing: Style.dp(2)
                     Label {
-                        objectName: "libraryBeforeTestsMode"
+                        objectName: "libraryBeforeShared"
+                        visible: (_output.modelData.shared || 0) > 0
                         Layout.fillWidth: true
-                        wrapMode: Text.Wrap
-                        textFormat: Text.PlainText
-                        text: "•  It tests the mode " + _mode.modelData.mode + ", which this profile doesn't have."
-                        color: Style.fg
-                    }
-                    CheckBox {
-                        actionId: "flowEditor.insert.create"
-                        objectName: "libraryBeforeCreateMode:" + _mode.modelData.mode
                         Layout.leftMargin: Style.dp(14)
-                        checked: !!_mode.modelData.create
-                        text: "Create the mode that is missing here"
-                        onToggled: _root.createToggled(_mode.modelData.mode, checked)
-                    }
-                    Label {
-                        objectName: "libraryBeforeModeUnder"
-                        visible: !!_mode.modelData.create
-                        Layout.leftMargin: Style.dp(14)
-                        Layout.fillWidth: true
                         wrapMode: Text.Wrap
-                        text: _mode.modelData.under ? "It will be made under " + _mode.modelData.under + "."
-                                                    : "It will be made at the top."
+                        text: "Other actions of this configuration use " + _output.modelData.to + " too, so two inputs may press the same button."
                         color: Style.fgMuted
                     }
-                }
-            }
-            // 16 S197, 09 S200: a Logical Device input, OSC input or OSC target the flow names.
-            Repeater {
-                model: _root.createRows
-                delegate: RowLayout {
-                    id: _made
-                    required property var modelData
-                    Layout.fillWidth: true
-                    spacing: Style.dp(10)
-                    Label {
-                        objectName: "libraryBeforeMissing"
-                        Layout.fillWidth: true
-                        wrapMode: Text.Wrap
-                        textFormat: Text.PlainText
-                        text: "•  " + _made.modelData.line
-                        color: Style.fg
-                    }
-                    CheckBox {
-                        actionId: "flowEditor.insert.create"
-                        objectName: "libraryBeforeCreate:" + _made.modelData.name
-                        checked: !!_made.modelData.on
-                        text: "Create"
-                        onToggled: _root.createToggled(_made.modelData.name, checked)
-                    }
-                }
-            }
-            Repeater {
-                model: _root.lostTargets
-                delegate: Label {
-                    required property string modelData
-                    objectName: "libraryBeforeLostTarget"
-                    Layout.fillWidth: true
-                    wrapMode: Text.Wrap
-                    textFormat: Text.PlainText
-                    text: "•  OSC has no target " + modelData + ", and the flow doesn't hold its address, so it can't be created. Choose another target for its boxes after inserting."
-                    color: Style.fg
                 }
             }
             Repeater {
@@ -336,7 +204,7 @@ ColumnLayout {
         onToggled: Window.window.act(actionId, { checked: checked })
         id: _create
         objectName: "libraryBeforeCreate"
-        visible: _root.missing.length > 0 && !_root.insertForm
+        visible: _root.missing.length > 0
         checked: true
         text: _root.missing.length === 1
               ? "Create the Logical Device input that is missing here"

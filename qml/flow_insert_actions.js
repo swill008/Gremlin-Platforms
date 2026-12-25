@@ -4,8 +4,8 @@
 .pragma library
 
 // The Binding Flow Editor's insert actions (13 S172, S177; 16 S189-S204; contract D 4): the
-// insert of an Action Library item (moved here from flow_actions.js), the four answers of the
-// box Before you insert "<name>" (D-Q8 a) and the Setup tree's connection onto a box (S204).
+// insert of an Action Library item (moved here from flow_actions.js; it goes in at once with the
+// plan's own picks, 16 S194-S197) and the Setup tree's connection onto a box (S204).
 // flow_actions.js's list() adds them with its own helpers:
 //
 //   .concat(InsertActions.actions(w, arg, edit, answer, _withBox, _boxPoint))
@@ -48,20 +48,8 @@ function actions(w, arg, edit, answer, _withBox, _boxPoint) {
                          arg("x", "number", false, "Where it is dropped (a drawn place); left out, it is connected to the shown control (16 S189)."),
                          arg("y", "number", false, "Where it is dropped."),
                          arg("onto", "string", false, "The box it is dropped on."),
-                         arg("sendTo", "string", false, "The Before you insert box's Send them to, answered at once: \"vJoy 4=vJoy 1\", several joined by commas."),
-                         arg("create", "bool", false, "The Before you insert box's Create checkboxes, answered at once: all selected or all cleared.") ] })),
-
-        // ---- the box Before you insert "<name>" (16 S194-S197) -----------------------------
-        a("insert.sendTo", "Send them to",
-          function(args) { return answer(w.editor.insertSetOutput(String(args.output), String(args.to))) },
-          { args: [ arg("output", "string", true, "The output the box asks about, as it lists it (\"vJoy 4\")."),
-                    arg("to", "string", true, "Where its actions go (\"vJoy 1\"); the output itself leaves them as they are.") ] }),
-        a("insert.create", "Create",
-          function(args) { return answer(w.editor.insertSetCreate(String(args.what), !!args.on)) },
-          { args: [ arg("what", "string", true, "A mode, Logical Device input, OSC input or OSC target the box lists."),
-                    arg("on", "bool", true, "Selected or cleared.") ] }),
-        a("insert.ok", "Insert", function() { return answer(w.editor.insertOk()) }),
-        a("insert.cancel", "Cancel", function() { return answer(w.editor.insertCancel()) }),
+                         arg("sendTo", "string", false, "Where the flow's outputs go instead of the program's own pick: \"vJoy 4=vJoy 1\", several joined by commas."),
+                         arg("create", "bool", false, "False: the modes the flow tests and the Logical Device and OSC items it names are not made (by default every one is).") ] })),
 
         // ---- the Setup tree onto a box (16 S204; 13 S172) ----------------------------------
         a("connection.fromSetup", "Connect a Control",
