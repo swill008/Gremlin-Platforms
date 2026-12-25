@@ -21,6 +21,10 @@ decision wins where they disagree). The plan and working rules are in
 - Every commit touching `qml/`, `action_plugins/`, `dill/`, `vigem/`, `vjoy/`,
   `theme/`, `native/` or `plugins/` carries `Spec: <page> <S/Q refs>` or
   `Spec: none (no behaviour change)`; `test/unit/test_spec_line.py` checks it.
+- Map entries (sections 2, 3, 4, 5, 10, 11) go in a fragment file on your branch,
+  `claude/program-map/fragments/<branch>.md` (format in its README), not straight on the
+  pages; one map owner applies them after the merge with `tools/apply_map_fragments.py`
+  (user, 2026-12-24).
 
 ## Layout
 
@@ -158,7 +162,7 @@ The program lives in the Cargo workspace `native/`. A pure move uses `Spec: none
 
 ### Style
 
-- Files stay small and split by subject (`.claude/CLAUDE.md`, user 2026-12-21): no program file (`.rs`, `.qml`, `.js`, `.cpp`) over 1,500 lines, test files over 2,000; a new owner or feature gets its own small module, never appended to a big file; a split is a pure move with the same public paths.
+- Files stay small and split by subject (`.claude/CLAUDE.md`, user 2026-12-21): no program file (`.rs`, `.qml`, `.js`, `.cpp`) and no Python file under `tools/` over 1,500 lines, test files over 2,000; a new owner or feature gets its own small module, never appended to a big file; a split is a pure move with the same public paths.
 - Every `.rs` file starts with `// SPDX-License-Identifier: GPL-3.0-only`; every
   `Cargo.toml` has `license = "GPL-3.0-only"`.
 - `cargo fmt --check` with the checked-in `rustfmt.toml`.
