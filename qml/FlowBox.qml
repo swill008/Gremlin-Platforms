@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 import QtQuick
+import QtQuick.Controls
 import Gremlin.Style
 import "flow_cull.js" as Cull
 import "flow_hit.js" as Hit
@@ -17,8 +18,8 @@ import "flow_values.js" as Values
 // selected (16 S68, S107, S109); a lit control's box and a lit output box are
 // solid bright green with dark text, so the two ends of the path stand out,
 // and a lit box between them is green (D-16-LIGHTS-PER-CONTROL). The words
-// come from chart_json and lights_json, but a control's box line, which
-// FlowItems.qml gives ("your control", "Combat's own"; picture 03); the place
+// come from chart_json and lights_json, but a control's own words, which
+// FlowItems.qml gives ("Combat's own" in a child mode, L22; picture 03); the place
 // is set by FlowItems.qml, which also draws the found outline round the path
 // (16 S105). A control's box (a binding's, a free one or a picked control's)
 // carries its mode's tag above its top left when chart_json gives one: only
@@ -33,6 +34,11 @@ import "flow_values.js" as Values
 // The title and the lines under it sit as one block in the middle of the box, as much space
 // above as below, left-aligned (question 70 a); each kind of text is drawn at its Options › Text
 // Size size from the chart's `layout.text` (G10, flow_text.js), and the box is as tall as they need.
+// A control box's title is the control's name, its device on the smaller line under it (L21);
+// a text cut at the box's edge ends in "…" and the box's tool tip holds it whole.
+// Zoom (L20): every text is laid out once at its size in chart units and the world's scale draws
+// it larger or smaller (Text.QtRendering scales its glyphs), so a zoom step re-shapes nothing; a
+// chip's title keeps its 10 px and is scaled to the screen instead.
 Item {
     id: _box
     objectName: "flowBox:" + (node ? node.id : "")
@@ -53,7 +59,7 @@ Item {
     property string target: ""
     // The canvas zoom: a chip's title keeps a readable size on screen (16 S102).
     property real zoom: 1
-    // A control's box line when it has no "as" tag (16 S67; picture 03).
+    // A control's own words after its device: "Combat's own" in a child mode (16 S67, L22).
     property string ownLine: ""
     // The profile is stopped, so a value can be edited (FlowItems.qml gives !editor.running).
     property bool editable: false
@@ -65,10 +71,15 @@ Item {
 
     readonly property bool isBox: !!node && node.kind === "box"
     readonly property var control: node && !isBox ? node.binding.control : null
-    readonly property string title: isBox ? node.box.name : (control ? control.device_name + " · " + control.label : "")
+    // L21: a control box's title is the control's name ("Button 12").
+    readonly property string title: isBox ? node.box.name : (control ? (control.label || control.control || "") : "")
+    // L21: its device on the smaller line under it, then its "as" tag or its own words.
+    readonly property string controlLine: control
+        ? [control.device_name || "", tag !== "" ? tag : ownLine].filter(function(t) { return t !== "" }).join(" · ")
+        : ""
     // TEMP (TMP-1254): removed at merge step 3 (How it flows to box_lines): the Library's boxes
     // still give one `line` each; the editor's boxes give `lines`.
-    readonly property string line: isBox ? (node.box.line || "") : ownLine
+    readonly property string line: isBox ? (node.box.line || "") : controlLine
     readonly property bool hasLines: !!node && Values.boxLines(node).length > 0
     // Each value part's rectangle in the box (the drawing and the click use these).
     readonly property var parts: layout && node ? Values.partRects(node, layout, _measure) : []
@@ -115,6 +126,24 @@ Item {
         id: _hover
     }
 
+    // L21: the whole words of every text cut at the box's edge, for the tool tip ("" when none is).
+    readonly property string cutWords: {
+        var cut = []
+        if (_title.truncated)
+            cut.push(_title.text)
+        if (_line.visible && _line.truncated)
+            cut.push(_line.text)
+        for (var i = 0; i < _parts.count; i++) {
+            var row = _parts.itemAt(i)
+            if (row && row.cut)
+                cut.push(row.whole)
+        }
+        return cut.join("\n")
+    }
+    ToolTip.visible: !chip && _hover.hovered && cutWords !== ""
+    ToolTip.text: cutWords
+    ToolTip.delay: 500
+
     Rectangle {
         id: _body
         objectName: "flowBoxBody"
@@ -159,21 +188,23 @@ Item {
         elide: Text.ElideRight
     }
 
-    // A chip's title (16 S102): about 10 px on screen at any zoom, on two lines
-    // when it needs them, smaller only to fit the chip.
+    // A chip's title (16 S102): 10 px on screen at any zoom, on two lines when it needs them.
+    // Its font size never changes (L20): while it is a chip, its own scale undoes the zoom; the
+    // zoom is read only then, so a zoom step above the chip size touches no text.
     Text {
         renderType: Text.QtRendering
         objectName: "flowBoxChipTitle"
         visible: _box.chip
+        readonly property real unzoom: _box.chip ? Math.max(0.01, _box.zoom) : 1
         x: _title.x
-        width: _title.width
-        height: parent.height
-        text: _box.title
+        width: _title.width * unzoom
+        height: parent.height * unzoom
+        scale: 1 / unzoom
+        transformOrigin: Item.TopLeft
+        text: _box.chip ? _box.title : ""
         color: _box.bright ? Style.okBrightText : Style.fgStrong
         font.bold: true
-        font.pixelSize: 10 / Math.max(0.01, _box.zoom)
-        fontSizeMode: Text.Fit
-        minimumPixelSize: 6 / Math.max(0.01, _box.zoom)
+        font.pixelSize: 10
         wrapMode: Text.Wrap
         maximumLineCount: 2
         verticalAlignment: Text.AlignVCenter
@@ -183,6 +214,7 @@ Item {
 
     Text {
         renderType: Text.QtRendering
+        id: _line
         objectName: "flowBoxLine"
         visible: !_box.chip && (_box.isBox ? (!_box.hasLines && _box.line !== "")
                                           : (_box.line !== "" || _box.tag !== ""))
@@ -190,7 +222,7 @@ Item {
         width: _title.width
         y: _title.y + _title.height + 2
         height: Sizes.rowH(_box.layout)
-        text: _box.tag !== "" ? _box.tag : _box.line
+        text: _box.line
         color: _box.bright ? Style.okBrightText : Style.fgSoft
         font.pixelSize: Sizes.size(_box.layout, "detail")
         elide: Text.ElideRight
@@ -199,17 +231,22 @@ Item {
     // The value lines (3.5): light text for a value, the note grey for a joining word, red for a
     // part that can't send (C-4). A taller box keeps its way in and out points where they are.
     Repeater {
+        id: _parts
         model: _box.chip ? [] : _box.parts
         delegate: Item {
             id: _part
             required property var modelData
             readonly property bool open: _box.valueOpen === _box.node.id + ":" + modelData.key
+            // L21: cut at the box's edge, its whole words go in the box's tool tip.
+            readonly property bool cut: _partText.truncated
+            readonly property string whole: modelData.text
             x: modelData.x
             y: modelData.y
             width: modelData.w
             height: modelData.h
             Text {
                 renderType: Text.QtRendering
+                id: _partText
                 objectName: "flowValue:" + _part.modelData.key
                 visible: _part.modelData.text !== ""
                 width: parent.width

@@ -250,22 +250,25 @@ TestCase {
 
     function test_a_control_box_says_whose_it_is() {
         var line = function(id) { return find("flowBoxLine", find("flowBox:" + id)) }
+        // L21, L22 (2026-12-25): the control's device is on its line; a top-level mode's has no
+        // "your control".
         verify(line("s0_0").visible)
-        compare(line("s0_0").text, "your control")
-        // In a child mode (it has a parent), its own are the mode's own.
-        compare(line("s1_0").text, "Combat's own")
+        var device = find("flowBox:s0_0").control.device_name
+        compare(line("s0_0").text, device)
+        // In a child mode (it has a parent), its own are the mode's own, after its device.
+        verify(String(line("s1_0").text).endsWith(" · Combat's own"), line("s1_0").text)
         // An action box keeps its settings line; a control's "as" tag wins.
         compare(line("x0_0").text, "vJoy 1 · Button 1")
         var c = JSON.parse(win.ed.chartJson)
         c.bindings[1].control.treat_as = "axis as button"
         win.ed.chartJson = JSON.stringify(c)
-        compare(line("s0_1").text, "axis as button")
+        verify(String(line("s0_1").text).endsWith(" · axis as button"), line("s0_1").text)
         // A child mode's own control stays its own when it shows no inherited chip (every
         // parent binding overridden): the line keys on the mode's parent (PF2-CC).
         delete c.modes[1].inherited
         win.ed.chartJson = JSON.stringify(c)
-        compare(line("s1_0").text, "Combat's own")
-        compare(line("s0_0").text, "your control")
+        verify(String(line("s1_0").text).endsWith(" · Combat's own"), line("s1_0").text)
+        compare(line("s0_0").text, device)
         win.ed.zoomPercent = 50
         verify(!line("s0_0").visible)
     }
@@ -298,10 +301,12 @@ TestCase {
         var title = find("flowBoxChipTitle", find("flowBox:s0_2"))
         verify(title.visible)
         verify(!find("flowBoxTitle", find("flowBox:s0_2")).visible)
-        compare(title.text, "T.16000M · Button 3")
+        // L21: a control box's title is the control's name.
+        compare(title.text, "Button 3")
         verify(!title.truncated, "the whole title shows")
         verify(title.lineCount <= 2)
-        var line = title.contentHeight / title.lineCount * z
+        // L20: the chip's title keeps its font size and its own scale undoes the zoom.
+        var line = title.contentHeight / title.lineCount * title.scale * z
         verify(line >= 8, "a line of the chip's title is " + line + " px on screen")
         var gate = find("flowGateText", find("flowGate:s0_2/folded"))
         compare(gate.text, "Mode · Claim")

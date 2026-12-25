@@ -9,8 +9,9 @@
 //! A box is as tall as its title and its rows at Options › Text Size's sizes
 //! ([`TextSizes::box_h`], G10). At the default sizes an action box is `BOX.h` high with one line
 //! and 16 more per line after the first (README-C: 56 to 88 for three lines). A control box
-//! keeps today's own line ("your control", drawn by the QML, 16 S85) as its first row and its
-//! value lines follow it, one row each, so it is `BOX.h` with no value line and 16 more for each
+//! keeps its device line (its device and "Combat's own" in a child mode, drawn by the QML, 16
+//! S85, L21, L22) as its first row and its value lines follow it, one row each, so it is `BOX.h`
+//! with no value line and 16 more for each
 //! (G6: 72 for one, 104 for three), as the QML's `flow_text.js` `boxHeight` counts them. The
 //! points don't move with a taller box (the QML's, 5.5).
 

@@ -243,6 +243,57 @@ TestCase {
         fuzzyCompare(g.top, g.bottom, 0.01)
     }
 
+    // Every Text under `item` with its font size, by a path of object names and indexes.
+    function fontSizes(item, path, out) {
+        for (var i = 0; i < item.children.length; i++) {
+            var c = item.children[i]
+            var here = path + "/" + (c.objectName || i)
+            if (c.font !== undefined && c.text !== undefined)
+                out[here] = c.font.pixelSize
+            fontSizes(c, here, out)
+        }
+        return out
+    }
+
+    // L20 a (2026-12-25, "approved"; measured: with 131 rows a wheel notch froze the window
+    // 0.5-0.7 s in text shaping): a zoom step changes no box text's font size, above and below
+    // the chip size, so no text is shaped again; the world's scale draws it. Fails on
+    // a30e397ef: a box's chip title was 10 / zoom px at every zoom, so each step re-sized it.
+    function test_a_zoom_step_leaves_every_box_texts_font_size_unchanged() {
+        canvas(null)
+        var boxes = [find("flowBox:s1"), find("flowBox:b2")]
+        var steps = [[100, 90], [50, 45]]
+        for (var k = 0; k < steps.length; k++) {
+            win.ed.zoomPercent = steps[k][0]
+            var before = boxes.map(function(b) { return fontSizes(b, "", {}) })
+            win.ed.zoomPercent = steps[k][1]
+            for (var i = 0; i < boxes.length; i++) {
+                var after = fontSizes(boxes[i], "", {})
+                compare(JSON.stringify(after), JSON.stringify(before[i]),
+                        boxes[i].objectName + " at " + steps[k][1] + "%")
+            }
+        }
+        win.ed.zoomPercent = 100
+    }
+
+    // L21 a and L22 a (2026-12-25, the user: "also the control names still do not fit in their
+    // boxes"; "this says your control ... so we should remove your control?"): a control box's
+    // title is the control's name and its device is on the smaller line under it; a top-level
+    // mode's control box has no "your control"; a text cut at the box's edge is whole in the
+    // box's tool tip. Fails on a30e397ef: the title was "T.16000M · X Axis" and a plain
+    // control box's line said "your control".
+    function test_a_control_box_title_is_the_control_and_its_device_is_under_it() {
+        canvas(null)
+        var control = find("flowBox:s1")
+        compare(find("flowBoxTitle", control).text, "X Axis")
+        var line = find("flowBoxLine", control)
+        verify(line.visible)
+        compare(line.text, "T.16000M · Axis as Button")
+        verify(line.font.pixelSize < find("flowBoxTitle", control).font.pixelSize)
+        verify(String(line.text).indexOf("your control") < 0)
+        compare(control.cutWords, "")
+    }
+
     function menu(name) {
         for (var i = 0; i < win.bar.count; i++) {
             var m = win.bar.menuAt(i)

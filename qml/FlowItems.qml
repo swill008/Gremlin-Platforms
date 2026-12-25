@@ -35,11 +35,11 @@ Item {
     // shows only where it meets it (flow_cull.js meets()).
     property var window: null
 
-    // A control's box line (picture 03): "<mode>'s own" for a control box of a
-    // mode that inherits from another (chart_json's `parent`), else "your control".
+    // A control's box words after its device (picture 03): "<mode>'s own" for a control box of
+    // a mode that inherits from another (chart_json's `parent`); none in a top-level mode (L22).
     function ownLineOf(node) {
         var m = node && node.kind !== "box" ? modes[node.mode] : null
-        return !m ? "" : m.parent ? qsTr("%1's own").arg(m.mode) : qsTr("your control")
+        return m && m.parent ? qsTr("%1's own").arg(m.mode) : ""
     }
 
     Repeater {

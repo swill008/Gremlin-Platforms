@@ -177,7 +177,7 @@ fn the_inherited_chip_names_buttons_then_axes_in_number_order() {
 }
 
 /// Picture 03, CHECK-PF-VIEW nit: each mode sends its parent ("" for none), which the control
-/// box's line keys on ("Combat's own" in a child mode, "your control" in a root's).
+/// box's line keys on ("Combat's own" in a child mode, nothing in a root's: L22).
 /// Fails on the old code: no lane had a parent.
 #[test]
 fn each_mode_names_its_parent() {

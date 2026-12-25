@@ -749,7 +749,7 @@ pub fn build_with(
             bindings.push(pending);
         }
         // The mode's parent ("" for none): a control box of a child mode is the mode's own
-        // (picture 03, "Combat's own"), of a root mode "your control".
+        // (picture 03, "Combat's own"); a root mode's has no own words (L22).
         let parent = mode_parent(model, &group.mode).unwrap_or_default();
         let mut entry = json!({
             "mode": group.mode,
