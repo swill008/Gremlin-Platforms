@@ -12,7 +12,7 @@
 //! means, and its XML.
 
 use super::Place;
-use crate::flow_layout::{Size, BOX};
+use crate::flow_layout::{BandKind, Size, BOX};
 use crate::profile_xml::{Element, Node};
 
 /// The profile's section of frames (a child of `<profile>`).
@@ -33,6 +33,9 @@ pub struct Frame {
     pub y: i32,
     pub width: i32,
     pub height: i32,
+    /// Made by Layout › Bands by Mode or Bands by Device (63 a): a later layout or Reset Layout
+    /// of the same scope replaces it; a frame the person drew is None.
+    pub band: Option<BandKind>,
 }
 
 impl Frame {
@@ -106,6 +109,9 @@ pub(crate) fn frames_element(frames: &[Frame]) -> Option<Element> {
         ] {
             node.set_attribute(name, &value.to_string());
         }
+        if let Some(band) = frame.band {
+            node.set_attribute("band", band.key());
+        }
         section.children.push(Node::Element(node));
     }
     Some(section)
@@ -149,6 +155,7 @@ pub(crate) fn frames_of<'a>(sections: impl Iterator<Item = &'a Element>) -> Vec<
             y,
             width,
             height,
+            band: node.attribute("band").and_then(BandKind::of_key),
         });
     }
     out

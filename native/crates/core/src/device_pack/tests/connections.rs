@@ -318,6 +318,8 @@ fn next_free_row(profile: &ProfileModel) -> i32 {
         sizes: &Default::default(),
         central: &[],
         grid: None,
+        preset: crate::flow_layout::Preset::LeftToRight,
+        unbound: false,
     })
     .next_row(None)
     .y

@@ -123,6 +123,8 @@ impl Chart {
             sizes: &HashMap::new(),
             central: &[],
             grid: None,
+            preset: Preset::LeftToRight,
+            unbound: false,
         })
     }
 

@@ -41,6 +41,8 @@ pub fn arrival_shift(input: &LayoutInput, arriving: &[Arriving], grid: Option<i3
         sizes: input.sizes,
         central: input.central,
         grid: input.grid,
+        preset: input.preset,
+        unbound: input.unbound,
     };
     let row = lay_out(&everything).next_row(None);
     let to = snap_up(Place { x: LEFT, y: row.y }, grid);

@@ -234,6 +234,8 @@ fn laid(m: &mut ProfileModel) -> flow_layout::Laid {
         sizes: &Default::default(),
         central: &[],
         grid: None,
+        preset: crate::flow_layout::Preset::LeftToRight,
+        unbound: false,
     })
 }
 
