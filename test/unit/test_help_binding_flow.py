@@ -11,6 +11,7 @@ window" (the window is the Binding Flow Editor). Needs the Qt QML engine."""
 from __future__ import annotations
 
 import re
+from pathlib import Path
 
 from PySide6 import QtCore
 
@@ -102,3 +103,64 @@ def test_the_chart_help_has_no_lane_or_band_wording(qapp: QtCore.QCoreApplicatio
         if re.search(r"\b(lane|lanes|band|bands)\b", t["body"], re.I)
     ]
     assert not bad, bad
+
+
+_MENU_BAR = Path(__file__).resolve().parents[2] / "qml" / "FlowMenuBar.qml"
+
+# Menu rows the table names by a summary, not one by one, and where that is said.
+_SUMMED = {
+    "All Modes": "a row of Show Only a Mode, in the topic Show only one mode",
+    "Distribute Across": "every Align and Distribute command",
+    "Distribute Down": "every Align and Distribute command",
+}
+
+_NAMED = re.compile(r'\s+(?:text|title): "([^"]+)"$')
+_HINT = re.compile(r'\s+hint: "([^"]+)"$')
+
+
+def _key_after(block: list[str], n: int) -> str:
+    """The key of the row named on line n, or "" when it has none."""
+    for line in block[n + 1:]:
+        if line.rstrip().endswith(("{", "}")):
+            return ""
+        if hint := _HINT.match(line):
+            return hint.group(1)
+    return ""
+
+
+def _menu_rows() -> dict[str, list[tuple[str, str]]]:
+    """Each menu of the editor's menu bar: its rows and submenus that have a
+    fixed name, with their keys."""
+    lines = _MENU_BAR.read_text(encoding="utf-8").splitlines()
+    menus: dict[str, list[tuple[str, str]]] = {}
+    start = 0
+    while "    ThemedMenu {" in lines[start:]:
+        first = lines.index("    ThemedMenu {", start)
+        end = lines.index("    }", first)
+        block = lines[first + 1:end]
+        # The first name is the menu's title; the rest are its rows and submenus.
+        heads = [(n, m.group(1)) for n, line in enumerate(block)
+                 if (m := _NAMED.match(line))]
+        menus[heads[0][1]] = [(name, _key_after(block, n)) for n, name in heads[1:]]
+        start = end
+    return menus
+
+
+def test_the_menu_table_names_every_menu_row(qapp: QtCore.QCoreApplication) -> None:
+    """16 S58-S60: the topic "Menus, keys and the status bar" names every row and
+    submenu of the editor's menus, with its key. Fails on the old table, which had
+    no Save as Flow..., no guide, grid or snap rows in View and no Frame in Insert."""
+    topic = next(t for t in help_book.load()[1]
+                 if t["id"] == "binding-flow-editor-window")
+    menus = _menu_rows()
+    assert set(menus) == {"File", "Edit", "View", "Insert", "Arrange", "Help"}
+    missing: list[str] = []
+    for menu, rows in menus.items():
+        row = r"<tr><td><b>" + re.escape(menu) + r"</b></td><td>(.*?)</td></tr>"
+        cell = re.search(row, topic["body"])
+        assert cell, f"the table has no row for the {menu} menu"
+        for name, key in rows:
+            want = f"<b>{name}</b>" + (f" ({key})" if key else "")
+            if name not in _SUMMED and want not in cell.group(1):
+                missing.append(f"{menu}: {want}")
+    assert not missing, missing

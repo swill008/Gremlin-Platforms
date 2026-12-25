@@ -20,11 +20,11 @@ section: 10
 
 page: 16
 section: 10
-- **MODE-DIM-FRAMES** (2026-12-24, open; S346, question 28 a; branches pf9/modeqml and pf9/frames): frames are not on this branch; at the merge `FlowFrames.qml` takes no `dim` (frames stay normal) and the chart JSON's frame `inside` (Rust `flow_editor_window/frames.rs`) lists only the normal boxes, so a frame's drag carries only them; a QML test of both then goes in `tst_flow_frames.qml`.
+- **MODE-DIM-FRAMES** (2026-12-24, open for the Rust half; S346, question 28 a; branches pf9/modeqml and pf9/frames): the QML half is done at the merge pf9/t9final: `FlowFrames.qml` and `FlowFrame.qml` take no `dim` (frames stay normal; `FlowItems.qml` dims only its own items). Still to come with the box's core: the chart JSON's frame `inside` (Rust `flow_editor_window/frames.rs`) lists only the normal boxes, so a frame's drag carries only them; a QML test of both then goes in `tst_flow_frames.qml`.
 
 page: 16
 section: 10
-- **MODE-DIM-HELP** (2026-12-24, open; S346): the Help paragraph under "View" in `qml/help/binding_flow_editor.js` (Show Only a Mode fades every mode but the one picked; All Modes undoes it) is not written yet.
+- **MODE-DIM-HELP** (closed 2026-12-24 by pf9/helpt9; S346): the Help topic `binding-flow-editor-show-mode` ("Show only one mode") in `qml/help/binding_flow_editor.js` says that Show Only a Mode dims every mode but the one picked and that All Modes shows every mode at full strength again; the menu table's View row names the submenu and its good-to-know line links to the topic.
 
 page: 16
 section: 11
