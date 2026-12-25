@@ -184,3 +184,4 @@
 - 2026-12-25-next-cycle-study.md - root causes of LG11 (drops on empty map never reach Rust: onto "" looked up as a box), LG12 (chip hit areas vs drawn chips), LG13 (one definition of unbound), with fixes and 5 questions
 - 2026-12-25-next-batch-contract.md - next batch on the box: N-HIT, N-UNBOUND, N-LAYOUT, N-TESTS owners, shapes, ids, five questions
 - 2026-12-25-view-dropdown-study.md - LG18 View dropdown + Overview checkboxes: how the map chooses today, Shown::Picked, per-view records, saving, seams, 7-writer split, rough 105-165 min, 8 questions
+- 2026-12-25-view-contract.md - the View design pass contract (owners for V-SPEC, V-CORE-FILTER, V-CORE-SAVE, V-UI, V-SETUP, V-QML, V-TESTS; views kept out of the compared text; ids; merge order)
