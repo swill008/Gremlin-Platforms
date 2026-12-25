@@ -517,6 +517,7 @@ def test_a_dragged_box_ends_on_the_nearest_grid_line(
             for i in wtools.read(ui, title)
             if i.get("name") == "flowStatusNow"
         ]
+        assert now, "no flowStatusNow in the read, so a value left open can't be seen"
         assert not any(str(t).startswith("Editing:") for t in now), (
             "a value opened",
             now,
