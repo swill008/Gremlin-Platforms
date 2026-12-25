@@ -1,0 +1,183 @@
+<?xml version="1.0" ?>
+<profile version="17">
+    <inputs>
+        <input>
+            <device-id>7e570001-0001-7e57-7e57-000000000001</device-id>
+            <input-type>button</input-type>
+            <mode>Default</mode>
+            <input-id>1</input-id>
+            <binding id="a3000000-0000-4000-8000-000000000001">
+                <behavior>button</behavior>
+                <connect id="c3000000-0000-4000-8000-000000000011" to="e3000000-0000-4000-8000-000000000001"/>
+            </binding>
+        </input>
+        <input>
+            <device-id>7e570001-0001-7e57-7e57-000000000001</device-id>
+            <input-type>button</input-type>
+            <mode>Default</mode>
+            <input-id>2</input-id>
+            <binding id="a3000000-0000-4000-8000-000000000002">
+                <behavior>button</behavior>
+                <connect id="c3000000-0000-4000-8000-000000000021" to="e3000000-0000-4000-8000-000000000001"/>
+            </binding>
+        </input>
+        <input>
+            <device-id>7e570001-0001-7e57-7e57-000000000001</device-id>
+            <input-type>button</input-type>
+            <mode>Default</mode>
+            <input-id>3</input-id>
+            <binding id="a3000000-0000-4000-8000-000000000003">
+                <behavior>button</behavior>
+                <connect id="c3000000-0000-4000-8000-000000000031" to="e3000000-0000-4000-8000-000000000002"/>
+                <connect id="c3000000-0000-4000-8000-000000000032" to="e3000000-0000-4000-8000-000000000002"/>
+            </binding>
+        </input>
+        <input>
+            <device-id>7e570001-0001-7e57-7e57-000000000001</device-id>
+            <input-type>button</input-type>
+            <mode>Default</mode>
+            <input-id>5</input-id>
+            <binding id="a3000000-0000-4000-8000-000000000005">
+                <behavior>button</behavior>
+                <connect id="c3000000-0000-4000-8000-000000000051" to="e3000000-0000-4000-8000-000000000003"/>
+            </binding>
+        </input>
+        <input>
+            <device-id>7e570001-0001-7e57-7e57-000000000001</device-id>
+            <input-type>button</input-type>
+            <mode>Default</mode>
+            <input-id>6</input-id>
+            <binding id="a3000000-0000-4000-8000-000000000006">
+                <behavior>button</behavior>
+                <connect id="c3000000-0000-4000-8000-000000000061" to="e3000000-0000-4000-8000-000000000003"/>
+            </binding>
+        </input>
+        <input>
+            <device-id>7e570001-0001-7e57-7e57-000000000001</device-id>
+            <input-type>button</input-type>
+            <mode>Default</mode>
+            <input-id>7</input-id>
+            <binding id="a3000000-0000-4000-8000-000000000007">
+                <behavior>button</behavior>
+                <connect id="c3000000-0000-4000-8000-000000000071" to="e3000000-0000-4000-8000-000000000004"/>
+            </binding>
+        </input>
+        <input>
+            <device-id>7e570001-0001-7e57-7e57-000000000001</device-id>
+            <input-type>button</input-type>
+            <mode>Default</mode>
+            <input-id>8</input-id>
+            <binding id="a3000000-0000-4000-8000-000000000008">
+                <behavior>button</behavior>
+                <connect id="c3000000-0000-4000-8000-000000000081" to="e3000000-0000-4000-8000-000000000004"/>
+            </binding>
+        </input>
+    </inputs>
+    <settings>
+        <startup-mode>Default</startup-mode>
+        <macro-default-delay>0.05</macro-default-delay>
+    </settings>
+    <library>
+        <action id="e3000000-0000-4000-8000-000000000001" type="tempo">
+            <property type="float"><name>threshold</name><value>0.2</value></property>
+            <property type="string"><name>activate-on</name><value>press</value></property>
+            <property type="string"><name>action-label</name><value>Tempo</value></property>
+            <property type="activation-mode"><name>activation-mode</name><value>disallowed</value></property>
+            <connect id="d3000000-0000-4000-8000-000000000011" point="short" to="e3000000-0000-4000-8000-000000000011"/>
+            <connect id="d3000000-0000-4000-8000-000000000012" point="long" to="e3000000-0000-4000-8000-000000000012"/>
+        </action>
+        <action id="e3000000-0000-4000-8000-000000000002" type="tempo">
+            <property type="float"><name>threshold</name><value>0.2</value></property>
+            <property type="string"><name>activate-on</name><value>press</value></property>
+            <property type="string"><name>action-label</name><value>Tempo</value></property>
+            <property type="activation-mode"><name>activation-mode</name><value>disallowed</value></property>
+            <connect id="d3000000-0000-4000-8000-000000000021" point="short" to="e3000000-0000-4000-8000-000000000013"/>
+            <connect id="d3000000-0000-4000-8000-000000000022" point="long" to="e3000000-0000-4000-8000-000000000014"/>
+        </action>
+        <action id="e3000000-0000-4000-8000-000000000003" type="double-tap">
+            <property type="float"><name>threshold</name><value>0.1</value></property>
+            <property type="string"><name>activate-on</name><value>combined</value></property>
+            <property type="string"><name>action-label</name><value>Double Tap</value></property>
+            <property type="activation-mode"><name>activation-mode</name><value>disallowed</value></property>
+            <connect id="d3000000-0000-4000-8000-000000000031" point="single" to="e3000000-0000-4000-8000-000000000015"/>
+            <connect id="d3000000-0000-4000-8000-000000000032" point="double" to="e3000000-0000-4000-8000-000000000016"/>
+        </action>
+        <action id="e3000000-0000-4000-8000-000000000004" type="double-tap">
+            <property type="float"><name>threshold</name><value>0.1</value></property>
+            <property type="string"><name>activate-on</name><value>exclusive</value></property>
+            <property type="string"><name>action-label</name><value>Double Tap</value></property>
+            <property type="activation-mode"><name>activation-mode</name><value>disallowed</value></property>
+            <connect id="d3000000-0000-4000-8000-000000000041" point="single" to="e3000000-0000-4000-8000-000000000017"/>
+            <connect id="d3000000-0000-4000-8000-000000000042" point="double" to="e3000000-0000-4000-8000-000000000018"/>
+        </action>
+        <action id="e3000000-0000-4000-8000-000000000011" type="map-to-vjoy">
+            <property type="int"><name>vjoy-device-id</name><value>1</value></property>
+            <property type="int"><name>vjoy-input-id</name><value>1</value></property>
+            <property type="input_type"><name>vjoy-input-type</name><value>button</value></property>
+            <property type="bool"><name>button-inverted</name><value>False</value></property>
+            <property type="string"><name>action-label</name><value>Map to vJoy</value></property>
+            <property type="activation-mode"><name>activation-mode</name><value>both</value></property>
+        </action>
+        <action id="e3000000-0000-4000-8000-000000000012" type="map-to-vjoy">
+            <property type="int"><name>vjoy-device-id</name><value>1</value></property>
+            <property type="int"><name>vjoy-input-id</name><value>2</value></property>
+            <property type="input_type"><name>vjoy-input-type</name><value>button</value></property>
+            <property type="bool"><name>button-inverted</name><value>False</value></property>
+            <property type="string"><name>action-label</name><value>Map to vJoy</value></property>
+            <property type="activation-mode"><name>activation-mode</name><value>both</value></property>
+        </action>
+        <action id="e3000000-0000-4000-8000-000000000013" type="map-to-vjoy">
+            <property type="int"><name>vjoy-device-id</name><value>1</value></property>
+            <property type="int"><name>vjoy-input-id</name><value>3</value></property>
+            <property type="input_type"><name>vjoy-input-type</name><value>button</value></property>
+            <property type="bool"><name>button-inverted</name><value>False</value></property>
+            <property type="string"><name>action-label</name><value>Map to vJoy</value></property>
+            <property type="activation-mode"><name>activation-mode</name><value>both</value></property>
+        </action>
+        <action id="e3000000-0000-4000-8000-000000000014" type="map-to-vjoy">
+            <property type="int"><name>vjoy-device-id</name><value>1</value></property>
+            <property type="int"><name>vjoy-input-id</name><value>4</value></property>
+            <property type="input_type"><name>vjoy-input-type</name><value>button</value></property>
+            <property type="bool"><name>button-inverted</name><value>False</value></property>
+            <property type="string"><name>action-label</name><value>Map to vJoy</value></property>
+            <property type="activation-mode"><name>activation-mode</name><value>both</value></property>
+        </action>
+        <action id="e3000000-0000-4000-8000-000000000015" type="map-to-vjoy">
+            <property type="int"><name>vjoy-device-id</name><value>1</value></property>
+            <property type="int"><name>vjoy-input-id</name><value>5</value></property>
+            <property type="input_type"><name>vjoy-input-type</name><value>button</value></property>
+            <property type="bool"><name>button-inverted</name><value>False</value></property>
+            <property type="string"><name>action-label</name><value>Map to vJoy</value></property>
+            <property type="activation-mode"><name>activation-mode</name><value>both</value></property>
+        </action>
+        <action id="e3000000-0000-4000-8000-000000000016" type="map-to-vjoy">
+            <property type="int"><name>vjoy-device-id</name><value>1</value></property>
+            <property type="int"><name>vjoy-input-id</name><value>6</value></property>
+            <property type="input_type"><name>vjoy-input-type</name><value>button</value></property>
+            <property type="bool"><name>button-inverted</name><value>False</value></property>
+            <property type="string"><name>action-label</name><value>Map to vJoy</value></property>
+            <property type="activation-mode"><name>activation-mode</name><value>both</value></property>
+        </action>
+        <action id="e3000000-0000-4000-8000-000000000017" type="map-to-vjoy">
+            <property type="int"><name>vjoy-device-id</name><value>1</value></property>
+            <property type="int"><name>vjoy-input-id</name><value>7</value></property>
+            <property type="input_type"><name>vjoy-input-type</name><value>button</value></property>
+            <property type="bool"><name>button-inverted</name><value>False</value></property>
+            <property type="string"><name>action-label</name><value>Map to vJoy</value></property>
+            <property type="activation-mode"><name>activation-mode</name><value>both</value></property>
+        </action>
+        <action id="e3000000-0000-4000-8000-000000000018" type="map-to-vjoy">
+            <property type="int"><name>vjoy-device-id</name><value>1</value></property>
+            <property type="int"><name>vjoy-input-id</name><value>8</value></property>
+            <property type="input_type"><name>vjoy-input-type</name><value>button</value></property>
+            <property type="bool"><name>button-inverted</name><value>False</value></property>
+            <property type="string"><name>action-label</name><value>Map to vJoy</value></property>
+            <property type="activation-mode"><name>activation-mode</name><value>both</value></property>
+        </action>
+    </library>
+    <modes>
+        <mode>Default</mode>
+    </modes>
+    <scripts/>
+    <devices/>
+</profile>
