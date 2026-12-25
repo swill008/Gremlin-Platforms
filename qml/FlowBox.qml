@@ -143,7 +143,6 @@ Item {
     }
     ToolTip.visible: !chip && _hover.hovered && cutWords !== ""
     ToolTip.text: cutWords
-    ToolTip.delay: 500
 
     Rectangle {
         id: _body
