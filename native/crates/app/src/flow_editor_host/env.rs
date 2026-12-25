@@ -13,7 +13,7 @@
 use std::sync::{Arc, Weak};
 
 use gremlin_core::action_library::{ActionLibrary, FlowOscTarget, OscInputRow};
-use gremlin_core::config::Config;
+use gremlin_core::config::{self, Config};
 use gremlin_core::device_class::UUID_LOGICAL_DEVICE;
 use gremlin_core::event::InputType;
 use gremlin_core::health::{self, used_twice};
@@ -76,9 +76,13 @@ fn label(
         facts: facts.cloned(),
         run: FlowRunState::default(),
         values: Default::default(),
+        text: Default::default(),
     };
     control_label(known.facts(), guid, kind, i64::from(n))
 }
+
+/// Where the editor's Options menu settings are kept (`flow-editor-*`, the settings registry).
+const OPTIONS: (&str, &str) = ("global", "internal");
 
 /// The env over the program's owners.
 pub(crate) struct ProgramFlowEnv {
@@ -268,6 +272,34 @@ impl FlowEditorEnv for ProgramFlowEnv {
         if let Err(e) = options::reset_side_panels(&*self.config, ids) {
             ::log::warn!(target: "system", "Binding Flow Editor: Reset Panels failed: {e}");
         }
+    }
+
+    fn option(&self, name: &str) -> Option<Value> {
+        // The Options menu's settings are on/off and sizes (`text_sizes.rs`).
+        match self.config.value(OPTIONS.0, OPTIONS.1, name) {
+            Ok(config::Value::Bool(on)) => Some(Value::Bool(on)),
+            Ok(config::Value::Int(n)) => Some(Value::from(n)),
+            Ok(_) => None,
+            Err(e) => {
+                ::log::warn!(target: "system", "Binding Flow Editor: option {name} not read: {e}");
+                None
+            }
+        }
+    }
+
+    fn set_option(&self, name: &str, value: &Value) -> bool {
+        let value = match value {
+            Value::Bool(on) => config::Value::Bool(*on),
+            Value::Number(n) => match n.as_i64() {
+                Some(n) => config::Value::Int(n),
+                None => return false,
+            },
+            _ => return false,
+        };
+        self.config
+            .set(OPTIONS.0, OPTIONS.1, name, value)
+            .map_err(|e| ::log::warn!(target: "system", "Binding Flow Editor: option {name} not kept: {e}"))
+            .is_ok()
     }
 
     fn announce(&self) {

@@ -1,0 +1,310 @@
+// -*- coding: utf-8; -*-
+// SPDX-License-Identifier: GPL-3.0-only
+//
+// The Binding Flow Editor's box text: centred top to bottom (question 70 a) and drawn at
+// Options › Text Size's sizes (G10, questions 71 and 72 a), through the real qml/FlowCanvas.qml,
+// FlowItems.qml and FlowBox.qml over a stand-in for the window's FlowEditor (as
+// tst_flow_box_text.qml does); and the Options menu (the user: "these should be in a new menu for
+// options, so we have a place to put them."), the real qml/FlowMenuBar.qml over a stand-in window
+// and FlowEditor (as tst_flow_mode_menu.qml does). Any QML warning fails the case.
+import QtQuick
+import QtQuick.Controls
+import QtTest
+import Gremlin.Style
+import "../../../qml"
+import "../../../qml/flow_actions.js" as FlowActions
+
+TestCase {
+    id: testCase
+    name: "FlowTextSizes"
+    when: windowShown
+    width: 100
+    height: 100
+
+    function part(text, key) {
+        return key ? { text: text, key: key } : { text: text }
+    }
+
+    // A control box s1 with three value lines (Rust's h at the default sizes, 104) and a Map to
+    // vJoy box b2 with its one settings line; `text` is the chart's layout.text (or none).
+    function chart(text) {
+        var layout = { box: { w: 160, h: 56 }, chip_below: 0.6, zoom: { min: 10, max: 400 } }
+        if (text)
+            layout.text = text
+        return JSON.stringify({
+            layout: layout,
+            bounds: { x: 0, y: 0, w: 1200, h: 460 },
+            modes: [{ mode: "Default", parent: "" }],
+            bindings: [{ mode: 0, tag: "", start: "s1", n: 0, placed: false,
+                         control: { device: "dev", device_name: "T.16000M", control: "axis 1",
+                                    label: "X Axis", treat_as: "Axis as Button", h: 104,
+                                    lines: [[part("Treat as ", ""), part("Button", "treat_as")],
+                                            [part("Activate between ", ""), part("0.20", "between_low"),
+                                             part(" to ", ""), part("0.80", "between_high")],
+                                            [part("gear", "note")]] },
+                         place: { x: 24, y: 40 } }],
+            central: [],
+            boxes: [
+                { id: "b2", kind: "map-to-vjoy", name: "Map to vJoy", line: "vJoy 2 · X Axis", mode: 0,
+                  place: { x: 624, y: 60 }, placed: true, keeps_running_while_paused: false, points: [] }
+            ],
+            connections: []
+        })
+    }
+
+    Component {
+        id: canvasHarness
+        ApplicationWindow {
+            id: _cwin
+            width: 1300
+            height: 500
+            visible: true
+
+            property alias ed: _ed
+
+            QtObject {
+                id: _ed
+                property string chartJson: ""
+                property string selectionJson: "{\"boxes\":[],\"connections\":[]}"
+                property string lightsJson: ""
+                property string foundJson: ""
+                property string setupJson: ""
+                property string statusJson: ""
+                property int zoomPercent: 100
+                property bool running: false
+                property bool paused: false
+                signal found()
+                function checkConnection(from, point, to) { return "" }
+                function checkInsert(name, onto) { return "" }
+                function insertMenu(box, point) { return "{\"quick\":[],\"groups\":[]}" }
+                function pressFound(device, control) {}
+            }
+
+            FlowCanvas {
+                anchors.fill: parent
+                editor: _ed
+                act: function(id, args) { return "" }
+            }
+        }
+    }
+
+    // A stand-in FlowEditor's Options menu settings, kept by key as Rust's `optionsJson` gives
+    // them; setOption refuses a size the menu doesn't offer, as Rust does.
+    Component {
+        id: editorComp
+        QtObject {
+            property string optionsJson: JSON.stringify(defaults())
+            property var calls: []
+            property bool running: false
+            property string undoText: ""
+            property string redoText: ""
+            property bool canUndo: false
+            property bool canRedo: false
+            property string saveFlowReason: ""
+            property bool followPresses: false
+            property bool fadeHighlights: true
+            property string modeFocus: ""
+            function defaults() {
+                return { "flow-editor-follow-switch": true, "flow-editor-text-title": 13,
+                         "flow-editor-text-detail": 11, "flow-editor-text-label": 10,
+                         "flow-editor-text-note": 10 }
+            }
+            function setOption(key, value) {
+                calls.push(["setOption", key, value])
+                var o = JSON.parse(optionsJson)
+                o[key] = JSON.parse(value)
+                optionsJson = JSON.stringify(o)
+                return ""
+            }
+            function resetTextSizes() {
+                calls.push(["resetTextSizes"])
+                var o = defaults()
+                o["flow-editor-follow-switch"] = JSON.parse(optionsJson)["flow-editor-follow-switch"]
+                optionsJson = JSON.stringify(o)
+                return ""
+            }
+        }
+    }
+
+    Component {
+        id: menuHarness
+        ApplicationWindow {
+            id: _win
+            width: 900
+            height: 600
+            visible: true
+
+            property var editor: null
+            property var calls: []
+            readonly property alias canvas: _canvas
+            readonly property var setupSide: ({ open: true })
+            readonly property var librarySide: ({ open: true })
+            readonly property alias bar: _bar
+            property bool gridOn: true
+            property int gridSize: 8
+            property bool snapOn: true
+            property bool snapEntOn: true
+            property bool guidesOn: true
+            function pickedControl() { return null }
+            function offeredKinds() { return { quick: [], groups: [] } }
+            function keepView() {}
+            // The window's act(): the declared action's run, as Commands.runOwn calls it.
+            function act(id, args) {
+                calls.push({ id: id, args: args })
+                var list = FlowActions.list(_win)
+                for (var i = 0; i < list.length; i++) {
+                    if (list[i].id === "flowEditor." + id)
+                        return list[i].run(args || {})
+                }
+                return undefined
+            }
+
+            QtObject {
+                id: _canvas
+                property var chart: ({ modes: [{ mode: "Default", parent: "" }] })
+                function zoomStep(sign) {}
+            }
+
+            menuBar: FlowMenuBar { id: _bar }
+        }
+    }
+
+    property var win: null
+
+    function init() {
+        failOnWarning(/.*/)
+    }
+
+    function canvas(text) {
+        win = createTemporaryObject(canvasHarness, testCase)
+        verify(win !== null)
+        win.ed.chartJson = chart(text)
+        win.requestActivate()
+        tryVerify(function() { return win.active })
+        wait(50)
+    }
+
+    function find(name, from) {
+        var start = from || win.contentItem
+        if (start.objectName === name)
+            return start
+        for (var i = 0; i < start.children.length; i++) {
+            var found = find(name, start.children[i])
+            if (found)
+                return found
+        }
+        return null
+    }
+
+    // The space above the title and below the last line, in the box's own units.
+    function gaps(box, last) {
+        var title = find("flowBoxTitle", box)
+        verify(title !== null)
+        var row = last.objectName.indexOf("flowValue:") === 0 ? last.parent : last
+        return { top: title.y, bottom: box.height - (row.y + row.height) }
+    }
+
+    // Question 70 a ("the text should be centerd as well when you look at it"): in a box the title
+    // and its lines sit as one block with as much space above as below, left-aligned as before.
+    // Fails on d754d96c8: the title sat at 18 % of 56 (10.1) whatever the box's height, so the
+    // three-line control box had 13 below its last line and the Map to vJoy box 13 too.
+    function test_a_boxs_lines_are_one_block_in_the_middle() {
+        canvas(null)
+        var control = find("flowBox:s1")
+        compare(control.height, 104)
+        var g = gaps(control, find("flowValue:note", control))
+        fuzzyCompare(g.top, g.bottom, 0.01)
+        var action = find("flowBox:b2")
+        var line = find("flowBoxLine", action)
+        verify(line.visible)
+        g = gaps(action, line)
+        fuzzyCompare(g.top, g.bottom, 0.01)
+        compare(find("flowBoxTitle", action).x, line.x)
+    }
+
+    // G10 (questions 71, 72 a): a larger Box Details size draws the details at it and makes the
+    // three-line control box taller than Rust's 104 at the default sizes, every line inside and
+    // the block still in the middle; the title keeps its own size. Fails on d754d96c8: the lines
+    // were 11 px whatever layout.text said and the box stayed 104.
+    function test_a_larger_box_details_size_grows_the_box_and_keeps_its_lines_inside() {
+        canvas({ title: 13, detail: 14, label: 10, note: 10 })
+        var control = find("flowBox:s1")
+        verify(control.height > 104, "the box is " + control.height)
+        var keys = ["treat_as", "between_low", "between_high", "note"]
+        for (var i = 0; i < keys.length; i++) {
+            var text = find("flowValue:" + keys[i], control)
+            compare(text.font.pixelSize, 14, keys[i])
+            verify(text.parent.y + text.parent.height <= control.height, keys[i])
+        }
+        compare(find("flowBoxTitle", control).font.pixelSize, 13)
+        var g = gaps(control, find("flowValue:note", control))
+        fuzzyCompare(g.top, g.bottom, 0.01)
+    }
+
+    function menu(name) {
+        for (var i = 0; i < win.bar.count; i++) {
+            var m = win.bar.menuAt(i)
+            if (m && m.objectName === name)
+                return m
+        }
+        return null
+    }
+
+    function rowsOf(m) {
+        var out = []
+        for (var i = 0; i < m.count; i++)
+            out.push(m.itemAt(i))
+        return out
+    }
+
+    function texts(m) {
+        return rowsOf(m).filter(function(r) { return r && r.text !== undefined && r.text !== "" })
+                        .map(function(r) { return r.text })
+    }
+
+    // The user ("these should be in a new menu for options, so we have a place to put them."): an
+    // Options menu after Arrange, before Help, with Switch the Map (checked by default), Text Size
+    // (Box Titles, Box Details, Point Labels, Small Notes, each a list of sizes with today's
+    // marked "(default)") and Reset Text Sizes, which puts the defaults back. Fails on d754d96c8:
+    // there was no Options menu.
+    function test_the_options_menu_holds_its_rows_and_reset_puts_the_defaults_back() {
+        win = createTemporaryObject(menuHarness, testCase, { editor: createTemporaryObject(editorComp, testCase) })
+        verify(win !== null)
+        var titles = []
+        for (var i = 0; i < win.bar.count; i++)
+            titles.push(win.bar.menuAt(i).title)
+        compare(titles, ["File", "Edit", "View", "Insert", "Arrange", "Options", "Help"])
+        var options = menu("flowMenuOptions")
+        var rows = rowsOf(options)
+        var follow = rows.filter(function(r) { return r.text === "Switch the Map to the Control You Move" })[0]
+        verify(follow.checkable && follow.checked)
+        compare(follow.actionId, "flowEditor.option.followSwitch")
+        var sizeRow = rows.filter(function(r) { return r.subMenu && r.subMenu.objectName === "flowMenuTextSize" })[0]
+        verify(sizeRow !== undefined)
+        var kinds = rowsOf(sizeRow.subMenu)
+        compare(kinds.map(function(r) { return r.text }), ["Box Titles", "Box Details", "Point Labels", "Small Notes"])
+        var details = rowsOf(kinds[1].subMenu)
+        compare(details.map(function(r) { return r.text }), ["9", "10", "11 (default)", "12", "13", "14", "16"])
+        compare(details.map(function(r) { return r.checked }), [false, false, true, false, false, false, false])
+        compare(rowsOf(kinds[0].subMenu).filter(function(r) { return r.checked })[0].text, "13 (default)")
+        verify(rows.filter(function(r) { return r.text === "Reset Text Sizes" }).length === 1)
+
+        // A size runs flowEditor.option.textSize and is checked; the default row is not.
+        details[5].triggered()
+        compare(win.calls[0], { id: "option.textSize", args: { kind: "detail", size: 14 } })
+        compare(win.editor.calls[0], ["setOption", "flow-editor-text-detail", "14"])
+        verify(details[5].checked && !details[2].checked)
+        // A click flips a check box's row before it runs (the View menu's rows read `checked`).
+        follow.toggle()
+        follow.triggered()
+        compare(win.editor.calls[1], ["setOption", "flow-editor-follow-switch", "false"])
+        verify(!follow.checked)
+
+        // Reset Text Sizes puts every kind back to today's size; Switch the Map stays as chosen.
+        rows.filter(function(r) { return r.text === "Reset Text Sizes" })[0].triggered()
+        compare(win.editor.calls[2], ["resetTextSizes"])
+        verify(details[2].checked && !details[5].checked)
+        compare(JSON.parse(win.editor.optionsJson)["flow-editor-text-detail"], 11)
+        verify(!follow.checked)
+    }
+}

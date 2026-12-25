@@ -5,6 +5,7 @@ import QtQuick
 import QtQuick.Shapes
 import Gremlin.Style
 import "flow_cull.js" as Cull
+import "flow_text.js" as Sizes
 
 // A gate that several paths pass, drawn once (16 S70-S73, S75, S102, S107,
 // S109; the central box, D-6): one dashed box per Mode, Claim or Pause gate
@@ -26,6 +27,8 @@ Item {
 
     // flow_central.js gatesOf(): chart_json's gate with x, y, w, h and rows.
     property var gate: null
+    // chart_json's `layout`: its `text` is Options › Text Size's sizes (G10, flow_text.js).
+    property var layout: null
     // The canvas zoom: the title keeps a readable size on screen below 60%.
     property real zoom: 1
     // Below 60% zoom (16 S102).
@@ -84,20 +87,23 @@ Item {
         text: _gate.chip ? _gate.shortTitle : (_gate.gate ? _gate.gate.title : "")
         color: _gate._muted ? Style.fgSoft : Style.fgStrong
         font.bold: true
-        font.pixelSize: _gate.chip ? 10 / Math.max(0.01, _gate.zoom) : 13
+        font.pixelSize: _gate.chip ? 10 / Math.max(0.01, _gate.zoom) : Sizes.size(_gate.layout, "title")
         renderType: Text.QtRendering
         elide: Text.ElideRight
     }
 
+    // The state ("claimed: VKBsim Gladiator EVO R") and the count are small notes (G10: the
+    // Small Notes size, 11 at the default), each under the line before.
     Text {
+        id: _state
         objectName: "flowCentralState"
         visible: !_gate.chip
         x: 10
-        y: 24
+        y: _title.y + Sizes.titleH(_gate.layout) + 1
         width: parent.width - 20
         text: _gate.gate && _gate.gate.state ? _gate.gate.state.text : ""
         color: _gate._muted ? Style.fgMuted : Style.fgSoft
-        font.pixelSize: 11
+        font.pixelSize: Sizes.px(_gate.layout, "note", 11)
         renderType: Text.QtRendering
         elide: Text.ElideRight
     }
@@ -106,11 +112,11 @@ Item {
         objectName: "flowCentralCount"
         visible: !_gate.chip
         x: 10
-        y: 40
+        y: _state.y + Math.ceil(Sizes.px(_gate.layout, "note", 14)) + 2
         width: parent.width - 20
         text: _gate.gate ? (_gate.gate.count || "") : ""
         color: Style.fgMuted
-        font.pixelSize: 11
+        font.pixelSize: Sizes.px(_gate.layout, "note", 11)
         renderType: Text.QtRendering
         elide: Text.ElideRight
     }
@@ -153,7 +159,7 @@ Item {
                 y: -height / 2
                 text: String(_row.modelData.number)
                 color: _row.hovered ? Style.accent : Style.fgSoft
-                font.pixelSize: 10
+                font.pixelSize: Sizes.size(_gate.layout, "label")
                 renderType: Text.QtRendering
             }
             Text {
@@ -164,7 +170,7 @@ Item {
                 width: _gate.width - 16 - 14
                 text: _row.words
                 color: _row.said !== "" ? Style.dangerText : _gate._muted ? Style.fgMuted : Style.fg
-                font.pixelSize: 10
+                font.pixelSize: Sizes.size(_gate.layout, "label")
                 renderType: Text.QtRendering
                 elide: Text.ElideRight
             }
@@ -175,7 +181,7 @@ Item {
                 y: -height / 2
                 text: String(_row.modelData.number)
                 color: _row.said !== "" ? Style.fgMuted : _row.hovered ? Style.accent : Style.fgSoft
-                font.pixelSize: 10
+                font.pixelSize: Sizes.size(_gate.layout, "label")
                 renderType: Text.QtRendering
             }
         }

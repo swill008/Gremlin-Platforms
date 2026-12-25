@@ -5,6 +5,7 @@ import QtQuick
 import Gremlin.Style
 import "flow_cull.js" as Cull
 import "flow_hit.js" as Hit
+import "flow_text.js" as Sizes
 import "flow_values.js" as Values
 
 // One box on the Binding Flow Editor's chart (16 S67, S68): a control's box (a
@@ -28,6 +29,10 @@ import "flow_values.js" as Values
 // own line and shows its values under it (`node.binding.control.lines`). A part that has a key is a
 // value: it gets a dotted underline while the pointer is over the box and the profile is
 // stopped (`editable`), and a click on it edits it in place (the canvas asks `valueAt`).
+//
+// The title and the lines under it sit as one block in the middle of the box, as much space
+// above as below, left-aligned (question 70 a); each kind of text is drawn at its Options › Text
+// Size size from the chart's `layout.text` (G10, flow_text.js), and the box is as tall as they need.
 Item {
     id: _box
     objectName: "flowBox:" + (node ? node.id : "")
@@ -67,7 +72,9 @@ Item {
     readonly property bool hasLines: !!node && Values.boxLines(node).length > 0
     // Each value part's rectangle in the box (the drawing and the click use these).
     readonly property var parts: layout && node ? Values.partRects(node, layout, _measure) : []
-    readonly property real bodyHeight: layout ? Hit.nodeHeight(node, layout) : 0
+    readonly property real bodyHeight: layout ? Values.drawnHeight(node, layout) : 0
+    // The title's top: the text block in the middle of the box (question 70 a).
+    readonly property real titleTop: layout && node ? Values.titleY(node, layout) : 0
     readonly property string tag: control && control.treat_as ? control.treat_as : ""
     // chart_json's `tag` of a control's box: its mode's name, or "" (one mode).
     readonly property string modeTag: node && !isBox ? (node.binding.tag || "") : ""
@@ -143,11 +150,12 @@ Item {
         visible: !_box.chip
         x: _body.radius * 0.6
         width: parent.width - 2 * x
-        y: (layout ? layout.box.h : parent.height) * 0.18
+        y: _box.titleTop
+        height: Sizes.titleH(_box.layout)
         text: _box.title
         color: _box.bright ? Style.okBrightText : Style.fgStrong
         font.bold: true
-        font.pixelSize: 13
+        font.pixelSize: Sizes.size(_box.layout, "title")
         elide: Text.ElideRight
     }
 
@@ -181,9 +189,10 @@ Item {
         x: _title.x
         width: _title.width
         y: _title.y + _title.height + 2
+        height: Sizes.rowH(_box.layout)
         text: _box.tag !== "" ? _box.tag : _box.line
         color: _box.bright ? Style.okBrightText : Style.fgSoft
-        font.pixelSize: 11
+        font.pixelSize: Sizes.size(_box.layout, "detail")
         elide: Text.ElideRight
     }
 
@@ -207,7 +216,7 @@ Item {
                 text: _part.modelData.text
                 color: _part.modelData.cantSend ? Style.danger
                      : _part.modelData.editable ? Style.fgSoft : Style.fgMuted
-                font.pixelSize: Values.FONT
+                font.pixelSize: Sizes.size(_box.layout, "detail")
                 elide: Text.ElideRight
             }
             // The dotted underline of an editable part (16 S83; contract 3.10 k).
@@ -263,7 +272,7 @@ Item {
                 x: 8; y: _pt.below ? 2 : -height - 1
                 text: _pt.modelData.label
                 color: Style.fgMuted
-                font.pixelSize: 10
+                font.pixelSize: Sizes.size(_box.layout, "label")
             }
         }
     }
@@ -278,10 +287,10 @@ Item {
         visible: !_box.chip && !!mark
         anchors.right: parent.right
         anchors.rightMargin: _body.radius * 0.5
-        y: (layout ? layout.box.h : parent.height) * 0.12
+        y: _title.y - 3
         text: "⚠"
         font.family: Style.symbolFont
-        font.pixelSize: 12
+        font.pixelSize: Sizes.px(_box.layout, "title", 12)
         color: mark && mark.kind === "error" ? Style.danger : Style.warn
     }
     // While paused, the mark of a box that keeps running (16 S75): a sign
@@ -292,10 +301,10 @@ Item {
         visible: !_box.chip && _box.paused && _box.isBox && !!_box.node.box.keeps_running_while_paused
         anchors.right: _mark.visible ? _mark.left : parent.right
         anchors.rightMargin: _mark.visible ? 4 : _body.radius * 0.5
-        y: (layout ? layout.box.h : parent.height) * 0.12
+        y: _title.y - 3
         text: "▶"
         font.family: Style.symbolFont
-        font.pixelSize: 11
+        font.pixelSize: Sizes.px(_box.layout, "title", 11)
         color: _box.bright ? Style.okBrightText : Style.fgStrong
     }
     Text {
@@ -310,7 +319,7 @@ Item {
         width: Math.min(implicitWidth, parent.width / 2)
         text: shared
         color: _box.bright ? Style.okBrightText : Style.fgMuted
-        font.pixelSize: 9
+        font.pixelSize: Sizes.px(_box.layout, "note", 9)
         elide: Text.ElideRight
     }
 
@@ -339,7 +348,7 @@ Item {
         height: Cull.NOTE_H - 2
         text: _box.note
         color: _box._stopNote ? Style.fgStrong : Style.okText
-        font.pixelSize: 10
+        font.pixelSize: Sizes.size(_box.layout, "note")
         fontSizeMode: Text.VerticalFit
         minimumPixelSize: 6
         verticalAlignment: Text.AlignVCenter

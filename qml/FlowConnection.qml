@@ -5,6 +5,7 @@ import QtQuick
 import QtQuick.Shapes
 import Gremlin.Style
 import "flow_cull.js" as Cull
+import "flow_text.js" as Sizes
 
 // One connection on the Binding Flow Editor's chart (16 S68, S79, S81, S110):
 // a light line from a box's out point into the next box. Green, red and blue
@@ -19,6 +20,8 @@ Item {
     objectName: "flowConnection:" + connectionId
 
     property string connectionId: ""
+    // chart_json's `layout`: its `text` is Options › Text Size's sizes (G10, flow_text.js).
+    property var layout: null
     // [{x, y}] in the parent's units.
     property var pts: []
     property bool loopBack: false
@@ -105,18 +108,18 @@ Item {
         height: Cull.CAPTION_H
         text: qsTr("loops through the Wait box")
         color: _line.lit ? Style.okText : Style.fgMuted
-        font.pixelSize: 10
+        font.pixelSize: Sizes.size(_line.layout, "note")
         fontSizeMode: Text.VerticalFit
         minimumPixelSize: 6
         verticalAlignment: Text.AlignVCenter
     }
 
     // The point's name is drawn from 8 units right of the point (FlowBox.qml,
-    // 10 px); the number starts past its end.
+    // at the Point Labels size); the number starts past its end.
     TextMetrics {
         id: _labelSize
         text: _line.pointLabel
-        font.pixelSize: 10
+        font.pixelSize: Sizes.size(_line.layout, "label")
     }
 
     // The order number beside the out point (16 S81), past the point's name.
@@ -137,7 +140,7 @@ Item {
             anchors.centerIn: parent
             text: _line.number
             color: Style.fg
-            font.pixelSize: 9
+            font.pixelSize: Sizes.px(_line.layout, "label", 9)
         }
     }
 
@@ -165,7 +168,7 @@ Item {
             anchors.centerIn: parent
             text: _line.value
             color: Style.okText
-            font.pixelSize: 10
+            font.pixelSize: Sizes.size(_line.layout, "note")
         }
     }
 }

@@ -31,6 +31,7 @@ use serde_json::{json, Map, Value};
 use super::box_lines::{self, UsedBy};
 use super::central_json;
 use super::setup::{control_label, device_name};
+use super::text_sizes::TextSizes;
 use super::View;
 use crate::action_editor_backend::box_values::{self, ValueFacts};
 use crate::action_editors::curve;
@@ -47,6 +48,8 @@ pub struct Known {
     pub run: FlowRunState,
     /// What a box's value lines read (16 S67, S324; `box_values`): asked once per chart.
     pub values: ValueFacts,
+    /// Options › Text Size (G10): the boxes are as tall as their text at these sizes.
+    pub text: TextSizes,
 }
 
 impl Known {
@@ -254,14 +257,14 @@ fn lines_of_boxes(
             profile: doc,
             device: device.as_deref(),
         };
-        let made = box_lines::box_lines_json(&known.values, action, own, &mut used_by);
+        let made = box_lines::box_lines_json(&known.values, action, own, &mut used_by, &known.text);
         out.insert(id.clone(), made);
     }
     for start in graph.starts() {
         if let Some((input, binding)) = names.start(&start.start) {
             out.insert(
                 start.start.clone(),
-                box_lines::control_lines_json(input, binding),
+                box_lines::control_lines_json(input, binding, &known.text),
             );
         }
     }
@@ -818,6 +821,8 @@ pub fn build_with(
     let mut json = json!({
         "layout": {
             "box": {"w": BOX.w, "h": BOX.h},
+            // Options › Text Size (G10): each kind of map text's size, in chart units.
+            "text": known.text.json(),
             "chip_below": CHIP_BELOW_ZOOM,
             "zoom": {"min": (ZOOM_MIN * 100.0).round() as i32, "max": (ZOOM_MAX * 100.0).round() as i32},
         },
@@ -909,8 +914,9 @@ fn inherited_json(names: &Names, inherited: &[StartRef]) -> Value {
 }
 
 /// A control's shown parts: R5's device and control, the device's and control's names, and
-/// "axis as button" when its Treat as is not its own kind (16 S85).
-fn control_json(names: &Names, input: &Input, binding: Option<&Binding>) -> Value {
+/// "axis as button" when its Treat as is not its own kind (16 S85). With its binding, also its
+/// lines, values and height at the chosen text sizes (G10).
+fn control_json(names: &Names, input: &Input, binding: Option<(&Binding, &TextSizes)>) -> Value {
     let device = normalize_uuid(&input.device_id);
     let held = names
         .profile
@@ -925,7 +931,7 @@ fn control_json(names: &Names, input: &Input, binding: Option<&Binding>) -> Valu
         "control": format!("{} {}", input.input_type.trim(), input.input_id.trim()),
         "label": names.input_label(input),
     });
-    if let Some(binding) = binding {
+    if let Some((binding, text)) = binding {
         let behavior = binding.behavior.trim();
         if !behavior.is_empty() && behavior != input.input_type.trim() {
             out["treat_as"] = json!(format!("{} as {behavior}", input.input_type.trim()));
@@ -933,7 +939,7 @@ fn control_json(names: &Names, input: &Input, binding: Option<&Binding>) -> Valu
         // 3.11: its lines, values and height, binding.control.{lines, values, h} (S4).
         super::box_lines::put(
             &mut out,
-            super::box_lines::control_lines_json(input, binding),
+            super::box_lines::control_lines_json(input, binding, text),
         );
     }
     out
@@ -950,7 +956,7 @@ fn binding_json(
 ) -> Value {
     let doc = model.document();
     let control = match names.start(&start.start) {
-        Some((input, binding)) => control_json(names, input, Some(binding)),
+        Some((input, binding)) => control_json(names, input, Some((binding, &known.text))),
         None => Value::Null,
     };
     let (gates, has_claim) = gates_json(graph, doc, start, known);

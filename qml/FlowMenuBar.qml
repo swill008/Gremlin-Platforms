@@ -2,7 +2,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 // The Binding Flow Editor's menu bar (16 S57-S60, S101; 01 S66): File, Edit, View, Insert,
-// Arrange and Help, each row with its key beside it (the keys themselves are FlowKeys.qml).
+// Arrange, Options and Help, each row with its key beside it (the keys themselves are
+// FlowKeys.qml). Options holds the editor's own settings (the user: "these should be in a new
+// menu for options, so we have a place to put them."): Switch the Map to the Control You Move
+// (question 68 a) and Text Size with Reset Text Sizes (G10, questions 71, 72 a); no keys.
 // What can't be used now is greyed, as in the Device Mapping Editor (07 S135): Insert ›
 // Action…, Delete and Duplicate while the profile is running (Insert › Frame works then: a
 // frame is layout, 16 S343), Undo and Redo while a box's settings
@@ -22,6 +25,7 @@ import Gremlin.Menus
 
 import "flow_actions.js" as FlowActions
 import "flow_snap.js" as FlowSnap
+import "flow_text.js" as Sizes
 
 ThemedMenuBar {
     id: _menuBar
@@ -431,6 +435,62 @@ ThemedMenuBar {
             text: "Zoom to Fit"
             hint: "Ctrl+1"
             onTriggered: _win.act("zoomFit", {}, "menu-item")
+        }
+    }
+    // The editor's own settings, the same for every profile (the editor's `optionsJson`): picks
+    // and check boxes, so no keys (07 S133).
+    ThemedMenu {
+        objectName: "flowMenuOptions"
+        title: "Options"
+        compact: false
+        // On by default (question 68 a): moving another control switches the map to it.
+        ThemedMenuItem {
+            actionId: "flowEditor.option.followSwitch"
+            text: "Switch the Map to the Control You Move"
+            checkable: true
+            checked: Sizes.followSwitch(_win.editor)
+            onTriggered: {
+                _win.act("option.followSwitch", { on: checked }, "menu-item")
+                checked = Qt.binding(() => Sizes.followSwitch(_win.editor))
+            }
+        }
+        ThemedMenuSeparator {}
+        // One submenu per kind of map text, each a list of sizes, today's marked "(default)"
+        // (question 71); the chosen one checked.
+        ThemedMenu {
+            id: _textMenu
+            objectName: "flowMenuTextSize"
+            title: "Text Size"
+            Instantiator {
+                model: Sizes.KINDS
+                delegate: ThemedMenu {
+                    id: _kindMenu
+                    required property var modelData
+                    objectName: "flowMenuTextSize:" + modelData.name
+                    title: modelData.title
+                    Repeater {
+                        model: _kindMenu.modelData.sizes
+                        ThemedMenuItem {
+                            required property int modelData
+                            actionId: "flowEditor.option.textSize"
+                            text: Sizes.sizeText(_kindMenu.modelData, modelData)
+                            checkable: true
+                            checked: Sizes.chosen(_win.editor, _kindMenu.modelData) === modelData
+                            onTriggered: {
+                                _win.act("option.textSize", { kind: _kindMenu.modelData.name, size: modelData }, "menu-item")
+                                checked = Qt.binding(() => Sizes.chosen(_win.editor, _kindMenu.modelData) === modelData)
+                            }
+                        }
+                    }
+                }
+                onObjectAdded: (index, object) => _textMenu.insertMenu(index, object)
+                onObjectRemoved: (index, object) => _textMenu.removeMenu(object)
+            }
+        }
+        ThemedMenuItem {
+            actionId: "flowEditor.option.resetTextSizes"
+            text: "Reset Text Sizes"
+            onTriggered: _win.act("option.resetTextSizes", {}, "menu-item")
         }
     }
     ThemedMenu {

@@ -1656,6 +1656,68 @@
   "expose": false
  },
  {
+  "section": "global",
+  "group": "internal",
+  "name": "flow-editor-follow-switch",
+  "type": "bool",
+  "default": true,
+  "description": "Binding Flow Editor: Options › Switch the Map to the Control You Move (moving another control shows its map).",
+  "properties": {},
+  "expose": false
+ },
+ {
+  "section": "global",
+  "group": "internal",
+  "name": "flow-editor-text-title",
+  "type": "int",
+  "default": 13,
+  "description": "Binding Flow Editor: Options › Text Size › Box Titles, in pixels (13 is the default).",
+  "properties": {
+   "min": 10,
+   "max": 18
+  },
+  "expose": false
+ },
+ {
+  "section": "global",
+  "group": "internal",
+  "name": "flow-editor-text-detail",
+  "type": "int",
+  "default": 11,
+  "description": "Binding Flow Editor: Options › Text Size › Box Details, in pixels (11 is the default).",
+  "properties": {
+   "min": 9,
+   "max": 16
+  },
+  "expose": false
+ },
+ {
+  "section": "global",
+  "group": "internal",
+  "name": "flow-editor-text-label",
+  "type": "int",
+  "default": 10,
+  "description": "Binding Flow Editor: Options › Text Size › Point Labels, in pixels (10 is the default).",
+  "properties": {
+   "min": 8,
+   "max": 14
+  },
+  "expose": false
+ },
+ {
+  "section": "global",
+  "group": "internal",
+  "name": "flow-editor-text-note",
+  "type": "int",
+  "default": 10,
+  "description": "Binding Flow Editor: Options › Text Size › Small Notes, in pixels (10 is the default).",
+  "properties": {
+   "min": 8,
+   "max": 14
+  },
+  "expose": false
+ },
+ {
   "section": "device-mapping-editor",
   "group": "panels",
   "name": "side-panels",

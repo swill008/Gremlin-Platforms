@@ -80,25 +80,12 @@ function nameBelow(connections, nodeId, pointName) {
 function nodeAt(nodes, px, py, layout) {
     for (var i = nodes.length - 1; i >= 0; i--) {
         var n = nodes[i]
-        if (inRect(px, py, n.x, n.y, layout.box.w, nodeHeight(n, layout)))
+        // A box's drawn height (flow_values.js drawnHeight): the connection points stay on
+        // `layout.box.h`, so a box that grows lines never moves its points or saved places.
+        if (inRect(px, py, n.x, n.y, layout.box.w, Values.drawnHeight(n, layout)))
             return n
     }
     return null
-}
-
-// A box's own height: chart_json's `h` (a box with value lines is taller, 16 S67), else the
-// layout's, and never less than its rows need (flow_values.js rowsHeight, G6: the text is inside
-// the box). Only the hit rectangle and the drawing use it: the connection points above stay on
-// `layout.box.h`, so a box that grows lines never moves its points, the gates or saved places.
-function nodeHeight(node, layout) {
-    var given = layout.box.h
-    if (node && node.h)
-        given = node.h
-    else if (node && node.kind === "box" && node.box && node.box.h)
-        given = node.box.h
-    else if (node && node.binding && node.binding.control && node.binding.control.h)
-        given = node.binding.control.h
-    return Math.max(given, node ? Values.rowsHeight(node, layout) : 0)
 }
 
 // The value part under (px, py): {box, key, rect} or null (the click that edits a value, 16 S83).

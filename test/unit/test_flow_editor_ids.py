@@ -98,6 +98,9 @@ CENTRAL_IDS = {"flowEditor.gate.joinCentral", "flowEditor.central.split", "flowE
 # all", "approved as recommended", questions 24 a, 25 a, 32 a): a mode's row and
 # All Modes.
 MODE_IDS = {"flowEditor.show.mode", "flowEditor.show.allModes"}
+# The Options menu (the user, 2026-12-24: "these should be in a new menu for options, so we have
+# a place to put them."; G7 question 68 a, G10 questions 71 and 72 a).
+OPTIONS_IDS = {"flowEditor.option.followSwitch", "flowEditor.option.textSize", "flowEditor.option.resetTextSizes"}
 
 # The docked Action Library's stage 2 ids (13 S176; contract B 4.2, B-Q6 a), declared in
 # qml/flow_library_actions.js beside the two Stage 1 ids it holds.
@@ -152,6 +155,13 @@ MENUS: dict[str, list[tuple[str, str | None, str]]] = {
         ("flowEditor.distribute", "Distribute Down", ""),
         ("flowEditor.zoomToSelection", "Zoom to Selection", "Ctrl+2"),
         ("flowEditor.zoomFit", "Zoom to Fit", "Ctrl+1"),
+    ],
+    # The Options menu: Switch the Map, Text Size's size rows (their words are made), Reset Text
+    # Sizes; no keys.
+    "flowMenuOptions": [
+        ("flowEditor.option.followSwitch", "Switch the Map to the Control You Move", ""),
+        ("flowEditor.option.textSize", None, ""),
+        ("flowEditor.option.resetTextSizes", "Reset Text Sizes", ""),
     ],
     "flowMenuHelp": [
         ("flowEditor.help", "Help", "F1"),
@@ -216,7 +226,7 @@ def _declared() -> list[str]:
 def test_the_actions_are_the_stage_1_ids_once_each() -> None:
     declared = _declared()
     wanted = STAGE1_IDS | INSERT_IDS | LIBRARY_IDS | MAKE_IDS | VALUE_IDS | CENTRAL_IDS | GRID_IDS
-    wanted |= MODE_IDS
+    wanted |= MODE_IDS | OPTIONS_IDS
     assert len(declared) == len(set(declared)), [i for i in declared if declared.count(i) > 1]
     assert set(declared) == wanted, (
         f"missing: {sorted(wanted - set(declared))}, not in 3.11 or contract D 4: "
@@ -257,8 +267,8 @@ def test_the_menus_hold_the_spec_rows_in_order_with_their_keys() -> None:
     insert = menus["flowMenuInsert"]
     assert 'title: "Action…"' in insert and 'actionId: "flowEditor.box.add"' in insert
     assert 'text: "Flow…"' not in src
-    order = [m.group(1) for m in re.finditer(r'title:\s*"(File|Edit|View|Insert|Arrange|Help)"', src)]
-    assert order == ["File", "Edit", "View", "Insert", "Arrange", "Help"]
+    order = [m.group(1) for m in re.finditer(r'title:\s*"(File|Edit|View|Insert|Arrange|Options|Help)"', src)]
+    assert order == ["File", "Edit", "View", "Insert", "Arrange", "Options", "Help"]
 
 
 def test_every_key_shown_in_a_menu_is_bound_to_the_same_action() -> None:

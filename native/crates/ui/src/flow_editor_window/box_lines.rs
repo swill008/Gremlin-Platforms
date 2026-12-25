@@ -6,35 +6,33 @@
 //! words are the readers' own (the row chips' and Search's, `binding_summary`); this file only
 //! lays them out as parts, marks the shared ones and counts the box's height.
 //!
-//! An action box is `BOX.h` high with one line and 16 more per line after the first (README-C: 56
-//! to 88 for three lines). A control box keeps today's own line ("your control", drawn by the
-//! QML, 16 S85) as its first row and its value lines follow it, one row each, so it is `BOX.h`
-//! with no value line and 16 more for each (G6: 72 for one, 104 for three), as the QML's
-//! `flow_values.js` `rowsHeight` counts them. The points don't move with a taller box (the
-//! QML's, 5.5).
+//! A box is as tall as its title and its rows at Options › Text Size's sizes
+//! ([`TextSizes::box_h`], G10). At the default sizes an action box is `BOX.h` high with one line
+//! and 16 more per line after the first (README-C: 56 to 88 for three lines). A control box
+//! keeps today's own line ("your control", drawn by the QML, 16 S85) as its first row and its
+//! value lines follow it, one row each, so it is `BOX.h` with no value line and 16 more for each
+//! (G6: 72 for one, 104 for three), as the QML's `flow_text.js` `boxHeight` counts them. The
+//! points don't move with a taller box (the QML's, 5.5).
 
 use std::collections::HashMap;
 
 use gremlin_core::action_registry::{self, BoxValue, ValueEditor};
-use gremlin_core::flow_layout::BOX;
 use gremlin_core::profile_xml::{Binding, Element, Input, Profile};
 use gremlin_core::usages::shared_items::{boxes_using, SharedRef};
 use gremlin_core::usages::UsageFacts;
 use serde_json::{json, Map, Value};
 
+use super::text_sizes::TextSizes;
 use super::values::{editor_word, item_id, item_word};
 use crate::action_editor_backend::box_values::{self, Own, ValueFacts, ValuePart};
-
-/// The height each line after the first adds (README-C).
-pub const LINE_H: i32 = 16;
 
 /// The most lines a box shows (16 S324: up to three value lines).
 pub const MOST_LINES: usize = 3;
 
-/// A box of `lines` lines: `BOX.h` for one (or none), 16 more for each after the first.
-pub fn height_of(lines: usize) -> i32 {
-    let extra = lines.clamp(1, MOST_LINES) - 1;
-    BOX.h + LINE_H * i32::try_from(extra).unwrap_or(0)
+/// An action box of `lines` lines (one row for none) at the `text` sizes: at the default sizes
+/// `BOX.h` for one, 16 more for each after the first.
+pub fn height_of(lines: usize, text: &TextSizes) -> i32 {
+    text.box_h(lines.clamp(1, MOST_LINES))
 }
 
 /// How many boxes use each shared item, counted once per chart (`boxes_using`, EDIT-CORE's one
@@ -133,6 +131,7 @@ pub fn box_lines_json(
     action: &Element,
     own: Own<'_>,
     used_by: &mut UsedBy<'_>,
+    text: &TextSizes,
 ) -> (Value, i32) {
     let kind = action.attribute("type").unwrap_or_default();
     let declared = action_registry::get(kind).map_or(&[][..], |d| d.box_values);
@@ -158,20 +157,22 @@ pub fn box_lines_json(
         })
         .collect();
     let values: Vec<Value> = declared.iter().map(value_json).collect();
-    let h = height_of(lines.len());
+    let h = height_of(lines.len(), text);
     (json!({"lines": lines_json, "values": values}), h)
 }
 
-/// A control box of `lines` value lines: `BOX.h` for none (today's own line only), 16 more for
-/// each, since the value lines are drawn under the own line (G6; `flow_values.js` `firstRow`).
-pub fn control_height_of(lines: usize) -> i32 {
-    BOX.h + LINE_H * i32::try_from(lines.min(MOST_LINES)).unwrap_or(0)
+/// A control box of `lines` value lines at the `text` sizes: a row for its own line and one for
+/// each value line, since they are drawn under it (G6; `flow_values.js` `firstRow`). At the
+/// default sizes `BOX.h` for none, 16 more for each.
+pub fn control_height_of(lines: usize, text: &TextSizes) -> i32 {
+    text.box_h(1 + lines.min(MOST_LINES))
 }
 
 /// The control box's `{"lines", "values"}` and its height (3.11). Its value lines (Treat as, the
 /// Activate between range, the Note) are drawn under today's own line, so each adds 16 to the
-/// box (G6). A control box with no values (a button with no Note) is `BOX.h`, as today.
-pub fn control_lines_json(input: &Input, binding: &Binding) -> (Value, i32) {
+/// box (G6). A control box with no values (a button with no Note) is `BOX.h` at the default
+/// sizes, as today.
+pub fn control_lines_json(input: &Input, binding: &Binding, text: &TextSizes) -> (Value, i32) {
     let declared = box_values::control_values();
     let lines = box_values::control_lines(input, binding);
     let rows = lines
@@ -194,7 +195,7 @@ pub fn control_lines_json(input: &Input, binding: &Binding) -> (Value, i32) {
         .collect();
     (
         json!({"lines": lines_json, "values": shown}),
-        control_height_of(rows),
+        control_height_of(rows, text),
     )
 }
 

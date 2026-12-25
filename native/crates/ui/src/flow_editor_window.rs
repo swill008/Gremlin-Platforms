@@ -55,6 +55,7 @@ mod tests_mode_focus;
 mod tests_setup_claims;
 #[cfg(test)]
 mod tests_values;
+mod text_sizes; // G10: Options › Text Size, and the Options menu's settings
 mod values;
 
 use std::cell::RefCell;
@@ -76,6 +77,7 @@ pub use chart::{Chart, Known};
 pub use insert_flow::PendingInsert;
 pub use library_panel::{FitsControl, LibraryState};
 pub use setup::{control_label, Filter, SetupState};
+pub use text_sizes::{TextKind, TextSizes, FOLLOW_SWITCH, KINDS};
 
 use crate::backends::flow_editor::{FlowEditorEnv, FlowRunState, LiveNews, Stamp};
 use crate::backends::flow_insert::{self, FlowInsertWorld};
@@ -269,6 +271,9 @@ pub struct FlowEditor {
     value_edit: Option<values::ValueEdit>,
     /// GRID hook (D-16-NO-BANDS, 16 S340): Snap to Grid's size while it is on (`grid.rs`).
     snap_grid: Option<i32>,
+    /// The Options menu's settings (G10, question 68; `text_sizes.rs`): read from the program
+    /// settings at the start.
+    options: text_sizes::Options,
 }
 
 /// "" when done, else the sentence.
@@ -285,6 +290,7 @@ fn wall_ms(at: SystemTime) -> u64 {
 impl FlowEditor {
     /// A window opened as it was left: everything shown the first time (16 S141).
     pub fn new(env: Arc<dyn FlowEditorEnv>) -> Self {
+        let options = text_sizes::saved(&*env);
         Self {
             env,
             view: View::Everything,
@@ -307,6 +313,7 @@ impl FlowEditor {
             insert_world: flow_insert::installed(),
             value_edit: None,
             snap_grid: None,
+            options,
         }
     }
 
@@ -345,6 +352,7 @@ impl FlowEditor {
             run: self.env.run_state(),
             // Read for the chart only (`with_chart`): the box lines' facts.
             values: Default::default(),
+            text: self.options.text,
         }
     }
 

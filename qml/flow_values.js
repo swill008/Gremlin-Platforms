@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 .pragma library
+.import "flow_text.js" as Sizes
 
 // Where each value part sits on a box of the Binding Flow Editor's chart, and the small rules
 // the in-place editors share (16 S83-S92, S324-S328; contract 3.5, 3.10). Pure: a node is one
@@ -12,11 +13,12 @@
 // A box's lines come from chart_json (`box.lines`, a control box's `binding.control.lines`): each line
 // is a list of parts {text, key?, card?, shared?, cant_send?}; a part with a `key` is a value
 // (a click edits it), one without is a joining word (" · ", "Switch to").
+//
+// The title and the rows under it are one block in the middle of the box, as much space above
+// as below (question 70 a), each row at Options › Text Size's Box Details size (G10,
+// flow_text.js). `measure` measures at FONT; a part's width is that, scaled to the size.
 
-var STEP = 16          // one more line adds 16 units to the box (3.5)
-var FIRST_Y = 29       // the first line's top: today's settings line under the title
-var ROW_H = 14
-var FONT = 11
+var FONT = 11           // the size `measure` measures at: today's Box Details
 var MOST_LINES = 3      // the most value lines a box shows (16 S324)
 
 // The left edge of the text: today's title x (the pill's radius * 0.6).
@@ -48,13 +50,44 @@ function firstRow(node) {
     return node && node.kind === "box" ? 0 : 1
 }
 
-// The height the box's rows need (G6): the layout's box height with one value row, 16 more for
-// each row after it (a control box's value rows follow its own line, so its first one already
-// adds). Rust's `box_lines.rs` gives the same figure as the box's `h`; this is the floor under it,
-// so a line can never be drawn past the box's bottom edge.
+// The rows the box's text takes under its title: an action box's value lines, or its one
+// settings line (none when it has neither); a control box's own line and its value lines.
+function shownRows(node) {
+    var n = Math.min(boxLines(node).length, MOST_LINES)
+    if (node && node.kind === "box")
+        return n > 0 ? n : (node.box && node.box.line ? 1 : 0)
+    return 1 + n
+}
+
+// The height the box's rows need (G6, G10): its title and rows at the chosen sizes with the
+// space round them (flow_text.js boxHeight; a control box's value rows follow its own line).
+// Rust's `box_lines.rs` gives the same figure as the box's `h`; this is the floor under it, so a
+// line can never be drawn past the box's bottom edge.
 function rowsHeight(node, layout) {
-    var rows = boxLines(node).length + firstRow(node) - 1
-    return layout.box.h + STEP * Math.min(Math.max(rows, 0), MOST_LINES)
+    return Sizes.boxHeight(layout, Math.min(boxLines(node).length, MOST_LINES) + firstRow(node))
+}
+
+// A box's own height: chart_json's `h` (a box with value lines is taller, 16 S67), else the
+// layout's, and never less than its rows need (rowsHeight).
+function drawnHeight(node, layout) {
+    var given = layout.box.h
+    if (node && node.h)
+        given = node.h
+    else if (node && node.kind === "box" && node.box && node.box.h)
+        given = node.box.h
+    else if (node && node.binding && node.binding.control && node.binding.control.h)
+        given = node.binding.control.h
+    return Math.max(given, node ? rowsHeight(node, layout) : 0)
+}
+
+// The title's top: the text block in the middle of the box (question 70 a).
+function titleY(node, layout) {
+    return Sizes.blockTop(layout, shownRows(node), drawnHeight(node, layout))
+}
+
+// The top of row `row` under the title (0: the first; a control box's own line is row 0).
+function rowY(node, layout, row) {
+    return titleY(node, layout) + Sizes.titleH(layout) + 2 + row * Sizes.step(layout)
 }
 
 // Every part of every line as a rectangle in the box's own units:
@@ -67,17 +100,19 @@ function partRects(node, layout, measure) {
         return out
     var edge = layout.box.w - leftX(layout)
     var row0 = firstRow(node)
+    var scale = Sizes.size(layout, "detail") / FONT
+    var rowH = Sizes.rowH(layout)
     for (var i = 0; i < lines.length; i++) {
         var x = leftX(layout)
-        var y = FIRST_Y + (i + row0) * STEP
+        var y = rowY(node, layout, i + row0)
         var parts = lines[i] || []
         for (var j = 0; j < parts.length; j++) {
             var p = parts[j]
             var text = String(p.text === undefined || p.text === null ? "" : p.text)
-            var w = Math.min(measure(text), edge - x)
+            var w = Math.min(Math.ceil(measure(text) * scale), edge - x)
             if (w <= 0)
                 break
-            out.push({ line: i, index: j, key: p.key || "", text: text, x: x, y: y, w: w, h: ROW_H,
+            out.push({ line: i, index: j, key: p.key || "", text: text, x: x, y: y, w: w, h: rowH,
                        editable: !!p.key, cantSend: !!p.cant_send, shared: p.shared || null,
                        card: !!p.card })
             x += w

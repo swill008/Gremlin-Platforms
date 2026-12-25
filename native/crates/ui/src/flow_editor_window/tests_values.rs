@@ -129,6 +129,8 @@ pub(super) struct Env {
     pub facts: Mutex<ValueFacts>,
     pub backend: Arc<RustEditorBackend>,
     pub announced: AtomicU32,
+    /// The Options menu's settings as the program would keep them (G10).
+    pub options: Mutex<Map<String, Value>>,
 }
 
 impl Env {
@@ -196,6 +198,16 @@ impl FlowEditorEnv for Env {
     fn editor_backend(&self) -> Option<Arc<RustEditorBackend>> {
         Some(Arc::clone(&self.backend))
     }
+    fn option(&self, name: &str) -> Option<Value> {
+        self.options.lock().unwrap().get(name).cloned()
+    }
+    fn set_option(&self, name: &str, value: &Value) -> bool {
+        self.options
+            .lock()
+            .unwrap()
+            .insert(name.to_owned(), value.clone());
+        true
+    }
 }
 
 /// The env over [`profile`]; with Send OSC's target listed in the facts.
@@ -222,6 +234,7 @@ pub(super) fn env() -> Arc<Env> {
         facts: Mutex::new(facts),
         backend,
         announced: AtomicU32::new(0),
+        options: Mutex::new(Map::new()),
     })
 }
 
