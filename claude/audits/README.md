@@ -105,3 +105,4 @@ Standing rule (user, 2026-10-12): every audit, plan, scout finding and crash pos
 - [2026-12-25-not-built-audit.md](2026-12-25-not-built-audit.md): every "not built yet" spec statement checked against the installed build: only Stage 3 is missing (Preview 57 statements, logic checker 20, 5 partly); 543 tags out of date.
 - [2026-12-25-dryrun/](2026-12-25-dryrun/): the box's Dry Run pictures D1-D6 + contact sheet (drawn on the real editor screens; colours not settled: amber Dry Run, cyan Start, magenta Stop, red would-send).
 - 2026-12-25-box-cleanup/ - the box's cleanup (~183 GB freed) and the list of 71 clones it kept (unsent branch heads or uncommitted edits), with reasons; to-do 280.
+- 2026-12-25-zoom-layout-study.md - GL4/GL5 study: zoom-out lines (line width scales with zoom; fixed-width chips cover lines), layout commands (Top to Bottom gates not turned; Arrange skips placed items; bands label/partial frame likely selection + leftover frame).

@@ -3701,3 +3701,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-25 | BUILT-AUDIT: every not-built statement vs code (Opus, read-only) | study | 15-25 min | 9 min | 13:43-13:52 |
 | 2026-12-25 | V-FIX: View build post-build faults (3 program, many test, tick wording) incl. 3 release rebuilds (Opus, j3) | agent fix | 30-40 min | 50 min | 14:14-15:04 |
 | 2026-12-25 | SMALL3: 147 status words + 148 old-layout test + 149 dead FlowPlan fields (Sonnet, j3) | agent fix | 25-35 min | 10 min | 15:13-15:23 |
+| 2026-12-25 | ZL-STUDY: zoom-out drawing + layout commands (Opus, read-only, code only) | study | 20-30 min | 9 min | 15:31-15:40 |
