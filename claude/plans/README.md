@@ -182,3 +182,4 @@
 - 2026-12-25-gates-as-boxes-study.md - LG1 study: what making the Mode and Claim gates real boxes with leaders entails (why it still ran, design, Run, 11 questions, 8-writer split)
 - 2026-12-25-gates-contract.md - gates design pass split contract (LG1 gate leaders, LG3 central layout + resizable boxes, LG5 chips): owners CORE-DATA, CORE-RUN, CORE-LAYOUT, UI-RUST, QML, TESTS+SPEC+MENUS
 - 2026-12-25-next-cycle-study.md - root causes of LG11 (drops on empty map never reach Rust: onto "" looked up as a box), LG12 (chip hit areas vs drawn chips), LG13 (one definition of unbound), with fixes and 5 questions
+- 2026-12-25-next-batch-contract.md - next batch on the box: N-HIT, N-UNBOUND, N-LAYOUT, N-TESTS owners, shapes, ids, five questions
