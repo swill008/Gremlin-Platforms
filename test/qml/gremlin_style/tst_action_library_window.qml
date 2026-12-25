@@ -162,7 +162,7 @@ TestCase {
     function test_a_long_name_is_cut_and_shown_in_full_on_hover() {
         var win = open()
         var l = JSON.parse(list)
-        var long = "A very long name for a flow that keeps on going, and going, well past the end of the row"
+        var long = "A very long name for a flow that keeps on going, and going, well past the end of the row, and then on and on through a second whole line of words, still going, never once stopping for breath, until it is far past any width"
         l.groups[2].rows[1].name = long
         win.library.listJson = JSON.stringify(l)
         waitForRendering(win.contentItem)
@@ -315,7 +315,9 @@ TestCase {
         compare(named(win.contentItem, "actionLibraryName").font.pixelSize, Style.libraryDetailsName)
         compare(named(win.contentItem, "actionLibrarySectionText").font.pixelSize, Style.libraryDetailsText)
         compare(named(win.contentItem, "actionLibrarySectionTitle").font.pixelSize, Style.libraryDetailsHeading)
-        var chart = named(win.contentItem, "actionLibraryFlowChart")
+        var charts = all(win.contentItem, "actionLibraryFlowChart").filter(function(c) { return c.visible && c.width > 0 })
+        compare(charts.length, 1, "one visible chart, in the How it flows section")
+        var chart = charts[0]
         verify(chart.fillWidth)
         var drawing = named(chart, "libraryFlowChartDrawing")
         verify(Math.abs(drawing.width - chart.width) < 2 || drawing.width >= chart.size.w * 2.9,
@@ -346,13 +348,19 @@ TestCase {
         var name = findChild(row, "libraryItemName")
         var p = name.mapToItem(row, name.width / 2, name.height / 2)
         verify(p.x > row.width * 0.1, "the press is on the name, away from the dots")
-        verify(row.area.drag.target !== null, "the row's area carries the drag target")
-        compare(row.area.drag.target.objectName, "libraryRowDrag")
         compare(row.area.width, row.width, "the area covers the whole row")
         var clicks = []
         row.clicked.connect(function() { clicks.push("clicked") })
         mousePress(row, p.x, p.y)
         verify(row.area.pressed, "the press on the name is the drag area's")
+        verify(row.area.drag.target !== null, "a left press carries the drag target")
+        compare(row.area.drag.target.objectName, "libraryRowDrag")
+        mouseRelease(row, p.x, p.y)
+        mousePress(row, p.x, p.y, Qt.RightButton)
+        compare(row.area.drag.target, null, "a right press starts no drag")
+        mouseRelease(row, p.x, p.y, Qt.RightButton)
+        clicks = []
+        mousePress(row, p.x, p.y)
         mouseRelease(row, p.x, p.y)
         compare(clicks, ["clicked"], "a click still selects")
         row.canDrag = false
