@@ -22,6 +22,8 @@ mod edits;
 mod frames; // FRAMES (pf9/frames, D-16-FRAMES): the labelled frames
 mod grid; // GRID hook (D-16-NO-BANDS): the ruler guides and Snap to Grid.
 mod insert_flow;
+mod leader_defaults; // Options › Leader Defaults (to-do 272 L4)
+mod leaders; // leaders: chart_json's `leaders`, the leader calls (to-do 272)
 pub(crate) mod library_panel;
 mod lights;
 mod make_flow;
@@ -50,6 +52,8 @@ mod tests_grid;
 #[cfg(test)]
 mod tests_items;
 #[cfg(test)]
+mod tests_leaders;
+#[cfg(test)]
 mod tests_library;
 #[cfg(test)]
 mod tests_mode_focus;
@@ -65,7 +69,7 @@ use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use gremlin_core::event::{Event, InputId, InputType, InputValue};
-use gremlin_core::flow::{self, FlowGraph, Place};
+use gremlin_core::flow::{self, FlowGraph, LeaderLook, Place};
 use gremlin_core::notices::Notice;
 use gremlin_core::profile_model::{
     normalize_uuid, DraftId, InputKey, PagePart, PageRestore, ProfileModel, Refusal, StepKind,
@@ -116,7 +120,10 @@ pub enum View {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Selection {
     pub boxes: Vec<String>,
-    pub connections: Vec<String>,
+    /// The selected leaders, by id (to-do 272 L15: a click selects one).
+    pub leaders: Vec<String>,
+    /// The selected spine (its leader, its index): Delete deletes it (L15).
+    pub spine: Option<(String, usize)>,
     /// FRAMES (pf9/frames): the selected labelled frames, by id; a frame is selected alone
     /// (`frames.rs` `select_frame`), and selecting a box clears them.
     pub frames: Vec<String>,
@@ -267,6 +274,10 @@ pub struct FlowEditor {
     snap_grid: Option<i32>,
     /// Options › Text Size (G10; `text_sizes.rs`): read from the program settings at the start.
     text_sizes: TextSizes,
+    /// Options › Leader Defaults (`leader_defaults.rs`): the look a new leader gets.
+    leader_defaults: LeaderLook,
+    /// What Copy Format holds for Paste Format (to-do 272 L13), None before a copy.
+    held_format: Option<LeaderLook>,
 }
 
 /// "" when done, else the sentence.
@@ -284,6 +295,7 @@ impl FlowEditor {
     /// A window opened as it was left: everything shown the first time (16 S141).
     pub fn new(env: Arc<dyn FlowEditorEnv>) -> Self {
         let text_sizes = text_sizes::saved(&*env);
+        let leader_defaults = leader_defaults::saved(&*env);
         Self {
             env,
             view: View::Everything,
@@ -305,6 +317,8 @@ impl FlowEditor {
             value_edit: None,
             snap_grid: None,
             text_sizes,
+            leader_defaults,
+            held_format: None,
         }
     }
 
@@ -359,13 +373,11 @@ impl FlowEditor {
             self.mode_focus.clear();
         }
         *self.chart.borrow_mut() = None;
-        let drawn = self.with_chart(|chart| (chart.drawn.clone(), connection_ids(chart)));
-        if let Some((boxes, connections)) = drawn {
+        let drawn = self.with_chart(|chart| chart.drawn.clone());
+        if let Some(boxes) = drawn {
             self.selection.boxes.retain(|id| boxes.contains(id));
-            self.selection
-                .connections
-                .retain(|id| connections.contains(id));
         }
+        self.keep_drawn_leaders();
         self.prune_dim_selection();
         // An open value whose box went is closed as Esc closes it (05 S26).
         self.drop_value_if_gone();
@@ -452,9 +464,15 @@ impl FlowEditor {
     }
 
     pub fn selection_json(&self) -> String {
+        let spine = self
+            .selection
+            .spine
+            .as_ref()
+            .map(|(leader, index)| json!({"leader": leader, "index": index}));
         json!({
             "boxes": self.selection.boxes,
-            "connections": self.selection.connections,
+            "leaders": self.selection.leaders,
+            "spine": spine,
             "frames": self.selection.frames,
         })
         .to_string()
@@ -626,7 +644,15 @@ impl FlowEditor {
             .with_chart(|chart| chart.dim.clone())
             .unwrap_or_default();
         self.selection.boxes.retain(|id| !dim.contains(id));
-        self.selection.connections.retain(|id| !dim.contains(id));
+        self.selection.leaders.retain(|id| !dim.contains(id));
+        if self
+            .selection
+            .spine
+            .as_ref()
+            .is_some_and(|(id, _)| !self.selection.leaders.contains(id))
+        {
+            self.selection.spine = None;
+        }
     }
 
     /// The chosen mode ("" = All Modes).
@@ -850,23 +876,9 @@ impl FlowEditor {
         String::new()
     }
 
-    pub fn select_connection(&mut self, id: &str) -> String {
-        let known = self
-            .with_chart(|c| connection_ids(c).iter().any(|c| c == id))
-            .unwrap_or(false);
-        if !known {
-            return self.refuse(format!("No connection {id}."));
-        }
-        self.selection = Selection {
-            boxes: Vec::new(),
-            connections: vec![id.to_owned()],
-            frames: Vec::new(), // FRAMES hook: a box selection has no frame
-        };
-        String::new()
-    }
-
     /// The drag on empty chart (16 S82), in drawn units (R4): the items it touches (boxes,
-    /// starts, gates, inherited chips: D-16-MOVE-ANY) and the connections between them.
+    /// starts, gates, inherited chips: D-16-MOVE-ANY) and the leaders whose ends are all in it:
+    /// each box end on a touched item, each free end inside the drag (to-do 272).
     pub fn select_area(&mut self, x: i32, y: i32, width: i32, height: i32) -> String {
         let (left, right) = (x.min(x + width), x.max(x + width));
         let (top, bottom) = (y.min(y + height), y.max(y + height));
@@ -881,20 +893,27 @@ impl FlowEditor {
                 .map(|(id, _, _)| id.clone())
                 .collect();
             boxes.sort();
-            let connections: Vec<String> = chart.json["connections"]
+            let inside = |end: &Value| match end["box"].as_str() {
+                Some(id) => boxes.iter().any(|b| b == id),
+                None => {
+                    let (x, y) = (end["x"].as_i64(), end["y"].as_i64());
+                    x.zip(y).is_some_and(|(x, y)| {
+                        (i64::from(left)..=i64::from(right)).contains(&x)
+                            && (i64::from(top)..=i64::from(bottom)).contains(&y)
+                    })
+                }
+            };
+            let leaders: Vec<String> = chart.json["leaders"]
                 .as_array()
                 .into_iter()
                 .flatten()
-                .filter(|c| {
-                    let inside = |end: &Value| boxes.iter().any(|b| *end == b.as_str());
-                    inside(&c["from"]) && inside(&c["to"])
-                })
-                .filter_map(|c| c["id"].as_str().map(str::to_owned))
+                .filter(|l| l["dim"] != true && inside(&l["from"]) && inside(&l["to"]))
+                .filter_map(|l| l["id"].as_str().map(str::to_owned))
                 .collect();
             Selection {
                 boxes,
-                connections,
-                frames: Vec::new(), // FRAMES hook: a box selection has no frame
+                leaders,
+                ..Selection::default() // FRAMES hook: a box selection has no frame
             }
         });
         if let Some(selection) = picked {
@@ -911,11 +930,11 @@ impl FlowEditor {
             boxes.sort();
             Selection {
                 boxes,
-                connections: connection_ids(chart)
+                leaders: leaders::leader_ids(&chart.json)
                     .into_iter()
                     .filter(|id| !chart.dim.contains(id))
                     .collect(),
-                frames: Vec::new(), // FRAMES hook: a box selection has no frame
+                ..Selection::default() // FRAMES hook: a box selection has no frame
             }
         });
         if let Some(selection) = all {
@@ -1400,14 +1419,4 @@ impl FlowEditor {
         self.with_chart(|c| c.laid.saved_places(drawn))
             .unwrap_or_default()
     }
-}
-
-/// Every connection the chart draws, by id.
-fn connection_ids(chart: &Chart) -> Vec<String> {
-    chart.json["connections"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .filter_map(|c| c["id"].as_str().map(str::to_owned))
-        .collect()
 }

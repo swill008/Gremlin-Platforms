@@ -12,7 +12,7 @@ use gremlin_core::flow::{self, FlowGraph, Gate};
 use serde_json::{json, Value};
 
 /// Writes `"dim": true` on every entry of `chart` that belongs to no binding of the mode `focus`,
-/// and returns the ids of the dim items and dim connections (what Select All and Select Area
+/// and returns the ids of the dim items and dim leaders (what Select All and Select Area
 /// skip). A `focus` that is "" or names no mode of the chart dims nothing.
 ///
 /// - a binding (control box, free or pending box): by its mode; one binding's dim covers its own
@@ -20,7 +20,7 @@ use serde_json::{json, Value};
 /// - a box: normal when a binding of `focus` reaches it (a shared box is normal when `focus` is
 ///   any mode that reaches it); a box no binding reaches (a loose one): by its own mode;
 /// - the inherited chip (`modes[i].inherited`) and a central gate: by their mode;
-/// - a connection: dim when either end is dim.
+/// - a leader: dim when the box at either end is dim (a free end is never dim).
 ///
 /// Frames never take part: a frame is not a chart entry of a mode.
 pub(super) fn apply(chart: &mut Value, graph: &FlowGraph, focus: &str) -> HashSet<String> {
@@ -99,13 +99,17 @@ pub(super) fn apply(chart: &mut Value, graph: &FlowGraph, focus: &str) -> HashSe
             dim.insert(id);
         }
     }
-    for entry in chart["connections"].as_array_mut().into_iter().flatten() {
-        let end_dim = |key: &str| entry[key].as_str().is_some_and(|id| dim.contains(id));
+    for entry in chart["leaders"].as_array_mut().into_iter().flatten() {
+        let end_dim = |key: &str| {
+            entry[key]["box"]
+                .as_str()
+                .is_some_and(|id| dim.contains(id))
+        };
         if end_dim("from") || end_dim("to") {
             entry["dim"] = json!(true);
         }
     }
-    let lines: Vec<String> = chart["connections"]
+    let lines: Vec<String> = chart["leaders"]
         .as_array()
         .into_iter()
         .flatten()

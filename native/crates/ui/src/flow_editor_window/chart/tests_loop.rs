@@ -46,7 +46,7 @@ fn profile() -> String {
 }
 
 fn connection<'c>(chart: &'c Value, id: &str) -> &'c Value {
-    chart["connections"]
+    chart["leaders"]
         .as_array()
         .unwrap()
         .iter()
@@ -81,7 +81,10 @@ fn the_loop_mark_is_on_the_connection_the_shown_view_draws_going_back() {
         for (id, marked) in [(back, true), (on, false)] {
             let c = connection(&chart, id);
             assert_eq!(c["loop_back"], marked, "{view:?} {id}: {chart}");
-            let (from, to) = (c["from"].as_str().unwrap(), c["to"].as_str().unwrap());
+            let (from, to) = (
+                c["from"]["box"].as_str().unwrap(),
+                c["to"]["box"].as_str().unwrap(),
+            );
             assert_eq!(x(to) <= x(from), marked, "{view:?} {id} drawn going back");
         }
     }

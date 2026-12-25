@@ -410,13 +410,13 @@ fn status_texts_of_3_14() {
     assert_eq!(status["run_word"], "Stopped");
     assert!(status.get("running_note").is_none());
 
-    assert_eq!(ed.connect("t1", "short", "k2"), "");
+    assert_eq!(super::tests_leaders::draw(&mut ed, "t1", "short", "k2"), "");
     let status = parsed(&ed.status_json());
     assert_eq!(
         status["last"],
-        "Last change: Add connection Tempo (short) → Key A"
+        "Last change: Draw leader Tempo › short → Key A"
     );
-    assert_eq!(ed.undo_text(), "Undo Add connection Tempo (short) → Key A");
+    assert_eq!(ed.undo_text(), "Undo Draw leader Tempo › short → Key A");
 
     ed.set_zoom(250);
     assert_eq!(parsed(&ed.status_json())["view"], "View 250%");
@@ -590,19 +590,20 @@ fn a_refusing_call_sets_refusal_and_check_connection_does_not() {
     assert_eq!(ed.refusal(), "");
     let before = undo_label(&env);
     let announced = env.announced.load(Ordering::SeqCst);
-    let said = ed.connect("s1", "", "rc1");
+    let said = super::tests_leaders::draw(&mut ed, "s1", "out", "rc1");
     assert_eq!(said, checked);
     assert_eq!(ed.refusal(), said);
     assert_eq!(undo_label(&env), before, "no step");
     assert_eq!(env.announced.load(Ordering::SeqCst), announced);
-    // A point that must be named (13 S172).
-    assert_eq!(ed.connect("t1", "", "k1"), "Name the point: short, long.");
+    // A point that must be named (13 S172): a free input end with no point to fit.
+    let free = json!({"from_box": "t1", "to_x": 900, "to_y": 40}).to_string();
+    assert_eq!(ed.draw_leader(&free), "Name the point: short, long.");
     // A good one is one step, and clears the refusal.
-    assert_eq!(ed.connect("t1", "long", "k1"), "");
+    assert_eq!(super::tests_leaders::draw(&mut ed, "t1", "long", "k1"), "");
     assert_eq!(ed.refusal(), "");
     assert_eq!(
         undo_label(&env).as_deref(),
-        Some("Add connection Tempo (long) → Key A")
+        Some("Draw leader Tempo › long → Key A")
     );
     assert!(env.announced.load(Ordering::SeqCst) > announced, "R6");
 }
@@ -613,7 +614,7 @@ fn a_refusing_call_sets_refusal_and_check_connection_does_not() {
 fn undo_is_greyed_while_settings_are_open_and_while_running_unless_newest_is_a_move() {
     let env = fake();
     let mut ed = editor(&env);
-    assert_eq!(ed.connect("t1", "long", "k1"), "");
+    assert_eq!(super::tests_leaders::draw(&mut ed, "t1", "long", "k1"), "");
     assert!(ed.can_undo());
     let opened = parsed(&ed.edit_box("k1"));
     let form = gremlin_core::action_registry::get("map-to-keyboard").map(|d| d.form);
@@ -625,7 +626,10 @@ fn undo_is_greyed_while_settings_are_open_and_while_running_unless_newest_is_a_m
 
     env.running.store(true, Ordering::SeqCst);
     assert!(!ed.can_undo(), "the newest step is wiring");
-    assert_eq!(ed.connect("t1", "short", "k2"), "The profile is running.");
+    assert_eq!(
+        super::tests_leaders::draw(&mut ed, "t1", "short", "k2"),
+        "The profile is running."
+    );
     env.running.store(false, Ordering::SeqCst);
 
     let place = ed.saved_now("k1").unwrap();
@@ -749,7 +753,7 @@ fn a_box_two_bindings_reach_says_shared_with_the_other() {
     let alone = parsed(&ed.edit_box("st1"));
     assert_eq!(alone["shared_with"], "");
     assert_eq!(ed.box_cancel(alone["draft"].as_u64().unwrap()), "");
-    assert_eq!(ed.connect("s1", "", "st1"), "");
+    assert_eq!(super::tests_leaders::draw(&mut ed, "s1", "", "st1"), "");
     let opened = parsed(&ed.edit_box("st1"));
     assert_eq!(
         opened["shared_with"],
@@ -765,7 +769,7 @@ fn a_first_or_last_connection_says_why_and_makes_no_undo_step() {
     let env = fake();
     let mut ed = editor(&env);
     // Button 1's start now has two connections on its one point: c1 (to Tempo), then the new one.
-    assert_eq!(ed.connect("s1", "", "st1"), "");
+    assert_eq!(super::tests_leaders::draw(&mut ed, "s1", "", "st1"), "");
     assert_eq!(
         ed.connection_move_reason("c1", true),
         "It is already the first connection."

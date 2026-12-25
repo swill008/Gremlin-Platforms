@@ -141,7 +141,8 @@ impl FlowEditor {
             return self.refuse(format!("No frame is named {id}."));
         }
         self.selection.boxes.clear();
-        self.selection.connections.clear();
+        self.selection.leaders.clear();
+        self.selection.spine = None;
         if !add {
             self.selection.frames.clear();
         }
