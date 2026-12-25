@@ -212,9 +212,9 @@ function topics() {
             body: "<p>If an action has a problem, the program flags it so you can fix it before you run. An action with a problem shows a warning or error icon on its row, and you can point at the icon to see why.</p>"
                 + _see([
                     "A warning means the action still runs.",
-                    "An error means the action isn't finished, and the running profile skips it.",
-                    "When you save, an <b>Unfinished Actions</b> box lists them, each with its first error. They won't be saved.",
-                    "Choose <b>Save without them</b> to save the rest, or <b>Cancel</b> to go back and finish them."
+                    "An error means the action isn't finished. While the profile runs it does nothing, and its path stops there. The rest runs.",
+                    "<b>Save</b> keeps unfinished actions as they are, with their connections, so you can finish them later. Nothing asks first.",
+                    "<b>Tools › Health</b> lists them, each with its first problem."
                 ])
                 + "<h4>Unsaved edits after the program closed unexpectedly</h4>"
                 + "<p>While a profile has unsaved changes, the program saves a recovery copy about once a minute. This works for a new, never-saved profile too.</p>"
@@ -923,9 +923,9 @@ function topics() {
         {
             id: "device-bindings-actions-q-unfinished",
             section: questions,
-            title: "Why does Save say some actions are not finished?",
-            body: "<p>Those actions have an error, so the program can't save them: choose <b>Cancel</b> to finish them, or <b>Save without them</b> to leave them out.</p>"
-                + "<p>A Condition with an unfinished condition, such as <b>Current Input</b> with no test, is left out whole when the profile runs too. The rest runs. See <a href=\"topic:device-bindings-actions-safety-net\">Unfinished actions and recovery copies</a>.</p>",
+            title: "Does Save keep actions that are not finished?",
+            body: "<p>Yes. Save keeps every action as it is, finished or not, and asks nothing. An unfinished action shows its red error mark; point at it to see its first problem.</p>"
+                + "<p>While the profile runs, an unfinished action does nothing and its path stops there; the rest runs. A Condition with an unfinished condition, such as <b>Current Input</b> with no test, is left out whole. See <a href=\"topic:device-bindings-actions-safety-net\">Unfinished actions and recovery copies</a>.</p>",
             related: ["device-bindings-actions-safety-net"]
         },
         {

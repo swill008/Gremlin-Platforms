@@ -10,15 +10,10 @@ use crate::main_window::backend::api_save::{api_save, BackendSave};
 
 const PATH: &str = "C:\\p\\a.xml";
 
-/// The API's save of the host's open profile, with no box unfinished.
+/// The API's save of the host's open profile.
 fn save(rules: &BackendRules, host: &mut Host, args: Value) -> Value {
-    let none = || Ok(Vec::new());
-    let mut steps = BackendSave {
-        rules,
-        host,
-        unfinished: &none,
-    };
-    api_save(&mut steps, Some(&args)).unwrap()
+    let mut steps = BackendSave { rules, host };
+    api_save(&mut steps, Some(&args))
 }
 
 fn host_at(path: Option<&str>) -> Host {
@@ -35,10 +30,7 @@ fn a_whole_save_answers_the_hosts_path() {
     let rules = BackendRules::new();
     let mut host = host_at(Some(PATH));
     let answer = save(&rules, &mut host, json!({}));
-    assert_eq!(
-        answer,
-        json!({"profile": PATH, "saved": true, "left_out": []})
-    );
+    assert_eq!(answer, json!({"profile": PATH, "saved": true}));
     assert!(
         host.log.contains(&format!("to_xml:{PATH}")),
         "{:?}",

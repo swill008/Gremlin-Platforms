@@ -124,11 +124,10 @@ fn undo_leaves_no_connection_to_a_box_that_isn_t_there() {
     assert_eq!(lists(&m), kept);
 }
 
-/// 05 S40: Undo never makes the profile unloadable: an unfinished box the real delete took is put
-/// back whole by Undo, with the start's connection to it, and the saved file leaves it out with
-/// its connections and opens with nothing to tell. This pins 05 S40 (the writer's rule, which the
-/// Undo list did not change); it does not fail on the code before the Undo list's fixes. It can
-/// fail: with the writer keeping unfinished boxes, the saved file holds `u` (job 61, U-9).
+/// 05 S40; 04 S11 (to-do 271): Undo never makes the profile unloadable: an unfinished box the
+/// real delete took is put back whole by Undo, with the start's connection to it, and the saved
+/// file keeps it with its connection and opens with nothing to tell. Fails on the old code: the
+/// saved file left `u` and its connection out.
 #[test]
 fn undo_that_puts_back_an_unfinished_box_keeps_the_profile_loadable() {
     let mut rules = ActionRules::new();
@@ -169,8 +168,11 @@ fn undo_that_puts_back_an_unfinished_box_keeps_the_profile_loadable() {
         "{:?}",
         opened.load_warnings()
     );
-    assert!(opened.doc.action("u").is_none());
-    assert_eq!(ends(&opened), ["c"]);
+    assert!(
+        opened.doc.action("u").is_some(),
+        "the unfinished box is saved"
+    );
+    assert_eq!(ends(&opened), ["c", "u"]);
 }
 
 /// 16 S90; 13 S188: the program-driven lists' capture (the control API's journal, the plugin

@@ -23,8 +23,8 @@ key, merged at de823f331).
       of the program, so it has no file.").
   G12 inserting a second copy of a flow (its output in use) goes in at once, nothing
       asked (G3 of the trial 9 gripes), and one Undo takes it all back.
-  G17 profile.save refuses a profile with unfinished boxes and names them;
-      `without_unfinished` saves without them; program.exit {save:true} asks first.
+  G17 profile.save saves a profile with unfinished boxes as it is, the box kept in
+      the file (to-do 271, 2026-12-25); program.exit {save:true} saves it too.
 
 Needs:
 - NOT YET MERGED (box/ctl-gatemove 2a33f8177, not in de823f331):
@@ -133,11 +133,7 @@ def load_text(program: Program, path: Path, text: str) -> Path:
     path.write_text(text, encoding="utf-8")
     need(program, "run.stop")
     if need(program, "state").get("unsaved"):
-        try:
-            need(program, "profile.save")
-        except ctl.CallError:
-            # A test left an unfinished box (G17): save without it, as discarding.
-            need(program, "profile.save", without_unfinished=True)
+        need(program, "profile.save")
     need(program, "profile.load", path=str(path))
     return path
 
@@ -505,49 +501,38 @@ def unfinished_box(ui: Ui, program: Program) -> None:
     assert made.get("ran") is True, made
 
 
-def test_g17_profile_save_refuses_unfinished_boxes_and_names_them(
+def test_g17_profile_save_keeps_unfinished_boxes(
     ui: Ui, program: Program, base: Path
 ) -> None:
-    """G17 (33 a; the code: profile_model/unfinished_ask.rs, 13 S20, S61): a Map to
-    Keyboard with no keys is an unfinished box (the program has no way to make a
-    Play Sound with no file through `bindings.add`: it refuses it);
-    `profile.save` refuses with "1 box isn't
-    finished and would be left out: Map to Keyboard in ... Finish it first, or give
-    without_unfinished: true to save without it" and writes nothing; with
-    `without_unfinished: true` it saves. Fails on a build without 33 a: the save runs
-    and the box is dropped without a word."""
+    """G17 (to-do 271, the user 2026-12-25: "approved. lets build that."; 04 S11, 13 S20):
+    a Map to Keyboard with no keys is an unfinished box (the program has no way to make a
+    Play Sound with no file through `bindings.add`: it refuses it); `profile.save` saves
+    the profile as it is, with no question, and the box is in the file. Fails on the old
+    build: the save was refused with "1 box isn't finished and would be left out"."""
     add_binding(program, 1, 21)
     unfinished_box(ui, program)
     before = base.read_bytes()
-    try:
-        with pytest.raises(ctl.CallError) as refused:
-            need(program, "profile.save")
-        text = str(refused.value)
-        assert "1 box isn't finished and would be left out" in text, text
-        assert "Map to Keyboard in Button 2 (Default)" in text, text
-        assert "give without_unfinished: true to save without it" in text, text
-        assert base.read_bytes() == before, "a refused save wrote the file"
-    finally:  # never leave the unfinished box unsaved for the next test
-        need(program, "profile.save", without_unfinished=True)
-    assert base.read_bytes() != before, "the save without the box wrote nothing"
+    saved = need(program, "profile.save")
+    assert saved.get("saved") is True, saved
+    assert "left_out" not in saved, saved
+    after = base.read_bytes()
+    assert after != before, "the save wrote nothing"
+    assert b"map-to-keyboard" in after, "the unfinished box is in the file"
+    assert need(program, "profile.get")["unfinished"], "the open profile keeps the box"
 
 
-def test_g17_program_exit_with_save_asks_first_and_the_program_stays(
+def test_g17_program_exit_with_save_keeps_the_unfinished_box(
     ui: Ui, program: Program, base: Path
 ) -> None:
-    """G17: `program.exit {save: true}` with an unfinished box is refused with the same
-    question (naming the box) and the program keeps running. Last in the file: on a
-    build without 33 a the call would end the program. Fails there. One finished
-    box is added first: an unfinished box alone leaves the profile saved, so the
-    exit would have nothing to ask about (04 S11/S12)."""
+    """G17 (to-do 271; 13 S61): `program.exit {save: true}` saves the profile with its
+    unfinished box and is no longer refused. This test checks the save half only, with
+    `program.exit` given an unknown flag so the program stays: the old flag
+    `without_unfinished` is no argument any more (bad_args) and nothing ends. Fails on
+    the old build: the flag was an argument and the call ran."""
     add_binding(program, 1, 21)
     unfinished_box(ui, program)
-    try:
-        with pytest.raises(ctl.CallError) as refused:
-            need(program, "program.exit", save=True)
-        assert "isn't finished and would be left out" in str(refused.value), (
-            refused.value
-        )
-        assert need(program, "state")["mode"], "the program stopped answering"
-    finally:
-        need(program, "profile.save", without_unfinished=True)
+    with pytest.raises(ctl.CallError) as refused:
+        need(program, "program.exit", save=True, without_unfinished=True)
+    assert "without_unfinished" in str(refused.value), refused.value
+    assert need(program, "state")["mode"], "the program stopped answering"
+    need(program, "profile.save")

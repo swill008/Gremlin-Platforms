@@ -289,10 +289,10 @@
       "unfinished"
      ],
      "answer": [
-      "Play Sound: Choose a sound file.",
-      "Text to Speech: The text field is empty. Type some text.",
-      "Run Command: Choose the program to run.",
-      "Text to Speech: The text field is empty. Type some text."
+      "Play Sound in Button 1 (Default): Choose a sound file.",
+      "Text to Speech in Button 2 (Default): The text field is empty. Type some text.",
+      "Run Command in Button 2 (Default): Choose the program to run.",
+      "Text to Speech (Default): The text field is empty. Type some text."
      ],
      "events": [],
      "copies": []
@@ -387,8 +387,8 @@
      "answer": {
       "ok": true,
       "file": {
-       "sha1": "e5fe0ed53bf922b309d5f26b899fc9068da61345",
-       "length": 7066
+       "sha1": "35a426e5ea368d21765f75f518d47e4b360de7b6",
+       "length": 11158
       }
      },
      "events": [
@@ -399,8 +399,8 @@
       [
        "record_save",
        "{ROOT}\\ops.xml",
-       "3e2492674202e68ce8c2b7a6536e85bc109dab25",
-       "3e74c2379485af5e5d18650bbe81d4b612c57199"
+       "65c7058c2c1bba2fcfaddfc02051c9227d4eecd6",
+       "d5a5b20152231b84f32af88221d6fa1e96d96770"
       ],
       [
        "trace",
@@ -511,7 +511,7 @@
       "snapshot"
      ],
      "answer": {
-      "sha1": "3e2492674202e68ce8c2b7a6536e85bc109dab25"
+      "sha1": "65c7058c2c1bba2fcfaddfc02051c9227d4eecd6"
      },
      "events": [],
      "copies": []
@@ -697,8 +697,8 @@
      "answer": {
       "ok": true,
       "file": {
-       "sha1": "73415123979696afd6c7080c89dd29fa9bef4ee7",
-       "length": 7067
+       "sha1": "76b402ad203dd89599427448485d69aa40daf52d",
+       "length": 11159
       }
      },
      "events": [
@@ -709,8 +709,8 @@
       [
        "record_save",
        "{ROOT}\\ops.xml",
-       "3e2492674202e68ce8c2b7a6536e85bc109dab25",
-       "a0701c647ae9082c69ec36bcf7a970271dd08e12"
+       "65c7058c2c1bba2fcfaddfc02051c9227d4eecd6",
+       "68df86ccf494f4b627d80906bfcc41f968fd4bc2"
       ],
       [
        "trace",
@@ -764,7 +764,7 @@
       "2026-12-01T10:00:00"
      ],
      "answer": {
-      "xml_sha1": "94c9a55ef1a37220aa418af45e3d3cb735065d9f"
+      "xml_sha1": "8cc8a13e231a90223e222fd7505126c8381f195c"
      },
      "events": [
       [
@@ -781,7 +781,7 @@
        "name_is_key": true,
        "path": "{ROOT}\\ops.xml",
        "savedAt": "2026-12-01T10:00:00",
-       "xml_sha1": "94c9a55ef1a37220aa418af45e3d3cb735065d9f"
+       "xml_sha1": "8cc8a13e231a90223e222fd7505126c8381f195c"
       }
      ]
     },
@@ -801,7 +801,7 @@
        "name_is_key": true,
        "path": "{ROOT}\\ops.xml",
        "savedAt": "2026-12-01T10:00:00",
-       "xml_sha1": "94c9a55ef1a37220aa418af45e3d3cb735065d9f"
+       "xml_sha1": "8cc8a13e231a90223e222fd7505126c8381f195c"
       }
      ]
     },
@@ -817,7 +817,7 @@
        "READ",
        "Profile",
        "from_xml",
-       "{ROOT}\\recovery\\profile-ops-f8c5422100c421d4.restoring.xml",
+       "{ROOT}\\recovery\\profile-ops-d7131db34704efdb.restoring.xml",
        "ok"
       ]
      ],
@@ -826,7 +826,7 @@
        "name_is_key": true,
        "path": "{ROOT}\\ops.xml",
        "savedAt": "2026-12-01T10:00:00",
-       "xml_sha1": "94c9a55ef1a37220aa418af45e3d3cb735065d9f"
+       "xml_sha1": "8cc8a13e231a90223e222fd7505126c8381f195c"
       }
      ]
     },
@@ -844,7 +844,7 @@
        "name_is_key": true,
        "path": "{ROOT}\\ops.xml",
        "savedAt": "2026-12-01T10:00:00",
-       "xml_sha1": "94c9a55ef1a37220aa418af45e3d3cb735065d9f"
+       "xml_sha1": "8cc8a13e231a90223e222fd7505126c8381f195c"
       }
      ]
     },
@@ -859,7 +859,7 @@
        "name_is_key": true,
        "path": "{ROOT}\\ops.xml",
        "savedAt": "2026-12-01T10:00:00",
-       "xml_sha1": "94c9a55ef1a37220aa418af45e3d3cb735065d9f"
+       "xml_sha1": "8cc8a13e231a90223e222fd7505126c8381f195c"
       }
      ]
     },
@@ -875,7 +875,7 @@
        "name_is_key": true,
        "path": "{ROOT}\\ops.xml",
        "savedAt": "2026-12-01T10:00:00",
-       "xml_sha1": "94c9a55ef1a37220aa418af45e3d3cb735065d9f"
+       "xml_sha1": "8cc8a13e231a90223e222fd7505126c8381f195c"
       }
      ]
     },
@@ -893,7 +893,7 @@
        "name_is_key": true,
        "path": "{ROOT}\\ops.xml",
        "savedAt": "2026-12-01T10:00:00",
-       "xml_sha1": "94c9a55ef1a37220aa418af45e3d3cb735065d9f"
+       "xml_sha1": "8cc8a13e231a90223e222fd7505126c8381f195c"
       }
      ]
     },
@@ -908,7 +908,7 @@
        "name_is_key": true,
        "path": "{ROOT}\\ops.xml",
        "savedAt": "2026-12-11T04:30:00",
-       "xml_sha1": "ce751ffa6953668018dd3fa3d0eaef424935880a"
+       "xml_sha1": "13015f2fb2b85a675bda682aafccd149c7a94143"
       }
      ]
     },
@@ -923,7 +923,7 @@
        "name_is_key": true,
        "path": "{ROOT}\\ops.xml",
        "savedAt": "2026-12-11T04:30:00",
-       "xml_sha1": "ce751ffa6953668018dd3fa3d0eaef424935880a"
+       "xml_sha1": "13015f2fb2b85a675bda682aafccd149c7a94143"
       }
      ]
     },
@@ -950,7 +950,7 @@
        "name_is_key": true,
        "path": "{ROOT}\\ops.xml",
        "savedAt": "2026-12-11T04:30:00",
-       "xml_sha1": "ce751ffa6953668018dd3fa3d0eaef424935880a"
+       "xml_sha1": "13015f2fb2b85a675bda682aafccd149c7a94143"
       }
      ]
     },
@@ -976,7 +976,7 @@
        "name_is_key": true,
        "path": "{ROOT}\\ops.xml",
        "savedAt": "2026-12-11T04:30:00",
-       "xml_sha1": "ce751ffa6953668018dd3fa3d0eaef424935880a"
+       "xml_sha1": "13015f2fb2b85a675bda682aafccd149c7a94143"
       }
      ]
     },
@@ -1007,7 +1007,7 @@
        "name_is_key": true,
        "path": "{ROOT}\\ops.xml",
        "savedAt": "2026-12-11T04:30:00",
-       "xml_sha1": "ce751ffa6953668018dd3fa3d0eaef424935880a"
+       "xml_sha1": "13015f2fb2b85a675bda682aafccd149c7a94143"
       }
      ]
     },
@@ -1031,7 +1031,7 @@
        "name_is_key": true,
        "path": "{ROOT}\\ops.xml",
        "savedAt": "2026-12-11T04:30:00",
-       "xml_sha1": "ce751ffa6953668018dd3fa3d0eaef424935880a"
+       "xml_sha1": "13015f2fb2b85a675bda682aafccd149c7a94143"
       }
      ]
     },
@@ -1056,7 +1056,7 @@
        "name_is_key": true,
        "path": "{ROOT}\\ops.xml",
        "savedAt": "2026-12-11T04:30:00",
-       "xml_sha1": "ce751ffa6953668018dd3fa3d0eaef424935880a"
+       "xml_sha1": "13015f2fb2b85a675bda682aafccd149c7a94143"
       }
      ]
     },
@@ -1081,7 +1081,7 @@
        "name_is_key": true,
        "path": "{ROOT}\\ops.xml",
        "savedAt": "2026-12-11T04:30:00",
-       "xml_sha1": "ce751ffa6953668018dd3fa3d0eaef424935880a"
+       "xml_sha1": "13015f2fb2b85a675bda682aafccd149c7a94143"
       }
      ]
     },
@@ -1106,7 +1106,7 @@
        "name_is_key": true,
        "path": "{ROOT}\\ops.xml",
        "savedAt": "2026-12-11T04:30:00",
-       "xml_sha1": "ce751ffa6953668018dd3fa3d0eaef424935880a"
+       "xml_sha1": "13015f2fb2b85a675bda682aafccd149c7a94143"
       }
      ]
     },
@@ -1131,7 +1131,7 @@
        "name_is_key": true,
        "path": "{ROOT}\\ops.xml",
        "savedAt": "2026-12-11T04:30:00",
-       "xml_sha1": "ce751ffa6953668018dd3fa3d0eaef424935880a"
+       "xml_sha1": "13015f2fb2b85a675bda682aafccd149c7a94143"
       }
      ]
     },
@@ -1165,7 +1165,7 @@
        "name_is_key": true,
        "path": "{ROOT}\\ops.xml",
        "savedAt": "2026-12-11T04:30:00",
-       "xml_sha1": "ce751ffa6953668018dd3fa3d0eaef424935880a"
+       "xml_sha1": "13015f2fb2b85a675bda682aafccd149c7a94143"
       }
      ]
     }
@@ -1254,8 +1254,8 @@
        "a Device Bindings layout's module file: boom"
       ],
       "file": {
-       "sha1": "86e1c572d11c26a8a3b968cd15abf6f8be39d6a2",
-       "length": 7068
+       "sha1": "b19a98449473af1528bd8a608c3745a0ab5a8076",
+       "length": 11160
       }
      },
      "events": [
@@ -1266,8 +1266,8 @@
       [
        "record_save",
        "{ROOT}\\three.xml",
-       "3e2492674202e68ce8c2b7a6536e85bc109dab25",
-       "c07f3fcfe2a2a48516acb0c697f3c6b42be0c7e5"
+       "65c7058c2c1bba2fcfaddfc02051c9227d4eecd6",
+       "3343ede8120efb059a253c83d616ba40b0b66b12"
       ],
       [
        "trace",
@@ -1337,8 +1337,8 @@
        "OSC's file (module.json): RuntimeError"
       ],
       "file": {
-       "sha1": "86e1c572d11c26a8a3b968cd15abf6f8be39d6a2",
-       "length": 7068
+       "sha1": "b19a98449473af1528bd8a608c3745a0ab5a8076",
+       "length": 11160
       }
      },
      "events": [
@@ -1394,8 +1394,8 @@
      "answer": {
       "ok": true,
       "file": {
-       "sha1": "86e1c572d11c26a8a3b968cd15abf6f8be39d6a2",
-       "length": 7068
+       "sha1": "b19a98449473af1528bd8a608c3745a0ab5a8076",
+       "length": 11160
       }
      },
      "events": [

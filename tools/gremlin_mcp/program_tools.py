@@ -22,7 +22,6 @@ from tool_types import (
     _READ,
     _Limit,
     _Wait,
-    _WithoutUnfinished,
 )
 
 _TOOLS = Tools()
@@ -80,21 +79,15 @@ def gremlin_program_exit(
             "changes in the profile and in tool windows."
         ),
     ] = None,
-    without_unfinished: _WithoutUnfinished = None,
 ) -> str:
     """Quit the program (the ordinary quit: the profile stops running, the Device Helper
     closes). It answers first and quits a moment later, so the answer is
     the last one this program gives. While the profile or a window has
     unsaved edits it answers busy, naming them, unless discard is true;
     save saves the profile only (not a window's edits, so those still make
-    it busy); save on an Untitled profile is not_ready; save on a profile
-    with unfinished boxes is busy, naming them, unless without_unfinished."""
-    return _call(
-        "program.exit",
-        save=save,
-        discard=discard,
-        without_unfinished=without_unfinished,
-    )
+    it busy); save on an Untitled profile is not_ready. The save keeps
+    unfinished boxes as they are."""
+    return _call("program.exit", save=save, discard=discard)
 
 
 @_tool(_DESTRUCTIVE)
@@ -105,7 +98,6 @@ def gremlin_program_restart(
     discard: Annotated[
         bool | None, Field(description="Restart without saving unsaved changes.")
     ] = None,
-    without_unfinished: _WithoutUnfinished = None,
     qt_env: Annotated[
         dict[str, str] | None,
         Field(
@@ -125,7 +117,6 @@ def gremlin_program_restart(
         "program.restart",
         save=save,
         discard=discard,
-        without_unfinished=without_unfinished,
         qt_env=qt_env,
     )
 

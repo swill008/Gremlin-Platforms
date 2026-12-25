@@ -178,8 +178,6 @@ pub mod qobject {
         #[qinvokable]
         fn new_profile(self: &Backend);
         #[qinvokable]
-        fn unfinished_actions(self: &Backend) -> QVariant;
-        #[qinvokable]
         fn save_profile(self: &Backend, qml_url: &QString) -> bool;
         #[qinvokable]
         fn save_profile_confirmed(self: &Backend, qml_url: &QString) -> bool;
@@ -710,13 +708,6 @@ impl qobject::Backend {
         self.slot(|r, h| r.new_profile(h));
     }
 
-    fn unfinished_actions(&self) -> QVariant {
-        let text = self
-            .with_link(|l, _| l.unfinished_actions())
-            .unwrap_or_else(|| "[]".to_owned());
-        qobject::json_variant(&QString::from(text.as_str()))
-    }
-
     fn characters_replaced(&self) -> bool {
         self.with(|_, h| h.profile_characters_replaced())
             .unwrap_or(false)
@@ -838,18 +829,17 @@ fn call_inner(inner: Option<&Inner>, name: &str, args: &Value) -> Value {
                     }
                     "gremlin_paused" => return inner.link.gremlin_paused().map(Value::Bool),
                     "gremlin_active" => return inner.link.gremlin_active().map(Value::Bool),
-                    // 13 S20, S61: the control API's one save: the unfinished-box question, the
-                    // save and what it left out.
+                    // 13 S20, S61: the control API's one save (unfinished boxes saved as they are,
+                    // 04 S11).
                     "api_save" => {
                         let mut host = inner.link.host(inner);
-                        return api_save(
+                        return Ok(api_save(
                             &mut BackendSave {
                                 rules: &inner.rules,
                                 host: &mut *host,
-                                unfinished: &|| inner.link.unfinished_boxes(),
                             },
                             args.get(0),
-                        );
+                        ));
                     }
                     "current_mode" => return Ok(Value::String(inner.rules.window_mode())),
                     // 13 S118: the action list, over the two functions this object keeps.

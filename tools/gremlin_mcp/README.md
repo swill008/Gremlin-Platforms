@@ -71,8 +71,8 @@ One tool per API call (`@_tool` in the subject files whose tools `server.py` reg
 | gremlin_plugins_snapshots | plugins.snapshots | plugin (optional) |
 | gremlin_plugins_events | plugins.events | plugin, limit (all optional) |
 | gremlin_profile_state | profile.state |  |
-| gremlin_profile_get | profile.get | part (summary/xml), keep_unfinished (all optional) |
-| gremlin_profile_export | profile.export | path, overwrite, without_unfinished |
+| gremlin_profile_get | profile.get | part (summary/xml) (optional) |
+| gremlin_profile_export | profile.export | path, overwrite, confirm |
 | gremlin_profile_import | profile.import | path, mode |
 | gremlin_undo | undo | scope, plugin (all optional) |
 | gremlin_redo | redo | scope (all optional) |

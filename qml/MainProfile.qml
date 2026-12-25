@@ -2,8 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 // The main window's profile questions: the unsaved mark in the title, the
-// edits a crash left, the unfinished actions a save leaves out and a Recent
-// file that won't open (Main.qml keeps the load, save and quit steps,
+// edits a crash left and a Recent file that won't open (Main.qml keeps the load, save and quit steps,
 // which other files call).
 // Part of Main.qml (_mainProfile); names it uses are the window's, found through the window's context.
 
@@ -52,14 +51,6 @@ QtObject {
                                     + (aside.length ? "\n\n" + aside.join("\n\n") : ""),
                                     "Restore", "Discard")
         _profileRecoveryGate.cancelText = "Not now"
-    }
-
-    function unfinishedMessage(list) {
-        var shown = list.slice(0, 6).map(function(t) { return "• " + t }).join("\n")
-        var more = list.length > 6 ? "\n…and " + (list.length - 6) + " more." : ""
-        var head = list.length === 1 ? "1 action isn't finished. It" : list.length + " actions aren't finished. They"
-        return head + " will be left out of the saved profile:\n\n" + shown + more
-            + "\n\nCancel to go back and finish them."
     }
 
     // A Recent file that won't open (moved, deleted, damaged) offers

@@ -10,9 +10,8 @@
 //! batch's answer. Unsaved profile changes are never lost
 //! silently: the call answers `busy`, naming the profile and every window with unsaved edits,
 //! unless it is given `discard: true`; `save: true` saves the open profile first (the "(by
-//! API)" save) but never other windows' edits, and while that save would leave unfinished boxes
-//! out it is `busy` naming them, as `profile.save` is, unless `without_unfinished: true`. A window that can't let the program end now
-//! (the update window while it converts) makes it `busy` with its own words even with
+//! API)" save, unfinished boxes saved as they are, 04 S11) but never other windows' edits. A
+//! window that can't let the program end now (the update window while it converts) makes it `busy` with its own words even with
 //! `discard: true`. The quit doesn't ask the windows to close (the
 //! API has asked its own question), so the main window's close question never shows; the main
 //! window's position and size are saved by its `aboutToQuit` handler (`Main.qml`, 01 S79),
@@ -235,26 +234,15 @@ fn end_program(
     let restart = next.is_some();
     let prog = program(p)?;
     let (save, discard) = (flag(args, "save"), flag(args, "discard"));
-    let without_unfinished = flag(args, super::WITHOUT_UNFINISHED);
     if save && discard {
         return Err(CallError::new(
             format!("{name} takes save or discard, not both."),
             Code::BadArgs,
         ));
     }
-    if without_unfinished && (!save || discard) {
-        // It only changes how a save goes; with nothing saved it would mislead.
-        return Err(CallError::new(
-            format!(
-                "{name} takes without_unfinished only with save: true, not with discard: true."
-            ),
-            Code::BadArgs,
-        ));
-    }
     if prog.exiting.load(Ordering::SeqCst) {
         return Ok(json!({
             "exiting": true, "restart": restart, "saved": false, "discarded": false,
-            "left_out": [],
         }));
     }
     let found = (prog.unsaved)(&*p.window)?;
@@ -265,7 +253,6 @@ fn end_program(
     }
     let unsaved = found.profile || !found.windows.is_empty();
     let mut saved = false;
-    let mut left_out = json!([]);
     if !discard {
         // Everything is checked before anything is saved: a refused call changes nothing.
         let mut names = Vec::new();
@@ -284,23 +271,14 @@ fn end_program(
             ));
         }
         if found.profile {
-            // The save's own question first (04 S11): busy naming the unfinished boxes, and
-            // nothing saved or ended, unless without_unfinished.
-            let answer = super::save_checked(
-                p,
-                without_unfinished,
-                false,
-                "The program is not ended and the profile wasn't saved",
-                ", or discard: true to end without saving",
-            )?;
-            left_out = answer["left_out"].clone();
+            // Saved as it is, unfinished boxes included (04 S11); a failed save ends nothing.
+            super::save_checked(p, false)?;
             saved = true;
         }
     }
     if prog.exiting.swap(true, Ordering::SeqCst) {
         return Ok(json!({
             "exiting": true, "restart": restart, "saved": saved, "discarded": false,
-            "left_out": left_out,
         }));
     }
     ::log::warn!(target: "system", "API: {name}: the program ends now");
@@ -324,7 +302,6 @@ fn end_program(
         "restart": restart,
         "saved": saved,
         "discarded": unsaved && discard,
-        "left_out": left_out,
     }))
 }
 

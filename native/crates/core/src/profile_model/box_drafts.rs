@@ -271,15 +271,6 @@ impl ProfileModel {
         }
     }
 
-    /// The boxes open settings dialogs edit: a save leaves them in the open profile (05 S34).
-    pub fn draft_held(&self) -> HashSet<String> {
-        self.box_drafts
-            .open
-            .iter()
-            .map(|d| d.box_id.clone())
-            .collect()
-    }
-
     /// Puts back the open drafts `change` kept (a failed change); the held control box edits
     /// are the dialogs' own and stay as they are.
     pub(super) fn put_box_drafts(&mut self, drafts: BoxDrafts) {
@@ -289,8 +280,7 @@ impl ProfileModel {
     }
 
     /// The drafts that match their box's inputs now: the start of keeping drafts current
-    /// through a change the person made elsewhere that must not make OK fail (a mode rename, a
-    /// save's pruning).
+    /// through a change the person made elsewhere that must not make OK fail (a mode rename).
     pub(super) fn drafts_current(&self) -> Vec<DraftId> {
         self.box_drafts
             .open

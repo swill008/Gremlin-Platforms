@@ -168,9 +168,6 @@ pub struct Args {
     /// `action ... --confirm`: answers a destructive action's question Yes; `profile save|export
     /// --confirm`: writes although the file had replaced characters (04 S110).
     pub confirm: bool,
-    /// `profile save|export` and `program exit|restart save` with `--without-unfinished`: the
-    /// write leaves the unfinished boxes out instead of being refused (13 S20, S61, S69).
-    pub without_unfinished: bool,
 }
 
 /// What a command line parsed to.
@@ -371,12 +368,8 @@ fn parse_sub(
     let spec = positionals(command);
     let sub_longs: &[&'static str] = if command == "log" {
         &["--help", "--lines"]
-    } else if command == "action" {
+    } else if command == "action" || command == "profile" {
         &["--help", "--confirm"]
-    } else if command == "profile" {
-        &["--help", "--without-unfinished", "--confirm"]
-    } else if command == "program" {
-        &["--help", "--without-unfinished"]
     } else {
         &["--help"]
     };
@@ -419,7 +412,6 @@ fn parse_sub(
             match match_long(word, sub_longs) {
                 Some(("--help", None)) => return Ok(Some(help)),
                 Some(("--confirm", None)) => args.confirm = true,
-                Some(("--without-unfinished", None)) => args.without_unfinished = true,
                 Some(("--lines", attached)) => {
                     let value = match attached {
                         Some(v) => v.to_string(),
@@ -664,15 +656,7 @@ fn build_request(args: &Args) -> Result<Request, UsageError> {
         "run" => (format!("run.{}", get(0).unwrap_or("")), Map::new()),
         "profile" => {
             let action = get(0).unwrap_or("");
-            if args.without_unfinished && action == "load" {
-                return Err(UsageError(
-                    "--without-unfinished goes with profile save or export".into(),
-                ));
-            }
             let mut call_args = Map::new();
-            if args.without_unfinished {
-                call_args.insert("without_unfinished".into(), Value::Bool(true));
-            }
             if args.confirm {
                 if action == "load" {
                     return Err(UsageError(
@@ -848,17 +832,6 @@ fn build_request(args: &Args) -> Result<Request, UsageError> {
         "program" => {
             let action = get(0).unwrap_or("");
             let mut call_args = Map::new();
-            if args.without_unfinished
-                && !(matches!(action, "exit" | "restart") && get(1) == Some("save"))
-            {
-                return Err(UsageError(
-                    "--without-unfinished goes with program exit save or program restart save"
-                        .into(),
-                ));
-            }
-            if args.without_unfinished {
-                call_args.insert("without_unfinished".into(), Value::Bool(true));
-            }
             match (action, get(1)) {
                 ("exit" | "restart", Some(how)) => {
                     call_args.insert(how.into(), Value::Bool(true));

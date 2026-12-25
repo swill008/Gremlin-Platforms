@@ -7,8 +7,8 @@
 //!
 //! What it holds:
 //! - the open profile, a `core::profile_model::ProfileModel` read with
-//!   `LoadContext.rules = actions::validity::rules()` (the unfinished-action rules a Save
-//!   prunes with and the unsaved check leaves out), the action types the program has
+//!   `LoadContext.rules = actions::validity::rules()` (the unfinished-box rules that mark a
+//!   box, name it in Health and keep it out of the Run), the action types the program has
 //!   and OSC's rows;
 //! - the profile being read (`create_pending` / `read_pending` / `adopt_pending`, the steps
 //!   the main window's `BackendRules` calls);
@@ -751,9 +751,9 @@ impl ProfileHost {
         Ok(warnings)
     }
 
-    /// `self.profile.to_xml(path)`: unfinished actions pruned, the connected devices' names
-    /// filled in, the file written safely (UTF-8 with a byte order mark); from then on the
-    /// profile counts as saved, Search reads the file again and History records what
+    /// `self.profile.to_xml(path)`: every box as it is, unfinished ones too (04 S11), the
+    /// connected devices' names filled in, the file written safely (UTF-8 with a byte order
+    /// mark); from then on the profile counts as saved, Search reads the file again and History records what
     /// changed; then the other files its Save writes, each tried (one that fails stays
     /// unsaved and is named in `SaveIssue::Incomplete`).
     pub fn save(&self, path: &Path) -> Result<(), SaveIssue> {
@@ -897,31 +897,13 @@ impl ProfileHost {
         self.with_open(|open| open.characters_replaced())
     }
 
-    /// `self.profile.library.unfinished_actions()`.
-    pub fn unfinished_actions(&self) -> Vec<String> {
-        self.with_open(|open| open.unfinished_actions())
-    }
-
-    /// The same boxes named with their controls and modes, for the control API's
-    /// `profile.save` and `program.exit {save}` (13 S61; 04 S11).
-    #[cfg(feature = "qt")]
-    pub fn unfinished_boxes(&self) -> Vec<String> {
-        self.with_open(|open| open.unfinished_boxes())
-    }
-
-    /// `code_runner.profile_snapshot(self.profile)`: the Run's own copy, as text: read from
-    /// the open profile's text with its unfinished actions, then pruned as a save prunes
-    /// (J1D2-RECOVERY-UNFINISHED: left out of the text, their parents couldn't be read).
-    /// Why the copy couldn't be read.
+    /// `code_runner.profile_snapshot(self.profile)`: the Run's own copy, as text: the open
+    /// profile's text, unfinished boxes kept (the Run leaves them out when it builds, 05 S99),
+    /// read back first so a copy that can't be read is refused. Why the copy couldn't be read.
     pub fn snapshot_text(&self) -> Result<String, ProfileLoadError> {
-        let (text, fpath) = self.with_open(|open| {
-            (
-                open.xml_text_keeping_unfinished(),
-                open.fpath().map(Path::to_path_buf),
-            )
-        });
-        let mut copy = ProfileModel::load_python(&text, fpath, &self.load_context())?;
-        copy.prune_for_save();
+        let (text, fpath) =
+            self.with_open(|open| (open.xml_text(), open.fpath().map(Path::to_path_buf)));
+        let copy = ProfileModel::load_python(&text, fpath, &self.load_context())?;
         Ok(copy.xml_text())
     }
 
@@ -1022,12 +1004,11 @@ impl ProfileHost {
             let fpath = open.fpath().map(|p| p.to_string_lossy().into_owned());
             let snapshot = open.saved_snapshot().map(str::to_owned);
             let model: &ProfileModel = open;
-            lock(&self.recovery).tick_copy(
+            lock(&self.recovery).tick(
                 id,
                 count,
                 fpath.as_deref(),
-                &|| model.xml_text(),
-                &|| model.xml_text_keeping_unfinished(),
+                || model.xml_text(),
                 snapshot.as_deref(),
             );
         });

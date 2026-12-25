@@ -27,7 +27,7 @@ pub(super) fn profile_state(w: &World, _args: &Map<String, Value>) -> Result<Val
             "title_star": model.looks_unsaved(),
             "modes": model.mode_names(),
             "edit_locked": model.edits_locked(),
-            "unfinished": model.unfinished_actions().len(),
+            "unfinished": model.unfinished_boxes().len(),
             "load_warnings": model.load_warnings(),
             // True while a box's settings dialog has edits not applied (13 S68; it was
             // `pane_open`). Read here, inside the lend this call already holds.
@@ -57,7 +57,6 @@ pub(super) fn profile_state(w: &World, _args: &Map<String, Value>) -> Result<Val
 /// `profile.get`.
 pub(super) fn profile_get(w: &World, args: &Map<String, Value>) -> Result<Value, CallError> {
     let part = text_arg(args, "part").unwrap_or("summary");
-    let keep = flag(args, "keep_unfinished");
     // These two are read through their owners, which lend the profile themselves (S68).
     match part {
         "settings" => return parts::settings_now(w),
@@ -66,11 +65,7 @@ pub(super) fn profile_get(w: &World, args: &Map<String, Value>) -> Result<Value,
     }
     with_model(w, |model| {
         if part == "xml" {
-            let xml = if keep {
-                model.xml_text_keeping_unfinished()
-            } else {
-                model.xml_text()
-            };
+            let xml = model.xml_text();
             if xml.len() > XML_LIMIT {
                 return Err(CallError::new(
                     format!(
@@ -145,9 +140,8 @@ pub(super) fn profile_export(w: &World, args: &Map<String, Value>) -> Result<Val
             Code::Refused,
         ));
     }
-    let without = flag(args, crate::shell::ctl_calls::WITHOUT_UNFINISHED);
     let confirm = flag(args, crate::shell::ctl_calls::CONFIRM);
-    let (text, devices, left_out) = with_model(w, |model| {
+    let (text, devices) = with_model(w, |model| {
         // Writing over the open profile's own file would be a Save without History.
         if model.fpath().is_some_and(|own| folded(own) == target) {
             return Err(CallError::new(
@@ -162,18 +156,8 @@ pub(super) fn profile_export(w: &World, args: &Map<String, Value>) -> Result<Val
                 Code::Refused,
             ));
         }
-        // The save's rule (13 S20, S69; 04 S11): unfinished boxes would be left out of the copy,
-        // so the call is busy, naming them, and writes nothing, unless the caller says so. The
-        // open profile keeps them either way.
-        let left_out = gremlin_core::profile_model::check_unfinished(
-            model.unfinished_boxes(),
-            without,
-            "The copy wasn't written",
-            "",
-            "export",
-        )
-        .map_err(|text| CallError::new(text, Code::Busy))?;
-        Ok((model.xml_text(), model.document().devices.len(), left_out))
+        // The copy is what a Save writes: unfinished boxes kept as they are (13 S69; 04 S11).
+        Ok((model.xml_text(), model.document().devices.len()))
     })?;
     // As a Save writes it: UTF-8 with a byte order mark.
     let mut bytes = "\u{feff}".as_bytes().to_vec();
@@ -189,7 +173,6 @@ pub(super) fn profile_export(w: &World, args: &Map<String, Value>) -> Result<Val
         "path": path.display().to_string(),
         "bytes": bytes.len(),
         "devices": devices,
-        "left_out": left_out,
     }))
 }
 

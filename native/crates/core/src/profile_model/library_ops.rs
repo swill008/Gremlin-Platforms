@@ -2,8 +2,8 @@
 
 //! The rest of the library: what an editor works for (`ItemRef`, the box drafts' `DraftId`; the
 //! drafts themselves are in `box_drafts`), who else a box's edit reaches (`shared_with`), making
-//! a box from its kind's template (`create_action`), the all-or-nothing `change`, what a save
-//! leaves out (`unfinished_actions`, `prune_for_save`), and the vJoy outputs inputs send to
+//! a box from its kind's template (`create_action`), the all-or-nothing `change`, the unfinished
+//! boxes the file holds (`unfinished_boxes`), and the vJoy outputs inputs send to
 //! (`vjoy_outputs_used`). Boxes are XML data ([`Element`]s), so "the object a box stands for" is
 //! its library id.
 
@@ -192,31 +192,18 @@ impl ProfileModel {
         }
     }
 
-    // ---- what a save leaves out ----------------------------------------------------
+    // ---- the unfinished boxes a save keeps -----------------------------------------
 
     /// What a save writes (05 S65): what the file holds ([`FlowGraph::held`], the one "still
     /// covered" rule): every box a binding start or a box with a `<lane>` reaches, the laned boxes
-    /// included. A box nothing reaches and no lane holds (kept for Undo only) is not written, as
-    /// `profile_xml::write_filtered` leaves it out.
+    /// included, finished or not. A box nothing reaches and no lane holds (kept for Undo only) is
+    /// not written, as `profile_xml::write` leaves it out.
     fn save_scope(&self) -> HashSet<String> {
         FlowGraph::of(&self.doc).held().into_iter().collect()
     }
 
-    /// What a save would leave out (04 S11; 05 S66), "<action>: <first error>" for each
-    /// unfinished box the file would get, in the library's order, so the person can be asked
-    /// first.
-    pub fn unfinished_actions(&self) -> Vec<String> {
-        let Some(rules) = &self.rules else {
-            return Vec::new();
-        };
-        self.unfinished_in_scope()
-            .into_iter()
-            .filter_map(|a| rules.unfinished_text(a))
-            .collect()
-    }
-
-    /// The same boxes as [`Self::unfinished_actions`], in the same order, for the control API
-    /// (13 S61; 04 S11): "<box name> in <control> (<mode>): <first error>", naming every
+    /// The unfinished boxes the file holds, in the library's order, for the control API's
+    /// `profile.get` (13 S68; 04 S11): "<box name> in <control> (<mode>): <first error>", naming every
     /// binding that reaches the box; a box only its lane holds is named by the binding it came
     /// from, else by its lane's mode alone ("<box name> (<mode>): ...").
     pub fn unfinished_boxes(&self) -> Vec<String> {
@@ -266,8 +253,7 @@ impl ProfileModel {
             .collect()
     }
 
-    /// The unfinished boxes the file would get (04 S11; 05 S66), in the library's order: the one
-    /// list a save's question, the control API and the save's pruning read.
+    /// The unfinished boxes the file holds (04 S11; 05 S66), in the library's order.
     fn unfinished_in_scope(&self) -> Vec<&Element> {
         let Some(rules) = &self.rules else {
             return Vec::new();
@@ -279,39 +265,6 @@ impl ProfileModel {
             .filter(|a| a.attribute("id").is_some_and(|id| scope.contains(id)))
             .filter(|a| !rules.is_valid(a))
             .collect()
-    }
-
-    /// An explicit save (04 S11): the unfinished boxes the file would get leave the open profile
-    /// with their connections; a box reached only through one stays, with its `<lane>` (16 S9).
-    /// A box an open settings dialog edits stays in the open profile (its draft is left untouched,
-    /// 05 S34) and is left out of the file only. Checking for unsaved work must not call this
-    /// (04 S12).
-    pub fn prune_for_save(&mut self) {
-        self.note_edit();
-        let current = self.drafts_current();
-        self.drop_unfinished();
-        self.keep_drafts_current(&current);
-    }
-
-    /// Deletes the unfinished boxes a save writes, through the one delete (`delete_boxes`: their
-    /// connections go, the boxes after them stay). While the profile is running nothing is
-    /// deleted (the edit lock, 04 S49); the file still leaves them out.
-    fn drop_unfinished(&mut self) {
-        let held = self.draft_held();
-        let doomed: Vec<String> = self
-            .unfinished_in_scope()
-            .into_iter()
-            .filter_map(|a| a.attribute("id"))
-            .filter(|id| !held.contains(*id))
-            .map(str::to_owned)
-            .collect();
-        if doomed.is_empty() {
-            return;
-        }
-        let boxes: Vec<&str> = doomed.iter().map(String::as_str).collect();
-        if let Err(refusal) = self.delete_boxes(&boxes, &[]) {
-            log::info!(target: "system", "Unfinished boxes kept in the open profile: {refusal}");
-        }
     }
 
     // ---- vJoy outputs --------------------------------------------------------------

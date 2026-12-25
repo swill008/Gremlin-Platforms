@@ -400,7 +400,7 @@ fn step(world: &World, op: &[Value]) -> Value {
         },
         "profile_names" => json!(host.profile_names()),
         "mode_names" => json!(host.mode_names()),
-        "unfinished" => json!(host.unfinished_actions()),
+        "unfinished" => json!(host.with_open(|m| m.unfinished_boxes())),
         "snapshot" => match host.snapshot_text() {
             Ok(text) => json!({"sha1": sha1_hex(text.as_bytes(), 40)}),
             Err(error) => json!(error.to_string()),
@@ -444,7 +444,7 @@ fn step(world: &World, op: &[Value]) -> Value {
             };
             let delay = op[3].as_f64().unwrap();
             model.edit_settings(|s| s.macro_default_delay = Some(delay));
-            let xml = model.xml_text_keeping_unfinished();
+            let xml = model.xml_text();
             let where_ = text_of(path.as_ref()).unwrap_or_default();
             let doc = json!({"path": where_, "savedAt": op[4], "xml": xml});
             let key = profile_recovery_key(&where_, &cwd());
@@ -844,17 +844,15 @@ fn a_save_during_a_load_writes_one_whole_profile() {
     assert!(saved.is_ok(), "{saved:?}");
     let written = std::fs::read_to_string(&target).unwrap();
     let written = written.trim_start_matches('\u{feff}');
-    // The file is the new profile's text or the loaded one's (pruned), never a mix.
+    // The file is the new profile's text or the loaded one's, never a mix.
     let loaded = ProfileModel::load(
         &std::fs::read_to_string(&source).unwrap(),
         None,
         &w.host.load_context(),
     )
     .unwrap();
-    let mut pruned = loaded;
-    pruned.prune_for_save();
     assert!(
-        written == before || written == pruned.xml_text(),
+        written == before || written == loaded.xml_text(),
         "a mixed file was written"
     );
 }

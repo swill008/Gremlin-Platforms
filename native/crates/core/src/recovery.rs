@@ -186,28 +186,6 @@ impl ProfileRecovery {
         build_xml: impl Fn() -> String,
         saved_snapshot: Option<&str>,
     ) {
-        self.tick_copy(
-            profile_id,
-            edit_count,
-            fpath,
-            &build_xml,
-            &build_xml,
-            saved_snapshot,
-        );
-    }
-
-    /// [`tick`](Self::tick) with the copy's own text: `build_xml` is the text the unsaved
-    /// check compares, `build_copy` the one written, with the unfinished actions kept so it
-    /// reads back whole (unfinished actions kept, J1D2-RECOVERY-UNFINISHED).
-    pub fn tick_copy(
-        &mut self,
-        profile_id: u64,
-        edit_count: u64,
-        fpath: Option<&str>,
-        build_xml: &dyn Fn() -> String,
-        build_copy: &dyn Fn() -> String,
-        saved_snapshot: Option<&str>,
-    ) {
         let seen = (profile_id, edit_count);
         if self.seen == Some(seen) {
             return;
@@ -222,7 +200,6 @@ impl ProfileRecovery {
             self.seen = Some(seen);
             return;
         }
-        let text = build_copy();
         if self
             .written
             .get(&target)

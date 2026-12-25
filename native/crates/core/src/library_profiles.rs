@@ -541,7 +541,7 @@ impl Profiles {
         let mut found = None;
         self.open.with(&mut |current| {
             let Some(current) = current else { return };
-            if text_names(&current.xml_text_keeping_unfinished(), &wanted) {
+            if text_names(&current.xml_text(), &wanted) {
                 found = Some(
                     current
                         .fpath()

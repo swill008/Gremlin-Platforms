@@ -471,7 +471,6 @@ fn open_ends_nobody_connects_stay_and_are_saved() {
     m.sync();
     let held: HashSet<String> = FlowGraph::of(&m.doc).held().into_iter().collect();
     assert!(held.contains(lonely));
-    m.prune_for_save();
     assert!(m.action(lonely).is_some());
     assert!(m.xml_text().contains(lonely.as_str()));
 }

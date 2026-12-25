@@ -25,7 +25,7 @@
 //! (`_profile_change_handler` runs on `profileChanged`: mode reset, user scripts, the Scripts
 //! models; `_device_change`, `_on_mode_changed`, `_on_run_started`/`stopped` are connected to the
 //! input thread and the device listener), `restoreRecovery`, the three `discard*` slots,
-//! `unfinishedActions`, `takeRecoveryOffer`, `profileContainsUnsavedChanges` /
+//! `takeRecoveryOffer`, `profileContainsUnsavedChanges` /
 //! `profileLooksUnsaved`, `useDarkMode`, `uiScale`, `healthBrokenCount`, `recentProfiles`, the
 //! program folders and `minimize`; `setCommandBridge` keeps the two JavaScript functions (the rules
 //! hold only whether each is set; the model holds and calls them through

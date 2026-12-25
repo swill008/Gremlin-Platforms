@@ -1,4 +1,0 @@
-Play Sound: Choose a sound file.
-Text to Speech: The text field is empty. Type some text.
-Run Command: Choose the program to run.
-Text to Speech: The text field is empty. Type some text.

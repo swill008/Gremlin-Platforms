@@ -48,7 +48,6 @@ struct Profile {
     log: Log,
     restore: Mutex<Restored>,
     unsaved: Mutex<(bool, bool)>,
-    unfinished: Mutex<Result<Vec<String>, MainError>>,
 }
 
 impl ProfilePort for Profile {
@@ -108,12 +107,6 @@ impl ProfilePort for Profile {
     }
     fn binding_device_name(&self, _: &str) -> String {
         String::new()
-    }
-    fn unfinished_actions(&self) -> Result<Vec<String>, MainError> {
-        lock(&self.unfinished).clone()
-    }
-    fn unfinished_boxes(&self) -> Result<Vec<String>, MainError> {
-        lock(&self.unfinished).clone()
     }
 }
 
@@ -302,7 +295,6 @@ fn rig() -> Rig {
         log: Arc::clone(&log),
         restore: Mutex::new(Restored::Refused),
         unsaved: Mutex::new((false, false)),
-        unfinished: Mutex::new(Ok(Vec::new())),
     });
     let program = Arc::new(Program {
         log: Arc::clone(&log),
@@ -537,19 +529,6 @@ fn the_properties_match_python() {
         assert_eq!(
             Value::Bool(rig.link.use_dark_mode().unwrap()),
             case["out"],
-            "{case}"
-        );
-    }
-    for case in flows["unfinished"].as_array().unwrap() {
-        let rig = rig();
-        *lock(&rig.profile.unfinished) = if case["fails"].as_bool().unwrap() {
-            Err(MainError::Internal("no library".to_owned()))
-        } else {
-            Ok(vec!["Map to vJoy".into(), "Macro".into()])
-        };
-        assert_eq!(
-            rig.link.unfinished_actions(),
-            case["out"].as_str().unwrap(),
             "{case}"
         );
     }

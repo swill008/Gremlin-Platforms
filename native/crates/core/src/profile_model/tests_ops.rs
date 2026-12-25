@@ -7,7 +7,7 @@
 use std::sync::Mutex;
 
 use super::*;
-use crate::flow::xml::{connections_of, lane_of};
+use crate::flow::xml::connections_of;
 use crate::profile_xml::{parse_element, Mode, Node};
 
 const ACTIONS_ALL: &str = include_str!("../../../../../test/golden_files/profile/actions_all.xml");
@@ -291,88 +291,51 @@ fn points_of_box(model: &ProfileModel, n: u32) -> Vec<(String, String)> {
         .collect()
 }
 
-// ---- what a save leaves out (04 S11, S12; 05 S34, S65, S66) ------------------------------
+// ---- a save keeps unfinished boxes (04 S11, S12; 05 S34, S65, S66) -----------------------
 
 #[test]
-fn unfinished_boxes_are_left_out_of_the_text_but_stay_in_the_open_profile() {
-    // 04 S11; 05 S65: the file gets every box a start or a lane reaches, unfinished ones left
-    // out with the connections into them; the boxes after an unfinished box are still written.
-    let model = ops();
-    let text = model.xml_text();
-    for gone in [3, 5, 8, 9] {
-        assert!(
-            !text.contains(&fid(gone)),
-            "box {gone} is not written: {text}"
-        );
-    }
-    for kept in [1, 2, 4, 6, 7] {
-        assert!(text.contains(&fid(kept)), "box {kept} is written: {text}");
-    }
-    for held in [3, 5, 8, 9] {
-        assert!(
-            model.action(&fid(held)).is_some(),
-            "box {held} is still open"
-        );
-    }
-}
-
-#[test]
-fn unfinished_boxes_are_named_with_their_first_error_and_a_box_held_for_undo_is_not() {
-    // 04 S11; 05 S66: every unfinished box the file would get, the laned one included, in the
-    // library's order; Run Command 9 is not written, so it is not asked about.
-    let model = ops();
-    assert_eq!(
-        model.unfinished_actions(),
-        [
-            "Play Sound: Choose a sound file.",
-            "Dual Axis Deadzone: Outer and inner deadzone are too close to each other.",
-            "Text to Speech: The text field is empty. Type some text.",
-        ]
-    );
-}
-
-#[test]
-fn a_save_prunes_unfinished_boxes_with_their_connections_and_keeps_the_boxes_after() {
-    // 04 S11: out of the file and out of the open profile, with their connections; a box reached
-    // only through an unfinished box stays, in its lane, and is saved (16 S9).
+fn a_save_writes_unfinished_boxes_as_they_are_and_they_read_back() {
+    // 04 S11 (to-do 271, 2026-12-25): the file gets every box a start or a lane reaches,
+    // unfinished ones too, with their connections; the open profile keeps them, and the saved
+    // file reads back with every box, connection and lane as it was. Run Command 9 (held only
+    // for Undo) is not the file's. Fails on the old code: the save took boxes 3, 5 and 8 out of
+    // the file and the open profile, with the connections into them.
     let mut model = ops();
-    model.prune_for_save();
-    for gone in [3, 5, 8] {
-        assert!(model.action(&fid(gone)).is_none(), "box {gone} is pruned");
-    }
-    assert!(
-        model.action(&fid(9)).is_some(),
-        "a box held for Undo is not the save's"
-    );
-    assert_eq!(points_of_box(&model, 1), [("short".to_owned(), fid(2))]);
-    let axis = InputKey::new(STICK, InputType::JoystickAxis, 1, "Default");
-    let axis_start = &model.input(&axis).unwrap().bindings[0];
-    assert!(axis_start.connections.is_empty());
-    for after in [6, 7] {
-        let lane = lane_of(model.action(&fid(after)).unwrap()).expect("a lane");
-        assert_eq!(lane.mode, "Default");
-    }
-    let text = model.xml_text();
-    assert!(text.contains(&fid(6)) && text.contains(&fid(7)), "{text}");
-
-    let mut model = ops();
+    let before: Vec<String> = model.library().iter().map(actions::et_tostring).collect();
     let saved = model
         .save(Path::new("p.xml"), |_| None, |_, _| Ok(()))
         .unwrap();
     assert_eq!(saved.text, model.xml_text());
     assert!(!model.has_unsaved_changes());
+    for kept in 1..=8 {
+        assert!(saved.text.contains(&fid(kept)), "box {kept} is written");
+        assert!(model.action(&fid(kept)).is_some(), "box {kept} stays open");
+    }
+    assert!(
+        !saved.text.contains(&fid(9)),
+        "a box held for Undo is not written"
+    );
+    let after: Vec<String> = model.library().iter().map(actions::et_tostring).collect();
+    assert_eq!(after, before, "the save changes no box");
+    let again = ProfileModel::load(&saved.text, None, &ctx()).unwrap();
+    for kept in 1..=8 {
+        assert_eq!(
+            again.action(&fid(kept)).map(actions::et_tostring),
+            model.action(&fid(kept)).map(actions::et_tostring),
+            "box {kept} reads back as it was saved"
+        );
+    }
+    assert_eq!(points_of_box(&again, 1), points_of_box(&model, 1));
+    assert_eq!(again.xml_text(), saved.text);
 }
 
 #[test]
-fn a_save_without_pruning_and_the_unsaved_check_delete_nothing() {
-    // 04 S12: only an explicit save takes unfinished boxes out.
+fn a_save_and_the_unsaved_check_delete_nothing() {
+    // 04 S12: neither a save nor the check for unsaved changes takes an unfinished box out.
     let mut model = ops();
     let _ = model.has_unsaved_changes();
-    for held in [3, 5, 8] {
-        assert!(model.action(&fid(held)).is_some());
-    }
     model
-        .save_with(Path::new("p.xml"), false, |_| None, |_, _| Ok(()))
+        .save(Path::new("p.xml"), |_| None, |_, _| Ok(()))
         .unwrap();
     for held in [3, 5, 8] {
         assert!(model.action(&fid(held)).is_some());
@@ -382,25 +345,14 @@ fn a_save_without_pruning_and_the_unsaved_check_delete_nothing() {
 
 #[test]
 fn a_save_leaves_open_settings_dialogs_as_they_are() {
-    // 05 S34: a dialog whose input the pruning changed (Play Sound 3 goes from the Tempo's long
-    // point) still accepts OK, and the box a dialog edits stays in the open profile; the file
-    // leaves it out while it is unfinished.
-    let mut model = ops();
-    let tempo = model.open_box_draft(&fid(1)).unwrap();
-    let mut settings = model.draft_settings(tempo).unwrap().clone();
-    relabel(&mut settings, "Shoot");
-    model.set_draft_settings(tempo, settings);
-    model.prune_for_save();
-    assert!(model.action(&fid(3)).is_none());
-    assert_eq!(model.commit_box_draft(tempo), Ok(true));
-    assert!(actions::et_tostring(model.action(&fid(1)).unwrap()).contains("Shoot"));
-
+    // 05 S34: a save with a dialog open on an unfinished box writes the box as it is, and the
+    // dialog stays open on it.
     let mut model = ops();
     let unfinished = model.open_box_draft(&fid(3)).unwrap();
-    model.prune_for_save();
-    assert!(model.action(&fid(3)).is_some(), "held by its dialog");
-    assert!(model.action(&fid(5)).is_none());
-    assert!(!model.xml_text().contains(&fid(3)));
+    let saved = model
+        .save(Path::new("p.xml"), |_| None, |_, _| Ok(()))
+        .unwrap();
+    assert!(saved.text.contains(&fid(3)));
     assert_eq!(model.draft_box(unfinished), Some(fid(3).as_str()));
 }
 
@@ -534,7 +486,6 @@ fn a_failed_change_puts_everything_back() {
     assert_eq!(result.unwrap_err().to_string(), "undo");
     assert_eq!(model.xml_text(), before);
     assert_eq!(model.entries(), library);
-    assert!(model.draft_held().is_empty());
     assert!(!model.settings_open);
     assert!(model.input(&button(2)).is_some());
     assert!(!model.mode_exists("Extra"));
@@ -572,7 +523,7 @@ fn a_failed_change_keeps_a_box_edited_in_place() {
 #[test]
 fn a_change_that_works_is_kept() {
     let mut model = ops();
-    model
+    let draft = model
         .change(|m| {
             m.add_mode("Extra")?;
             m.open_box_draft(&fid(4))
@@ -580,7 +531,7 @@ fn a_change_that_works_is_kept() {
         })
         .unwrap();
     assert!(model.mode_exists("Extra"));
-    assert_eq!(model.draft_held().len(), 1);
+    assert_eq!(model.draft_box(draft), Some(fid(4).as_str()));
 }
 
 #[test]
@@ -1026,9 +977,9 @@ fn undo_delete_mode_after_a_rename_names_the_mode_as_it_is() {
 }
 
 #[test]
-fn a_labelled_unfinished_box_is_named_by_its_label_in_the_window_and_in_the_api() {
-    // 04 S11; 13 S61: one box name, the box's own label else its kind's shown name, in the
-    // window's list (`unfinished_actions`) and in the API's (`unfinished_boxes`).
+fn a_labelled_unfinished_box_is_named_by_its_label_in_the_api() {
+    // 04 S11; 13 S68: one box name, the box's own label else its kind's shown name, in the
+    // API's list (`unfinished_boxes`, `profile.get`'s `unfinished`).
     let plain = a_box(3, "play-sound", &prop("string", "filename", ""));
     let labelled = a_box(
         3,
@@ -1043,10 +994,6 @@ fn a_labelled_unfinished_box_is_named_by_its_label_in_the_window_and_in_the_api(
     assert!(text.contains(&plain));
     let mut model = ProfileModel::load(&text.replace(&plain, &labelled), None, &ctx()).unwrap();
     python_ids(&mut model, 1);
-    assert_eq!(
-        model.unfinished_actions().first().map(String::as_str),
-        Some("Alarm: Choose a sound file.")
-    );
     let named = model.unfinished_boxes();
     assert!(
         named[0].starts_with("Alarm in ") && named[0].ends_with(": Choose a sound file."),
@@ -1055,10 +1002,10 @@ fn a_labelled_unfinished_box_is_named_by_its_label_in_the_window_and_in_the_api(
 }
 
 #[test]
-fn a_plain_box_is_named_by_the_rules_name_in_the_window_and_in_the_api() {
-    // 04 S11; 13 S61: no registry is installed, and the box has no label of its own: the
-    // window's list (`unfinished_actions`) and the API's (`unfinished_boxes`, which `left_out`,
-    // `busy` and `profile.get` all carry) both name it by the rules' own name, never by its tag.
+fn a_plain_box_is_named_by_the_rules_name_in_the_api() {
+    // 04 S11; 13 S68: no registry is installed, and the box has no label of its own: the API's
+    // list (`unfinished_boxes`, which `profile.get` carries) names it by the rules' own name,
+    // never by its tag.
     // Fails on the old code: `unfinished_boxes` named the box by `box_name` alone, which falls
     // back to the tag ("test-probe in ...") where the window said "Probe".
     let mut rules = ActionRules::new();
@@ -1077,39 +1024,10 @@ fn a_plain_box_is_named_by_the_rules_name_in_the_window_and_in_the_api() {
     };
     let mut model = ProfileModel::load(&text.replace(&plain, &probe), None, &context).unwrap();
     python_ids(&mut model, 1);
-    assert_eq!(
-        model.unfinished_actions().first().map(String::as_str),
-        Some("Probe: Fill the probe.")
-    );
     let named = model.unfinished_boxes();
     assert!(
         named[0].starts_with("Probe in ") && named[0].ends_with(": Fill the probe."),
         "{named:?}"
     );
     assert!(!named.iter().any(|n| n.contains("test-probe")), "{named:?}");
-}
-
-#[test]
-fn the_save_question_passes_unfinished_boxes_only_when_told_and_names_each_when_not() {
-    // 04 S11; 13 S20, S61, S69: one check for every write.
-    let boxes = vec![
-        "Play Sound in Button 1 (Default): Choose a sound file.".to_owned(),
-        "Run Command (Default): Choose a program.".to_owned(),
-    ];
-    assert_eq!(
-        check_unfinished(boxes.clone(), true, "No", "", "save"),
-        Ok(boxes.clone())
-    );
-    assert_eq!(
-        check_unfinished(vec![], false, "No", "", "save"),
-        Ok(vec![])
-    );
-    let text =
-        check_unfinished(boxes, false, "The copy wasn't written", ", or x", "export").unwrap_err();
-    assert_eq!(
-        text,
-        "The copy wasn't written: 2 boxes aren't finished and would be left out: Play Sound in \
-         Button 1 (Default): Choose a sound file; Run Command (Default): Choose a program. \
-         Finish them first, or give without_unfinished: true to export without them, or x."
-    );
 }

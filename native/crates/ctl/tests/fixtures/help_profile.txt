@@ -1,5 +1,4 @@
-usage: gremlin-ctl profile [-h] [--without-unfinished] [--confirm]
-                           {load,save,export} [file]
+usage: gremlin-ctl profile [-h] [--confirm] {load,save,export} [file]
 
 loads, saves or exports the profile
 
@@ -9,7 +8,5 @@ positional arguments:
 
 options:
   -h, --help            show this help message and exit
-  --without-unfinished  save or export without the unfinished boxes (the answer
-                        names them); otherwise they make the call busy
   --confirm             save or export although the file had characters that
                         couldn't be read; otherwise the call is refused

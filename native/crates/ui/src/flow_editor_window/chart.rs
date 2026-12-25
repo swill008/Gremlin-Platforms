@@ -569,6 +569,14 @@ pub fn build(model: &ProfileModel, known: &Known, view: &View, picked: &str) -> 
     build_with(model, known, view, picked, None, "")
 }
 
+/// An unfinished box's first problem (its rule's first error, 04 S11); None for a finished box or
+/// with no rules installed.
+fn unfinished_first(model: &ProfileModel, action: &Element) -> Option<String> {
+    model
+        .rules()
+        .and_then(|rules| rules.errors(action).into_iter().next())
+}
+
 /// [`build`], with what this PC and the program have for the boxes (`lacks`, read before the
 /// lock): a box that names a missing mode it tests, Logical Device input, OSC input or target,
 /// or a sound this PC lacks is marked red with the core's one-line reason (16 S196, S197;
@@ -1131,6 +1139,10 @@ fn box_json(p: BoxParts) -> Value {
     } else if action_registry::get(kind).is_none() {
         // A kind this program doesn't have is kept as written and runs nothing (16 S5).
         entry["mark"] = json!({"kind": "error", "text": unknown_note(kind)});
+    } else if let Some(first) = unfinished_first(p.model, p.action) {
+        // An unfinished box is saved as it is and does nothing in the Run (04 S11, 05 S99): its
+        // first problem is the mark's text.
+        entry["mark"] = json!({"kind": "error", "text": first});
     } else if let Some(text) = cant_send.or_else(missing) {
         entry["mark"] = json!({"kind": "error", "text": text});
     } else if p.looped {
@@ -1170,5 +1182,7 @@ mod tests;
 mod tests_loop;
 #[cfg(test)]
 mod tests_modes;
+#[cfg(test)]
+mod tests_unfinished;
 #[cfg(test)]
 mod tests_unknown;

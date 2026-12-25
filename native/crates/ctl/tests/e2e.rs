@@ -110,27 +110,22 @@ fn api() -> Arc<ControlApi> {
         "program.exit",
         CallSpec::new("program.exit")
             .arg("save", flag())
-            .arg("discard", flag())
-            .arg("without_unfinished", flag()),
+            .arg("discard", flag()),
     );
     echo(
         "program.restart",
         CallSpec::new("program.restart")
             .arg("save", flag())
-            .arg("discard", flag())
-            .arg("without_unfinished", flag()),
+            .arg("discard", flag()),
     );
     echo(
         "profile.save",
-        CallSpec::new("profile.save")
-            .arg("without_unfinished", flag())
-            .arg("confirm", flag()),
+        CallSpec::new("profile.save").arg("confirm", flag()),
     );
     echo(
         "profile.export",
         CallSpec::new("profile.export")
             .arg("path", Arg::new(ArgType::Str).required())
-            .arg("without_unfinished", flag())
             .arg("confirm", flag()),
     );
     echo("program.version", CallSpec::new("program.version"));
@@ -656,17 +651,13 @@ fn the_program_plugins_and_wait_words_make_their_calls() {
     }
 }
 
-/// 13 S20, S61, S69; 04 S11. Fails on the old code: the shortcuts took no `--without-unfinished`
-/// (usage error, exit 2) and `profile export` was not a word.
+/// 13 S20, S61, S69; 04 S11 (to-do 271): the save, export and exit words carry no unfinished
+/// flag, as a save keeps unfinished boxes. Fails on the old code: `--without-unfinished` was a
+/// word of `profile` and `program`, so these lines were not usage errors.
 #[test]
-fn the_without_unfinished_flag_goes_with_the_save_export_and_exit_words() {
+fn the_save_export_and_exit_words_make_their_calls_and_take_no_unfinished_flag() {
     let server = serve(None, None);
     for (words, call, args) in [
-        (
-            vec!["profile", "save", "--without-unfinished"],
-            "profile.save",
-            json!({"without_unfinished": true}),
-        ),
         (vec!["profile", "save"], "profile.save", json!({})),
         // 04 S110a: --confirm answers the replaced-characters question.
         (
@@ -675,14 +666,14 @@ fn the_without_unfinished_flag_goes_with_the_save_export_and_exit_words() {
             json!({"confirm": true}),
         ),
         (
-            vec!["program", "exit", "save", "--without-unfinished"],
+            vec!["program", "exit", "save"],
             "program.exit",
-            json!({"save": true, "without_unfinished": true}),
+            json!({"save": true}),
         ),
         (
-            vec!["program", "restart", "save", "--without-unfinished"],
+            vec!["program", "restart", "save"],
             "program.restart",
-            json!({"save": true, "without_unfinished": true}),
+            json!({"save": true}),
         ),
     ] {
         assert_eq!(
@@ -691,27 +682,21 @@ fn the_without_unfinished_flag_goes_with_the_save_export_and_exit_words() {
             "{words:?}"
         );
     }
-    let exported = sent(
-        &server,
-        &[
+    let exported = sent(&server, &["profile", "export", "C:/copies/a.xml"]);
+    assert_eq!(exported["call"], "profile.export");
+    assert!(exported["args"]["path"]
+        .as_str()
+        .unwrap()
+        .ends_with("a.xml"));
+    for words in [
+        vec!["profile", "save", "--without-unfinished"],
+        vec![
             "profile",
             "export",
             "C:/copies/a.xml",
             "--without-unfinished",
         ],
-    );
-    assert_eq!(exported["call"], "profile.export");
-    assert_eq!(exported["args"]["without_unfinished"], true);
-    assert!(exported["args"]["path"]
-        .as_str()
-        .unwrap()
-        .ends_with("a.xml"));
-    // The flag goes only where a save or an export is made.
-    for words in [
-        vec!["profile", "load", "a.xml", "--without-unfinished"],
-        vec!["program", "exit", "--without-unfinished"],
-        vec!["program", "exit", "discard", "--without-unfinished"],
-        vec!["program", "version", "--without-unfinished"],
+        vec!["program", "exit", "save", "--without-unfinished"],
     ] {
         let mut argv = vec!["--json"];
         argv.extend_from_slice(&words);

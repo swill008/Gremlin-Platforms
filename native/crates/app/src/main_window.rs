@@ -140,12 +140,6 @@ impl ProfilePort for AppProfile {
     fn binding_device_name(&self, guid: &str) -> String {
         self.0.connected_name(guid).unwrap_or_default()
     }
-    fn unfinished_actions(&self) -> Result<Vec<String>, MainError> {
-        Ok(self.0.unfinished_actions())
-    }
-    fn unfinished_boxes(&self) -> Result<Vec<String>, MainError> {
-        Ok(self.0.unfinished_boxes())
-    }
 }
 
 // ---- program facts -----------------------------------------------------------------

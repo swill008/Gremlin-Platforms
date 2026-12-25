@@ -53,9 +53,9 @@ _CASES: dict[str, tuple[dict[str, Any], str, dict[str, Any]]] = {
         {"path": "C:/p/x.xml"},
     ),
     "gremlin_profile_save": (
-        {"without_unfinished": True, "confirm": True},
+        {"confirm": True},
         "profile.save",
-        {"without_unfinished": True, "confirm": True},
+        {"confirm": True},
     ),
     "gremlin_commands": ({}, "commands", {}),
     "gremlin_run_command": (
@@ -166,12 +166,8 @@ def _same(
 # A tool's default (log_since's "system", profile_get's "summary") is sent too.
 _CASES.update(
     {
-        "gremlin_program_exit": _same(
-            "program.exit", {"save": True, "without_unfinished": True}
-        ),
-        "gremlin_program_restart": _same(
-            "program.restart", {"save": True, "without_unfinished": True}
-        ),
+        "gremlin_program_exit": _same("program.exit", {"save": True}),
+        "gremlin_program_restart": _same("program.restart", {"save": True}),
         "gremlin_program_version": ({}, "program.version", {}),
         "gremlin_program_paths": ({}, "program.paths", {}),
         "gremlin_events_tail": _same(
@@ -220,7 +216,6 @@ _CASES.update(
             {
                 "path": "C:/p/copy.xml",
                 "overwrite": True,
-                "without_unfinished": True,
                 "confirm": True,
             },
         ),
@@ -463,7 +458,6 @@ _CASES.update(
                 "services": "profiler",
                 "transport": "tcp",
                 "save": True,
-                "without_unfinished": True,
                 "confirm": True,
             },
         ),
@@ -503,25 +497,17 @@ def test_lists_one_tool_per_call() -> None:
         assert tool.description and len(tool.description) > 20, tool.name
 
 
-def test_every_tool_that_takes_without_unfinished_has_a_case_sending_it() -> None:
-    """13 S20, S61, S69: the save, the exits, the QML debug restart and the export."""
+def test_no_tool_takes_without_unfinished() -> None:
+    """13 S20, S61, S69 (to-do 271, 2026-12-25): a save keeps unfinished boxes, so no tool
+    takes the flag that left them out. Fails on the old tools: five took it."""
     tools = asyncio.run(server.mcp.list_tools())
-    takes = sorted(
+    takes = [
         t.name
         for t in tools
-        if "without_unfinished" in (t.input_schema.get("properties") or {})
-    )
-    assert takes == [
-        "gremlin_profile_export",
-        "gremlin_profile_save",
-        "gremlin_program_exit",
-        "gremlin_program_restart",
-        "gremlin_qml_debug_start",
+        if {"without_unfinished", "keep_unfinished"}
+        & set(t.input_schema.get("properties") or {})
     ]
-    for tool in takes:
-        arguments, _, expected = _CASES[tool]
-        assert arguments.get("without_unfinished") is True, tool
-        assert expected.get("without_unfinished") is True, tool
+    assert takes == []
 
 
 @pytest.mark.parametrize("tool", sorted(_CASES))

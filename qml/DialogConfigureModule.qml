@@ -293,20 +293,6 @@ ApplicationWindow {
         // A good save leaves a readable file: the damaged line goes (35).
         showDamage()
         var profilePath = backend ? backend.profilePath() : ""
-        // A profile save would leave out unfinished actions without asking:
-        // keep the profile unsaved and say so; the main window's Save asks.
-        var unfinished = (direction === "dest" && profilePath !== "") ? backend.unfinishedActions() : []
-        if (unfinished.length) {
-            if (moduleModel && moduleModel.notifyClaims)
-                moduleModel.notifyClaims()
-            claimDirty = false
-            refreshModuleFileLabel()
-            _saveGate.announce(true, "Saved to the module file. The profile wasn't saved because "
-                + (unfinished.length === 1 ? "1 action isn't" : unfinished.length + " actions aren't")
-                + " finished. Save the profile from the main window to choose what to do.")
-            backend.noteSave("Saved the module file to " + _driver.lastSavedPath() + ". The profile wasn't saved, because some actions aren't finished.")
-            return true
-        }
         if (direction === "dest" && profilePath !== "" && backend.charactersReplaced()) {
             // The profile would be written with placeholders (04 S110): the main window's
             // Save asks; keep the profile unsaved and say so.

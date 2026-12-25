@@ -100,14 +100,14 @@ pub(crate) fn register_with(api: &ControlApi, test_mode: bool, restart: Restart,
         "qml.debug.start",
         CallSpec::new(
             "Restarts the program with the QML debug server on {services?, transport?, save?, \
-             discard?, without_unfinished?, confirm}: services all (the default) or a comma list of debugger, \
+             discard?, confirm}: services all (the default) or a comma list of debugger, \
              inspector, profiler, native, preview, messages, eventreplay; transport tcp (the \
              default: 127.0.0.1 at a port picked at start), local:<name> or native. The same \
              checks for unsaved work as program.restart; refused in test mode and without \
              confirm: true. With now: true it starts the server in this running copy instead \
              (13 S157): only in a copy started with --qml-debug-ready, still with confirm: \
-             true, allowed in a test copy, tcp on 127.0.0.1 only, and it takes none of save, discard \
-             or without_unfinished (bad_args); it answers as \
+             true, allowed in a test copy, tcp on 127.0.0.1 only, and it takes neither save nor \
+             discard (bad_args); it answers as \
              qml.debug.status, plus cannot_see_earlier: the started sets that cannot see what \
              was made before the start.",
         )
@@ -134,10 +134,6 @@ pub(crate) fn register_with(api: &ControlApi, test_mode: bool, restart: Restart,
         .arg(
             "discard",
             Arg::new(ArgType::Bool).help("true: end without saving any unsaved changes."),
-        )
-        .arg(
-            super::ctl_calls::WITHOUT_UNFINISHED,
-            super::ctl_calls::without_unfinished_arg(),
         )
         .arg(
             "confirm",
@@ -181,9 +177,8 @@ fn start(
     now: &Now,
 ) -> Result<Value, CallError> {
     if args.get("now") == Some(&Value::Bool(true)) {
-        // A start in this copy ends nothing, saves nothing and asks no save question: say so
-        // before any other refusal.
-        for key in ["save", "discard", super::ctl_calls::WITHOUT_UNFINISHED] {
+        // A start in this copy ends nothing and saves nothing: say so before any other refusal.
+        for key in ["save", "discard"] {
             if args.get(key).is_some_and(|v| v != &Value::Bool(false)) {
                 return Err(CallError::new(
                     format!(

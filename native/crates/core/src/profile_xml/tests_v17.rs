@@ -18,7 +18,7 @@ const TEMPO: &str = "1a1ca0b8-0bdc-5c04-ae13-ec5a48c3a112";
 const SHARED: &str = "f5380bc0-e5c4-525a-a2af-657080a53ac5";
 const KEY_A: &str = "0ed00319-e5c7-5786-8c32-3f44efefd830";
 const CHAIN: &str = "30b0b50b-7349-5a0e-ad2d-d8b926a78168";
-const WAIT: &str = "6b1f0a2c-5142-4a95-be79-0d5d703fce54";
+
 const KEY_B: &str = "8e2a4b33-6a54-4b2f-9f1d-1e7e2c3d4b65";
 const NOTE_BOX: &str = "a3c6b0d4-8d7e-4c1a-b2f3-4e5d6c7b8a99";
 const GIZMO: &str = "deadafcf-604e-5ac8-a959-180fa914fda1";
@@ -208,78 +208,6 @@ fn a_box_nothing_reaches_and_no_lane_holds_is_not_written() {
     let written = write(&profile);
     assert!(!written.contains("0000000000aa"), "{written}");
     assert_eq!(read(&written).unwrap(), sample());
-}
-
-/// 04 S14: an unfinished box is left out of a save with the connections into it; the boxes
-/// after it are still saved, and one that nothing in the file reaches any more gets the lane of
-/// the binding that reached it, so it reads back as a box of that binding.
-#[test]
-fn an_unfinished_box_is_left_out_with_the_connections_into_it() {
-    let profile = sample();
-    let written = write_filtered(&profile, &|a| a.attribute("id") != Some(CHAIN));
-    let again = read(&written).unwrap();
-    assert!(again.action(CHAIN).is_none());
-    assert!(!written.contains(&format!("to=\"{CHAIN}\"")), "{written}");
-    let points: Vec<String> = connections_of(element_of(&again, TEMPO))
-        .into_iter()
-        .map(|c| c.point)
-        .collect();
-    assert_eq!(points, ["short", "short"]);
-    // The Wait box came after the Chain: kept, in the binding and mode that reached it.
-    assert_eq!(
-        lane_of(element_of(&again, WAIT)),
-        Some(Lane {
-            mode: "Default".to_owned(),
-            binding: Some(FIRE.to_owned())
-        })
-    );
-    // The shared output is still reached from the Tempo: no lane.
-    assert_eq!(lane_of(element_of(&again, SHARED)), None);
-}
-
-/// 04 S68: a start whose only connections go to boxes a save leaves out has no connection left
-/// and is not written, nor its input; a start with one kept connection keeps only that one; a
-/// start a left-out box led to a kept box for is written, named by that box's lane. Fails on the
-/// old code: a start with any connection was written, so button 1 was saved with an empty start.
-#[test]
-fn a_start_whose_only_connections_go_to_left_out_boxes_is_not_written() {
-    let button = |n: u32, connects: &str| {
-        format!(
-            "<input><device-id>d</device-id><input-type>button</input-type><mode>Default</mode>\
-             <input-id>{n}</input-id><binding id=\"s{n}\"><behavior>button</behavior>{connects}\
-             </binding></input>"
-        )
-    };
-    let text = format!(
-        "<profile version=\"17\"><inputs>{}{}{}</inputs><settings/><library>\
-         <action id=\"x\" type=\"play-sound\"/><action id=\"k\" type=\"map-to-keyboard\"/>\
-         <action id=\"y\" type=\"play-sound\"><connect id=\"c5\" point=\"out\" to=\"after\"/>\
-         </action><action id=\"after\" type=\"map-to-keyboard\"/></library>\
-         <modes><mode>Default</mode></modes></profile>",
-        button(1, "<connect id=\"c1\" to=\"x\"/>"),
-        button(
-            2,
-            "<connect id=\"c2\" to=\"x\"/><connect id=\"c3\" to=\"k\"/>"
-        ),
-        button(3, "<connect id=\"c4\" to=\"y\"/>"),
-    );
-    let profile = read(&text).unwrap();
-    let written = write_filtered(&profile, &|a| !matches!(a.attribute("id"), Some("x" | "y")));
-    let again = read(&written).unwrap();
-    let ids: Vec<&str> = again.inputs.iter().map(|i| i.input_id.as_str()).collect();
-    assert_eq!(ids, ["2", "3"], "{written}");
-    assert_eq!(
-        wires(&start(&again, "s2").connections),
-        [("c3", OUT, "k", 1)]
-    );
-    assert!(start(&again, "s3").connections.is_empty());
-    assert_eq!(
-        lane_of(element_of(&again, "after")),
-        Some(Lane {
-            mode: "Default".to_owned(),
-            binding: Some("s3".to_owned())
-        })
-    );
 }
 
 /// 04 S25, 16 S279: versions 14, 15 and 16, and a file of the old shape whatever its number,

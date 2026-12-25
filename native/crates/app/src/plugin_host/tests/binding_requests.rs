@@ -219,7 +219,7 @@ fn refused_while_a_settings_dialog_has_edits() {
         crate::binding_builder::set_property(&mut held, "action-label", "string", "held");
         model.set_draft_settings(draft, held);
     }
-    let text = with_model(&desk, ProfileModel::xml_text_keeping_unfinished);
+    let text = with_model(&desk, ProfileModel::xml_text);
     let preview = desk
         .applier
         .preview("elite-dangerous", &request(6, false, keyboard()));
@@ -234,10 +234,7 @@ fn refused_while_a_settings_dialog_has_edits() {
     // The plugin's Undo waits too (13 S58 (4)), and its step is kept.
     assert_eq!(desk.applier.undo("elite-dangerous")["text"], PANE_OPEN);
     assert!(desk.applier.can_undo("elite-dangerous"));
-    assert_eq!(
-        with_model(&desk, ProfileModel::xml_text_keeping_unfinished),
-        text
-    );
+    assert_eq!(with_model(&desk, ProfileModel::xml_text), text);
 }
 
 /// 15 S9 (PLG-PANE-CHECK), 16 S85: a control box dialog holding edits refuses the plugin's add
@@ -251,16 +248,13 @@ fn refused_while_a_control_box_dialog_holds_edits() {
         let mut guard = lock(&desk.slot.profile);
         guard.as_mut().unwrap().set_held_edits(41, true);
     }
-    let text = with_model(&desk, ProfileModel::xml_text_keeping_unfinished);
+    let text = with_model(&desk, ProfileModel::xml_text);
     let added = desk
         .applier
         .add("elite-dangerous", &request(5, false, keyboard()));
     assert!(!added.undo);
     assert_eq!(added.preview.refused, PANE_OPEN);
-    assert_eq!(
-        with_model(&desk, ProfileModel::xml_text_keeping_unfinished),
-        text
-    );
+    assert_eq!(with_model(&desk, ProfileModel::xml_text), text);
     {
         let mut guard = lock(&desk.slot.profile);
         guard.as_mut().unwrap().set_held_edits(41, false);

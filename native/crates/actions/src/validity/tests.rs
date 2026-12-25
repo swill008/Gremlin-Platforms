@@ -296,7 +296,7 @@ fn dual_axis_deadzone_needs_both_axes_and_apart_limits() {
     assert!(errors("dual-axis-deadzone", &axes(true, true)).is_empty());
 }
 
-/// `Library.unfinished_actions`: "<name>: <first error>".
+/// The unfinished text: "<name>: <first error>".
 #[test]
 fn the_unfinished_text_names_the_action_type() {
     let rules = rules();
@@ -308,10 +308,11 @@ fn the_unfinished_text_names_the_action_type() {
     assert_eq!(rules.unfinished_text(&action("chain", "")), None);
 }
 
-/// The real rules on the shared scenario: what the old program's text, unfinished-action list
-/// and save pruning gave (saved answers, kept by hand).
+/// The real rules on the shared scenario (04 S11, to-do 271): every box the file holds is
+/// written, the unfinished ones as they are, and the text reads back the same. Fails on the old
+/// code: the text left the unfinished boxes out.
 #[test]
-fn the_real_rules_leave_out_and_prune_what_python_does() {
+fn the_real_rules_keep_every_unfinished_box_in_the_text() {
     use gremlin_core::profile_model::{LoadContext, ProfileModel};
     use std::sync::Arc;
     let input = include_str!("../../../core/src/profile_model/testdata/ops_in.xml");
@@ -319,23 +320,22 @@ fn the_real_rules_leave_out_and_prune_what_python_does() {
         rules: Some(Arc::new(rules())),
         ..LoadContext::default()
     };
-    let mut model = ProfileModel::load(input, None, &ctx).unwrap();
-    assert_eq!(
-        model.xml_text(),
-        include_str!("../../../core/src/profile_model/testdata/ops_filter.xml")
-    );
-    assert_eq!(
-        model.unfinished_actions().join(
-            "
-"
-        ),
-        include_str!("../../../core/src/profile_model/testdata/ops_unfinished.txt")
-    );
-    model.prune_for_save();
-    assert_eq!(
-        model.xml_text(),
-        include_str!("../../../core/src/profile_model/testdata/ops_pruned.xml")
-    );
+    let model = ProfileModel::load(input, None, &ctx).unwrap();
+    let rules = rules();
+    let text = model.xml_text();
+    let unfinished: Vec<&str> = model
+        .library()
+        .iter()
+        .filter(|a| !rules.is_valid(a))
+        .filter_map(|a| a.attribute("id"))
+        .collect();
+    assert!(unfinished.len() >= 3, "{unfinished:?}");
+    for id in model.library().iter().filter_map(|a| a.attribute("id")) {
+        assert!(text.contains(id), "box {id} is written: {text}");
+    }
+    assert_eq!(model.unfinished_boxes().len(), unfinished.len());
+    let again = ProfileModel::load(&text, None, &ctx).unwrap();
+    assert_eq!(again.xml_text(), text);
 }
 
 // ---- the builders leave unfinished actions out (05 Q3) ----

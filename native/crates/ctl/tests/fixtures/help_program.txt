@@ -1,5 +1,4 @@
-usage: gremlin-ctl program [-h] [--without-unfinished]
-                           {exit,restart,version,paths} [{save,discard}]
+usage: gremlin-ctl program [-h] {exit,restart,version,paths} [{save,discard}]
 
 quits or restarts the program; shows its version or paths
 
@@ -9,6 +8,3 @@ positional arguments:
 
 options:
   -h, --help            show this help message and exit
-  --without-unfinished  with save: leave the unfinished boxes out of the save
-                        (the answer names them); otherwise they make the call
-                        busy

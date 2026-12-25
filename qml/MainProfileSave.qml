@@ -1,8 +1,8 @@
 // -*- coding: utf-8; -*-
 // SPDX-License-Identifier: GPL-3.0-only
 
-// The main window's profile steps: New, Save, Save As (asking about unfinished actions first),
-// Recent, the unsaved-changes question before a step, the save result and the quit.
+// The main window's profile steps: New, Save, Save As (unfinished boxes saved as they are,
+// 04 S11), Recent, the unsaved-changes question before a step, the save result and the quit.
 // Part of Main.qml (_mainSave); names it uses are the window's, found through the window's context.
 
 import QtQuick
@@ -39,10 +39,9 @@ QtObject {
         _dialogs.saveProfileFileDialog.open()
     }
 
-    // Saves the profile to path, asking first when the save would leave
-    // out unfinished actions (an action with an error is not written).
-    // then(ok) runs after the save; onCancel when the user goes back to
-    // finish them instead.
+    // Saves the profile to path as it is, unfinished boxes included (04 S11).
+    // then(ok) runs after the save; onCancel when the user says no to the
+    // replaced-characters question.
     function saveProfileChecked(path, then, onCancel) {
         // A profile opened with replaced characters asks first (04 S110); the one yes
         // writes it and the question is not asked again.
@@ -50,22 +49,13 @@ QtObject {
         var doSave = function() {
             then(replaced ? backend.saveProfileConfirmed(path) : backend.saveProfile(path))
         }
-        var askUnfinished = function() {
-            var unfinished = backend.unfinishedActions()
-            if (!unfinished.length) {
-                doSave()
-                return
-            }
-            _dialogs.unfinishedGate.confirmThen("Unfinished Actions", _mainProfile.unfinishedMessage(unfinished),
-                                        "Save without them", doSave, onCancel || null, true)
-        }
         if (!replaced) {
-            askUnfinished()
+            doSave()
             return
         }
         _dialogs.replacedGate.confirmThen("Characters Replaced",
                                           "This file had characters that couldn't be read; saving replaces them with a placeholder. Save anyway?",
-                                          "Save Anyway", askUnfinished, onCancel || null, true)
+                                          "Save Anyway", doSave, onCancel || null, true)
     }
 
     // A quit (or restart, or update install) that waited on a save is

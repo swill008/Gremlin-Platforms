@@ -349,7 +349,7 @@ mod tests {
     }
 
     fn text(slot: &OpenSlot) -> String {
-        with(slot, ProfileModel::xml_text_keeping_unfinished)
+        with(slot, ProfileModel::xml_text)
     }
 
     /// Answer 7a: Undo puts the profile back as it was and Redo as it was after: the start and

@@ -156,7 +156,7 @@ impl<'a> PackImport<'a> {
             }
             // The unfinished actions an input uses come along, so the copy reads back whole.
             let Ok(mut copy) = ProfileModel::load(
-                &profile.xml_text_keeping_unfinished(),
+                &profile.xml_text(),
                 None,
                 &crate::profile_model::LoadContext::default(),
             ) else {
@@ -428,7 +428,7 @@ pub(super) fn profile_parts(
     profile: &ProfileModel,
 ) -> Option<(Vec<String>, Vec<String>, Vec<String>)> {
     let again = ProfileModel::load(
-        &profile.xml_text_keeping_unfinished(),
+        &profile.xml_text(),
         None,
         &crate::profile_model::LoadContext::default(),
     )

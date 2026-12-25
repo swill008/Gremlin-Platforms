@@ -8,19 +8,11 @@ use super::*;
 impl ProfileModel {
     // ---- saved state -------------------------------------------------------------
 
-    /// The profile as it is saved: only the actions inputs use.
+    /// The profile as it is saved: every box the file holds ([`profile_xml::write`]), the
+    /// unfinished and broken ones kept as they are (04 S11, to-do 271): the same text for the
+    /// file, a recovery copy, the Run's copy, a Device Pack and History.
     pub fn xml_text(&self) -> String {
-        // `write_filtered` leaves out the actions no input uses (doc.inputs is kept in
-        // step) and the ones that are not valid (`Library.to_xml`).
-        let invalid = |a: &Element| self.rules.as_ref().is_some_and(|r| !r.is_valid(a));
-        profile_xml::write_filtered(&self.writable(), &|a| !invalid(a))
-    }
-
-    /// With the unfinished actions inputs use,
-    /// so the text reads back whole (a recovery copy, the Run's copy;
-    /// J1D2-RECOVERY-UNFINISHED).
-    pub fn xml_text_keeping_unfinished(&self) -> String {
-        profile_xml::write_filtered(&self.writable(), &|_| true)
+        profile_xml::write(&self.writable())
     }
 
     /// The places the chart first laid out items with no saved place at (16 S99), by id.
@@ -146,30 +138,16 @@ impl ProfileModel {
         }
     }
 
-    /// Writes the profile: device names of the profile's inputs
-    /// are filled in first (`name_of` gives a connected device's name), then `write` gets
-    /// the file's bytes (UTF-8 with a byte order mark), then the profile counts as saved.
+    /// Writes the profile as it is, unfinished boxes included (04 S11): device names of the
+    /// profile's inputs are filled in first (`name_of` gives a connected device's name), then
+    /// `write` gets the file's bytes (UTF-8 with a byte order mark), then the profile counts as
+    /// saved.
     pub fn save(
         &mut self,
         path: &Path,
         name_of: impl Fn(&str) -> Option<String>,
         write: impl FnOnce(&Path, &[u8]) -> Result<()>,
     ) -> Result<Saved> {
-        self.save_with(path, true, name_of, write)
-    }
-
-    /// [`save`](Self::save) with `prune`: `prune` takes the unfinished
-    /// actions out of the open profile first ([`prune_for_save`](Self::prune_for_save)).
-    pub fn save_with(
-        &mut self,
-        path: &Path,
-        prune: bool,
-        name_of: impl Fn(&str) -> Option<String>,
-        write: impl FnOnce(&Path, &[u8]) -> Result<()>,
-    ) -> Result<Saved> {
-        if prune {
-            self.prune_for_save();
-        }
         self.update_device_names(name_of);
         let text = self.xml_text();
         let mut bytes = "\u{feff}".as_bytes().to_vec();

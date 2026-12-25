@@ -93,10 +93,6 @@ pub trait ProfilePort: Send + Sync {
     fn cant_send_bindings(&self) -> Result<Vec<Value>, MainError>;
     /// `binding_edit.device_name(guid, profile)`.
     fn binding_device_name(&self, guid: &str) -> String;
-    /// `profile.library.unfinished_actions()`.
-    fn unfinished_actions(&self) -> Result<Vec<String>, MainError>;
-    /// The same boxes named with their controls and modes (the control API's save, 13 S61).
-    fn unfinished_boxes(&self) -> Result<Vec<String>, MainError>;
 }
 
 /// The Run, the modes and input highlighting (the runtime).
@@ -582,21 +578,6 @@ impl BackendLink for RustBackendLink {
             .profile
             .discard_recovery(Some(fpath).filter(|p| !p.is_empty()));
         Ok(())
-    }
-    fn unfinished_actions(&self) -> String {
-        match self.ports.profile.unfinished_actions() {
-            Ok(list) => gremlin_core::pyjson::dumps(
-                &Value::from(list),
-                &gremlin_core::pyjson::Style::DEFAULT,
-            ),
-            Err(e) => {
-                log::error!(target: "system", "Listing unfinished actions\n{e}");
-                "[]".to_owned()
-            }
-        }
-    }
-    fn unfinished_boxes(&self) -> Result<Vec<String>, MainError> {
-        self.ports.profile.unfinished_boxes()
     }
     fn profiles_folder_url(&self) -> String {
         folder_uri(&self.ports.program.profiles_dir())

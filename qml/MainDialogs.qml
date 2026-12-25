@@ -15,13 +15,12 @@ import Gremlin.UI
 import Gremlin.Menus
 
 // The main window's questions and file pickers: the save-changes question, the
-// unfinished-actions and last-profile questions, and the profile Save As and Open pickers.
+// replaced-characters and last-profile questions, and the profile Save As and Open pickers.
 Item {
     // The main window: saving, quitting and leaving the open page.
     required property var mainWindow
 
     readonly property alias saveBeforeContinueDialog: _saveBeforeContinueDialog
-    readonly property alias unfinishedGate: _unfinishedGate
     readonly property alias replacedGate: _replacedGate
     readonly property alias lastProfileGate: _lastProfileGate
     readonly property alias noModuleGate: _noModuleGate
@@ -84,11 +83,6 @@ Item {
             if (quitting)
                 mainWindow.cancelQuitRequest()
         }
-    }
-
-    // Asks before a save leaves out unfinished actions (saveProfileChecked).
-    DismissibleDialog {
-        id: _unfinishedGate
     }
 
     // Asks before a save writes a placeholder over characters that couldn't be read

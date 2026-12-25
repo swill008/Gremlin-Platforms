@@ -325,7 +325,7 @@ function topics() {
                 + "<li>The chooser opens in the folder you last used for a profile, or the profiles folder the first time.</li>"
                 + "<li>If you have unsaved changes, <b>New</b>, <b>Load</b>, <b>Recent</b> and closing the program ask whether to <b>Save</b>, <b>Discard</b> or <b>Cancel</b>.</li>"
                 + "<li>An open Appearance panel with changes asks about those first.</li>"
-                + "<li>A save that would leave out unfinished actions asks first (see <a href=\"topic:device-bindings-actions-safety-net\">Unfinished actions and recovery copies</a>).</li>"
+                + "<li>A save keeps unfinished actions as they are, and asks nothing (see <a href=\"topic:device-bindings-actions-safety-net\">Unfinished actions and recovery copies</a>).</li>"
                 + "<li>While you have unsaved changes, the program keeps a recovery copy about every minute. Saving, discarding or closing normally removes it.</li>"
                 + "<li>If the program closes unexpectedly, opening the profile again offers your changes back (\"Unsaved Edits Found\"), with <b>Restore</b>, <b>Discard</b> and <b>Not now</b>. A profile you never saved is offered at the next start.</li>"
                 + "<li>If a profile won't load because it's damaged or from an unknown version, the program tells you why and keeps the current profile open.</li>"
