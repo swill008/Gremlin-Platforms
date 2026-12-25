@@ -32,6 +32,8 @@ mod load_repair;
 pub(crate) use load_repair::fresh_ids_report;
 pub mod refusal;
 mod saved;
+// Sizes (gates pass 31 a): resize, Reset Size and Reset All Sizes (CORE-LAYOUT's files).
+mod size_edit;
 mod snapshots;
 mod undo_list;
 mod undo_record;
@@ -66,6 +68,8 @@ mod tests_items;
 mod tests_leader_edit;
 #[cfg(test)]
 mod tests_load;
+#[cfg(test)]
+mod tests_size_edit;
 #[cfg(test)]
 mod tests_ops;
 #[cfg(test)]
