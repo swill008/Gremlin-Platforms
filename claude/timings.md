@@ -3664,3 +3664,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-24 | part 1 full suites split: VM workspace + ui, PC app + qt_tools + QML | full suites split across machines | 12-15 min | PC 6 min; VM ~20 min (memory-limited) | 18:59-19:18 |
 | 2026-12-24 | CSEL: 37 a central box selectable (Opus) + Opus check + Opus apply | design writer + check + apply | 25-45 min | 45 min wall (20 + 10 + 15) | 18:54-19:39 |
 | 2026-12-24 | FINALM2: final merge part 2 (Opus) + Opus check + Opus apply | multi-branch merge + compile + check + apply | 45-75 min | 43 min wall (27 + 11 + 4) | 19:00-19:43 |
+| 2026-12-24 | FINALM3: final merge part 3 (Opus) + Sonnet check + Sonnet apply | multi-branch merge + compile + check + apply | 45-75 min | 24 min wall (merge 23, check ~1, apply 0) | 19:43-20:07 |
