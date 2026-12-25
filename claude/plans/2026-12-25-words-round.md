@@ -1,6 +1,6 @@
 # Words round: new on-screen words (2026-12-25)
 
-**APPROVED by the user, 2026-12-25 (~16:50): "approved the word list".** Every word listed in sections 1-4 is approved as written. Still open: MERGE6's 8 status messages and Undo step names (not shown in the list); the two choices in section 1; the "Overview" clash in section 3 (questions 170-172). To do at the next batch: close gaps G-16-VIEW-WORDS etc., mark the glossary rows approved (to-do 283).
+**APPROVED by the user, 2026-12-25 (~16:50): "approved the word list".** Every word listed in sections 1-4 is approved as written. Still open: MERGE6's 8 status messages and Undo step names (not shown in the list); (170-172 decided a, "approved": Save Selection as Flow…; Ctrl+X/C/V; the editor keeps Overview, the Device Library tab is renamed with the user's word). To do at the next batch: close gaps G-16-VIEW-WORDS etc., mark the glossary rows approved (to-do 283).
 
 Everything below is in the installed build (pf9/gates7 ed1a739b3, installed 15:59) unless it is
 marked otherwise. Glossary: claude/glossary.md. Approve, change or reject each line. Changes

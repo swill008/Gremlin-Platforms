@@ -1561,6 +1561,6 @@ PARKED for after the token reset (reset 2026-12-26 05:00 UTC), each needs the us
 - Logic checker (279; same file, section 9; pictures still to make).
 - Gripe list 2 GL1-GL7 (281; claude/plans/2026-12-25-gripe-list-2.md; pictures 2026-12-25-layouts/, 2026-12-25-ideas/): view tabs, follow presses + axes, Setup headings, zoom-out lines, Top to Bottom, four layout patterns, six map tools.
 - Test close-question fix (282); words marked approved in spec/glossary + MERGE6's 8 messages (283); flakes (274); picture sheets (275); menu strip LG4 (276); J3 rows (277); the box's kept clones (280).
-OPEN QUESTIONS: 139, 140, 142-146 (more tab ideas, GL1); 170 (Save Selection as Flow…), 171 (Ctrl+X/C/V), 172 (the Overview clash); 173 (remove the 8 trivially-dirty worktrees?).
+OPEN QUESTIONS: 139, 140, 142-146 (more tab ideas, GL1); 170-172 DECIDED a ("approved"; next batch, to-do 283); 173 (remove the 8 trivially-dirty worktrees?).
 WORDS ROUND: approved ("approved the word list"): claude/plans/2026-12-25-words-round.md.
 RULES ADDED TODAY (memory): ask before uploading anything; install-when-ready backup must confirm BACKUP OK (Bypass -File); flag rework; per-machine status; check the code not the spec before saying a feature exists.
