@@ -129,3 +129,12 @@ pub fn status_json(model: &ProfileModel, parts: &StatusParts) -> Value {
     }
     out
 }
+
+impl super::FlowEditor {
+    /// `flowEditor.sayRefusal(sentence)` (71 a): the canvas says why a gesture's call failed,
+    /// in the status bar's words (R3: the editor's last refusal). Answers "".
+    pub fn say_refusal(&mut self, sentence: &str) -> String {
+        self.refuse(sentence.to_owned());
+        String::new()
+    }
+}
