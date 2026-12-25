@@ -29,6 +29,8 @@ pub struct PictureSource<'a> {
     pub paused: bool,
     placed: HashMap<BoxId, Place>,
     lanes: HashMap<BoxId, Lane>,
+    /// Every box `BOX.h` high: a picture shows no value lines.
+    heights: HashMap<BoxId, i32>,
     /// The chart's bands, made once for every picture: each binding is drawn where the view of
     /// everything draws it, its placed and laid-out boxes in one frame (D-16-WORLD-CANVAS).
     bands: Bands,
@@ -43,6 +45,7 @@ impl<'a> PictureSource<'a> {
         paused: bool,
     ) -> Self {
         let lanes = lanes_of(profile);
+        let heights = HashMap::new();
         Self {
             profile,
             graph,
@@ -50,8 +53,9 @@ impl<'a> PictureSource<'a> {
             active_mode,
             paused,
             placed: places_of(profile),
-            bands: Bands::of(graph, &profile.modes, &lanes),
+            bands: Bands::of(graph, &profile.modes, &lanes, &heights),
             lanes,
+            heights,
         }
     }
 
@@ -73,6 +77,7 @@ impl<'a> PictureSource<'a> {
             },
             placed: &self.placed,
             lanes: &self.lanes,
+            heights: &self.heights,
         };
         let laid = lay_out_in(&input, &self.bands);
         let gates = gates_in(
@@ -160,7 +165,7 @@ mod tests {
         let one = &bindings[0];
         assert_eq!(one["start"], json!(start.start));
         assert!(one["gates"]["mode"]["text"].is_string(), "{one}");
-        assert_eq!(one["gates"]["pause"], json!(false));
+        assert!(one["gates"].get("pause").is_none(), "{one}");
         let boxes = one["boxes"].as_array().unwrap();
         assert!(boxes
             .iter()

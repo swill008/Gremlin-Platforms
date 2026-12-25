@@ -1,0 +1,2 @@
+<?xml version="1.0" ?>
+<profile version="17"><inputs><input><device-id>b1b1b1b1-0000-4000-8000-0000000000b2</device-id><input-type>button</input-type><mode>Default</mode><input-id>1</input-id><binding id="5a5a0001-0000-4000-8000-000000000001"><behavior>button</behavior><connect id="5a5a0002-0000-4000-8000-000000000001" to="5a5a0

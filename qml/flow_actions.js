@@ -3,7 +3,8 @@
 
 .pragma library
 .import Gremlin.Menus 1.0 as Menus
-.import "flow_frames.js" as FlowFrames
+.import "flow_insert_actions.js" as InsertActions
+.import "flow_snap.js" as Snap
 
 // The Binding Flow Editor's declared actions (13 S161, S168-S177; 16 S61): one list, written
 // once, that the window declares under its key `flowEditor` when it opens. Every menu row,
@@ -114,6 +115,12 @@ function canAlign(w) {
 function canDistribute(w) {
     return _selected(w).boxes > 2
 }
+// View › Clear Guides: there is a ruler guide (chart_json's `guides`); it works while running.
+function hasGuides(w) {
+    var c = _json(String(w.editor.chartJson || "{}")) || {}
+    var g = c.guides || {}
+    return (g.xs || []).length + (g.ys || []).length > 0
+}
 // View › Zoom to Selection: anything selected; it works while the profile runs.
 function canZoomToSelection(w) {
     return _selected(w).all > 0
@@ -134,6 +141,15 @@ function moveWhy(w, args, earlier) {
     if (!args || args.connection === undefined || args.connection === null)
         return ""
     return String(w.editor.connectionMoveReason(String(args.connection), earlier) || "")
+}
+
+// Move Earlier / Move Later on a control box already first / last among its control's bindings in
+// its mode (16 S21): the editor says why, "" when it can move. A list with no binding named is not
+// greyed.
+function bindingMoveWhy(w, args, earlier) {
+    if (!args || args.binding === undefined || args.binding === null)
+        return ""
+    return String(w.editor.bindingMoveReason(String(args.binding), earlier) || "")
 }
 
 function list(w) {
@@ -166,7 +182,15 @@ function list(w) {
     var bindingArg = arg("binding", "string", true, "The binding's id (its start's id, as bindings.list gives it).")
     var onArg = arg("on", "bool", false, "On or off; left out, it flips.")
     var panelArg = arg("panel", "choice", true, "The side panel.", ["setup", "library"])
+    var axisArg = arg("axis", "choice", true, "x for a vertical guide (from the left ruler), y for a horizontal one (from the top ruler).", ["x", "y"])
+    var guideArg = arg("index", "int", true, "Which guide of that axis, from 0, as the chart's guides list them.")
+    // An `on` left out flips the row.
+    function _on(args, now) { return args && args.on !== undefined ? !!args.on : !now }
+    // The several-box window (FlowBoxesSettings, contract edit-on-the-chart 3.9) is a settings
+    // window too: OK and Cancel go to it while it is open.
+    function boxesOpen() { return !!w.boxesDialog && w.boxesDialog.isOpen }
     function dialogOpen() { return w.boxDialog.isOpen }
+    function settingsOpen() { return dialogOpen() || boxesOpen() }
     function dialogWhy() {
         return w.editor.running ? RUNNING : "No box's settings are open."
     }
@@ -229,6 +253,36 @@ function list(w) {
               return r
           },
           { args: [ onArg ], checked: function() { return w.editor.followPresses } }),
+        a("fadeHighlights", "Fade Highlights",
+          function(args) {
+              var on = args.on !== undefined ? !!args.on : !w.editor.fadeHighlights
+              var r = answer(w.editor.setFadeHighlights(on))
+              w.keepView()
+              return r
+          },
+          { args: [ onArg ], checked: function() { return w.editor.fadeHighlights } }),
+        // View › Grid, Snap to Grid, Snap to Entities (16 S59, D-16-NO-BANDS): the Device
+        // Mapping Editor's rows and keys (07 S133), program-wide (the window's, kept with the view).
+        // View › Show Guides and Clear Guides (the user, grid question 22 a), the map editor's rows.
+        a("guides.show", "Show Guides", function(args) { return answer(w.setGridPref("guidesOn", _on(args, w.guidesOn))) },
+          { args: [ onArg ], shortcut: "Ctrl+;", checked: function() { return w.guidesOn } }),
+        a("guides.clear", "Clear Guides", function() { return answer(w.editor.guidesClear()) },
+          { enabled: function() { return hasGuides(w) }, reason: function() { return "There are no guides." } }),
+        a("grid.show", "Show Grid", function(args) { return answer(w.setGridPref("gridOn", _on(args, w.gridOn))) },
+          { args: [ onArg ], shortcut: "Ctrl+'", checked: function() { return w.gridOn } }),
+        a("grid.size", "Grid Size", function(args) { return answer(w.setGridPref("gridSize", Number(args.size))) },
+          { args: [ arg("size", "choice", true, "The grid's size, chart units.", Snap.SIZES.map(String)) ] }),
+        a("snap.grid", "Snap to Grid", function(args) { return answer(w.setGridPref("snapOn", _on(args, w.snapOn))) },
+          { args: [ onArg ], shortcut: "Ctrl+Shift+'", checked: function() { return w.snapOn } }),
+        a("snap.entities", "Snap to Entities", function(args) { return answer(w.setGridPref("snapEntOn", _on(args, w.snapEntOn))) },
+          { args: [ onArg ], shortcut: "Ctrl+Shift+;", checked: function() { return w.snapEntOn } }),
+        // Rust's part of Snap to Grid (16 S340): new items with no drop point and imported blocks
+        // land on this grid. The window sends it on open and at every change of Snap to Grid or
+        // the Size; in memory only, never saved, no edit. No menu row.
+        a("grid.snap", "Tell the Grid Settings",
+          function(args) { return answer(w.editor.setSnapGrid(args.on ? Math.round(Number(args.size)) : 0)) },
+          { args: [ arg("on", "bool", true, "Snap to Grid is on."),
+                    arg("size", "int", true, "The grid's size, chart units.") ] }),
         a("zoom", "Zoom", function(args) { return answer(w.editor.setZoom(Math.round(Number(args.percent)))) },
           { args: [ arg("percent", "int", true, "The zoom, 10 to 400 (Reset View is 100).") ] }),
         a("zoomToSelection", "Zoom to Selection", function() { w.canvas.zoomToSelection() },
@@ -286,9 +340,36 @@ function list(w) {
         a("distribute", "Distribute", function(args) { return answer(w.editor.distribute(String(args.how))) },
           { args: [ arg("how", "choice", true, "Across or down.", ["horizontal", "vertical"]) ],
             enabled: function() { return canDistribute(w) }, reason: whyDistribute }),
+        // The person's central boxes (16 S70): layout only, so they run while the profile runs.
+        a("gate.joinCentral", "Make a Central Box",
+          function(args) { return answer(w.editor.joinCentral(String(args.start), String(args.gate))) },
+          { args: [ arg("start", "string", true, "A path's start id: the binding whose gate is joined."),
+                    arg("gate", "choice", true, "The gate.", ["mode", "claim"]) ] }),
+        a("central.split", "Split into Gates",
+          function(args) { return answer(w.editor.splitCentral(String(args.central))) },
+          { args: [ arg("central", "string", true, "The central box's id, as chart_json's lane central gives it.") ] }),
+        a("central.move", "Move a Central Box",
+          function(args) {
+              return answer(w.editor.moveCentral(String(args.central), Math.round(Number(args.x)), Math.round(Number(args.y))))
+          },
+          { args: [ arg("central", "string", true, "The central box's id."),
+                    arg("x", "number", true, "Its left as a world point (its drawn place: one world plane, D-16-WORLD-CANVAS)."),
+                    arg("y", "number", true, "Its top.") ] }),
         a("tidy.everything", "Tidy Everything", function() { return answer(w.editor.tidyEverything()) }),
         a("tidy.selection", "Tidy Selection", function() { return answer(w.editor.tidySelection()) },
           { enabled: function() { return canTidySelection(w) }, reason: whyTidySelection }),
+        // The ruler guides (16 S339, D-16-NO-BANDS): each one Undo step, saved with the layout.
+        a("guide.add", "Add a Guide",
+          function(args) { return answer(w.editor.guideAdd(String(args.axis), Math.round(Number(args.at)))) },
+          { args: [ axisArg, arg("at", "number", true, "Where: a world x for x, a world y for y (chart units).") ] }),
+        a("guide.move", "Move a Guide",
+          function(args) {
+              return answer(w.editor.guideMove(String(args.axis), Math.round(Number(args.index)), Math.round(Number(args.at))))
+          },
+          { args: [ axisArg, guideArg, arg("at", "number", true, "Its new place (chart units).") ] }),
+        a("guide.remove", "Delete a Guide",
+          function(args) { return answer(w.editor.guideRemove(String(args.axis), Math.round(Number(args.index)))) },
+          { args: [ axisArg, guideArg ] }),
 
         // ---- Connections (13 S172, S173) ---------------------------------------------------
         a("connection.add", "Add a Connection",
@@ -337,9 +418,13 @@ function list(w) {
                          arg("x", "number", true, "Left, a drawn place on the chart."),
                          arg("y", "number", true, "Top.") ] })),
         a("binding.moveEarlier", "Move Earlier", function(args) { return answer(w.editor.moveBinding(String(args.binding), true)) },
-          edit({ args: [ bindingArg ] })),
+          edit({ args: [ bindingArg ],
+                 enabled: function(args) { return stopped() && !bindingMoveWhy(w, args, true).length },
+                 reason: function(args) { return w.editor.running ? RUNNING : bindingMoveWhy(w, args, true) } })),
         a("binding.moveLater", "Move Later", function(args) { return answer(w.editor.moveBinding(String(args.binding), false)) },
-          edit({ args: [ bindingArg ] })),
+          edit({ args: [ bindingArg ],
+                 enabled: function(args) { return stopped() && !bindingMoveWhy(w, args, false).length },
+                 reason: function(args) { return w.editor.running ? RUNNING : bindingMoveWhy(w, args, false) } })),
 
         // ---- Boxes (13 S174) ---------------------------------------------------------------
         a("box.add", "Insert an Action",
@@ -397,42 +482,14 @@ function list(w) {
           },
           { args: [ boxArg, arg("on", "bool", true, "On or off.") ],
             enabled: function() { return dialogOpen() && stopped() }, reason: dialogWhy }),
-        a("box.ok", "OK", function() { var r = w.boxDialog.ok(); return r === "" ? undefined : r },
-          { enabled: function() { return dialogOpen() && stopped() }, reason: dialogWhy }),
-        a("box.cancel", "Cancel", function() { w.boxDialog.cancel() },
-          { enabled: dialogOpen, reason: function() { return "No box's settings are open." } }),
+        a("box.ok", "OK", function() {
+              if (boxesOpen())
+                  return answer(w.boxesDialog.ok())
+              var r = w.boxDialog.ok(); return r === "" ? undefined : r
+          },
+          { enabled: function() { return settingsOpen() && stopped() }, reason: dialogWhy }),
+        a("box.cancel", "Cancel", function() { if (boxesOpen()) w.boxesDialog.cancel(); else w.boxDialog.cancel() },
+          { enabled: settingsOpen, reason: function() { return "No box's settings are open." } }),
 
-        // ---- The docked Action Library (13 S176, S177; 16 S157-S160, S189) ------------------
-        a("library.select", "Select a Plain Action",
-          function(args) { w.libraryPanel.selectRow(String(args.row)) },
-          { args: [ arg("row", "string", true, "The row's shown name.") ] }),
-        a("library.filter", "Filter the Action Library",
-          function(args) {
-              var r
-              if (args.find !== undefined)
-                  r = answer(w.editor.libraryFilter(String(args.find)))
-              if (args.fits !== undefined) {
-                  var now = _json(w.editor.libraryJson) || {}
-                  var on = !!(now.fits && now.fits.on)
-                  if (on !== (String(args.fits) !== "any"))
-                      r = answer(w.editor.fitsToggle())
-              }
-              return r
-          },
-          { args: [ arg("find", "string", false, "The text in Find."),
-                    arg("fits", "choice", false, "any: every row; control: only what fits the shown control.", ["any", "control"]) ] }),
-        a("flow.insert", "Insert",
-          function(args) {
-              function put(onto) {
-                  var at = _boxPoint(args)
-                  return answer(w.editor.insertItem(String(args.item), at[0], at[1], onto))
-              }
-              return args.onto === undefined ? put("") : _withBox(w, args.onto, put)
-          },
-          edit({ args: [ arg("item", "string", true, "A Plain action's shown name."),
-                         arg("x", "number", false, "Where it is dropped (a drawn place); left out, it is connected to the shown control (16 S189)."),
-                         arg("y", "number", false, "Where it is dropped."),
-                         arg("onto", "string", false, "The box it is dropped on.") ] }))
-    // FRAMES hook (pf9/frames, D-16-FRAMES): the labelled frames' actions (flow_frames.js).
-    ].concat(FlowFrames.actions(w, answer))
+    ].concat(InsertActions.actions(w, arg, edit, answer, _withBox, _boxPoint))
 }

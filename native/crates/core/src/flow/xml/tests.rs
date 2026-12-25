@@ -366,3 +366,81 @@ fn remap_ids_changes_box_start_and_connection_ids_and_nothing_else_at_any_depth(
         "Fire"
     );
 }
+
+/// Post-C batch 1, F1-F3: the one duplicate-id owner. A second start with a start's id, a box
+/// with a start's id (the `to` naming it follows, a lane's binding stays) and a repeated
+/// connection id inside one box and one start each get a fresh id, in file order; two holders
+/// that differ keep theirs. The fresh ids come from the file itself (N3): the same blocks give
+/// the same ids every time, and a second run changes nothing. Old code: no such owner.
+#[test]
+fn the_duplicate_id_owner_gives_the_later_holder_a_fresh_id_and_keeps_both() {
+    let blocks = || {
+        let starts = vec![
+            element(
+                "<input><binding id=\"s\"><connect id=\"c\" to=\"a\"/><connect id=\"c\" to=\"b\"/>\
+                 </binding></input>",
+            ),
+            element("<input><binding id=\"s\"><connect id=\"d\" to=\"s\"/></binding></input>"),
+        ];
+        let boxes = vec![
+            element(
+                "<action id=\"a\" type=\"test-box\"><connect id=\"e\" point=\"out\" to=\"s\"/>\
+                 <connect id=\"e\" point=\"out\" to=\"b\"/></action>",
+            ),
+            element("<action id=\"s\" type=\"test-box\"/>"),
+            element("<action id=\"b\" type=\"test-box\"><lane mode=\"Default\" binding=\"s\"/></action>"),
+        ];
+        (starts, boxes)
+    };
+    let (mut starts, mut boxes) = blocks();
+    let done = fresh_duplicate_ids(&mut starts, &mut boxes);
+    assert_eq!(done.count, 4);
+    let first = starts[0].child("binding").unwrap().clone();
+    let second = starts[1].child("binding").unwrap().clone();
+    let fresh_c = connections_of(&first)[1].id.clone();
+    let fresh_start = second.attribute("id").unwrap().to_owned();
+    let fresh_e = connections_of(&boxes[0])[1].id.clone();
+    let fresh_box = boxes[1].attribute("id").unwrap().to_owned();
+    let all = [&fresh_c, &fresh_start, &fresh_e, &fresh_box];
+    for (n, id) in all.iter().enumerate() {
+        assert_eq!(id.len(), 36, "{id}");
+        assert!(!["s", "a", "b", "c", "d", "e"].contains(&id.as_str()));
+        assert!(all[n + 1..].iter().all(|other| other != id), "{all:?}");
+    }
+    assert_eq!(first.attribute("id"), Some("s"));
+    assert_eq!(
+        listed(&first),
+        [row("c", OUT, "a", 1), row(&fresh_c, OUT, "b", 2)]
+    );
+    // The box `s` has a fresh id, so the connections that name it follow.
+    assert_eq!(listed(&second), [row("d", OUT, &fresh_box, 1)]);
+    assert_eq!(
+        listed(&boxes[0]),
+        [row("e", OUT, &fresh_box, 1), row(&fresh_e, OUT, "b", 2)]
+    );
+    assert_eq!(lane_of(&boxes[2]).unwrap().binding.as_deref(), Some("s"));
+    assert_eq!(done.starts, ["s".to_owned(), fresh_start.clone()]);
+    assert_eq!(done.boxes, ["a".to_owned(), fresh_box.clone()]);
+    // N3: the same blocks give the same ids.
+    let (mut again_starts, mut again_boxes) = blocks();
+    assert_eq!(
+        fresh_duplicate_ids(&mut again_starts, &mut again_boxes),
+        done
+    );
+    assert_eq!(
+        (again_starts.clone(), again_boxes.clone()),
+        (starts.clone(), boxes.clone())
+    );
+    assert_eq!(
+        fresh_ids_line(done.count, &["Button 1 (Default)".to_owned()]).unwrap(),
+        "4 boxes or connections had the same id as others; they were given new ids and kept: \
+         Button 1 (Default)."
+    );
+    assert_eq!(
+        fresh_ids_line(1, &["Button 2 (Default)".to_owned()]).unwrap(),
+        "1 box or connection had the same id as another; it was given a new id and kept: \
+         Button 2 (Default)."
+    );
+    let again = fresh_duplicate_ids(&mut starts, &mut boxes);
+    assert_eq!((again, fresh_ids_line(0, &[])), (FreshIds::default(), None));
+}

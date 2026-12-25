@@ -46,6 +46,7 @@ use crate::profile_qml::{with_open, ProfilePort};
 
 pub mod axis_pair;
 pub mod base_calls;
+pub mod box_values;
 pub mod condition;
 pub mod detached;
 pub mod fields;

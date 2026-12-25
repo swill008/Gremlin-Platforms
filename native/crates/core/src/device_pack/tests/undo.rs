@@ -103,10 +103,12 @@ fn run_undo(
         "und1" => include_bytes!("../testdata/und1_undone.xml"),
         _ => include_bytes!("../testdata/und2_undone.xml"),
     };
+    // The golden kept the device entry the import added; this program takes it out (W3f, the
+    // lead's call, 08 S80): the golden minus that entry, on purpose.
     same_text(
         &format!("{} profile undone", g.name),
         &saved_bytes(&mut profile),
-        undone,
+        &without_added_device(undone),
     );
 }
 

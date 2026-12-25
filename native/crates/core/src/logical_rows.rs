@@ -21,7 +21,7 @@ use std::collections::HashMap;
 use serde_json::{json, Map, Value};
 
 use crate::event::{HatDirection, InputType, InputValue};
-use crate::osc_rows::{IdSource, RowError};
+use crate::osc_rows::{number_at_load, IdSource, RowError};
 use crate::py_repr::value_repr;
 use crate::pyfloat::python_float;
 use crate::pytext::{casefold, is_space, natural_key, strip};
@@ -49,10 +49,10 @@ impl Ident {
     }
 
     /// The words the program shows when no control has this identifier.
-    fn missing(self) -> RowsError {
+    pub(crate) fn missing(self) -> RowsError {
         RowsError::Key(format!(
             "No such control: {} {}",
-            kind_title(self.kind),
+            self.kind.control_word(),
             self.id
         ))
     }
@@ -85,17 +85,83 @@ pub(crate) fn skipped_name(index: usize, entry: &Value) -> String {
     }
 }
 
-/// `InputType.to_string(kind).capitalize()`.
-fn kind_title(kind: InputType) -> &'static str {
-    match kind {
-        InputType::JoystickAxis => "Axis",
-        InputType::JoystickButton => "Button",
-        InputType::JoystickHat => "Hat",
-        InputType::Keyboard => "Keyboard",
-        InputType::Mouse => "Mouse",
-        InputType::VirtualButton => "Virtual_button",
-        InputType::Invalid => "Invalid",
+/// The one note for a control a load of the Logical Device file skips, from both loads (the
+/// editor's rows, [`LogicalRows::load_dict`], and the Run's, `wiring::LogicalDevice::from_rows`):
+/// "Logical Device control Button 8 skipped: <reason>. It is kept in the file as it is."
+pub(crate) fn skipped_line(index: usize, entry: &Value, reason: &str) -> String {
+    format!(
+        "Logical Device control {} skipped: {reason}. It is kept in the file as it is.",
+        skipped_name(index, entry)
+    )
+}
+
+/// Today's reason for a control whose uid an earlier control already has.
+pub(crate) const SAME_UID_REASON: &str = "a control with the same uid is already there";
+
+/// Why a control whose uid (in the canonical case, `pack_refs::canonical_logical_uid`) an
+/// earlier control of the file has is skipped, for both loads: `first` is that earlier
+/// control's place and entry. Its uid as written differs only in capitals: the reason names
+/// it ("its uid differs from Button 7's only in capitals, so it is the same uid"); the same
+/// text (spaces around it aside), or no earlier control of the file (a fresh uid made at load),
+/// is today's reason.
+pub(crate) fn same_uid_reason(entry: &Value, first: Option<(usize, &Value)>) -> String {
+    // Spaces around a uid are not part of it (`canonical_logical_uid`): a copy that differs
+    // only in them is a true duplicate.
+    let written = |e: &Value| {
+        e.get("uid")
+            .and_then(Value::as_str)
+            .map(|u| u.trim().to_owned())
+    };
+    match first {
+        Some((at, earlier)) if written(earlier) != written(entry) => format!(
+            "its uid differs from {}'s only in capitals, so it is the same uid",
+            skipped_name(at, earlier)
+        ),
+        _ => SAME_UID_REASON.to_owned(),
     }
+}
+
+/// The earlier control of the file, of those a load kept (`kept`: their places), whose uid is
+/// `uid` in the canonical case.
+pub(crate) fn first_with_uid<'a>(
+    rows: &'a [Value],
+    kept: &[usize],
+    uid: &str,
+) -> Option<(usize, &'a Value)> {
+    kept.iter().map(|&at| (at, &rows[at])).find(|(_, e)| {
+        e.get("uid")
+            .and_then(Value::as_str)
+            .is_some_and(|u| crate::pack_refs::canonical_logical_uid(u) == uid)
+    })
+}
+
+/// Every control's own (type, number) as the file has them, read quietly (no log line):
+/// what [`number_at_load`] keeps free.
+pub(crate) fn claimed_numbers(controls: &[Value]) -> Vec<(InputType, i64)> {
+    let _quiet = crate::error::Quiet::enter();
+    controls
+        .iter()
+        .filter_map(|entry| LogicalRows::read_control(entry).ok())
+        .map(|read| (read.kind, read.id))
+        .collect()
+}
+
+/// How the load warning names a control given a new number: "<label> (Button 1 is now
+/// Button 3)", or "Button 1 is now Button 3" when the file gave it no label.
+pub(crate) fn moved_name(label: &str, kind: InputType, from: i64, to: i64) -> String {
+    let kind = kind.control_word();
+    let moved = format!("{kind} {from} is now {kind} {to}");
+    if label.is_empty() {
+        moved
+    } else {
+        format!("{label} ({moved})")
+    }
+}
+
+/// The one load warning for the controls both loads gave a new number (C2), in the shared
+/// form [`crate::osc_rows::renumbered_line`].
+pub(crate) fn renumbered_warning(moved: &[String]) -> Option<String> {
+    crate::osc_rows::renumbered_line("Logical Device control", "Logical Device controls", moved)
 }
 
 /// `InputType.name`: the sort key of `inputs_of_type`.
@@ -150,7 +216,7 @@ impl LogicalRow {
 
     /// `system_name`: "Button 3".
     pub fn system_name(&self) -> String {
-        format!("{} {}", kind_title(self.kind), self.id)
+        format!("{} {}", self.kind.control_word(), self.id)
     }
 
     /// `second_name`: the user's name, empty when it is none or the system name.
@@ -259,6 +325,20 @@ pub type RowsResult<T> = Result<T, RowsError>;
 enum LoadFail {
     Value(String),
     Gremlin(RowError),
+    /// A uid (in the canonical case) an earlier control has: the load names the reason
+    /// ([`same_uid_reason`]).
+    SameUid(String),
+}
+
+/// What a layout's control holds, read but not made.
+struct ReadControl {
+    kind: InputType,
+    id: i64,
+    label: String,
+    user_label: String,
+    group: String,
+    uid: String,
+    hidden: bool,
 }
 
 impl LoadFail {
@@ -267,6 +347,7 @@ impl LoadFail {
             Self::Value(text) => text.clone(),
             // The note says the reason in plain words, as the OSC note does.
             Self::Gremlin(e) => e.value.clone(),
+            Self::SameUid(_) => SAME_UID_REASON.to_owned(),
         }
     }
 }
@@ -582,7 +663,7 @@ impl LogicalRows {
         let label = match label {
             Some(label) => label.to_owned(),
             None => {
-                let base = format!("{} {id}", kind_title(kind));
+                let base = format!("{} {id}", kind.control_word());
                 let (mut label, mut copy) = (base.clone(), 1);
                 while self.label_of(&label).is_some() {
                     copy += 1;
@@ -615,6 +696,55 @@ impl LogicalRows {
             self.order.push(ident);
         }
         Ok(row)
+    }
+
+    /// The control with `row`'s uid set to `row` where it is: its place in the list, the label lookup and the order
+    /// keep their positions (an Undo of an in-place edit gives the list back exactly). Ok(false), nothing changed,
+    /// when no control has that uid; Ok(true) when it is there (changed or already the same). Refused, nothing
+    /// changed, when another control has its label or its type and number.
+    pub fn replace(&mut self, row: &LogicalRow) -> RowsResult<bool> {
+        let Some(at) = self.inputs.iter().position(|r| r.uid == row.uid) else {
+            return Ok(false);
+        };
+        let old = self.inputs[at].clone();
+        if old == *row {
+            return Ok(true);
+        }
+        let (was, now) = (old.ident(), row.ident());
+        if self
+            .inputs
+            .iter()
+            .enumerate()
+            .any(|(i, r)| i != at && (r.label == row.label || r.ident() == now))
+        {
+            return Err(RowsError::gremlin(format!(
+                "Input with label '{}' already exists",
+                row.label
+            )));
+        }
+        self.changed();
+        let mut row = row.clone();
+        row.group = strip(&row.group).to_owned();
+        if !row.group.is_empty() && !self.groups.contains(&row.group) {
+            self.groups.push(row.group.clone());
+        }
+        for (label, ident) in &mut self.labels {
+            if *ident == was {
+                label.clone_from(&row.label);
+                *ident = now;
+            }
+        }
+        for ident in &mut self.order {
+            if *ident == was {
+                *ident = now;
+            }
+        }
+        if was != now {
+            self.forget_value(was);
+            self.forget_value(now);
+        }
+        self.inputs[at] = row;
+        Ok(true)
     }
 
     /// `reset()`: no controls, no groups.
@@ -966,6 +1096,11 @@ impl LogicalRows {
     /// `load_dict(data, keep_unreadable)`: the rows from a `to_dict()` layout, then saved. A
     /// control that can't be read is skipped, named in `load_warnings` and kept in
     /// `unreadable` (or the ones already held stay, `keep_unreadable`).
+    ///
+    /// Numbers (C2): each control keeps its own number while no earlier row has it. One whose
+    /// number an earlier row has takes the lowest number no row and no control of the file
+    /// has, so no later control is moved; each one moved is named in one load warning
+    /// ([`crate::osc_rows::renumbered_line`]).
     pub fn load_dict(&mut self, data: &Value, keep_unreadable: bool) {
         let held = std::mem::take(&mut self.unreadable);
         self.reset();
@@ -983,25 +1118,74 @@ impl LogicalRows {
             Some(Value::Array(items)) => items,
             _ => &[],
         };
+        let claimed = claimed_numbers(controls);
         let mut skipped = Vec::new();
         let mut warnings = Vec::new();
+        let mut moved = Vec::new();
+        let mut kept = Vec::new();
         for (index, entry) in controls.iter().enumerate() {
-            if let Err(error) = self.load_entry(entry) {
-                skipped.push((index, entry.clone()));
-                warnings.push(format!(
-                    "Logical Device control {} skipped: {}. It is kept in the file as it is.",
-                    skipped_name(index, entry),
-                    error.shown()
-                ));
+            match self.load_entry(entry, &claimed) {
+                Ok(line) => {
+                    kept.push(index);
+                    moved.extend(line);
+                }
+                Err(error) => {
+                    skipped.push((index, entry.clone()));
+                    let reason = match &error {
+                        LoadFail::SameUid(uid) => {
+                            same_uid_reason(entry, first_with_uid(controls, &kept, uid))
+                        }
+                        other => other.shown(),
+                    };
+                    warnings.push(skipped_line(index, entry, &reason));
+                }
             }
         }
+        warnings.extend(renumbered_warning(&moved));
         self.unreadable = if keep_unreadable { held } else { skipped };
         self.load_warnings = warnings;
         self.mark_saved();
     }
 
-    /// `_load_entry(entry)`: one control, nothing changed when it can't be read.
-    fn load_entry(&mut self, entry: &Value) -> Result<(), LoadFail> {
+    /// `_load_entry(entry)`: one control, nothing changed when it can't be read. `Some(name)`:
+    /// it was given a new number, named for the load warning ("<label> (Button 1 is now
+    /// Button 3)", or "Button 1 is now Button 3" when the file gave it no label).
+    fn load_entry(
+        &mut self,
+        entry: &Value,
+        claimed: &[(InputType, i64)],
+    ) -> Result<Option<String>, LoadFail> {
+        let read = Self::read_control(entry)?;
+        if !read.uid.is_empty() && self.by_uid(&read.uid).is_some() {
+            return Err(LoadFail::SameUid(read.uid));
+        }
+        let id = number_at_load(
+            read.kind,
+            Some(read.id),
+            |n| self.inputs.iter().any(|r| r.kind == read.kind && r.id == n),
+            claimed,
+        );
+        let made = self
+            .create(
+                read.kind,
+                Some(id),
+                (!read.label.is_empty()).then_some(read.label.as_str()),
+                &read.user_label,
+                &read.group,
+                (!read.uid.is_empty()).then_some(read.uid.as_str()),
+            )
+            .map_err(|e| match e {
+                RowsError::Gremlin(e) => LoadFail::Gremlin(e),
+                RowsError::Key(text) => LoadFail::Value(text),
+            })?;
+        let show = read.hidden && !made.second_name().is_empty();
+        let _ = self.set_hide_system(Ref::Ident(made.ident()), show);
+        Ok((id != read.id).then(|| moved_name(&read.label, made.kind, read.id, id)))
+    }
+
+    /// `_load_entry`'s reading half: the control's type, number and texts, as the file has
+    /// them.
+    fn read_control(entry: &Value) -> Result<ReadControl, LoadFail> {
         let value_fail = |text: &str| LoadFail::Value(text.to_owned());
         let Value::Object(entry) = entry else {
             return Err(value_fail("not a control"));
@@ -1053,33 +1237,26 @@ impl LogicalRows {
         {
             match entry.get(key) {
                 None | Some(Value::Null) => {}
+                // C3: a uid in the one canonical case, as the actions hold it.
+                Some(Value::String(text)) if key == "uid" => {
+                    *slot = crate::pack_refs::canonical_logical_uid(text);
+                }
                 Some(Value::String(text)) => slot.clone_from(text),
                 Some(_) => return Err(LoadFail::Value(format!("{key} isn't text"))),
             }
         }
         let [label, user_label, group, uid] = texts;
-        if !uid.is_empty() && self.by_uid(&uid).is_some() {
-            return Err(value_fail("a control with the same uid is already there"));
-        }
         #[allow(clippy::cast_possible_truncation)]
         let id = number as i64;
-        let made = self
-            .create(
-                kind,
-                Some(id),
-                (!label.is_empty()).then_some(label.as_str()),
-                &user_label,
-                &group,
-                (!uid.is_empty()).then_some(uid.as_str()),
-            )
-            .map_err(|e| match e {
-                RowsError::Gremlin(e) => LoadFail::Gremlin(e),
-                RowsError::Key(text) => LoadFail::Value(text),
-            })?;
-        let hidden = crate::history_modules::truthy(entry.get("hide-system"));
-        let show = hidden && !made.second_name().is_empty();
-        let _ = self.set_hide_system(Ref::Ident(made.ident()), show);
-        Ok(())
+        Ok(ReadControl {
+            kind,
+            id,
+            label,
+            user_label,
+            group,
+            uid,
+            hidden: crate::history_modules::truthy(entry.get("hide-system")),
+        })
     }
 
     // -- live values (06 RB11: written by the Run's threads under the one value lock) ----

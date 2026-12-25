@@ -229,6 +229,15 @@ macro_rules! forward_profile {
         ) -> $crate::action_editors::offered::OfferedKinds {
             self.$field.offered(guid, kind, id, mode)
         }
+        fn passed_type(
+            &self,
+            guid: &str,
+            kind: gremlin_core::event::InputType,
+            id: i64,
+            mode: &str,
+        ) -> gremlin_core::event::InputType {
+            self.$field.passed_type(guid, kind, id, mode)
+        }
         fn new_box_env(
             &self,
             guid: &str,
@@ -276,6 +285,9 @@ macro_rules! forward_profile {
             Option<gremlin_core::profile_model::UndoOutcome>,
         > {
             self.$field.redo()
+        }
+        fn take_note(&self) -> Option<String> {
+            self.$field.take_note()
         }
         fn undo_state(
             &self,

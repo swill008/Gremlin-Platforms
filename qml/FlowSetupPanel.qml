@@ -6,7 +6,10 @@
 // its controls, the Logical Device, the modes and the outputs, from the editor's setup_json.
 // Picking a control shows only its paths (flowEditor.setup.select); typing and the filters
 // narrow the tree (flowEditor.setup.filter). What is folded is this panel's own state; the
-// picked row is the editor's (`selected`), so a press found (S105) shows here too.
+// picked row is the editor's (`selected`), so a press found (S105) shows here too: the parts
+// holding its row open and the tree scrolls to it, with a green edge. A lit control's row lights
+// green with its path (16 S107, S112, D-16-LIGHTS-PER-CONTROL; when it goes out is the canvas's
+// FlowLive's, `litControls`).
 // Part of WindowBindingFlowEditor.qml (_setupPanel); names it uses are the window's.
 
 import QtQuick
@@ -29,6 +32,10 @@ Item {
     readonly property string selected: String(data_.selected || "")
     // Folded parts: {key: true}; a part holding the picked row opens.
     property var _folded: ({})
+    // The controls lit now ({"<device>/<control>": true}), as the chart's paths.
+    readonly property var lit: (_win.canvas && _win.canvas.litControls) || ({})
+    // The row a press found last (16 S105): it carries the found edge while it is the picked row.
+    property string foundRow: ""
 
     // The picked control, for View › Show Only the Picked Control: {device, control} or null.
     function pickedControl() {
@@ -85,7 +92,9 @@ Item {
                     continue
                 for (var r = 0; r < rows.length; r++)
                     out.push({ kind: "control", id: String(rows[r].id), text: String(rows[r].label), depth: 2,
-                               bound: !!rows[r].bound })
+                               bound: !!rows[r].bound,
+                               device: rows[r].control !== undefined ? String(rows[r].device) : "",
+                               control: rows[r].control !== undefined ? String(rows[r].control) : "" })
             }
         }
         var lists = [["Modes", data_.modes || [], "label"], ["Outputs", data_.outputs || [], "name"]]
@@ -106,14 +115,52 @@ Item {
     }
 
     // A press found (16 S105) or a pick: its row comes into view.
-    onSelectedChanged: Qt.callLater(function() {
-        for (var i = 0; i < _setup.rows.length; i++) {
-            if (_setup.rows[i].id === _setup.selected) {
+    onSelectedChanged: Qt.callLater(_setup.showRow, _setup.selected)
+
+    function showRow(id) {
+        for (var i = 0; i < rows.length; i++) {
+            if (rows[i].id === id) {
                 _list.positionViewAtIndex(i, ListView.Contain)
                 return
             }
         }
-    })
+    }
+
+    // A press found a control (16 S105: a button, an axis or a hat): the device and the
+    // group that hold its row open, even when folded by hand, and the tree scrolls to the
+    // row, also when it was the picked row already. Called before the editor's `changed`
+    // gives the tree its new pick, so the scroll waits for it (Qt.callLater).
+    function showFound() {
+        var f = null
+        try {
+            f = JSON.parse(String(_win.editor.foundJson || "{}"))
+        } catch (e) {
+            return
+        }
+        if (!f || !f.device)
+            return
+        var id = String(f.device) + "/" + String(f.control)
+        var open = Object.assign({}, _folded)
+        var devices = data_.devices || []
+        for (var d = 0; d < devices.length; d++) {
+            var groups = devices[d].groups || []
+            for (var g = 0; g < groups.length; g++) {
+                if ((groups[g].rows || []).some(function(r) { return r.id === id })) {
+                    delete open[String(devices[d].id)]
+                    delete open[String(devices[d].id) + "#" + String(groups[g].title)]
+                }
+            }
+        }
+        _folded = open
+        foundRow = id
+        Qt.callLater(_setup.showRow, id)
+    }
+
+    Connections {
+        target: _win.editor
+        ignoreUnknownSignals: true
+        function onFound() { _setup.showFound() }
+    }
 
     ColumnLayout {
         anchors.fill: parent
@@ -170,9 +217,16 @@ Item {
                 required property var modelData
                 readonly property bool foldable: modelData.key !== undefined
                 readonly property bool picked: modelData.id.length > 0 && modelData.id === _setup.selected
+                // Lit with its control's path (D-16-LIGHTS-PER-CONTROL).
+                readonly property bool lit: modelData.kind === "control" && !!_setup.lit[modelData.id]
+                readonly property bool found: picked && modelData.id === _setup.foundRow
+                objectName: "flowSetupItem:" + modelData.id
                 width: ListView.view.width
                 height: Style.dp(24)
-                color: picked ? Style.bgSelected : (_rowArea.containsMouse ? Style.bgHover : Style.clear)
+                color: lit ? Style.okFill
+                     : picked ? Style.bgSelected : (_rowArea.containsMouse ? Style.bgHover : Style.clear)
+                border.width: found ? Style.dp(1) : 0
+                border.color: Style.okBright
                 radius: Style.dp(3)
 
                 Label {
@@ -208,38 +262,30 @@ Item {
                     color: _row.modelData.muted ? Style.fgMuted
                            : (_row.modelData.kind === "group" ? Style.fgSoft : Style.fg)
                 }
-                // A control row dragged onto empty chart places its free control box there
-                // (16 S63, D-16-FREE-CONTROL): the dragged copy (Drag.Internal, no system drag)
-                // carries the row id in `flowControl`, read by the chart's DropArea; while it is
-                // dragged it is drawn over the whole window, and the release drops it.
+                // The control's drag (16 S204, D-Q7 a): an in-window drag, the Setup tree and the chart
+                // being one window. The source carries {device, control}; the chart's drop runs
+                // flowEditor.connection.fromSetup with it. Only a control row drags, and not while
+                // the profile is running (S147). Let go on a box's way in it connects (S204); let go on
+                // empty chart it places the control's free control box (S63, D-16-FREE-CONTROL).
                 Item {
-                    id: _ghost
+                    id: _payload
+                    objectName: "flowSetupDrag"
+                    readonly property bool can: _row.modelData.kind === "control" && !!_row.modelData.control
+                                                && !_win.editor.running
+                    property var setupControl: ({ device: String(_row.modelData.device || ""),
+                                                  control: String(_row.modelData.control || "") })
+                    // The row id the chart's empty-chart drop reads (16 S63, D-16-FREE-CONTROL).
                     property string flowControl: _row.modelData.id
-                    z: 1000
-                    width: _row.width
-                    height: _row.height
+                    // Ctrl is held: the chart's drop skips snapping (07 S142, D-16-NO-BANDS; Qt's
+                    // drop event has no keys, so the row's own mouse events give them).
+                    property bool snapOff: false
+                    width: 1
+                    height: 1
                     Drag.active: _rowArea.drag.active
                     Drag.dragType: Drag.Internal
-                    Drag.keys: ["application/x-gremlin-flow-control"]
-                    Drag.hotSpot.x: Style.dp(12)
-                    Drag.hotSpot.y: height / 2
-                    Rectangle {
-                        anchors.fill: parent
-                        visible: _rowArea.drag.active
-                        radius: Style.dp(3)
-                        color: Style.bgRaised
-                        border.color: Style.accent
-                        opacity: 0.85
-                        Label {
-                            x: Style.dp(8)
-                            width: parent.width - Style.dp(16)
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: _row.modelData.text
-                            elide: Text.ElideRight
-                            font.pixelSize: Style.dp(12)
-                            color: Style.fg
-                        }
-                    }
+                    Drag.keys: ["application/x-gremlin-setup-control"]
+                    Drag.supportedActions: Qt.CopyAction
+                    Drag.proposedAction: Qt.CopyAction
                 }
                 MouseArea {
                     id: _rowArea
@@ -247,36 +293,36 @@ Item {
                     anchors.fill: parent
                     anchors.leftMargin: _arrow.x + Style.dp(14)
                     hoverEnabled: true
+                    drag.target: _payload.can ? _payload : null
+                    onPressed: (mouse) => {
+                        // The drag item starts under the pointer.
+                        _payload.x = _rowArea.x + mouse.x
+                        _payload.y = _rowArea.y + mouse.y
+                        _payload.snapOff = (mouse.modifiers & Qt.ControlModifier) !== 0
+                    }
+                    onPositionChanged: (mouse) => {
+                        if (pressed)
+                            _payload.snapOff = (mouse.modifiers & Qt.ControlModifier) !== 0
+                    }
                     cursorShape: _row.modelData.id.length ? Qt.PointingHandCursor : Qt.ArrowCursor
-                    drag.target: _row.modelData.kind === "control" && !_win.editor.running ? _ghost : null
-                    drag.threshold: Style.dp(6)
                     onClicked: {
                         if (_row.modelData.id.length)
                             _win.act("setup.select", { row: _row.modelData.id })
                         else if (_row.foldable)
                             _setup.toggleFold(_row.modelData.key, _row.modelData.folded)
                     }
-                    drag.onActiveChanged: {
-                        if (!drag.active)
-                            return
-                        var p = _ghost.mapToItem(_win.contentItem, 0, 0)
-                        _ghost.parent = _win.contentItem
-                        _ghost.x = p.x
-                        _ghost.y = p.y
-                    }
-                    onReleased: {
-                        if (_ghost.Drag.active)
-                            _ghost.Drag.drop()
-                        _putGhostBack()
-                    }
-                    onCanceled: _putGhostBack()
-                    function _putGhostBack() {
-                        _ghost.parent = _row
-                        _ghost.x = 0
-                        _ghost.y = 0
-                    }
                 }
             }
+        }
+
+        // The foot line (picture 09; contract D24's words, S204).
+        Label {
+            objectName: "flowSetupFoot"
+            Layout.fillWidth: true
+            text: "Drag a control onto an open end or a box's connection point."
+            wrapMode: Text.WordWrap
+            font.pixelSize: Style.dp(11)
+            color: Style.fgMuted
         }
     }
 }

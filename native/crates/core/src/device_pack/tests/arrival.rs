@@ -48,6 +48,7 @@ fn first_row(profile: &ProfileModel, mode: &str) -> i32 {
         shown: Shown::Everything,
         placed: &placed,
         lanes: &lanes,
+        heights: &Default::default(),
     });
     laid.lanes.iter().find(|l| l.mode == mode).unwrap().top + LANE_HEAD
 }

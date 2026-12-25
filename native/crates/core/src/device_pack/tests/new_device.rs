@@ -109,10 +109,12 @@ fn run_new(
         strings(&want["folders_after_undo"]),
         "{name}: folders after the undo"
     );
+    // The golden kept the device entry the import added; this program takes it out (W3f, the
+    // lead's call, 08 S80): the golden minus that entry, on purpose.
     same_text(
         &format!("{name} profile undone"),
         &saved_bytes(&mut profile),
-        profile_undone,
+        &without_added_device(profile_undone),
     );
     // The import again, then once more: the device has a folder by its id now.
     let (again, _) = importer.import_as_new(&mut undo, "p", &path, "", &sel, Some(&mut profile));

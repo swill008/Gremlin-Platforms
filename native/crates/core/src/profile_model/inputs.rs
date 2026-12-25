@@ -156,6 +156,30 @@ impl ProfileModel {
         self.sync();
     }
 
+    /// Takes back boxes a way in kept in a lane with nothing reaching them (the Device Pack
+    /// import's P1 boxes, rv4-S1): each box in `ids` goes, with what only it holds; a box a start
+    /// or another lane still holds stays. Ids not here are skipped.
+    pub fn drop_kept_boxes(&mut self, ids: &[String]) {
+        if ids.is_empty() {
+            return;
+        }
+        let ids: HashSet<&str> = ids.iter().map(String::as_str).collect();
+        let graph = self.flow_graph();
+        let ours = |holder: crate::flow::Holder<'_>| matches!(holder, crate::flow::Holder::Laned(id, _) if ids.contains(id));
+        let kept: HashSet<String> = graph.held_by(&|h| !ours(h)).into_iter().collect();
+        let doomed: HashSet<String> = graph
+            .held_by(&ours)
+            .into_iter()
+            .filter(|id| !kept.contains(id))
+            .collect();
+        if doomed.is_empty() {
+            return;
+        }
+        self.remove_boxes(&doomed);
+        self.note_edit();
+        self.sync();
+    }
+
     /// Removes every device with no inputs left: the empty groups leave the profile.
     pub fn drop_empty_devices(&mut self) {
         self.groups.retain(|(_, items)| !items.is_empty());

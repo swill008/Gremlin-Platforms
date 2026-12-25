@@ -470,6 +470,25 @@ pub fn global() -> &'static Registry {
     &GLOBAL
 }
 
+/// Tests only: runs `f` on a thread of its own with a stack of `bytes` (Windows' main thread
+/// has 1 MB) and gives back what it returns; None when it hasn't returned after `backstop` (a
+/// hang backstop only: a stack overflow under Wine never returns).
+#[cfg(test)]
+pub(crate) fn on_stack_of<T: Send + 'static>(
+    bytes: usize,
+    backstop: Duration,
+    f: impl FnOnce() -> T + Send + 'static,
+) -> Option<T> {
+    let (sent, got) = std::sync::mpsc::channel();
+    thread::Builder::new()
+        .stack_size(bytes)
+        .spawn(move || {
+            let _ = sent.send(f());
+        })
+        .ok()?;
+    got.recv_timeout(backstop).ok()
+}
+
 /// [`Registry::start`] on the program's list.
 pub fn start<F>(name: &str, f: F, stop: Option<StopFn>) -> Result<ThreadHandle>
 where

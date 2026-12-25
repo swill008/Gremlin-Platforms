@@ -45,23 +45,19 @@ fn a_loop_through_a_wait_box_is_no_line() {
     assert!(loop_lines_of(&profile("wait")).is_empty());
 }
 
-/// The check is listed last, with its label and the API's fix text (13 S74).
+/// The check is listed last, with its label and its fix text. 13 S74 (changed 2026-12-24, loop fix
+/// text a): `health.list`'s loop `fix` is the Why panel's two sentences (01 S271) word for word,
+/// one owner for the API and the panel. Fails on the old code: the API's fix was the second
+/// sentence only.
 #[test]
 fn the_check_has_its_label_and_fix() {
     assert_eq!(crate::health::CHECKS[5], "loop");
     assert_eq!(crate::health::label("loop"), "Loop without a Wait box");
     assert_eq!(
         crate::health::fix("loop"),
-        "Open the Binding Flow Editor and send one connection of the loop through a Wait box, or remove it."
-    );
-    // 01 S271: the Why panel's words end with the API's fix, one owner for the sentence
-    // (the old code had the two worded apart: "route one connection" and "send one connection
-    // of the loop").
-    assert_eq!(
-        panel(),
         "These boxes make a loop with no Wait box in it, so the profile doesn't run them. Open the Binding Flow Editor and send one connection of the loop through a Wait box, or remove it."
     );
-    assert!(panel().ends_with(FIX));
+    assert_eq!(crate::health::fix("loop"), FIX);
     assert_eq!(
         WHY,
         "These boxes loop without a Wait box, so the profile leaves them out."

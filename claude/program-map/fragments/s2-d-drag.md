@@ -1,0 +1,19 @@
+page: 16
+section: 2
+- `qml/RowLibraryDrop.qml` (new; branch `s2/d-drag`; S2 group D-DRAG, Spec: 16 S145, S146, S147, S199, S207; contract D 3.8): a binding page input row's DropArea for Action Library items (the data type of `library_drag.js`): accepted only when the item's `fits` holds `layout.rowInput(index)` (S146), never on a group row, a read-only tree or while the profile is running (S147); a drop tells `ControlTree` (`libraryItemDropped(key, item)`, new signal; one `RowLibraryDrop { row: _row; tree: _tree }` line inside the row), which a page answers with its declared `<page>.row.insertItem {row, item}`. `ControlTree`'s own reorder DropArea is untouched. `qml/flow_insert_open.js` (new; contract D 3.7): `useInFlowEditor(item, device, control, mode)`, the one opener: `main.openBindingFlowEditor`, then the window's `insertLibraryItem`, answering that run's answer.
+
+page: 16
+section: 2
+- `qml/FlowSetupPanel.qml`, `qml/flow_drag.js`, `qml/FlowCanvas.qml` (changed; branch `s2/d-drag`; Spec: 16 S200, S204; contract D 3.8, D-Q7 a): each Setup control row starts an in-window drag (`source.setupControl = {device, control}`, key `application/x-gremlin-setup-control`; a control row now carries its `device` and `control`); the canvas takes it with a second DropArea (`setupCheck`, `setupDropAt`, `setupControlOf`): `flow_drag.js` `setupTarget` accepts only a box's way in, and only where `checkFromSetup` answers "" (S190), `finishSetupDrop` gives `connection.fromSetup {device, control, target}`; empty chart, a gate, a box's body and a control's box take nothing (S63).
+
+page: 16
+section: 2
+- `qml/FlowSelectionDrag.qml` (new), `qml/library_drag.js`, `qml/flow_drag.js`, `qml/FlowCanvas.qml` (changed; branch `s2/d-drag`; Spec: 16 S200, S205; contract D 3.8): the S205 drag source: a started box move that leaves the chart with something selected (`flow_drag.js` `handsOver`) lets go of the canvas's own drag (no `box.move`) and starts `FlowSelectionDrag`, one system drag (`Drag.Automatic`; `system: false` makes it Qt's own for the pin tests) under MIME `application/x-gremlin-flow-selection` (`library_drag.js` `SELECTION_MIME`, `selectionMime`, `readSelection`), JSON `{boxes: [ids]}`. Its drop targets (B's Mine headings) and what a drop runs (C's `saveAsFlow(true)`) are theirs.
+
+page: 16
+section: 11
+- S2 group D-DRAG (`s2/d-drag`; the QML tests through `test/qml/test_qml_pieces.py`; each fails on 16572bf54, findings/s2-d-drag.md): S145, S207 [test: tst_row_library_drop.qml::test_a_row_takes_a_library_item_it_fits, tst_row_library_drop.qml::test_the_one_opener_opens_then_inserts]; S146 [test: tst_row_library_drop.qml::test_a_row_refuses_an_item_it_doesnt_fit]; S147, S199 [test: tst_row_library_drop.qml::test_no_drop_while_the_profile_is_running]; the row's own reorder drag [test: tst_row_library_drop.qml::test_the_rows_own_reorder_drag_still_works]; S204 [test: tst_flow_canvas.qml::test_a_setup_control_on_an_in_point_runs_from_setup, tst_flow_canvas.qml::test_a_setup_control_on_empty_chart_does_nothing]; S205 (source) [test: tst_flow_canvas.qml::test_selected_boxes_start_a_selection_drag, tst_flow_canvas.qml::test_no_selection_drag_without_a_selection_or_inside_the_chart]. The system drag itself between windows is checked by hand in the built program (contract D risk 1).
+
+page: 16
+section: 10
+- **S2-D-DRAG-PAGE-HOOKS** (2026-12-24, open; S145, S146, S207): `RowLibraryDrop` tells the tree (`libraryItemDropped`); not built (not in D-DRAG's briefed rows): each of the four pages' `onLibraryItemDropped` line, `control_menu.js`'s `row.insertItem` run that sends a library item to `FlowInsertOpen.useInFlowEditor` (D-Q4 a), the bridge's `rowInput(row)` (`flow_calls.rs` `row_input`, `control_layout_model.rs`, `qt_base.rs`, `testkit.rs`), the Setup panel's foot line (S204), and B's rows holding `LibraryRowDrag` / Mine headings taking `application/x-gremlin-flow-selection`.

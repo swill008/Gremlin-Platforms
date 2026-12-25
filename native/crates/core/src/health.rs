@@ -22,6 +22,7 @@ use crate::profile_model::ProfileModel;
 use crate::profile_xml::{Element, Input, Profile};
 use crate::usages::Unlinked;
 use crate::wiring::LogicalDevice;
+use used_twice::used_twice;
 
 /// The checks, in the order they are shown (`CHECKS`). "notLinked" is no fault: it is not in
 /// the toolbar's number and the window's top line counts it by itself (01 S208).
@@ -397,12 +398,18 @@ pub fn xbox_cant_send(facts: &dyn Facts, pad: i64) -> Option<String> {
 pub fn osc_cant_send(facts: &dyn Facts, target_id: &str, name: &str) -> Option<String> {
     if target_id != "reply" && !facts.osc_target_ids().iter().any(|t| t == target_id) {
         let shown = if name.is_empty() { target_id } else { name };
-        return Some(format!("OSC target {shown} is not Found."));
+        return Some(osc_target_not_found(shown));
     }
     if !facts.osc_output_enabled() {
         return Some("OSC output is Off.".to_owned());
     }
     None
+}
+
+/// The one "not Found" sentence for an OSC target that isn't there (`shown`: its saved name, else its id); the box's
+/// "can't send" mark and a shared edit's refusal both say it.
+pub(crate) fn osc_target_not_found(shown: &str) -> String {
+    format!("OSC target {shown} is not Found.")
 }
 
 // ---- Declared references (what each action's references() says) ---------------------------
@@ -916,53 +923,6 @@ fn not_found(rows: &[Row]) -> Hits {
     found
 }
 
-/// The same output in the same mode of the same source sent by 2+ different inputs.
-fn used_twice(rows: &[Row]) -> Hits {
-    type OutKey<'a> = (&'a str, &'a str, &'a str, &'a Target);
-    type InKey = (String, String, String);
-    let mut inputs: HashMap<OutKey, HashSet<InKey>> = HashMap::new();
-    let mut sends: Vec<(usize, OutKey)> = Vec::new();
-    for (i, row) in rows.iter().enumerate() {
-        for reference in row.references.iter().filter(|r| r.role == "sends-output") {
-            let key = (
-                row.source.as_str(),
-                row.source_path.as_str(),
-                row.mode.as_str(),
-                &reference.target,
-            );
-            inputs.entry(key).or_default().insert((
-                guid_key(&row.device_guid),
-                row.input_type.clone(),
-                row.input_id.clone(),
-            ));
-            sends.push((i, key));
-        }
-    }
-    let mut found = Hits::new();
-    for (i, key) in sends {
-        let count = inputs[&key].len();
-        if count > 1 && !found.contains_key(&i) {
-            let row = &rows[i];
-            let shown = row
-                .target_keys
-                .iter()
-                .zip(&row.targets)
-                .find(|(k, _)| *k == key.3)
-                .map_or("this output", |(_, t)| t.as_str());
-            let mode = if row.mode.is_empty() {
-                "Default"
-            } else {
-                &row.mode
-            };
-            found.insert(
-                i,
-                format!("{count} inputs send to {shown} in the {mode} mode."),
-            );
-        }
-    }
-    found
-}
-
 /// An input with no action.
 fn no_bindings(rows: &[Row]) -> Hits {
     rows.iter()
@@ -1135,6 +1095,7 @@ pub fn broken_count_of(profile: &Profile, facts: &dyn Facts, boxes: &[boxes::Box
 
 pub mod boxes;
 pub mod loops;
+pub mod used_twice;
 
 #[cfg(test)]
 mod tests;

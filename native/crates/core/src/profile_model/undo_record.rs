@@ -18,9 +18,10 @@ use std::sync::Arc;
 
 use crate::action_registry;
 use crate::event::InputType;
+use crate::flow::grid::Guides;
 use crate::flow::xml::{connections_of, lane_of};
-use crate::flow::{self, BoxConnection, FlowGraph, Frame, FreeControl, Place};
-use crate::profile_xml::{input_element, Element, Input, Profile};
+use crate::flow::{self, BoxConnection, FlowGraph, FreeControl, Place};
+use crate::profile_xml::{input_element, Element, Input, Mode, Profile};
 
 use super::refusal::Refusal;
 use super::undo_list::{Change, PagePart, Step, StepKind, StepPlace, CANT_PUT_BACK};
@@ -66,9 +67,8 @@ pub struct ModelChange {
     lanes: Vec<Changed<String, Place>>,
     /// The free control boxes it put, moved or took away (16 S63, D-16-FREE-CONTROL), by id.
     free: Vec<Changed<String, FreeControl>>,
-    /// FRAMES (pf9/frames, D-16-FRAMES): the labelled frames it added, changed or took away, by
-    /// id. A frame belongs to no mode, so it names none.
-    frames: Vec<Changed<String, Frame>>,
+    /// GRID hook (D-16-NO-BANDS, 16 S339): the ruler guides before and after, when it changed them.
+    guides: Option<(Guides, Guides)>,
     modes: Vec<String>,
     /// The inputs it changed and those whose starts reach a box it changed, each once: what
     /// [`inputs`](Self::inputs) answers (`inputs` above is the changed inputs' copies).
@@ -79,6 +79,21 @@ pub struct ModelChange {
     /// with the play that would (true: its Undo): the one scope of the let-go (16 S91, "a box
     /// nothing holds after the play goes", sits in its mode-delete sentence; the lead, B1).
     pruned: Vec<(String, bool)>,
+    /// 16 S196, S198 (D-Q2 a): the modes an insert made itself, each with the parent it was put
+    /// under (`make_modes_for_insert`, inside the capture); empty for every other change, so a
+    /// mode made any other way inside a step stays after its Undo, as in Stage 1. Every play of
+    /// the change goes through [`ProfileModel::put_back_change`]: Undo takes them out after the
+    /// boxes (when nothing names them then), Redo puts them back first.
+    made_modes: Vec<Mode>,
+    /// 16 S198, 09 S200 (the lead's Q4 b): an insert's outside part (place FlowEditor: the Logical Device inputs,
+    /// OSC inputs and targets its Create made), when the insert ran inside a capture (the control API's journal,
+    /// the plugin Applier). None for every other change, and for the person's own steps, whose page part is the
+    /// step's. [`ProfileModel::put_back_change`] hands its side to the FlowEditor restore: Redo first, Undo or a
+    /// rollback last.
+    outside: Option<Box<PagePart>>,
+    /// The profile's `<flow-layout>` (the central boxes the person made, 16 S70) before and
+    /// after, when the change changed it; None otherwise.
+    layout: Option<Box<(Option<Element>, Option<Element>)>>,
 }
 
 /// What the model keeps beside the library for one box (U-12): its object generation
@@ -123,10 +138,11 @@ struct Capture {
     library: Vec<Element>,
     lane_places: BTreeMap<String, Place>,
     free_controls: Vec<FreeControl>,
-    frames: Vec<Frame>,
+    guides: Guides,
     obj_gen: HashMap<String, u64>,
     made_types: HashMap<String, InputType>,
     bound_types: HashMap<String, InputType>,
+    layout: Option<Element>,
 }
 
 impl Capture {
@@ -136,7 +152,8 @@ impl Capture {
             library: model.doc.library.clone(),
             lane_places: model.doc.lane_places.clone(),
             free_controls: model.doc.free_controls.clone(),
-            frames: model.doc.frames.clone(),
+            layout: model.doc.flow_layout.clone(),
+            guides: model.doc.guides.clone(),
             obj_gen: model.obj_gen.clone(),
             made_types: model.made_types.clone(),
             bound_types: model.bound_types.clone(),
@@ -445,10 +462,9 @@ impl ModelChange {
             listed_free(&before.free_controls),
             listed_free(&model.doc.free_controls),
         );
-        let frames = changes(
-            listed_frames(&before.frames),
-            listed_frames(&model.doc.frames),
-        );
+        // GRID hook (D-16-NO-BANDS): the ruler guides, as one whole.
+        let guides = (before.guides != model.doc.guides)
+            .then(|| (before.guides.clone(), model.doc.guides.clone()));
         let mut found: Vec<String> = inputs
             .iter()
             .flat_map(|c| {
@@ -469,6 +485,8 @@ impl ModelChange {
                 .map(|h| h.item.mode.clone()),
         );
         let mut marked: Vec<InputKey> = inputs.iter().map(|c| c.key.clone()).collect();
+        let layout = (before.layout != model.doc.flow_layout)
+            .then(|| Box::new((before.layout.clone(), model.doc.flow_layout.clone())));
         let then = SideTables {
             obj_gen: &before.obj_gen,
             made_types: &before.made_types,
@@ -500,11 +518,14 @@ impl ModelChange {
             boxes,
             lanes,
             free,
-            frames,
+            guides,
             modes: each_once(found),
             marked: each_once(marked),
             tables,
             pruned: Vec::new(),
+            made_modes: Vec::new(),
+            outside: None,
+            layout,
         }
     }
 
@@ -518,9 +539,19 @@ impl ModelChange {
     pub fn is_empty(&self) -> bool {
         self.inputs.is_empty()
             && self.boxes.is_empty()
+            && self.made_modes.is_empty()
+            && self.outside.is_none()
             && self.lanes.is_empty()
             && self.free.is_empty()
-            && self.frames.is_empty()
+            && self.layout.is_none()
+            && self.guides.is_none()
+    }
+
+    /// `<flow-layout>` on one side (`back`: before), when the change changed it.
+    fn layout_side(&self, back: bool) -> Option<&Option<Element>> {
+        self.layout
+            .as_deref()
+            .map(|(before, after)| if back { before } else { after })
     }
 
     /// The modes the change names, each once: those of the inputs it changed, and those whose
@@ -537,7 +568,7 @@ impl ModelChange {
     }
 
     /// Only places changed (04 S49): nothing came or went, and each item reads the same without
-    /// its `<place>`s.
+    /// its `<place>`s. The central boxes (`<flow-layout>`) are places too: layout only.
     fn places_only(&self) -> bool {
         let same =
             |a: &Element, b: &Element| crate::flow::strip_places(a) == crate::flow::strip_places(b);
@@ -546,6 +577,8 @@ impl ModelChange {
             _ => false,
         });
         inputs
+            && self.made_modes.is_empty()
+            && self.outside.is_none()
             && self.boxes.iter().all(|c| match (&c.before, &c.after) {
                 (Some(a), Some(b)) => same(&a.item, &b.item),
                 _ => false,
@@ -630,6 +663,8 @@ impl ModelChange {
         });
         self.modes.retain(|m| m != mode);
         self.marked.retain(|k| k.mode != mode);
+        // A made mode deleted since is no longer the change's to take out or put back.
+        self.made_modes.retain(|m| m.name != mode);
         !self.is_empty()
     }
 
@@ -697,6 +732,9 @@ impl ModelChange {
                 .filter_map(|c| c.side(put))
                 .map(|h| h.item.clone()),
         );
+        if let Some(side) = self.layout_side(put) {
+            profile.flow_layout.clone_from(side);
+        }
     }
 
     /// Part by part, as [`forget_mode`](Self::forget_mode) keeps a step while every box it changes
@@ -774,7 +812,22 @@ impl ModelChange {
                 c.key = flow::free_id(&held.item);
             }
         }
+        if let Some(sides) = self.layout.as_deref_mut() {
+            let (before, after) = sides;
+            for layout in [before, after].into_iter().flatten() {
+                crate::flow_layout::joined::rename_mode_in_layout(layout, old, new);
+            }
+        }
         rename_in(&mut self.modes, old, new);
+        // A made mode renamed since still goes with the Undo (16 S198).
+        for made in &mut self.made_modes {
+            if made.name == old {
+                new.clone_into(&mut made.name);
+            }
+            if made.parent.as_deref() == Some(old) {
+                made.parent = Some(new.to_owned());
+            }
+        }
         for key in self.marked.iter_mut().filter(|k| k.mode == old) {
             new.clone_into(&mut key.mode);
         }
@@ -792,10 +845,21 @@ impl ProfileModel {
         f: impl FnOnce(&mut ProfileModel) -> R,
     ) -> (R, ModelChange) {
         let capturing = Capturing::start(&self.binding_undo.capturing);
+        // The modes an insert makes are the outermost capture's (16 S198, the lead's D-3).
+        let outermost = !capturing.was;
+        if outermost {
+            self.insert_made_modes.clear();
+            self.insert_outside = None;
+        }
         let before = Capture::of(self);
         let result = f(self);
         drop(capturing);
-        let change = ModelChange::between(before, self);
+        let mut change = ModelChange::between(before, self);
+        if outermost {
+            change.made_modes = std::mem::take(&mut self.insert_made_modes);
+            // ... and so is an insert's outside part (the lead's Q4 b).
+            change.outside = self.insert_outside.take().map(Box::new);
+        }
         (result, change)
     }
 
@@ -933,6 +997,13 @@ impl ProfileModel {
             }
         };
         if inside {
+            // Inside a capture the change is the caller's; an insert's outside part goes with it (the lead's Q4 b).
+            // Only the insert's (place FlowEditor): a binding page's layout part keeps Stage 1's rule.
+            if place == StepPlace::FlowEditor {
+                if let Some(part) = page.filter(|p| p.before != p.after) {
+                    self.insert_outside = Some(part);
+                }
+            }
             return Ok(value);
         }
         let kind = if moving && !change.places_only() {
@@ -954,7 +1025,11 @@ impl ProfileModel {
         self.binding_undo.push(Step {
             label: label.to_owned(),
             place,
-            change: Change::Model { kind, change, page },
+            change: Change::Model {
+                kind,
+                change: Box::new(change),
+                page,
+            },
         });
         Ok(value)
     }
@@ -963,14 +1038,29 @@ impl ProfileModel {
     /// is as it left them, each one it puts back is in a mode the profile has, and no connection
     /// is left to a box or start that isn't there.
     pub(super) fn can_put_back(&self, change: &ModelChange, back: bool) -> Result<(), NotPlayed> {
+        // A mode the change made itself is there for its Redo: the Redo puts it back first.
+        let there = |mode: &str| {
+            self.mode_exists(mode)
+                || (!back
+                    && change.made_modes.iter().any(|m| m.name == mode)
+                    && !self.name_taken(mode, ""))
+        };
         for c in &change.inputs {
             if self.input(&c.key) != c.side(!back).map(|h| &h.item) {
                 let why = format!("{} was changed since", c.key.descriptor());
                 return Err(NotPlayed::changed(why));
             }
-            if let Some(held) = c.side(back).filter(|h| !self.mode_exists(&h.item.mode)) {
+            if let Some(held) = c.side(back).filter(|h| !there(&h.item.mode)) {
                 return Err(NotPlayed::mode_gone(&held.item.mode));
             }
+        }
+        if change
+            .layout_side(!back)
+            .is_some_and(|side| *side != self.doc.flow_layout)
+        {
+            return Err(NotPlayed::changed(
+                "the central boxes were changed since".to_owned(),
+            ));
         }
         for c in &change.boxes {
             if self.doc.action(&c.key) != c.side(!back).map(|h| &h.item) {
@@ -980,7 +1070,7 @@ impl ProfileModel {
                 )));
             }
             let lane = c.side(back).and_then(|h| lane_of(&h.item));
-            if let Some(lane) = lane.filter(|l| !self.mode_exists(&l.mode)) {
+            if let Some(lane) = lane.filter(|l| !there(&l.mode)) {
                 return Err(NotPlayed::mode_gone(&lane.mode));
             }
         }
@@ -991,6 +1081,14 @@ impl ProfileModel {
             }
             if c.side(back).is_some() && !self.mode_exists(&c.key) {
                 return Err(NotPlayed::mode_gone(&c.key));
+            }
+        }
+        // GRID hook (D-16-NO-BANDS): the ruler guides as the other side left them.
+        if let Some((before, after)) = &change.guides {
+            if &self.doc.guides != if back { after } else { before } {
+                return Err(NotPlayed::changed(
+                    "the ruler guides were moved since".to_owned(),
+                ));
             }
         }
         for c in &change.free {
@@ -1202,8 +1300,15 @@ impl ProfileModel {
     /// changed box's side tables (U-12: the input type it was made with, the one its binding
     /// gave it) are that side's again. Its object generation: a [`Play::Rollback`] gives back the
     /// one it had (the refused edit never happened, U2-1); on an Undo or Redo a box put back where
-    /// none is now, or over one of another type, is a new object, as `put_input` makes it.
+    /// none is now, or over one of another type, is a new object, as `put_input` makes it. The
+    /// modes the change made itself (an insert's, 16 S196, S198) are the one rule every list
+    /// shares (the lead's D-4): a Redo puts them back first, an Undo or a rollback takes them out
+    /// after the boxes, each only when nothing names it then (`take_made_modes_out`).
     pub(super) fn put_back_change(&mut self, change: &ModelChange, back: bool, play: Play) {
+        if !back {
+            self.put_made_modes_back(&change.made_modes);
+            self.play_outside(change, back);
+        }
         let fresh: Vec<&str> = change
             .boxes
             .iter()
@@ -1261,6 +1366,10 @@ impl ProfileModel {
                 None => self.doc.lane_places.remove(&c.key),
             };
         }
+        // GRID hook (D-16-NO-BANDS): the ruler guides of the side played.
+        if let Some((before, after)) = &change.guides {
+            self.doc.guides = if back { before } else { after }.clone();
+        }
         self.doc
             .free_controls
             .retain(|f| !change.free.iter().any(|c| c.key == flow::free_id(f)));
@@ -1271,17 +1380,30 @@ impl ProfileModel {
             let at = held.at.min(self.doc.free_controls.len());
             self.doc.free_controls.insert(at, held.item.clone());
         }
-        self.doc
-            .frames
-            .retain(|f| !change.frames.iter().any(|c| c.key == f.id));
-        let mut frames: Vec<&Held<Frame>> =
-            change.frames.iter().filter_map(|c| c.side(back)).collect();
-        frames.sort_by_key(|h| h.at);
-        for held in frames {
-            let at = held.at.min(self.doc.frames.len());
-            self.doc.frames.insert(at, held.item.clone());
+        if let Some(side) = change.layout_side(back) {
+            self.doc.flow_layout.clone_from(side);
+        }
+        if back {
+            self.take_made_modes_out(&change.made_modes);
+            self.play_outside(change, back);
         }
         self.sync();
         self.note_edit();
+    }
+
+    /// A captured insert's outside part (the lead's Q4 b): its side handed to the FlowEditor restore, which the
+    /// insert registered on this model. None registered: one log line, and the profile part stands (it played).
+    fn play_outside(&mut self, change: &ModelChange, back: bool) {
+        let Some(part) = &change.outside else {
+            return;
+        };
+        let state = if back { &part.before } else { &part.after };
+        match self.binding_undo.restores.get_mut(&StepPlace::FlowEditor) {
+            Some(restore) => restore(state),
+            None => log::warn!(
+                target: "system",
+                "An insert's Logical Device and OSC part was not played: the Binding Flow Editor can't put it back"
+            ),
+        }
     }
 }

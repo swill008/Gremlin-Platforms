@@ -19,7 +19,7 @@ impl ProfileModel {
             outside: OutsideEdits::program(),
             saved_snapshot: None,
             unsaved_seen: None,
-            load_warnings: Vec::new(),
+            load_warnings: LoadWarnings::default(),
             characters_replaced: false,
             unknown_types: Vec::new(),
             bound_types: HashMap::new(),
@@ -39,7 +39,10 @@ impl ProfileModel {
             mode_steps: modes::ModeSteps::default(),
             api_changed: Vec::new(),
             first_places: HashMap::new(),
+            new_item_grid: None,
             binding_undo: undo_list::BindingUndo::default(),
+            insert_made_modes: Vec::new(),
+            insert_outside: None,
             settings_open: false,
             doc,
         }
@@ -76,7 +79,12 @@ impl ProfileModel {
                 .ok_or_else(|| profile_error("Missing settings node in profile."))?;
             Settings::check_element(settings)?;
         }
-        let (mut doc, mode_warnings) = profile_xml::read_with_warnings(text)?;
+        // F1, F2, F3 (post-C batch 1): the reader gives an id that two starts, a start and a
+        // box, or two connections of one box or start have anew to the later one (the one
+        // owner, flow::fresh_duplicate_ids; the same file gives the same ids), so nothing is
+        // lost and the leave-out below takes only the dangling connection; it is said in one
+        // line.
+        let (mut doc, mode_warnings, fresh) = profile_xml::read_with_fresh_ids(text)?;
         let mut model = Self::new_in(ctx);
         model.fpath = fpath;
         model.settings = Settings::from_element(&doc.settings);
@@ -98,18 +106,29 @@ impl ProfileModel {
                  kept as they are.",
                 model.unknown_types.join(", ")
             );
-            model.load_warnings.push(format!(
-                "This profile has actions of a type this program doesn't have: {}. They are \
-                 kept as they are and saved with the profile, but do nothing.",
-                model.unknown_types.join(", ")
+            model.load_warnings.push(LoadWarning::new(
+                WarningKind::Note,
+                format!(
+                    "This profile has actions of a type this program doesn't have: {}. They are \
+                     kept as they are and saved with the profile, but do nothing.",
+                    model.unknown_types.join(", ")
+                ),
             ));
         }
         model.load_warnings.extend(mode_warnings);
+        if let Some(warning) = load_repair::fresh_ids_report(&doc, &fresh) {
+            model.load_warnings.push(warning);
+        }
         // 05 S67, 04 S26: a connection to a box the file doesn't have is left out and told once;
         // the file itself changes only at Save. A loop with no Wait box is no load error: the
         // graph lists it, Health names it and a Run leaves its boxes out (04 S105).
-        if let Some(text) = leave_out_missing_connections(&mut doc) {
-            model.load_warnings.push(text);
+        let left_out = leave_out_missing_connections(&mut doc);
+        // F4 (post-C batch 1; 04 S14 "written too", 16 S316): a box nothing reaches and no lane
+        // holds is kept, in the first mode's lane, and named: on the missing-connection line
+        // when the load left one out, else in a line of its own.
+        let kept = load_repair::keep_unreached_boxes(&mut doc);
+        if let Some(warning) = load_repair::kept_boxes_report(left_out, &kept) {
+            model.load_warnings.push(warning);
         }
         let inputs = doc.inputs.clone();
         model.doc = doc;
@@ -270,10 +289,13 @@ impl ProfileModel {
             .count();
         if count > 0 {
             let plural = count != 1;
-            self.load_warnings.push(format!(
-                "{count} binding{} in this profile {} on OSC inputs that no longer exist; they are kept but do nothing.",
-                if plural { "s" } else { "" },
-                if plural { "are" } else { "is" },
+            self.load_warnings.push(LoadWarning::new(
+                WarningKind::Note,
+                format!(
+                    "{count} binding{} in this profile {} on OSC inputs that no longer exist; they are kept but do nothing.",
+                    if plural { "s" } else { "" },
+                    if plural { "are" } else { "is" },
+                ),
             ));
         }
     }
@@ -325,8 +347,10 @@ impl ProfileModel {
     /// profile read that way is never written back ([`crate::file_text::kept_as_it_was`]).
     pub fn note_characters_replaced(&mut self) {
         self.characters_replaced = true;
-        self.load_warnings
-            .push(crate::error::CHARACTERS_REPLACED_SENTENCE.to_owned());
+        self.load_warnings.push(LoadWarning::new(
+            WarningKind::Repaired,
+            crate::error::CHARACTERS_REPLACED_SENTENCE.to_owned(),
+        ));
     }
 
     /// True when the file's read replaced characters ([`Self::note_characters_replaced`]).
@@ -336,7 +360,13 @@ impl ProfileModel {
 
     /// What to tell the user after the load.
     pub fn load_warnings(&self) -> &[String] {
-        &self.load_warnings
+        self.load_warnings.texts()
+    }
+
+    /// The load warnings with what each says the reader did (H9): the converter's read-back
+    /// fails on a repair or a drop and lists a note.
+    pub fn load_warnings_with_kinds(&self) -> Vec<LoadWarning> {
+        self.load_warnings.all()
     }
 
     /// Action types in the file this program doesn't have.

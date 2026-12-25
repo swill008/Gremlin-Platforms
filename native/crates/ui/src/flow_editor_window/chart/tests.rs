@@ -129,6 +129,7 @@ fn chart_of(xml: &str) -> Value {
     let known = Known {
         facts: None,
         run: FlowRunState::default(),
+        values: Default::default(),
     };
     build(&model, &known, &View::Everything, "").json
 }
@@ -139,10 +140,8 @@ fn line(chart: &Value, id: &str) -> String {
         .unwrap()
         .iter()
         .find(|b| b["id"] == id)
-        .unwrap_or_else(|| panic!("no box {id}: {chart}"))["line"]
-        .as_str()
-        .unwrap()
-        .to_owned()
+        .map(crate::flow_editor_window::box_lines::joined_text)
+        .unwrap_or_else(|| panic!("no box {id}: {chart}"))
 }
 
 /// 16 S67, S109 (CHECK-PF-TEXT should-fix 1-4): a box's settings line is its settings, never
@@ -155,7 +154,7 @@ fn line(chart: &Value, id: &str) -> String {
 fn each_box_line_says_its_own_settings_never_its_title() {
     let chart = chart();
     assert_eq!(line(&chart, "t1"), "750 ms");
-    assert_eq!(line(&chart, "st1"), "one memory");
+    assert_eq!(line(&chart, "st1"), "one memory · 0.50 s");
     assert_eq!(line(&chart, "rc1"), "Cubic Spline");
     assert_eq!(line(&chart, "cd1"), "Button 5 held?");
     assert_eq!(line(&chart, "cd2"), "Throttle Button 5 held?");

@@ -10,8 +10,8 @@
 
 use std::collections::HashMap;
 
-use super::arrange::{box_rect, span, Rect};
-use super::{lay_out, LayoutInput, Shown, CHIP, LANE_HEAD, ROW};
+use super::arrange::{box_rect, height_of, span, Rect};
+use super::{lay_out, LayoutInput, Shown, BOX, CHIP, LANE_HEAD, ROW};
 use crate::flow::Place;
 
 /// One incoming item that has a place: the mode it will be drawn in, the point it comes with and
@@ -34,17 +34,22 @@ pub fn arrival_shifts(input: &LayoutInput, arriving: &[Arriving]) -> HashMap<Str
         shown: Shown::Everything,
         placed: input.placed,
         lanes: input.lanes,
+        heights: input.heights,
     };
     let laid = lay_out(&everything);
     let mut covered: Vec<Rect> = Vec::new();
     for (id, at) in &laid.places {
-        covered.push(box_rect(*at, span(laid.gates.contains_key(id))));
+        covered.push(box_rect(
+            *at,
+            span(laid.gates.contains_key(id)),
+            height_of(&everything, id),
+        ));
     }
     for (mode, claim) in laid.gates.values() {
-        covered.push(box_rect(*mode, 1));
-        covered.push(box_rect(*claim, 1));
+        covered.push(box_rect(*mode, 1, BOX.h));
+        covered.push(box_rect(*claim, 1, BOX.h));
     }
-    covered.extend(laid.free.values().map(|at| box_rect(*at, 1)));
+    covered.extend(laid.free.values().map(|at| box_rect(*at, 1, BOX.h)));
     for lane in &laid.lanes {
         if let Some(at) = lane.inherited_place {
             covered.push(Rect {
@@ -65,7 +70,8 @@ pub fn arrival_shifts(input: &LayoutInput, arriving: &[Arriving]) -> HashMap<Str
         let block: Vec<Rect> = arriving
             .iter()
             .filter(|a| a.mode == lane.mode)
-            .map(|a| box_rect(a.place, span(a.start)))
+            // An incoming item's drawn height isn't known here: `BOX.h`.
+            .map(|a| box_rect(a.place, span(a.start), BOX.h))
             .collect();
         let Some(top) = block.iter().map(|r| r.y).min() else {
             continue;

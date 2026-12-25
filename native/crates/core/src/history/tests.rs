@@ -558,12 +558,18 @@ fn an_old_whole_profile_is_restored_as_a_copy_in_the_new_layout() {
     let _ = std::fs::remove_dir_all(dir);
 }
 
+/// The smallest profile the program opens.
+const SMALL_PROFILE: &str = "<profile version=\"17\"><inputs/><settings><startup-mode>Last Active\
+</startup-mode><macro-default-delay>0.05</macro-default-delay></settings><library/><modes>\
+<mode>Default</mode></modes></profile>";
+
 #[test]
 fn a_whole_profile_is_written_as_a_copy_and_outside_folders_ask() {
     // test_history_restore::test_a_whole_profile_is_written_as_a_copy;
     // test_history_robust::test_a_profile_restore_anywhere_else_asks_and_writes_nothing
     let (h, host, dir, _) = setup(FakeHost::default());
-    let packed = crate::stores::history_pack_text("<profile>x</profile>");
+    // A profile the program opens (post-C batch 2: a copy that doesn't open is not written).
+    let packed = crate::stores::history_pack_text(SMALL_PROFILE);
     let id = h.record(
         "profile",
         "Saved P",
@@ -586,7 +592,7 @@ fn a_whole_profile_is_written_as_a_copy_and_outside_folders_ask() {
         written[0].0,
         Path::new("profiles").join("P (history 2026-05-30 00.13.20 after).xml")
     );
-    assert_eq!(written[0].1, "<profile>x</profile>");
+    assert_eq!(written[0].1, SMALL_PROFILE);
     // The same copy name exists: a number is added.
     lock(&host.existing).insert(written[0].0.clone());
     assert!(h
@@ -1183,8 +1189,8 @@ impl HistoryFiles for Counting {
     fn append_area(&self, area: &str, text: &str) -> io::Result<()> {
         self.inner.append_area(area, text)
     }
-    fn write_area(&self, area: &str, text: &str) -> io::Result<()> {
-        self.inner.write_area(area, text)
+    fn write_area(&self, area: &str, data: &[u8]) -> io::Result<()> {
+        self.inner.write_area(area, data)
     }
     fn remove_area(&self, area: &str) -> io::Result<()> {
         self.inner.remove_area(area)
@@ -1316,3 +1322,6 @@ fn norm_keeps_its_result_after_the_move() {
     assert_eq!(helpers::norm(None), "");
     assert_eq!(helpers::id_of(Some(&json!("{AB-12}"))), "ab12");
 }
+
+/// The damaged-file study's History faults (Q3b H1-H3).
+mod damaged;

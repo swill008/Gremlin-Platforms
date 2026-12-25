@@ -4,10 +4,12 @@
 // The Binding Flow Editor's menu bar (16 S57-S60, S101; 01 S66): File, Edit, View, Insert,
 // Arrange and Help, each row with its key beside it (the keys themselves are FlowKeys.qml).
 // What can't be used now is greyed, as in the Device Mapping Editor (07 S135): Insert,
-// Delete and Duplicate, and Insert › Action…, while the profile is running, Undo and Redo while a box's settings
-// are open or the newest step can't be undone now. Stage 2 rows (Save as Flow…, Insert ›
-// Flow…) are not shown (01 S66). Every row runs a declared action of flow_actions.js
-// through the window's act(id, args).
+// Delete and Duplicate while the profile is running, Undo and Redo while a box's settings
+// are open or the newest step can't be undone now. Save as Flow… (16 S58, S177) is greyed
+// until a box is selected and works while the profile runs; Import Flow… is not in this menu
+// (it is the Action Library's). Insert › Flow… is the Insert group's row (01 S66). Every row
+// runs a declared action of flow_actions.js or flow_make_actions.js through the window's
+// act(id, args).
 // Part of WindowBindingFlowEditor.qml (_menuBar); names it uses are the window's.
 
 import QtQuick
@@ -16,6 +18,7 @@ import QtQuick.Layouts
 import Gremlin.Menus
 
 import "flow_actions.js" as FlowActions
+import "flow_snap.js" as FlowSnap
 
 ThemedMenuBar {
     id: _menuBar
@@ -27,6 +30,14 @@ ThemedMenuBar {
         objectName: "flowMenuFile"
         title: "File"
         compact: false
+        ThemedMenuItem {
+            actionId: "flowEditor.flow.save"
+            text: "Save as Flow…"
+            // Greyed until a box (not a control) is selected (S58, S177); never for the Run.
+            enabled: _win.editor.saveFlowReason.length === 0
+            onTriggered: _win.act("flow.save", {}, "menu-item")
+        }
+        ThemedMenuSeparator {}
         ThemedMenuItem {
             actionId: "flowEditor.window.close"
             text: "Close"
@@ -121,6 +132,95 @@ ThemedMenuBar {
             onTriggered: {
                 _win.act("followPresses", { on: checked }, "menu-item")
                 checked = Qt.binding(() => _win.editor.followPresses)
+            }
+        }
+        // On by default: each control's lights fade 2 s after its last event; off, they stay
+        // until that control's next event (16 S107, D-16-LIGHTS-PER-CONTROL).
+        ThemedMenuItem {
+            actionId: "flowEditor.fadeHighlights"
+            text: "Fade Highlights"
+            checkable: true
+            checked: _win.editor.fadeHighlights
+            onTriggered: {
+                _win.act("fadeHighlights", { on: checked }, "menu-item")
+                checked = Qt.binding(() => _win.editor.fadeHighlights)
+            }
+        }
+        ThemedMenuSeparator {}
+        // The ruler guides' rows (16 S339; the user, grid question 22 a), the map editor's.
+        ThemedMenuItem {
+            actionId: "flowEditor.guides.show"
+            text: "Show Guides"
+            hint: "Ctrl+;"
+            checkable: true
+            checked: _win.guidesOn
+            onTriggered: {
+                _win.act("guides.show", { on: checked }, "menu-item")
+                checked = Qt.binding(() => _win.guidesOn)
+            }
+        }
+        ThemedMenuItem {
+            actionId: "flowEditor.guides.clear"
+            text: "Clear Guides"
+            enabled: FlowActions.hasGuides(_win)
+            onTriggered: _win.act("guides.clear", {}, "menu-item")
+        }
+        // The Device Mapping Editor's grid rows and keys (16 S59, D-16-NO-BANDS; 07 S133), the
+        // Flow Editor's own copy; the Size picks have no key.
+        ThemedMenu {
+            objectName: "flowMenuGrid"
+            title: "Grid"
+            ThemedMenuItem {
+                actionId: "flowEditor.grid.show"
+                text: "Show Grid"
+                hint: "Ctrl+'"
+                checkable: true
+                checked: _win.gridOn
+                onTriggered: {
+                    _win.act("grid.show", { on: checked }, "menu-item")
+                    checked = Qt.binding(() => _win.gridOn)
+                }
+            }
+            ThemedMenuSeparator {}
+            ThemedMenu {
+                objectName: "flowMenuGridSize"
+                title: "Size"
+                Repeater {
+                    model: FlowSnap.SIZES
+                    ThemedMenuItem {
+                        actionId: "flowEditor.grid.size"
+                        required property int modelData
+                        text: String(modelData)
+                        checkable: true
+                        checked: _win.gridSize === modelData
+                        onTriggered: {
+                            _win.act("grid.size", { size: String(modelData) }, "menu-item")
+                            checked = Qt.binding(() => _win.gridSize === modelData)
+                        }
+                    }
+                }
+            }
+        }
+        ThemedMenuItem {
+            actionId: "flowEditor.snap.grid"
+            text: "Snap to Grid"
+            hint: "Ctrl+Shift+'"
+            checkable: true
+            checked: _win.snapOn
+            onTriggered: {
+                _win.act("snap.grid", { on: checked }, "menu-item")
+                checked = Qt.binding(() => _win.snapOn)
+            }
+        }
+        ThemedMenuItem {
+            actionId: "flowEditor.snap.entities"
+            text: "Snap to Entities"
+            hint: "Ctrl+Shift+;"
+            checkable: true
+            checked: _win.snapEntOn
+            onTriggered: {
+                _win.act("snap.entities", { on: checked }, "menu-item")
+                checked = Qt.binding(() => _win.snapEntOn)
             }
         }
         ThemedMenuSeparator {}

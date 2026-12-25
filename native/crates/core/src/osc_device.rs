@@ -21,7 +21,7 @@ use crate::error::Quiet;
 use crate::event::InputType;
 use crate::notices::{Notice, NoticeHub, Origin, Topic};
 use crate::osc_files::{self, OscResult, RowsSource, SaveRows, KEY, SERVER_KEY};
-use crate::osc_rows::{IdSource, OscRow, OscRows, RowError};
+use crate::osc_rows::{IdSource, OscRow, OscRows, RowError, SETTING_KEYS};
 use crate::owners::{Doc, OscFilesOwner};
 use crate::sync::lock;
 use crate::trace::Tracer;
@@ -49,6 +49,10 @@ struct Inner {
     label: String,
     /// The revision the last save snapshot had.
     pending: Option<u64>,
+    /// OSC's whole targets list when it was changed in memory and not saved yet (an insert's Create, 16 S197,
+    /// 09 S200; D-Q10 a); None: the file's list stands. Kept here, not in the rows: the OSC page's own Undo reloads
+    /// the rows (`load_dict`), which must not drop it.
+    targets: Option<Vec<Doc>>,
 }
 
 /// The rows and the edit note, shared with OSC's file owner (`OscFiles::with_rows`).
@@ -64,6 +68,7 @@ impl DeviceState {
                 serial: 0,
                 label: String::new(),
                 pending: None,
+                targets: None,
             }),
         })
     }
@@ -76,6 +81,18 @@ impl DeviceState {
             layout: normalize_layout(&Value::Object(rows.layout.clone())),
             names: rows.names.clone(),
             loaded: rows.names_loaded.clone(),
+            targets: inner
+                .targets
+                .as_ref()
+                .map(|all| Value::Array(all.iter().cloned().map(Value::Object).collect())),
+        }
+    }
+
+    /// A save that began at `revision` went through: the targets it wrote are the file's now, unless they changed
+    /// while it was written (they stay to save).
+    fn targets_saved_at(inner: &mut Inner, revision: Option<u64>) {
+        if revision.is_none_or(|r| r == inner.rows.revision()) {
+            inner.targets = None;
         }
     }
 }
@@ -96,10 +113,20 @@ impl RowsSource for DeviceState {
     fn rows_saved(&self, names: &Doc) {
         let mut inner = lock(&self.inner);
         inner.rows.names_loaded = names.clone();
-        match inner.pending.take() {
+        let revision = inner.pending.take();
+        Self::targets_saved_at(&mut inner, revision);
+        match revision {
             Some(revision) => inner.rows.mark_saved_at(revision),
             None => inner.rows.mark_saved(),
         }
+    }
+
+    fn pending_targets(&self) -> Option<Vec<Doc>> {
+        lock(&self.inner).targets.clone()
+    }
+
+    fn targets_written(&self) {
+        lock(&self.inner).targets = None;
     }
 }
 
@@ -214,6 +241,142 @@ impl OscDevice {
         self.with_rows(|r| r.delete(uid))
     }
 
+    /// An OSC input made in memory from a row as OSC's file holds one (`type`, `label` = its address, `uid`, `id`,
+    /// and [`SETTING_KEYS`]); says nothing. `dirty()` is true (the title shows `*`), and the next File › Save Profile
+    /// writes it (09 S46). The one rule for a Device Pack import (which saves after, as it always has) and an
+    /// insert's Create (16 S197, 09 S200; D-Q10 a: saved with the next save). An empty `type` is a button; a `uid`
+    /// is kept, an `id` kept when free.
+    pub fn create_from_row(&self, row: &Doc) -> Result<OscRow, RowError> {
+        let text = |key: &str| match row.get(key) {
+            Some(Value::String(s)) => s.clone(),
+            Some(Value::Null) | None => String::new(),
+            Some(other) => other.to_string(),
+        };
+        let kind = match text("type").as_str() {
+            "" => InputType::JoystickButton,
+            word => InputType::from_name(word).map_err(|error| RowError {
+                value: error.to_string(),
+            })?,
+        };
+        let settings: Doc = SETTING_KEYS
+            .iter()
+            .filter_map(|key| Some(((*key).to_owned(), row.get(*key)?.clone())))
+            .collect();
+        let uid = text("uid");
+        let id = row.get("id").and_then(Value::as_i64);
+        self.with_rows(|rows| {
+            rows.create(
+                kind,
+                &text("label"),
+                (!uid.is_empty()).then_some(uid.as_str()),
+                id,
+                &settings,
+            )
+        })
+    }
+
+    /// An insert's Undo: the OSC input with this uid taken out, in memory (to save, `*`). False, and nothing
+    /// changes, when it isn't there. Says nothing (the caller says `oscDeviceModified`).
+    pub fn take_out_input_unsaved(&self, uid: &str) -> bool {
+        self.with_rows(|rows| rows.by_uid(uid).is_some() && rows.delete(uid).is_ok())
+    }
+
+    /// An insert's Create (16 S197, 09 S200; D-Q10 a): a Send OSC target (`id`, `name`, `host`, `port`) added after
+    /// the ones here, in memory. Every reader of the targets sees it at once ([`OscFilesOwner::read_targets`]),
+    /// `dirty()` is true (the title shows `*`), and the next File › Save Profile writes it with the inputs, in one
+    /// write. Ok(false), nothing changed, when a target with its id is here already. Says nothing (the caller says
+    /// `oscServerSettingsChanged`, as a targets write does). Err: OSC's targets couldn't be read.
+    pub fn add_target_unsaved(&self, target: &Doc) -> Result<bool, String> {
+        let id = target_id(target);
+        let mut all = self.files.read_targets().map_err(|e| e.to_string())?;
+        if all.iter().any(|held| target_id(held) == id) {
+            return Ok(false);
+        }
+        all.push(
+            ["id", "name", "host", "port"]
+                .into_iter()
+                .filter_map(|key| Some((key.to_owned(), target.get(key)?.clone())))
+                .collect(),
+        );
+        let mut next = || self.files.new_id();
+        let all = osc_files::clean_targets(
+            Some(&Value::Array(all.into_iter().map(Value::Object).collect())),
+            &mut next,
+        )
+        .map_err(|e| e.to_string())?;
+        let mut inner = lock(&self.state.inner);
+        inner.targets = Some(all);
+        inner.rows.changed();
+        Ok(true)
+    }
+
+    /// An insert's Undo: the target with this id taken out, in memory (to save, `*`). False, and nothing changes,
+    /// when it isn't here (or OSC's targets can't be read). Says nothing.
+    pub fn take_out_target_unsaved(&self, id: &str) -> bool {
+        let Ok(mut all) = self.files.read_targets() else {
+            return false;
+        };
+        let before = all.len();
+        all.retain(|held| target_id(held) != id.trim());
+        if all.len() == before {
+            return false;
+        }
+        let mut inner = lock(&self.state.inner);
+        inner.targets = Some(all);
+        inner.rows.changed();
+        true
+    }
+
+    /// A FlowEditor step's Undo or Redo of an in-place edit (an OSC input's address edited from its box): the input
+    /// with `row`'s uid set to `row` where it is, in memory (`OscRows::replace`; its place in the list kept). Ok(false),
+    /// nothing changed, when no input has that uid (the caller puts it back). Says nothing.
+    pub fn replace_input_unsaved(&self, row: &Doc) -> Result<bool, RowError> {
+        self.with_rows(|rows| rows.replace(row))
+    }
+
+    /// OSC's targets list as changed in memory and not saved yet (an insert's Create, an in-place edit); None when
+    /// nothing waits (the file's list stands).
+    pub fn targets_unsaved(&self) -> Option<Vec<Doc>> {
+        lock(&self.state.inner).targets.clone()
+    }
+
+    /// A Send OSC target (`id`, `name`, `host`, `port`) put in place of the one with its id, where it is, in memory:
+    /// every reader sees it at once, `dirty()` (the title's `*`), the next File › Save Profile writes it. Ok(false),
+    /// nothing changed, when no target has its id or it is the same already. Says nothing. Err: OSC's targets
+    /// couldn't be read.
+    pub fn replace_target_unsaved(&self, target: &Doc) -> Result<bool, String> {
+        let id = target_id(target);
+        let all = self.files.read_targets().map_err(|e| e.to_string())?;
+        let Some(at) = all.iter().position(|held| target_id(held) == id) else {
+            return Ok(false);
+        };
+        let mut fresh: Doc = ["id", "name", "host", "port"]
+            .into_iter()
+            .filter_map(|key| Some((key.to_owned(), target.get(key)?.clone())))
+            .collect();
+        let mut next = || self.files.new_id();
+        if let Some(clean) = osc_files::clean_targets(
+            Some(&Value::Array(vec![Value::Object(fresh.clone())])),
+            &mut next,
+        )
+        .map_err(|e| e.to_string())?
+        .pop()
+        {
+            fresh = clean;
+        }
+        let mut held = all[at].clone();
+        held.extend(fresh);
+        if held == all[at] {
+            return Ok(false);
+        }
+        let mut all = all;
+        all[at] = held;
+        let mut inner = lock(&self.state.inner);
+        inner.targets = Some(all);
+        inner.rows.changed();
+        Ok(true)
+    }
+
     /// `load_dict(data, keep_unreadable=...)`.
     pub fn load_dict(&self, data: &Value, keep_unreadable: bool) {
         self.with_rows(|r| r.load_dict(data, keep_unreadable));
@@ -249,6 +412,8 @@ impl OscDevice {
             // written another way (Module Setup, Device Pack) are kept.
             rows.names_loaded = rows.names.clone();
             rows.mark_saved();
+            // The file is read again (Discard, a reload): targets changed in memory are dropped too (09 S46).
+            inner.targets = None;
         }
         osc_files::clean_server(doc.get(SERVER_KEY))
     }
@@ -265,6 +430,7 @@ impl OscDevice {
         }
         let mut inner = lock(&self.state.inner);
         inner.rows.names_loaded = rows.names;
+        DeviceState::targets_saved_at(&mut inner, Some(revision));
         inner.rows.mark_saved_at(revision);
         Ok(true)
     }
@@ -333,4 +499,9 @@ impl OscDevice {
         self.note_edit(label);
         self.say(Topic::OscDeviceModified);
     }
+}
+
+/// A target's id, trimmed ("" when it has none).
+fn target_id(target: &Doc) -> String {
+    osc_files::stripped(target.get("id"))
 }

@@ -157,6 +157,10 @@ OT8_TEST_FILES: dict[str, str] = {
         "its update-window part writes old-layout files for the converter to "
         "convert (16 S302)"
     ),
+    "native/crates/actions/tests/converted_condition_run.rs": (
+        "converts an old Condition profile and runs it: a converter test, it goes "
+        "with the converter (the lead, post-C)"
+    ),
 }
 # (iii) Kept old on purpose and staying: the converter's own tests and the reader
 # tests of the refusals (WAVE1-PC-BLOCKERS). `tests_v17.rs` holds the "only version
@@ -164,11 +168,15 @@ OT8_TEST_FILES: dict[str, str] = {
 KEPT_OLD_ON_PURPOSE = (
     "native/crates/core/src/converter/",
     "native/crates/core/tests/convert_fixtures.rs",
-    "native/crates/actions/tests/converted_condition_run.rs",
     "native/crates/core/src/profile_model/tests_load.rs",
     "native/crates/core/src/stores/old_pack.rs",
     "native/crates/core/src/stores/tests/pack_layout.rs",
     "native/crates/core/src/profile_xml/tests_v17.rs",
+    # W1 F6: a new-layout file that says version 14-16, on purpose.
+    "native/crates/core/src/profile_model/testdata/q3_h6_v17_marked_16.xml",
+    "native/crates/core/src/profile_model/tests_damaged.rs",
+    # V3: a History snapshot in the new layout that says version 16, on purpose.
+    "native/crates/core/src/history/testdata/q3c_hp1_snapshot_v17_marked_16.xml",
 )
 # (iv) Guards that quote an old name to forbid it (each with its reason), and this
 # guard, which quotes the patterns.

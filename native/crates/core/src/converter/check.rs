@@ -186,6 +186,7 @@ fn old_place(
 
 /// What the old document means.
 fn old_meaning(root: &Element) -> Result<Meaning, String> {
+    let root = &old_reader::with_own_ids(root, &mut super::ids_from(""));
     let actions: Vec<&Element> = old_reader::library_actions(root).collect();
     let library = OldLibrary::new(actions.iter().copied());
     let mut out = Meaning::default();

@@ -43,6 +43,21 @@ impl InputType {
             .map_or("invalid", |(_, n)| n)
     }
 
+    /// The word a row or a load line names this kind of control by, one owner for the OSC and
+    /// the Logical Device pages: "Axis", "Button", "Hat", "Key", "Mouse button", "Virtual button",
+    /// "Input" (never a code spelling like "Virtual_button").
+    pub fn control_word(self) -> &'static str {
+        match self {
+            Self::JoystickAxis => "Axis",
+            Self::JoystickButton => "Button",
+            Self::JoystickHat => "Hat",
+            Self::Keyboard => "Key",
+            Self::Mouse => "Mouse button",
+            Self::VirtualButton => "Virtual button",
+            Self::Invalid => "Input",
+        }
+    }
+
     /// `InputType.to_enum`: case-insensitive.
     pub fn from_name(text: &str) -> Result<Self> {
         let lower = text.trim().to_lowercase();

@@ -1278,10 +1278,16 @@ fn the_dialog_counts_only_the_connections_still_to_go() {
 /// as one Undo step), and its words name connections.
 #[test]
 fn the_treat_as_question_does_not_say_it_cannot_be_undone() {
+    // The question's words have one owner, treat_as.js, which InputBehavior.qml asks.
     let qml = include_str!("../../../../../qml/InputBehavior.qml");
-    assert!(!qml.contains("undoable: false"));
-    assert!(qml.contains("note: \""));
-    assert!(qml.contains("connection it has now."));
+    assert!(
+        qml.contains("TreatAs.question("),
+        "the window asks treat_as.js"
+    );
+    let words = include_str!("../../../../../qml/treat_as.js");
+    assert!(!words.contains("undoable: false") && !qml.contains("undoable: false"));
+    assert!(words.contains("note: "));
+    assert!(words.contains("connection it has now."));
 }
 
 /// 04 S49: the control box dialog's `refusal` names why an edit is refused (the profile runs), and

@@ -28,7 +28,7 @@ TestCase {
                 mouseRows: {
                     var out = []
                     for (var i = 0; i < 60; i++)
-                        out.push({ group: "Mouse", text: "Row " + i, keys: i === 3 ? "Drag from a point to a box, or from a box to a point" : "Ctrl+W" })
+                        out.push({ group: "Mouse", text: "Row " + i, keys: i === 3 ? "Drag from a point to a box, or from a box to a point, to connect them; drop a box on a connection to put it between" : "Ctrl+W" })
                     return out
                 }
             }
@@ -63,7 +63,8 @@ TestCase {
     }
 
     // A long key text wraps in a column of at most 55% of the row and its row grows; a short
-    // one keeps the usual height. Fails on the old code: one unbroken line ran past the row.
+    // one keeps the usual height (the text is long enough to pass 55% of the row in any font).
+    // Fails on the old code: one unbroken line ran past the row.
     function test_a_long_key_text_wraps_and_the_row_grows() {
         var win = createTemporaryObject(harness, testCase)
         var view = find("shortcutsList", win.contentItem)
@@ -84,5 +85,24 @@ TestCase {
         verify(longRow.keys.width <= longRow.row.width * 0.55 + 1)
         verify(longRow.keys.contentHeight > shortRow.keys.contentHeight)
         verify(longRow.row.height > shortRow.row.height)
+    }
+
+    // A short key text lays out on one line at the user's window width (07 S133): its column is
+    // as wide as the text's own laid-out width. Fails on the old code: the column was the tight
+    // bounding width, one character short, so "Ctrl+Z" wrapped as "Ctrl+" / "Z".
+    function test_a_short_key_text_stays_on_one_line() {
+        var win = createTemporaryObject(harness, testCase)
+        var view = find("shortcutsList", win.contentItem)
+        tryVerify(function() { return find("shortcutKeys", view.contentItem) !== null })
+        var checked = 0
+        for (var i = 0; i < view.contentItem.children.length; i++) {
+            var k = find("shortcutKeys", view.contentItem.children[i])
+            if (!k || k.text === "" || k.text.indexOf("Drag") === 0)
+                continue
+            compare(k.lineCount, 1, "'" + k.text + "' wrapped")
+            verify(k.width >= k.implicitWidth, "'" + k.text + "' column " + k.width + " < text " + k.implicitWidth)
+            checked++
+        }
+        verify(checked > 0)
     }
 }

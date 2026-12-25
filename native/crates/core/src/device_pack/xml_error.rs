@@ -301,11 +301,12 @@ pub enum FileKind {
 /// The plain sentence for a file that can't be read (gripe 92): the parser's or the
 /// loader's own words never reach a window. Callers log the exact `reason`.
 /// "This file uses the old layout. Update it to open it." (a profile or pack in the layout
-/// before the Binding Flow Editor), "The file is empty." (no XML at all), "This isn't a
-/// profile file." / "This isn't a device file." (not XML, or not a device file), "This
-/// profile was made by a newer version of the program.", a declared encoding this program
-/// can't read (its own sentence, naming it: [`crate::file_text::RefusedEncoding`]) and
-/// otherwise "This file can't be read.".
+/// before the Binding Flow Editor), "This file says version N but is already in the new
+/// layout." (16 S279), "This file is nested too deeply to read." (F7), "The file is empty."
+/// (no XML at all), "This isn't a profile file." / "This isn't a device file." (not XML, or
+/// not a device file), "This profile was made by a newer version of the program.", a declared
+/// encoding this program can't read (its own sentence, naming it:
+/// [`crate::file_text::RefusedEncoding`]) and otherwise "This file can't be read.".
 pub fn plain_read_reason(kind: FileKind, reason: &str) -> String {
     // ONE-TIME (OT-8): before "newer version" and the generic sentence (16 S304, S305).
     if reason.contains(crate::error::OLD_LAYOUT_SENTENCE) {
@@ -313,6 +314,17 @@ pub fn plain_read_reason(kind: FileKind, reason: &str) -> String {
     }
     if let Some(refused) = refused_encoding(reason) {
         return refused.to_owned();
+    }
+    // ONE-TIME (OT-8): a new-layout file that says version 14-16 (16 S279), the shared sentence.
+    for version in crate::profile_xml::OLD_VERSIONS {
+        let sentence = crate::error::already_new_layout_sentence(version);
+        if reason.contains(&sentence) {
+            return sentence;
+        }
+    }
+    // F7: a file nested too deeply is refused in the reader's own sentence.
+    if reason.contains(crate::error::NESTED_TOO_DEEPLY_SENTENCE) {
+        return crate::error::NESTED_TOO_DEEPLY_SENTENCE.to_owned();
     }
     let xml_parse = reason.contains(": line ") && reason.contains(", column ");
     if reason.contains("no element found") {

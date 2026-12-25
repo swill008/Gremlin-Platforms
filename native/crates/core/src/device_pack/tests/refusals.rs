@@ -414,3 +414,57 @@ fn missing_logical_inputs_are_named_or_created() {
     );
     assert_eq!(out.wires.unwrap().logical, ["uid-7"]);
 }
+
+/// C3 (the lead: "the report says 'Added' only when it really is"): when the Logical Device's
+/// file isn't saved (a damaged file refused, a write error), nothing was added: no "Added"
+/// line, the save's sentence, the existing "aren't here yet" line, and the inputs made are taken
+/// back out. FAILS on ea1c74c7f: the report said "Added to the Logical Device: Button 7." and
+/// the input stayed.
+#[test]
+fn logical_inputs_are_not_said_added_when_their_file_isnt_saved() {
+    let logical_child = WIRE_CHILD
+        .replace("map-to-vjoy", "map-to-logical-device")
+        .replace(
+            "<property type=\"int\"><name>vjoy-device-id</name><value>2</value></property>",
+            "<property type=\"string\"><name>logical-input-type</name><value>Button</value></property><property type=\"int\"><name>logical-input-id</name><value>7</value></property>",
+        );
+    let wires = serde_json::json!({
+        "modes": [{"name": "Default", "inputs": [input_block("button", 1, "Default", "97b77b40-07d8-11f0-8028-444553540000")]}],
+        "actions": [WIRE_ACTION, logical_child],
+        "tree": {},
+    })
+    .to_string();
+    let pack = simple_pack(SIMPLE_MODULE, &wires);
+    let refused =
+        crate::logical_device::damaged_file_sentence(std::path::Path::new("C:\\m\\module.json"));
+    let write_error = crate::stores::last_write_failure_notice_closed();
+    for said in [refused, write_error] {
+        let dir = Dir::new();
+        let store = FakeStore::new(&dir.0);
+        let world = FakeWorld {
+            logical_save_fails: Some(said.clone()),
+            ..FakeWorld::default()
+        };
+        let imp = PackImport::new(&store, &world);
+        let mut profile = empty_profile();
+        let mut sel = selection(&["wire:Default"]);
+        sel.create_logical = true;
+        let out = imp.apply_zip(&pack, "Right stick", &sel, Some(&mut profile), false, RIGHT);
+        assert!(out.ok, "{}", out.error);
+        assert!(
+            !out.report.contains("Added to the Logical Device"),
+            "{}",
+            out.report
+        );
+        assert!(out.report.contains(&said), "{}", out.report);
+        assert!(out.report.contains(
+            "These actions send to Logical Device inputs that aren't here yet, so they do nothing until you add those inputs: Button 7."
+        ), "{}", out.report);
+        assert_eq!(lock(&world.made).len(), 1);
+        assert_eq!(lock(&world.removed).as_slice(), ["uid-7"], "taken back out");
+        assert!(
+            out.wires.unwrap().logical.is_empty(),
+            "nothing for Restore Import to save"
+        );
+    }
+}

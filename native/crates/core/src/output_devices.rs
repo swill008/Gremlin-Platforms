@@ -56,6 +56,31 @@ pub struct DriverIds {
     pub hats: BTreeSet<u32>,
 }
 
+impl DriverIds {
+    /// The driver lists the device: it gives it ids of some kind.
+    fn lists_device(&self) -> bool {
+        !(self.axes.is_empty() && self.buttons.is_empty() && self.hats.is_empty())
+    }
+}
+
+/// The ids of `kind` a vJoy output module's claim offers (05 S118): the claim cut to the ids
+/// the vJoy driver gives the device. When the driver doesn't list the device (`None`, or no
+/// ids of any kind) the module's own claim stands uncut, as the card keeps it ("available:
+/// False"). A key claim is never cut.
+pub fn claimed_ids(claim: &Claim, driver: Option<&DriverIds>, kind: Kind) -> BTreeSet<u32> {
+    let own = claim.ids(kind);
+    let Some(ids) = driver.filter(|ids| ids.lists_device()) else {
+        return own;
+    };
+    let has = match kind {
+        Kind::Axis => &ids.axes,
+        Kind::Button => &ids.buttons,
+        Kind::Hat => &ids.hats,
+        Kind::Key => return own,
+    };
+    own.intersection(has).copied().collect()
+}
+
 /// What a call changed, in the order its signals are sent.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Event {
@@ -205,14 +230,14 @@ impl OutputDevices {
             .into_iter()
             .map(|module| {
                 let ids = driver.remove(&module.vjoy_id).unwrap_or_default();
-                let available =
-                    !(ids.axes.is_empty() && ids.buttons.is_empty() && ids.hats.is_empty());
-                let mut claim = module.claim;
-                if available {
-                    claim.axes = claim.axes.intersection(&ids.axes).copied().collect();
-                    claim.buttons = claim.buttons.intersection(&ids.buttons).copied().collect();
-                    claim.hats = claim.hats.intersection(&ids.hats).copied().collect();
-                }
+                let available = ids.lists_device();
+                let cut = |kind| claimed_ids(&module.claim, Some(&ids), kind);
+                let claim = Claim {
+                    axes: cut(Kind::Axis),
+                    buttons: cut(Kind::Button),
+                    hats: cut(Kind::Hat),
+                    ..module.claim.clone()
+                };
                 (
                     i64::from(module.vjoy_id),
                     DestModule {

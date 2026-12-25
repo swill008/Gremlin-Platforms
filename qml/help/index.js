@@ -9,6 +9,7 @@
 .import "home_devices.js" as HomeDevices
 .import "device_bindings_actions.js" as DeviceBindingsActions
 .import "binding_flow_editor.js" as BindingFlowEditor
+.import "action_library.js" as ActionLibrary
 .import "flow_action_kinds.js" as FlowActionKinds
 .import "logical_device.js" as LogicalDevice
 .import "osc.js" as Osc
@@ -21,7 +22,7 @@
 .import "plugins.js" as Plugins
 
 function _modules() {
-    return [GettingStarted, HomeDevices, DeviceBindingsActions, BindingFlowEditor, FlowActionKinds,
+    return [GettingStarted, HomeDevices, DeviceBindingsActions, BindingFlowEditor, ActionLibrary, FlowActionKinds,
             LogicalDevice, Osc, Modes, DeviceMappingEditor, DeviceLibrary, Tools, OptionsProfile,
             UpdateFiles, Plugins]
 }

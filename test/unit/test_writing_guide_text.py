@@ -4,8 +4,10 @@
 
 """Reader-facing text follows claude/writing-guide.md (section 8).
 
-Checks Help topics (qml/help/*.js), What's New (release-notes/*.md) and
-sentence-like string literals in qml/*.qml for: a sentence over 25 words, a
+Checks Help topics (qml/help/*.js), What's New (release-notes/*.md),
+sentence-like string literals in qml/*.qml and the built-in flows' texts
+(native/crates/core/src/action_library/starter/*.gflow: What it does, Where to
+use it, the How it flows notes and Settings you'll want to change) for: a sentence over 25 words, a
 Help paragraph over 3 sentences, a spec or decision number, a filler word, an
 exclamation mark, and glossary "instead of" words. Text inside straight
 quotes is on-screen text quoted from the program and is not checked."""
@@ -14,7 +16,10 @@ from __future__ import annotations
 
 import html
 import re
+import sys
 from pathlib import Path
+
+import pytest
 
 _ROOT = Path(__file__).resolve().parents[2]
 
@@ -202,6 +207,49 @@ def test_whats_new_follows_guide() -> None:
     for where, text in _news_blocks():
         fails += _check("news", where, text, False)
     assert not fails, f"{len(fails)} What's New problems:\n" + "\n".join(fails)
+
+
+# ---- Built-in flows -----------------------------------------------------------
+
+_FLOW_TEXT = re.compile(
+    r"<(description|where-to-use|note|settings-to-change)\b[^>]*>([^<]*)</\1>"
+)
+
+
+def _flow_blocks() -> list[tuple[str, str]]:
+    """(where, text) of each built-in flow's description, texts and notes."""
+    starter = _ROOT / "native" / "crates" / "core" / "src" / "action_library" / "starter"
+    blocks: list[tuple[str, str]] = []
+    for path in sorted(starter.glob("*.gflow")):
+        src = path.read_text(encoding="utf-8")
+        for m in _FLOW_TEXT.finditer(src):
+            n = src.count("\n", 0, m.start()) + 1
+            blocks.append((f"{path.name}:{n}", html.unescape(m.group(2))))
+    return blocks
+
+
+def test_built_in_flow_text_follows_guide() -> None:
+    fails: list[str] = []
+    for where, text in _flow_blocks():
+        fails += _check("flow", where, text, True)
+    assert not fails, f"{len(fails)} built-in flow text problems:\n" + "\n".join(fails)
+
+
+def test_the_flow_scan_reads_each_text_of_a_built_in(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A long sentence in a flow file's text is found, on its line."""
+    starter = tmp_path / "native" / "crates" / "core" / "src" / "action_library" / "starter"
+    starter.mkdir(parents=True)
+    long = " ".join(["word"] * 26) + "."
+    (starter / "01-x.gflow").write_text(
+        f"<gremlin-flow>\n<name>{long}</name>\n<description>Fine.</description>\n"
+        f"<texts><where-to-use>{long}</where-to-use></texts></gremlin-flow>\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(sys.modules[__name__], "_ROOT", tmp_path)
+    fails = [f for w, s in _flow_blocks() for f in _check("flow", w, s, True)]
+    assert len(fails) == 1 and fails[0].startswith("01-x.gflow:4: 26 words"), fails
 
 
 # ---- Window text ------------------------------------------------------------

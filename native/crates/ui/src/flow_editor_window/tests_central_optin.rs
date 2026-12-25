@@ -1,0 +1,263 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! A central box only when the person makes one (16 S70; the user, 2026-12-24: "Gates stay one
+//! per path, as in Stage 1, and can be moved. Right-clicking a Mode or Claim gate offers Make a
+//! Central Box, which joins every path in that lane that passes the same gate. Right-clicking
+//! the central box offers Split into Gates, which puts them back. Your choice is saved with the
+//! profile's layout, and nothing combines on its own."; and on the Pause gate: "yes, add the
+//! Pause central box after the Claim box"), through the window's real chart path.
+//!
+//! The first three use only `chart_json` and fail on the code that drew a central box for every
+//! gate two paths pass (16 S70 before): it drew them with nothing joined, a Claim gate drawn
+//! once beside a joined Mode gate, and a Pause gate drawn once for every device's paths. The
+//! others use `join_central`, `split_central` and `move_central`, which it doesn't have.
+
+use gremlin_core::flow::Place;
+use gremlin_core::flow_layout::joined::joined_of;
+use serde_json::{json, Value};
+use std::sync::atomic::Ordering;
+
+use super::tests_central::{
+    binding, bindings, chart_of, editor, env_with, gates, lane, only, place, row_starts, Path, SIX,
+    STICK, THROTTLE,
+};
+
+fn mode_only() -> String {
+    r#"
+    <flow-layout>
+        <central-box id="jm" mode="Default" gate="mode"/>
+    </flow-layout>"#
+        .to_owned()
+}
+
+fn stick_claim() -> String {
+    format!(
+        r#"
+    <flow-layout>
+        <central-box id="jc" mode="Default" gate="claim" device="{STICK}"/>
+    </flow-layout>"#
+    )
+}
+
+/// Six of the stick's paths and two of the throttle's in Default.
+fn eight() -> Vec<Path> {
+    let mut paths = SIX.to_vec();
+    paths.push(Path("t1", THROTTLE, "Default", 1));
+    paths.push(Path("t2", THROTTLE, "Default", 2));
+    paths
+}
+
+fn kinds(b: &Value, key: &str) -> Vec<String> {
+    b[key]
+        .as_object()
+        .map(|o| o.keys().cloned().collect())
+        .unwrap_or_default()
+}
+
+/// Nothing joined: every path keeps its own Mode and Claim gate, and while paused its own Pause
+/// gate; no gate is drawn once. Fails on the old code: it drew a Mode and a Claim gate once.
+#[test]
+fn with_nothing_joined_every_binding_keeps_its_own_gates() {
+    let env = env_with(&eight(), "Default", "");
+    let ed = editor(&env);
+    let default = lane(&chart_of(&ed), "Default").clone();
+    assert!(default.get("central").is_none(), "{default}");
+    for b in bindings(&default) {
+        assert!(b.get("through").is_none(), "{b}");
+        let own = kinds(b, "gate_places");
+        assert!(
+            own.contains(&"mode".to_owned()) && own.contains(&"claim".to_owned()),
+            "{b}"
+        );
+    }
+    env.paused.store(true, Ordering::SeqCst);
+    let default = lane(&chart_of(&ed), "Default").clone();
+    assert!(default.get("central").is_none(), "{default}");
+    for b in bindings(&default) {
+        assert!(kinds(b, "gate_places").contains(&"pause".to_owned()), "{b}");
+    }
+}
+
+/// A joined Mode gate is drawn once for the lane's paths; the Claim gates stay on their paths.
+/// Fails on the old code: it also drew a Claim gate once for each device.
+#[test]
+fn a_joined_mode_gate_keeps_the_claim_gates_on_their_paths() {
+    let env = env_with(&eight(), "Default", &mode_only());
+    let ed = editor(&env);
+    let default = lane(&chart_of(&ed), "Default").clone();
+    let mode = only(&default, "mode");
+    assert_eq!(mode["id"], "jm");
+    assert_eq!(row_starts(mode).len(), 8);
+    assert!(gates(&default, "claim").is_empty(), "{default}");
+    for b in bindings(&default) {
+        assert_eq!(kinds(b, "gate_places"), ["claim"], "{b}");
+        assert_eq!(b["joinable"], json!(["claim"]), "{b}");
+    }
+}
+
+/// While paused, the joined Claim gate of the stick gets a Pause gate drawn once right after it
+/// for its six paths; the throttle's paths, in no Claim gate drawn once, keep their own Pause
+/// gates. Fails on the old code: it drew a Pause gate once for the throttle's two paths too.
+#[test]
+fn paused_a_joined_claim_box_gets_its_pause_box_and_the_rest_their_own() {
+    let env = env_with(&eight(), "Default", &stick_claim());
+    env.paused.store(true, Ordering::SeqCst);
+    let ed = editor(&env);
+    let default = lane(&chart_of(&ed), "Default").clone();
+    let claim = only(&default, "claim");
+    let pause = only(&default, "pause");
+    assert_eq!(row_starts(pause), row_starts(claim));
+    assert_eq!(pause["device"], STICK);
+    assert_eq!(pause["id"], "jc");
+    assert_eq!(
+        place(&pause["place"]),
+        Place {
+            x: place(&claim["place"]).x + gremlin_core::flow_layout::COLUMN,
+            y: place(&claim["place"]).y
+        }
+    );
+    assert!(gates(&default, "mode").is_empty());
+    for start in ["t1", "t2"] {
+        let b = binding(&default, start);
+        assert!(kinds(b, "gate_places").contains(&"pause".to_owned()), "{b}");
+        assert!(b.get("through").is_none(), "{b}");
+    }
+}
+
+/// Make a Central Box on a path's Mode gate joins every path of the lane, as one step named
+/// "Make a Central Box", saved in the profile's `<flow-layout>` where the gates' rules draw it
+/// (a world point: its drawn place, D-16-WORLD-CANVAS); Split into Gates puts the paths'
+/// own gates back, as one step; Undo brings the box back.
+#[test]
+fn make_a_central_box_and_split_it_into_gates() {
+    let env = env_with(&SIX, "Default", "");
+    let mut ed = editor(&env);
+    let before = lane(&chart_of(&ed), "Default").clone();
+    assert_eq!(binding(&before, "s3")["joinable"], json!(["mode", "claim"]));
+    let answer: Value = serde_json::from_str(&ed.join_central("s3", "mode")).expect("JSON");
+    let id = answer["central"].as_str().expect("an id").to_owned();
+    assert_eq!(ed.undo_text(), "Undo Make a Central Box");
+    let default = lane(&chart_of(&ed), "Default").clone();
+    let mode = only(&default, "mode");
+    assert_eq!(mode["id"], id.as_str());
+    assert_eq!(row_starts(mode), ["s1", "s2", "s3", "s4", "s5", "s6"]);
+    assert!(gates(&default, "claim").is_empty());
+    assert_eq!(binding(&default, "s3")["joinable"], json!(["claim"]));
+
+    // The same place as a joined gate with none saved: the rules' place, as a world point.
+    let ruled = env_with(&SIX, "Default", &mode_only());
+    let ruled_mode = only(lane(&chart_of(&editor(&ruled)), "Default"), "mode").clone();
+    assert_eq!(mode["place"], ruled_mode["place"]);
+    let drawn = place(&mode["place"]);
+    assert!(
+        mode.get("origin").is_none(),
+        "a world point needs no origin: {mode}"
+    );
+    let saved = joined_of(env.model.lock().unwrap().document());
+    assert_eq!(saved.len(), 1);
+    assert_eq!(saved[0].place, Some(drawn));
+
+    assert_eq!(ed.split_central(&id), "");
+    assert_eq!(ed.undo_text(), "Undo Split into Gates");
+    let default = lane(&chart_of(&ed), "Default").clone();
+    assert!(default.get("central").is_none(), "{default}");
+    assert!(joined_of(env.model.lock().unwrap().document()).is_empty());
+    assert_eq!(env.model.lock().unwrap().document().flow_layout, None);
+    ed.undo();
+    assert_eq!(
+        only(lane(&chart_of(&ed), "Default"), "mode")["id"],
+        id.as_str()
+    );
+}
+
+/// Make a Central Box on a Claim gate joins that device's paths of the lane only.
+#[test]
+fn a_claim_box_joins_its_devices_paths() {
+    let env = env_with(&eight(), "Default", "");
+    let mut ed = editor(&env);
+    let answer: Value = serde_json::from_str(&ed.join_central("t1", "claim")).expect("JSON");
+    assert!(answer["central"].is_string(), "{answer}");
+    let default = lane(&chart_of(&ed), "Default").clone();
+    let claim = only(&default, "claim");
+    assert_eq!(claim["device"], THROTTLE);
+    assert_eq!(row_starts(claim), ["t1", "t2"]);
+    assert!(gates(&default, "mode").is_empty());
+    assert!(kinds(binding(&default, "s1"), "gate_places").contains(&"claim".to_owned()));
+}
+
+/// Make a Central Box is refused where no other drawn path of the lane passes the gate, on a
+/// gate already drawn once, and on any gate but Mode or Claim; nothing changes.
+#[test]
+fn make_a_central_box_needs_another_path_at_the_same_gate() {
+    let env = env_with(
+        &[
+            Path("s1", STICK, "Default", 1),
+            Path("t1", THROTTLE, "Default", 1),
+        ],
+        "Default",
+        "",
+    );
+    let mut ed = editor(&env);
+    let none = "No other path in this mode passes this gate.";
+    assert_eq!(ed.join_central("s1", "claim"), none);
+    assert_eq!(
+        binding(lane(&chart_of(&ed), "Default"), "s1")["joinable"],
+        json!(["mode"])
+    );
+    assert!(ed.join_central("s1", "mode").contains("central"));
+    assert_eq!(ed.join_central("t1", "mode"), none);
+    assert_ne!(ed.join_central("s1", "pause"), "");
+    assert_eq!(joined_of(env.model.lock().unwrap().document()).len(), 1);
+}
+
+/// A central box moves like any item: `central.move` takes its world point (its drawn place, as
+/// the canvas sends it, D-16-WORLD-CANVAS), saves it as one step "Move Central Box", and the
+/// chart draws it there; a move while the profile runs is allowed, as a box's is.
+#[test]
+fn a_moved_central_box_is_saved_as_a_world_point_and_drawn_there() {
+    let env = env_with(&SIX, "Default", "");
+    let mut ed = editor(&env);
+    let answer: Value = serde_json::from_str(&ed.join_central("s1", "mode")).expect("JSON");
+    let id = answer["central"].as_str().unwrap().to_owned();
+    let mode = only(lane(&chart_of(&ed), "Default"), "mode").clone();
+    let drawn = place(&mode["place"]);
+    env.running.store(true, Ordering::SeqCst);
+    let world = Place {
+        x: drawn.x + 40,
+        y: drawn.y + 20,
+    };
+    assert_eq!(ed.move_central(&id, world.x, world.y), "");
+    assert_eq!(ed.undo_text(), "Undo Move Central Box");
+    let moved = only(lane(&chart_of(&ed), "Default"), "mode").clone();
+    assert_eq!(
+        place(&moved["place"]),
+        Place {
+            x: drawn.x + 40,
+            y: drawn.y + 20
+        }
+    );
+    assert_eq!(
+        joined_of(env.model.lock().unwrap().document())[0].place,
+        Some(world)
+    );
+    assert_ne!(ed.move_central("nope", 0, 0), "");
+}
+
+/// Why the first end-to-end run drew no central box (a guard of today's rule, passes as it
+/// is): the editor opened on one control (Show Only the Picked Control, as `window.open` with a
+/// control does) draws that control's one path, and a joined gate is drawn once only while two
+/// or more of its paths are drawn, so the path keeps its own gates; Show Everything draws the
+/// joined boxes.
+#[test]
+fn one_controls_view_draws_its_own_gates_and_everything_the_central_box() {
+    let env = env_with(&eight(), "Default", &mode_only());
+    let mut ed = editor(&env);
+    assert_eq!(ed.show_control(STICK, "button 1", "Default"), "");
+    let one = lane(&chart_of(&ed), "Default").clone();
+    assert!(one.get("central").is_none(), "{one}");
+    assert_eq!(bindings(&one).len(), 1, "{one}");
+    assert!(kinds(binding(&one, "s1"), "gate_places").contains(&"mode".to_owned()));
+    assert_eq!(ed.show_everything(), "");
+    let all = lane(&chart_of(&ed), "Default").clone();
+    assert_eq!(row_starts(only(&all, "mode")).len(), 8, "{all}");
+}

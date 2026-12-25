@@ -53,6 +53,12 @@ pub struct Plan {
     pub osc_target_moves: BTreeMap<String, String>,
     /// The Send OSC targets neither here nor in the file, by name.
     pub lost_osc_targets: Vec<String>,
+    /// How many of the file's boxes the import brings (P1's line counts only these).
+    pub file_boxes: usize,
+    /// The boxes that had the id of a box before them in the file and were given a fresh one
+    /// (P1): `(id_key of the fresh id, the box's name)`, in file order. Nothing reaches them: the
+    /// load's one rule keeps each (a lane of its own stays; with none, the first mode's lane).
+    pub fresh_boxes: Vec<(String, String)>,
     /// The file's free control boxes in the selected modes (16 S63, S97; D-16-FREE-CONTROL), each
     /// with no device: the import puts them on the device it imports onto.
     pub free: Vec<crate::flow::FreeControl>,
@@ -260,6 +266,9 @@ pub struct WiresUndo {
     pub osc_targets: Vec<String>,
     /// The import put the device in the profile's device list: it wasn't there.
     pub remembered: bool,
+    /// The boxes the import kept in a lane with nothing reaching them (P1's boxes given new ids),
+    /// as the profile holds them: Restore Import takes them out too (rv4-S1).
+    pub kept_boxes: Vec<String>,
     /// The profile's free control boxes before the import replaced the device's (None: it
     /// didn't get that far).
     pub free: Option<Vec<crate::flow::FreeControl>>,
@@ -318,9 +327,14 @@ pub fn parse_guid(text: &str) -> Option<String> {
     ok.then_some(n)
 }
 
-/// The actions with everything they name moved.
+/// The actions with everything they name moved, their Logical Device uids in the one canonical
+/// case (C3) as the profile's boxes hold them, so "the same box already here?" compares like
+/// with like.
 pub(super) fn moved_blocks(blocks: &[String], moves: &RefMoves) -> Vec<String> {
-    blocks.iter().map(|block| rewrite(block, moves)).collect()
+    blocks
+        .iter()
+        .map(|block| crate::pack_refs::lower_logical_uids_in(&rewrite(block, moves)))
+        .collect()
 }
 
 /// Moves everything the profile's actions name.

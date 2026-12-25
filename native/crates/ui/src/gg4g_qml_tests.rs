@@ -230,11 +230,12 @@ fn greyed_controls_name_their_reason_through_the_shared_handler() {
     assert!(find.contains("_bar.layout.settingsOpen ? Style.closeSettingsToUndo : \"\""));
     assert!(find.contains("_bar.layout.settingsOpen ? Style.closeSettingsToRedo : \"\""));
     let editor = src(include_str!("../../../../qml/WindowBindingFlowEditor.qml"));
+    // A value open in place holds Undo as a settings window does (16 S84; edit on the chart).
     assert!(editor.contains(
-        "_editor.settingsOpen ? Style.closeSettingsToUndo : \"There is nothing to undo.\""
+        "_editor.settingsOpen || _editor.valueEditing ? Style.closeSettingsToUndo : \"There is nothing to undo.\""
     ));
     assert!(editor.contains(
-        "_editor.settingsOpen ? Style.closeSettingsToRedo : \"There is nothing to redo.\""
+        "_editor.settingsOpen || _editor.valueEditing ? Style.closeSettingsToRedo : \"There is nothing to redo.\""
     ));
     assert!(find.contains("undoOffTip: _bar.locked ? Style.stopToEdit"));
     assert!(find.contains("redoOffTip: _bar.locked ? Style.stopToEdit"));
@@ -273,4 +274,20 @@ fn very_small_text_is_one_step_larger() {
     let face = src(include_str!("../../../../qml/VkbRigFace.qml"));
     assert!(face.contains("Math.round(Style.dp(10)) + \"px sans-serif\""));
     // Chips on the map keep following the zoom: their own sizing is not touched here.
+}
+
+/// Trial 8b item 63 (04 S46): a Change Mode box whose target mode the profile doesn't have
+/// says so in its settings, in the model's own warning words (the ones Health shows), under
+/// the combo boxes. Old source: a blank "Switch to mode" box with no words.
+#[test]
+fn a_change_mode_box_names_its_missing_mode_in_its_settings() {
+    let qml = src(include_str!(
+        "../../../../action_plugins/change_mode/ChangeModeAction.qml"
+    ));
+    assert!(qml.contains("objectName: \"changeModeMissingMode\""));
+    assert!(qml.contains("const items = action.userFeedback"));
+    assert!(qml.contains("if (items[i][\"type\"] >= 2)"));
+    assert!(qml.contains("text: _root.missingModeText"));
+    assert!(qml.contains("visible: text.length > 0"));
+    assert!(qml.contains("_missingMode.visible ? _missingMode.height"));
 }

@@ -57,24 +57,29 @@ TestCase {
                 property int zoomPercent: 100
                 property bool running: false
                 property bool paused: false
+                // The box Before you insert is open (the chart takes no insert meanwhile).
+                property bool insertOpen: false
                 // What checkConnection and checkInsert answer.
                 property string refuse: ""
                 property string insertRefuse: ""
                 property var checks: []
-                property var titles: []
                 signal found()
                 function checkConnection(from, point, to) {
                     checks.push([from, point, to])
                     return refuse
                 }
                 function checkInsert(name, onto) { return insertRefuse }
-                function laneTitle(mode, shown) {
-                    titles.push([mode, shown])
-                    return "Mode " + mode + " · " + shown + " shown"
-                }
+                // What checkFromSetup answers (a Setup control onto a box's way in).
+                property string setupRefuse: ""
+                function checkFromSetup(device, control, target) { return setupRefuse }
                 // What insertMenu answers (OfferedKinds JSON).
                 property string kinds: "{\"quick\":[],\"groups\":[]}"
                 function insertMenu(box, point) { return kinds }
+                // Why a connection or a control box (binding) can't move earlier or later ("" when
+                // it can, 16 S21): "<id> earlier" / "<id> later" -> the reason.
+                property var moveWhys: ({})
+                function connectionMoveReason(id, earlier) { return moveWhys[id + (earlier ? " earlier" : " later")] || "" }
+                function bindingMoveReason(start, earlier) { return moveWhys[start + (earlier ? " earlier" : " later")] || "" }
                 function pressFound(device, control) {}
             }
 
@@ -89,42 +94,50 @@ TestCase {
 
     property var win: null
 
+    // lights_json of one control's record (each control has its own lights,
+    // D-16-LIGHTS-PER-CONTROL): its key and a new `n` each time, so it counts as a new event.
+    property int _lightsN: 0
+    function oneControl(record) {
+        _lightsN++
+        var entry = Object.assign({ key: "dev/button 3", n: _lightsN }, record)
+        return JSON.stringify({ status: record.status || "", controls: [entry] })
+    }
+
     // One lane, a binding s1 (T.16000M · Button 3) -> Tempo b1; Tempo's short
     // point -> Smart Toggle b2 (1) and Map to vJoy b3 (2); b2 -> b3; Wait b4
     // loops back to b2. A second lane, Combat, with an inherited chip.
     function smallChart() {
         return JSON.stringify({
             layout: layout,
-            size: { w: 1200, h: 520 },
+            bounds: { x: 0, y: 0, w: 1200, h: 520 },
             lanes: [
-                { mode: "Default", title: "Mode Default", active: true, total: 1, top: 0, height: 400,
-                  rest_top: 300,
+                { mode: "Default", title: "Mode Default", active: true, rect: { x: 0, y: 0, w: 1200, h: 400 },
                   bindings: [{ start: "s1", n: 0, placed: false,
                                control: { device: "dev", device_name: "T.16000M", control: "button 3",
                                           label: "Button 3" },
-                               place: { x: 24, y: 40 }, origin: { x: 0, y: 0 },
+                               place: { x: 24, y: 40 },
                                gates: { mode: { text: "Mode: Default · active", state: "active" },
                                         claim: { text: "claimed: T.16000M", state: "active" }, pause: false },
                                gate_places: { mode: { x: 224, y: 40 }, claim: { x: 424, y: 40 } } }] },
-                { mode: "Combat", title: "Mode Combat · inherits from Default", active: false, total: 0,
-                  top: 400, height: 120, rest_top: 440, inherited_top: 440,
+                { mode: "Combat", title: "Mode Combat · inherits from Default", active: false,
+                  rect: { x: 0, y: 400, w: 1200, h: 120 },
                   inherited: { text: "Button 3 · inherited from Default", sub: "they run Default's paths above",
-                               id: "inherited/Combat", place: { x: 24, y: 440 }, origin: { x: 0, y: 440 } },
+                               id: "inherited/Combat", place: { x: 24, y: 440 } },
                   bindings: [] }
             ],
             boxes: [
                 { id: "b1", kind: "tempo", name: "Tempo", line: "short 300 ms", lane: 0, binding: "s1",
-                  place: { x: 624, y: 40 }, origin: { x: 0, y: 0 }, placed: false, keeps_running_while_paused: false,
+                  place: { x: 624, y: 40 }, placed: false, keeps_running_while_paused: false,
                   points: [{ name: "short", label: "short", number_shown: true },
                            { name: "long", label: "long", number_shown: false }] },
                 { id: "b2", kind: "smart-toggle", name: "Smart Toggle", line: "one memory", lane: 0,
-                  place: { x: 824, y: 40 }, origin: { x: 0, y: 20 }, placed: false, keeps_running_while_paused: false,
+                  place: { x: 824, y: 40 }, placed: false, keeps_running_while_paused: false,
                   points: [{ name: "out", label: "out", number_shown: false }] },
                 { id: "b3", kind: "map-to-vjoy", name: "Map to vJoy", line: "vJoy 1 · Button 5", lane: 0,
-                  place: { x: 824, y: 140 }, origin: { x: 0, y: 20 }, placed: false, keeps_running_while_paused: false,
+                  place: { x: 824, y: 140 }, placed: false, keeps_running_while_paused: false,
                   points: [] },
                 { id: "b4", kind: "wait", name: "Wait", line: "200 ms", lane: 0,
-                  place: { x: 1024, y: 140 }, origin: { x: 0, y: 0 }, placed: false, keeps_running_while_paused: false,
+                  place: { x: 1024, y: 140 }, placed: false, keeps_running_while_paused: false,
                   points: [{ name: "out", label: "", number_shown: false }] }
             ],
             connections: [
@@ -153,9 +166,9 @@ TestCase {
                          keeps_running_while_paused: false })
         }
         return JSON.stringify({
-            layout: layout, size: { w: 800, h: 40 + 80 * 500 },
-            lanes: [{ mode: "Default", title: "Mode Default", active: true, total: 500, top: 0,
-                      height: 40 + 80 * 500, rest_top: 40 + 80 * 500, bindings: bindings }],
+            layout: layout, bounds: { x: 0, y: 0, w: 800, h: 40 + 80 * 500 },
+            lanes: [{ mode: "Default", title: "Mode Default", active: true,
+                      rect: { x: 0, y: 0, w: 800, h: 40 + 80 * 500 }, bindings: bindings }],
             boxes: boxes, connections: []
         })
     }
@@ -301,6 +314,30 @@ TestCase {
         compare(callsOf("connection.moveLater")[0].args.connection, "c2")
     }
 
+    // 16 S21 (changed 2026-12-24, Move Earlier/Later at the ends a), as the Mapping Editor's
+    // 07 S135: at the ends the connection's and the control box's Move Earlier / Move Later
+    // stay in the menu, greyed, with the reason as the tip; the other direction is on. Fails
+    // on the old code: the connection's rows were hidden (no shownOff) and the control
+    // box's were always on.
+    function test_move_rows_at_the_ends_stay_greyed_with_the_reason() {
+        win.ed.moveWhys = { "c2 earlier": "It is already the first connection.",
+                            "s1 later": "It is already the last binding." }
+        var c = win.canvas.menu.modelFor({ kind: "connection", connection: "c2" })
+        compare(c.quick[0].text, "Move Earlier")
+        compare(c.quick[0].enabled, false)
+        compare(c.quick[0].shownOff, true)
+        compare(c.quick[0].tip, "It is already the first connection.")
+        compare(c.quick[1].text, "Move Later")
+        compare(c.quick[1].enabled, true)
+        var s = win.canvas.menu.modelFor({ kind: "start", node: win.canvas.nodes["s1"] })
+        compare(s.quick[1].text, "Move Earlier")
+        compare(s.quick[1].enabled, true)
+        compare(s.quick[2].text, "Move Later")
+        compare(s.quick[2].enabled, false)
+        compare(s.quick[2].shownOff, true)
+        compare(s.quick[2].tip, "It is already the last binding.")
+    }
+
     // Insert is the row menu's submenu, from the one OfferedKinds converter
     // (control_menu_insert.js): on empty chart a kind runs box.add there; on a
     // control's box it runs box.add after it, with no point.
@@ -322,8 +359,9 @@ TestCase {
 
     // ---- selecting and moving (16 S82, S96) -----------------------------------
 
-    // One call for the grabbed box, in saved units (drawn place less its
-    // `origin`, user question 16 a); Rust moves the rest of the selection.
+    // One call for the grabbed box, at its world point (its drawn place as it
+    // is, D-16-WORLD-CANVAS); Rust moves the rest of the selection. Fails on the
+    // old code: it sent the drawn place less the box's `origin` (its band's top).
     function test_a_move_of_selected_boxes_is_one_call_on_release() {
         win.ed.selectionJson = JSON.stringify({ boxes: ["b2", "b3"], connections: [] })
         var m = mouse()
@@ -336,7 +374,7 @@ TestCase {
         mouseRelease(m, 910, 70)
         var moves = callsOf("box.move")
         compare(moves.length, 1)
-        compare(moves[0].args, { box: "b2", x: 854, y: 40 })
+        compare(moves[0].args, { box: "b2", x: 854, y: 60 })
         compare(callsOf("select.box").length, 0)
     }
 
@@ -367,8 +405,9 @@ TestCase {
 
     // D-16-MOVE-ANY (16 S72, S74, S96): a gate and a lane's inherited chip take a
     // click selection and a drag moves them, one box.move on release in saved
-    // units (a gate's from its control's box, the chip's from its row). Fails
-    // on the old code: a press on a gate or a chip ran nothing.
+    // units (a gate's from its control's box, the chip's its world point,
+    // D-16-WORLD-CANVAS). Fails on the old code: a press on a gate or a chip ran
+    // nothing; then the chip's place was sent from its row's top.
     function test_a_gate_takes_a_click_selection_and_a_drag_moves_it() {
         mouseClick(mouse(), 300, 68)
         var picks = callsOf("select.box")
@@ -394,7 +433,7 @@ TestCase {
         dragPath(p.x, p.y, p.x + 40, p.y + 12, true)
         var moves = callsOf("box.move")
         compare(moves.length, 1)
-        compare(moves[0].args, { box: "inherited/Combat", x: 64, y: 12 })
+        compare(moves[0].args, { box: "inherited/Combat", x: 64, y: 452 })
     }
 
     // ---- zoom and lanes (16 S102-S104) -----------------------------------------
@@ -502,48 +541,52 @@ TestCase {
         verify(find("flowBox:s0") === null)
     }
 
-    // A small lane scroll or a resize step keeps the boxes already made
+    // A small scroll or a resize step keeps the boxes already made
     // (16 S103); before, each one made every box again.
-    function test_a_small_lane_scroll_or_resize_remakes_nothing() {
+    function test_a_small_scroll_or_resize_remakes_nothing() {
         win.ed.chartJson = bigChart()
+        var view = find("flowCanvasView")
         var box = find("flowBox:s2")
         var lane = find("flowLane:Default")
         verify(box !== null)
-        win.canvas.setLaneScroll(0, 40)
-        compare(win.canvas.scrollOf(0), 40)
+        view.contentY = 40
         verify(find("flowBox:s2") === box)
         win.height = 660
         verify(find("flowLane:Default") === lane)
         verify(find("flowBox:s2") === box)
         // Far away, what is made follows.
-        win.canvas.setLaneScroll(0, 20000)
+        view.contentY = 20000
         verify(find("flowBox:s2") === null)
     }
 
     // A new view (status_json.shown) brings each lane's first binding into view (2.3).
     function test_a_new_view_brings_its_bindings_into_view() {
         win.ed.chartJson = bigChart()
-        win.canvas.setLaneScroll(0, 20000)
+        var view = find("flowCanvasView")
+        view.contentY = 20000
         verify(find("flowBox:s0") === null)
         win.ed.statusJson = JSON.stringify({ view: "View 100%", shown: "Showing: Stick · Button 1" })
         tryVerify(function() { return find("flowBox:s0") !== null })
-        compare(win.canvas.scrollOf(0), 0)
+        compare(view.contentY, 0)
     }
 
-    function test_a_scrolling_lane_says_how_many_are_shown() {
+    // 16 S104 is removed (D-16-WORLD-CANVAS): a band has no count of what it
+    // shows and no scroll of its own. Fails on the old code: a tall lane's title
+    // was the editor's "<n> shown" text and the lane had a scroll bar.
+    function test_a_band_title_is_its_own_with_no_count_and_no_scroll() {
         compare(find("flowLaneTitle", find("flowLane:Default")).text, "Mode Default")
-        compare(win.ed.titles.length, 0)
         win.ed.chartJson = bigChart()
-        var text = find("flowLaneTitle", find("flowLane:Default")).text
-        var last = win.ed.titles[win.ed.titles.length - 1]
-        compare(last[0], "Default")
-        verify(last[1] > 0 && last[1] < 500, "shown " + last[1])
-        compare(text, "Mode Default · " + last[1] + " shown")
+        compare(find("flowLaneTitle", find("flowLane:Default")).text, "Mode Default")
+        compare(find("flowLaneScroll"), null)
+        compare(win.canvas.scrollOf, undefined)
+        compare(win.canvas.setLaneScroll, undefined)
     }
 
-    function test_places_sent_undo_the_lanes_own_scroll() {
+    // The world is one plane: after a pan the places sent are world places
+    // (also true of the old code, whose lane scroll was undone; kept as a pin).
+    function test_places_sent_are_world_places_after_a_pan() {
         win.ed.chartJson = bigChart()
-        win.canvas.setLaneScroll(0, 800)
+        find("flowCanvasView").contentY = 800
         // x 700 is empty chart beside the boxes' columns.
         verify(win.canvas.dropAt("Map to vJoy", 700, 300))
         var ins = callsOf("flow.insert")
@@ -574,44 +617,180 @@ TestCase {
         compare(callsOf("flow.insert").length, 0)
     }
 
-    // The library row's drag stays inside the window (Drag.Internal), which
-    // carries no mime data: the drop reads the row's name from the dragged
-    // item's `flowItem` (EDFRAME's FlowLibraryPanel.qml).
-    function test_a_dragged_library_row_drops_by_its_name() {
-        var row = createTemporaryQmlObject("import QtQuick\nItem { property string flowItem: \"Map to vJoy\";"
-                                           + " width: 10; height: 10;"
-                                           + " Drag.keys: [\"application/x-gremlin-flow-item\"] }",
-                                           win.contentItem)
-        var at = find("flowCanvasView").mapToItem(win.contentItem, 500, 300)
-        row.x = at.x
-        row.y = at.y
-        row.Drag.active = true
-        row.Drag.drop()
-        compare(callsOf("flow.insert").length, 1)
-        compare(callsOf("flow.insert")[0].args, { item: "Map to vJoy", x: 420, y: 272, onto: "" })
+    // A library row's drag is one system drag (16 S202, D-Q3 a): the drop reads the row's key
+    // from the payload under the program's own data type, never from the dragged item, so a
+    // row from the panel and from the Action Library window are one drag. A system drag can't
+    // be driven offscreen (contract D risk 1): the event is a stand-in with the DragEvent
+    // calls the DropArea makes. Fails on f8c8078d3: dragName read `source.flowItem` ("").
+    function test_a_dragged_library_row_drops_by_its_payload() {
+        var mime = "application/x-gremlin-library-item"
+        compare(win.canvas.dragKey, mime)
+        var payload = JSON.stringify({ key: "builtIn:3", name: "Short / long press", kind: "flow",
+                                       fits: ["button"] })
+        var event = { source: null,
+                      hasFormat: function(f) { return f === mime },
+                      getDataAsString: function(f) { return f === mime ? payload : "" } }
+        compare(win.canvas.dragName(event), "builtIn:3")
+        // Anything else carries no row: no name, no drop.
+        compare(win.canvas.dragName({ source: { flowItem: "Map to vJoy" },
+                                      hasFormat: function(f) { return false },
+                                      getDataAsString: function(f) { return "" } }), "")
+        verify(win.canvas.dropAt(win.canvas.dragName(event), 500, 300))
+        compare(callsOf("flow.insert")[0].args, { item: "builtIn:3", x: 420, y: 272, onto: "" })
+    }
+
+    // 16 S192, detail 3.10 b: a library row dropped on a box's way in counts as empty chart
+    // there: inserted at that point, nothing connected. Fails on f8c8078d3: an in-point took
+    // no drop.
+    function test_a_library_drop_on_an_in_point_connects_nothing() {
+        verify(win.canvas.dropAt("builtIn:3", 824, 168))
+        var ins = callsOf("flow.insert")
+        compare(ins.length, 1)
+        compare(ins[0].args.onto, "")
+        verify(ins[0].args.x >= 0 && ins[0].args.y >= 0)
+    }
+
+    // Detail 3.10 g: while the box Before you insert is open the chart takes no other insert.
+    function test_no_drop_while_the_before_box_is_open() {
+        win.ed.insertOpen = true
+        verify(!win.canvas.dropAt("builtIn:3", 500, 300))
+        verify(!win.canvas.dropAt("builtIn:3", 104, 68))
+        compare(callsOf("flow.insert").length, 0)
+    }
+
+    // 16 S204, D-Q7 a: a control dragged from the Setup tree and dropped on a box's way in runs
+    // flowEditor.connection.fromSetup {device, control, target}. The source carries
+    // `setupControl` (FlowSetupPanel.qml); an in-window drag, so the DropArea's event has that
+    // source. Fails on f8c8078d3: the canvas took no Setup drop.
+    function test_a_setup_control_on_an_in_point_runs_from_setup() {
+        var control = { device: "dev", control: "button 3" }
+        compare(win.canvas.setupKey, "application/x-gremlin-setup-control")
+        compare(win.canvas.setupControlOf({ source: { setupControl: control } }), control)
+        compare(win.canvas.setupControlOf({ source: { flowItem: "x" } }), null)
+        verify(win.canvas.setupCheck(control, 824, 168).ok)          // Map to vJoy's way in
+        verify(win.canvas.setupDropAt(control, 824, 168))
+        var ins = callsOf("connection.fromSetup")
+        compare(ins.length, 1)
+        compare(ins[0].args, { device: "dev", control: "button 3", target: "b3" })
+        // The box lights as a library drop's target does while the drag is over it.
+        win.canvas.setupCheck(control, 824, 168)
+        compare(win.canvas.targetOf("b3"), "ok")
+        win.canvas.dropLeave()
+        compare(win.canvas.targetOf("b3"), "")
+        // A control the box doesn't take (S190) or a running profile is refused: no call.
+        win.ed.setupRefuse = "Not connected: Button 3 can't go into Map to vJoy."
+        verify(!win.canvas.setupCheck(control, 824, 168).ok)
+        verify(!win.canvas.setupDropAt(control, 824, 168))
+        win.ed.setupRefuse = ""
+        win.ed.running = true
+        verify(!win.canvas.setupDropAt(control, 824, 168))
+        compare(callsOf("connection.fromSetup").length, 1)
+    }
+
+    // 16 S204 / 16 S63: a Setup control on empty chart, a gate, a box's body or a control's box does
+    // nothing (pin).
+    function test_a_setup_control_on_empty_chart_does_nothing() {
+        var control = { device: "dev", control: "button 3" }
+        verify(!win.canvas.setupDropAt(control, 500, 300))    // empty chart
+        verify(!win.canvas.setupDropAt(control, 300, 68))     // a gate
+        verify(!win.canvas.setupDropAt(control, 704, 68))     // an action box
+        verify(!win.canvas.setupDropAt(control, 104, 68))     // a control's box
+        verify(!win.canvas.setupDropAt(null, 824, 168))       // no control carried
+        compare(callsOf("connection.fromSetup").length, 0)
+        compare(win.calls.length, 0)
+    }
+
+    // 16 S205 (source): with boxes selected, pressing one and moving it off the chart starts
+    // FlowSelectionDrag (one system drag, MIME application/x-gremlin-flow-selection, the selected
+    // ids); the boxes are not moved. Inside the chart the same move still moves the boxes (S96),
+    // and with nothing selected no drag starts. The drag runs as Qt's own in this window
+    // (`system` false): a system drag can't be driven offscreen (contract D risk 1).
+    // Fails on f8c8078d3: no FlowSelectionDrag.
+    function test_selected_boxes_start_a_selection_drag() {
+        var mime = "application/x-gremlin-flow-selection"
+        var sd = win.canvas.selectionDrag
+        sd.system = false
+        win.ed.selectionJson = JSON.stringify({ boxes: ["b1", "b2"], connections: [] })
+        var m = mouse()
+        mousePress(m, 704, 68)                     // Tempo, selected with Smart Toggle
+        mouseMove(m, 720, 80, 0, Qt.LeftButton)
+        mouseMove(m, 760, 90, 0, Qt.LeftButton)
+        verify(!sd.active)                         // still on the chart: it moves the boxes
+        mouseMove(m, 760, -10, 0, Qt.LeftButton)   // off the chart
+        verify(sd.active)
+        compare(sd.Drag.keys, [mime])
+        compare(JSON.parse(sd.Drag.mimeData[mime]), { boxes: ["b1", "b2"] })
+        compare(sd.payload, { boxes: ["b1", "b2"] })
+        mouseRelease(m, 760, -10)
+        sd.stop()
+        compare(callsOf("box.move").length, 0)
+        verify(!win.canvas.drag.kind)
+    }
+
+    function test_no_selection_drag_without_a_selection_or_inside_the_chart() {
+        var sd = win.canvas.selectionDrag
+        sd.system = false
+        // Nothing selected: a press on empty chart is a band, which never becomes a drag.
+        dragPath(500, 300, 600, -10, false)
+        verify(!sd.active)
+        mouseRelease(mouse(), 600, -10)
+        // A box moved inside the chart is a move, not a drag.
+        win.ed.selectionJson = JSON.stringify({ boxes: ["b1", "b2"], connections: [] })
+        dragPath(704, 68, 740, 100, true)
+        verify(!sd.active)
+        compare(callsOf("box.move").length, 1)
+        // A start with nothing to carry starts none.
+        verify(!sd.start([]))
+        verify(!sd.active)
     }
 
     // ---- the live layer (16 S105, S107-S113) ----------------------------------
 
+    // A control's lights (D-16-LIGHTS-PER-CONTROL): a new event on the same control
+    // replaces them.
     function test_lights_fade_after_2_s_and_a_new_record_replaces_the_old() {
         win.ed.running = true
         // The canvas's own fade (16 S107): still lit at 1.5 s, out by 2 s.
-        win.ed.lightsJson = JSON.stringify({ event: "press", at_ms: 0, boxes: [{ id: "b4" }] })
+        win.ed.lightsJson = oneControl({ event: "press", at_ms: 0, boxes: [{ id: "b4" }] })
         compare(find("flowBox:b4").light, "lit")
         wait(1500)
         compare(find("flowBox:b4").light, "lit")
         tryCompare(find("flowBox:b4"), "light", "", 1100)
-        win.ed.lightsJson = JSON.stringify({ event: "press", at_ms: 1, boxes: [{ id: "b1" }],
+        win.ed.lightsJson = oneControl({ event: "press", at_ms: 1, boxes: [{ id: "b1" }],
                                              connections: [{ id: "c2", tip: "Tempo → Smart Toggle · 0.02 ms" }] })
         compare(find("flowBox:b1").light, "lit")
         verify(find("flowConnection:c2").lit)
-        win.ed.lightsJson = JSON.stringify({ event: "release", at_ms: 2, boxes: [{ id: "b2" }] })
+        win.ed.lightsJson = oneControl({ event: "release", at_ms: 2, boxes: [{ id: "b2" }] })
         compare(find("flowBox:b1").light, "")
         compare(find("flowBox:b2").light, "lit")
         verify(!find("flowConnection:c2").lit)
         // Stopping the profile clears the lights (16 S113).
         win.ed.running = false
         compare(find("flowBox:b2").light, "")
+    }
+
+    // D-16-LIGHTS-PER-CONTROL (the user, 2026-12-24: "give the input and output a diffrent
+    // color so it stands out"): while lit, the control's box and an output box are solid
+    // bright green with dark words; a box between them is green as a lit gate is. Fails on the
+    // old code: every lit box was filled okFillDeep, near black, with light words.
+    function test_a_lit_control_box_and_output_box_are_bright() {
+        win.ed.running = true
+        win.ed.lightsJson = oneControl({ event: "press", at_ms: 1,
+                                         boxes: [{ id: "s1" }, { id: "b1" }, { id: "b3", output: true }] })
+        var body = function(id) { return find("flowBoxBody", find("flowBox:" + id)) }
+        var title = function(id) { return find("flowBoxTitle", find("flowBox:" + id)) }
+        compare(find("flowBox:b3").light, "output")
+        verify(Qt.colorEqual(body("s1").color, Style.okBright), "the control's box: " + body("s1").color)
+        verify(Qt.colorEqual(body("b3").color, Style.okBright), "the output box: " + body("b3").color)
+        verify(Qt.colorEqual(body("b1").color, Style.okFill), "a box between them: " + body("b1").color)
+        verify(Qt.colorEqual(title("s1").color, Style.okBrightText), "dark words on the bright fill")
+        verify(Qt.colorEqual(title("b3").color, Style.okBrightText), "dark words on the bright fill")
+        verify(Qt.colorEqual(title("b1").color, Style.fgStrong), "light words on green")
+        verify(!Qt.colorEqual(Style.okBrightText, Style.okBright))
+        // The profile stops: no lights (16 S113).
+        win.ed.running = false
+        verify(Qt.colorEqual(body("s1").color, Style.bgRaised))
+        verify(Qt.colorEqual(body("b3").color, Style.bgCard))
     }
 
     // The stop words stay on one line (16 S109; picture 05), so they sit in the band
@@ -622,7 +801,7 @@ TestCase {
         var words = "stopped here: TWCS Throttle Button 3 and TWCS Throttle Button 4 aren't all held"
                     + " (nothing on false)"
         win.ed.running = true
-        win.ed.lightsJson = JSON.stringify({ event: "press", at_ms: 1,
+        win.ed.lightsJson = oneControl({ event: "press", at_ms: 1,
                                              boxes: [{ id: "b1", count: "×3" }, { id: "b2", stop: words }] })
         var box = find("flowBox:b2")
         var note = find("flowBoxNote", box)
@@ -648,7 +827,7 @@ TestCase {
     function test_a_stop_turns_red_with_its_words_and_a_count_shows() {
         var words = "stopped here: Button 5 isn't held (nothing on false)"
         win.ed.running = true
-        win.ed.lightsJson = JSON.stringify({ event: "press", at_ms: 1,
+        win.ed.lightsJson = oneControl({ event: "press", at_ms: 1,
                                              boxes: [{ id: "b1", count: "×3" }, { id: "b2", stop: words }] })
         compare(find("flowBox:b2").light, "stop")
         compare(find("flowBoxNote", find("flowBox:b2")).text, words)
@@ -701,47 +880,71 @@ TestCase {
         compare(Find.devices(list), ["dev"])
         var values = { button: 0, axis: 0 }
         var read = function(device, kind, index) { return values[kind] }
-        var t = Find.tick(list, read, {})
+        // A stand-in for the program's Significance (the editor's axisSignificant).
+        var sig = function(device, index, value) { return value > 0.5 }
+        var t = Find.tick(list, read, {}, sig, 0)
         compare(t.hit, null)
         values.button = 1
-        t = Find.tick(list, read, t.prev)
+        t = Find.tick(list, read, t.prev, sig, 50)
         compare(t.hit.control, "button 3")
-        t = Find.tick(list, read, t.prev)
+        t = Find.tick(list, read, t.prev, sig, 100)
         compare(t.hit, null)
         values.button = 0
         values.axis = 0.65
-        t = Find.tick(list, read, t.prev)
+        t = Find.tick(list, read, t.prev, sig, 150)
         compare(t.hit.control, "axis 1")
         values.axis = 0.4
-        t = Find.tick(list, read, t.prev)
+        t = Find.tick(list, read, t.prev, sig, 200)
         compare(t.hit, null)
         values.axis = 0.2
-        t = Find.tick(list, read, t.prev)
+        t = Find.tick(list, read, t.prev, sig, 250)
         values.axis = 0.5
-        t = Find.tick(list, read, t.prev)
+        t = Find.tick(list, read, t.prev, sig, 300)
         compare(t.hit, null)
     }
 
-    // A throttle resting at idle (|v| = 1) when the editor opens is not a
-    // press; moving it back and out again is.
+    // A throttle resting at idle (|v| = 1) when the editor opens is not a press (the
+    // significance rule counts nothing for a first reading); moving it out is.
     function test_a_resting_axis_is_not_found_when_the_editor_opens() {
         var list = [{ device: "dev", control: "axis 3", kind: "axis", index: 3 }]
         var value = -1
         var read = function() { return value }
-        var t = Find.tick(list, read, undefined)
+        var sig = function(device, index, v) { return v > -0.5 }
+        var t = Find.tick(list, read, undefined, sig, 0)
         compare(t.hit, null)
-        t = Find.tick(list, read, t.prev)
+        t = Find.tick(list, read, t.prev, sig, 50)
         compare(t.hit, null)
         value = 0
-        t = Find.tick(list, read, t.prev)
-        value = -1
-        t = Find.tick(list, read, t.prev)
+        t = Find.tick(list, read, t.prev, sig, 100)
         compare(t.hit.control, "axis 3")
         // A control new to the list (a device plugged in, a filter changed) is only noted.
         var more = list.concat([{ device: "pad", control: "button 1", kind: "button", index: 1 }])
         var held = function(device) { return device === "pad" ? 1 : value }
-        t = Find.tick(more, held, t.prev)
+        t = Find.tick(more, held, t.prev, sig, 150)
         compare(t.hit, null)
+    }
+
+    // D-16-AXIS-ONE-RULE: an axis sweeping on is found once; found again only after it was quiet
+    // for a second. Fails on the old code: a moving axis was found by its own percentage rule.
+    function test_a_swept_axis_is_found_once_until_it_has_been_quiet() {
+        var list = [{ device: "dev", control: "axis 3", kind: "axis", index: 3 }]
+        var on = false
+        var sig = function() { return on }
+        var track = {}
+        var t = Find.tick(list, function() { return 0 }, undefined, sig, 0, track)
+        on = true
+        t = Find.tick(list, function() { return 0 }, t.prev, sig, 50, track)
+        compare(t.hit.control, "axis 3")
+        on = false
+        t = Find.tick(list, function() { return 0 }, t.prev, sig, 100, track)
+        on = true
+        t = Find.tick(list, function() { return 0 }, t.prev, sig, 150, track)
+        compare(t.hit, null, "moving again 100 ms later is the same sweep")
+        on = false
+        t = Find.tick(list, function() { return 0 }, t.prev, sig, 1300, track)
+        on = true
+        t = Find.tick(list, function() { return 0 }, t.prev, sig, 1350, track)
+        compare(t.hit.control, "axis 3")
     }
 
     // While paused a box that keeps running carries its mark (16 S75), and a
@@ -765,5 +968,232 @@ TestCase {
         win.ed.paused = false
         win.ed.zoomPercent = 100
         verify(!mark("flowBoxRunsPaused", "b2").visible)
+    }
+
+    // ---- the wheel and the chart's menu (16 S336, S337) -----------------------
+
+    function wheel(mods, dx, dy) {
+        win.canvas._wheel({ modifiers: mods, angleDelta: { x: dx, y: dy }, x: 300, y: 200 })
+    }
+
+    // D-16-WHEEL-ZOOM: the plain wheel zooms at the pointer, Ctrl+wheel scrolls
+    // up and down, Shift+wheel and a sideways touchpad event scroll across. On
+    // the old code the plain wheel scrolled and Ctrl+wheel zoomed.
+    function test_the_plain_wheel_zooms_ctrl_scrolls_shift_scrolls_across() {
+        var view = find("flowCanvasView")
+        wheel(Qt.NoModifier, 0, 120)
+        compare(callsOf("zoom").length, 1)
+        verify(win.ed.zoomPercent > 100)
+        win.ed.zoomPercent = 200
+        wait(50)
+        var zooms = callsOf("zoom").length
+        var x0 = view.contentX
+        var y0 = view.contentY
+        wheel(Qt.ControlModifier, 0, -120)
+        compare(callsOf("zoom").length, zooms)
+        verify(view.contentY > y0, "Ctrl+wheel scrolls down: " + view.contentY + " " + view.contentHeight + " " + view.height)
+        compare(view.contentX, x0)
+        var y1 = view.contentY
+        wheel(Qt.ShiftModifier, 0, -120)
+        compare(callsOf("zoom").length, zooms)
+        verify(view.contentX > x0, "Shift+wheel scrolls across")
+        compare(view.contentY, y1)
+        var x1 = view.contentX
+        wheel(Qt.NoModifier, -120, 0)
+        compare(callsOf("zoom").length, zooms)
+        verify(view.contentX > x1, "a sideways event scrolls across")
+    }
+
+    // D-16-NO-EMPTY-MENU: a menu with no rows never opens (the Insert row is
+    // left out when no kind fits), and the chart menu opens right of the last
+    // box and below the last lane. On the old code both opened or lacked Insert.
+    function test_a_menu_with_no_rows_never_opens_and_the_chart_menu_works_right_of_the_boxes() {
+        var m = win.canvas.menu
+        win.ed.kinds = "{\"quick\":[],\"groups\":[]}"
+        compare(m.openFor({ kind: "chart", x: 1100, y: 100 }, win.contentItem, 200, 200), false)
+        win.ed.kinds = JSON.stringify({ quick: [{ tag: "tempo", name: "Tempo" }], groups: [] })
+        // Right of the last box, inside the first lane's height.
+        compare(win.canvas.menuAt(1180, 100, win.contentItem, 200, 200), true)
+        m.close()
+        // Below the last lane (the chart is 520 units tall): the nearest lane.
+        compare(win.canvas.menuAt(300, 600, win.contentItem, 200, 200), true)
+        m.close()
+        var hit = win.canvas._menuHit(300, 600)
+        compare(hit.kind, "chart")
+        compare(hit.lane, 1)
+        win.ed.kinds = "{\"quick\":[],\"groups\":[]}"
+        compare(win.canvas.menuAt(1180, 100, win.contentItem, 200, 200), false)
+    }
+
+    // D-16-NO-EMPTY-MENU: while the profile runs every row of these menus is
+    // greyed, and the menu hides greyed rows, so it would open blank. Judged
+    // by the rows the menu would show, none of them opens. On the old code the
+    // row-count guard let all three through.
+    function test_while_running_no_blank_menu_opens_on_chart_connection_or_pending() {
+        var m = win.canvas.menu
+        win.ed.kinds = JSON.stringify({ quick: [{ tag: "tempo", name: "Tempo" }], groups: [] })
+        win.ed.running = true
+        compare(win.canvas.menuAt(1180, 100, win.contentItem, 200, 200), false)
+        compare(m.opened, false)
+        compare(m.openFor({ kind: "chart", x: 1100, y: 100 }, win.contentItem, 200, 200), false)
+        compare(m.openFor({ kind: "connection", connection: "c2" }, win.contentItem, 200, 200), false)
+        var node = { binding: { control: { device: "d", control: "c", device_name: "T.16000M", label: "Button 3" } }, lane: 0 }
+        compare(m.openFor({ kind: "pending", node: node }, win.contentItem, 200, 200), false)
+        compare(m.opened, false)
+        // Stopped, the same menus have rows and open.
+        win.ed.running = false
+        compare(m.openFor({ kind: "connection", connection: "c2" }, win.contentItem, 200, 200), true)
+        tryVerify(function() { return m.opened })
+        m.close()
+    }
+
+    // The chart menu really opens (not only returns true) right of the last
+    // box and below the last lane, with Insert enabled.
+    function test_the_chart_menu_is_open_right_of_the_boxes_and_below_the_last_lane() {
+        var m = win.canvas.menu
+        win.ed.running = false
+        win.ed.kinds = JSON.stringify({ quick: [{ tag: "tempo", name: "Tempo" }], groups: [] })
+        compare(win.canvas.menuAt(1180, 100, win.contentItem, 200, 200), true)
+        tryVerify(function() { return m.opened })
+        compare(m.context.kind, "chart")
+        m.close()
+        compare(win.canvas.menuAt(300, 600, win.contentItem, 200, 200), true)
+        tryVerify(function() { return m.opened })
+        compare(m.context.kind, "chart")
+        m.close()
+    }
+
+    // ---- the world (16 S338, D-16-WORLD-CANVAS) --------------------------------
+
+    function zoomed200() {
+        win.ed.zoomPercent = 200
+        wait(50)
+        return find("flowCanvasView")
+    }
+
+    // A drag of the middle button anywhere pans the view with a closed hand and
+    // selects nothing. On the old code there was no pan area and no middle drag.
+    function test_a_middle_drag_pans_with_a_closed_hand_and_selects_nothing() {
+        var view = zoomed200()
+        var pan = find("flowCanvasPan")
+        verify(pan !== null, "the canvas has a pan area")
+        view.contentX = 300
+        view.contentY = 200
+        mousePress(pan, 400, 300, Qt.MiddleButton)
+        compare(pan.cursorShape, Qt.ClosedHandCursor)
+        mouseMove(pan, 350, 280, 0, Qt.MiddleButton)
+        mouseMove(pan, 300, 250, 0, Qt.MiddleButton)
+        compare(view.contentX, 400)
+        compare(view.contentY, 250)
+        mouseRelease(pan, 300, 250, Qt.MiddleButton)
+        compare(pan.cursorShape, Qt.ArrowCursor)
+        compare(win.calls.length, 0)
+    }
+
+    // Space + left-drag pans, with an open hand while Space is held; without
+    // Space a left-drag does not pan (it is a band). On the old code Space did
+    // nothing and a left-drag on empty chart only drew a band.
+    function test_space_and_a_left_drag_pans_with_an_open_hand() {
+        var view = zoomed200()
+        var pan = find("flowCanvasPan")
+        verify(pan !== null, "the canvas has a pan area")
+        win.canvas.forceActiveFocus()
+        view.contentX = 300
+        view.contentY = 200
+        compare(win.canvas.spaceHeld, false)
+        compare(pan.cursorShape, Qt.ArrowCursor)
+        keyPress(Qt.Key_Space)
+        compare(win.canvas.spaceHeld, true)
+        compare(pan.cursorShape, Qt.OpenHandCursor)
+        mousePress(pan, 400, 300, Qt.LeftButton)
+        compare(pan.cursorShape, Qt.ClosedHandCursor)
+        mouseMove(pan, 330, 260, 0, Qt.LeftButton)
+        mouseMove(pan, 300, 250, 0, Qt.LeftButton)
+        compare(view.contentX, 400)
+        compare(view.contentY, 250)
+        mouseRelease(pan, 300, 250, Qt.LeftButton)
+        keyRelease(Qt.Key_Space)
+        compare(win.canvas.spaceHeld, false)
+        compare(pan.cursorShape, Qt.ArrowCursor)
+        compare(win.calls.length, 0)
+        // Space let go: a left-drag on empty chart is a band again, no pan.
+        var m = mouse()
+        mousePress(m, 1500, 900)
+        mouseMove(m, 1400, 850, 0, Qt.LeftButton)
+        mouseRelease(m, 1400, 850)
+        compare(view.contentX, 400)
+        compare(callsOf("select.area").length, 1)
+    }
+
+    // The canvas reaches past the outermost item by a margin: at 200% the last
+    // box ends at 1184 and the world goes on 120 units past it across and 112
+    // below the chart's foot. On the old code the scroll range ended at the
+    // chart (2416 x 1040).
+    function test_the_scroll_range_reaches_past_the_outermost_item_by_a_margin() {
+        var view = zoomed200()
+        verify(view.contentWidth >= (1184 + 120) * 2, "across: " + view.contentWidth)
+        verify(view.contentHeight >= (520 + 112) * 2, "down: " + view.contentHeight)
+        // Every part of that room takes clicks: a band starts in the margin.
+        view.contentX = view.contentWidth - view.width
+        view.contentY = view.contentHeight - view.height
+        var m = mouse()
+        var x = view.contentWidth - 30
+        var y = view.contentHeight - 30
+        mousePress(m, x, y)
+        mouseMove(m, x - 200, y - 100, 0, Qt.LeftButton)
+        mouseRelease(m, x - 200, y - 100)
+        var areas = callsOf("select.area")
+        compare(areas.length, 1)
+        compare(areas[0].args.width, 100)
+        compare(areas[0].args.height, 50)
+        compare(areas[0].args.x, (x - 200) / 2)
+    }
+
+    // A right-click in the margin, past every item and the last lane, opens the
+    // chart's menu (a pin: the old canvas took right-clicks over its whole view too).
+    function test_a_right_click_in_the_margin_opens_the_chart_menu() {
+        var view = zoomed200()
+        win.ed.kinds = JSON.stringify({ quick: [{ tag: "tempo", name: "Tempo" }], groups: [] })
+        view.contentX = view.contentWidth - view.width
+        view.contentY = view.contentHeight - view.height
+        mouseClick(mouse(), view.contentWidth - 30, view.contentHeight - 30, Qt.RightButton)
+        tryVerify(function() { return win.canvas.menu.opened })
+        compare(win.canvas.menu.context.kind, "chart")
+        win.canvas.menu.close()
+    }
+
+    // 16 S104 is removed: Ctrl+wheel scrolls the canvas up and down only, also
+    // over a lane taller than the view. On the old code the lane scrolled and
+    // the canvas stayed.
+    function test_ctrl_wheel_scrolls_the_canvas_over_a_tall_lane() {
+        win.ed.chartJson = bigChart()
+        var view = find("flowCanvasView")
+        var y0 = view.contentY
+        wheel(Qt.ControlModifier, 0, -120)
+        verify(view.contentY > y0, "the canvas scrolled: " + view.contentY)
+        compare(find("flowLaneScroll"), null)
+    }
+
+    // 16 S21 (FIX-LIST 67): a right-click on a connection's line, or within the line's reach,
+    // opens that connection's menu, not the chart's Insert menu. Check on trial 9's base (the
+    // 8b run got only an Insert popup); it holds, so this stays as the guard.
+    function test_a_right_click_on_a_connection_opens_its_menu_not_insert() {
+        var m = win.canvas.menu
+        win.ed.kinds = JSON.stringify({ quick: [{ tag: "tempo", name: "Tempo" }], groups: [] })
+        var pts = find("flowConnection:c4").pts
+        verify(pts.length >= 2)
+        var i = pts.length >= 4 ? 1 : 0
+        var x = (pts[i].x + pts[i + 1].x) / 2
+        var y = (pts[i].y + pts[i + 1].y) / 2
+        var near = pts[i].x === pts[i + 1].x ? [3, 0] : [0, 3]
+        compare(win.canvas.menuAt(x, y, win.contentItem, 200, 200), true)
+        tryVerify(function() { return m.opened })
+        compare(m.context.kind, "connection")
+        compare(m.context.connection, "c4")
+        m.close()
+        compare(win.canvas.menuAt(x + near[0], y + near[1], win.contentItem, 200, 200), true)
+        tryVerify(function() { return m.opened })
+        compare(m.context.kind, "connection")
+        m.close()
     }
 }

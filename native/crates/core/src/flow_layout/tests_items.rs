@@ -24,6 +24,7 @@ struct Chart {
     graph: FlowGraph,
     placed: HashMap<BoxId, Place>,
     lanes: HashMap<BoxId, Lane>,
+    heights: HashMap<BoxId, i32>,
 }
 
 impl Chart {
@@ -33,6 +34,7 @@ impl Chart {
             graph: FlowGraph::of(&profile),
             placed: places_of(&profile),
             lanes: lanes_of(&profile),
+            heights: HashMap::new(),
             profile,
         }
     }
@@ -44,6 +46,7 @@ impl Chart {
             shown: Shown::Everything,
             placed: &self.placed,
             lanes: &self.lanes,
+            heights: &self.heights,
         }
     }
 }
@@ -78,11 +81,17 @@ fn a_gate_and_a_chip_are_drawn_at_their_saved_places() {
     // The start moved: its gates follow it, keeping their places from it.
     chart.placed.insert("s1".to_owned(), place(424, 0));
     let moved = lay_out(&chart.input());
-    assert_eq!(moved.gates["s1"].0, place(424 + 200, moved.places["s1"].y + 108));
+    assert_eq!(
+        moved.gates["s1"].0,
+        place(424 + 200, moved.places["s1"].y + 108)
+    );
     // A box laid out after the moved gate is not laid over it.
     let gate = moved.gates["s1"].0;
     let overlaps = |at: &Place| {
-        at.x < gate.x + BOX.w && at.x + BOX.w > gate.x && at.y < gate.y + BOX.h && at.y + BOX.h > gate.y
+        at.x < gate.x + BOX.w
+            && at.x + BOX.w > gate.x
+            && at.y < gate.y + BOX.h
+            && at.y + BOX.h > gate.y
     };
     for (id, at) in &moved.places {
         assert!(!overlaps(at), "{id} is laid over the moved gate");

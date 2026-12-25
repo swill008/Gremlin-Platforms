@@ -42,6 +42,7 @@ _EXE = _BUILD / "gremlin_qml_tests.exe"
 # The cases each file must still hold (instance rows of data tests count one
 # each): the PySide6 tests they replaced had these. More is fine.
 _AT_LEAST = {
+    "gremlin_style/tst_action_library_window.qml": 15,
     "gremlin_style/tst_action_kinds_windows.qml": 4,
     "gremlin_style/tst_binding_hover_picture.qml": 4,
     "gremlin_style/tst_binding_path_line.qml": 7,
@@ -50,15 +51,24 @@ _AT_LEAST = {
     "gremlin_style/tst_control_layout_gate.qml": 7,
     "gremlin_style/tst_convert_files_window.qml": 6,
     "gremlin_style/tst_float_spin_box_format.qml": 4,
-    "gremlin_style/tst_flow_canvas.qml": 39,
+    "gremlin_style/tst_flow_canvas.qml": 58,
+    "gremlin_style/tst_flow_central_gates.qml": 13,
+    "gremlin_style/tst_flow_central_optin.qml": 5,
     "gremlin_style/tst_flow_connection_value.qml": 3,
-    "gremlin_style/tst_flow_library_panel.qml": 3,
-    "gremlin_style/tst_flow_canvas_view.qml": 9,
-    "gremlin_style/tst_flow_chart_marks.qml": 3,
-    "gremlin_style/tst_flow_frames.qml": 10,
-    "gremlin_style/tst_flow_live.qml": 3,
-    "gremlin_style/tst_flow_lane_words.qml": 12,
+    "gremlin_style/tst_flow_insert_before.qml": 7,
+    "gremlin_style/tst_flow_library_panel.qml": 19,
+    "gremlin_style/tst_flow_save_as_flow.qml": 5,
+    "gremlin_style/tst_flow_canvas_view.qml": 13,
+    "gremlin_style/tst_flow_grid.qml": 12,
+    "gremlin_style/tst_flow_snap.qml": 8,
+    "gremlin_style/tst_flow_chart_marks.qml": 4,
+    "gremlin_style/tst_flow_live.qml": 9,
+    "gremlin_style/tst_flow_value_editor.qml": 30,
+    "gremlin_style/tst_flow_lane_words.qml": 11,
+    "gremlin_style/tst_flow_setup_panel.qml": 3,
     "gremlin_style/tst_library_details.qml": 19,
+    "gremlin_style/tst_library_flow_chart.qml": 7,
+    "gremlin_style/tst_library_mine_drop.qml": 7,
     "gremlin_style/tst_long_name_cut.qml": 10,
     "gremlin_style/tst_message_line.qml": 1,
     "gremlin_style/tst_module_setup_owner.qml": 2,
@@ -66,12 +76,14 @@ _AT_LEAST = {
     "gremlin_style/tst_osc_feedback_copies.qml": 3,
     "gremlin_style/tst_rig_delete_spine.qml": 2,
     "gremlin_style/tst_row_clicks.qml": 2,
+    "gremlin_style/tst_row_insert_item.qml": 5,
+    "gremlin_style/tst_row_library_drop.qml": 7,
     "gremlin_style/tst_scroll_bar.qml": 5,
     "gremlin_style/tst_scroll_room.qml": 10,
     "gremlin_style/tst_search_box.qml": 10,
     "gremlin_style/tst_search_result_row.qml": 3,
-    "gremlin_style/tst_shared_pieces.qml": 1,
-    "gremlin_style/tst_shortcut_list_bar.qml": 2,
+    "gremlin_style/tst_shared_pieces.qml": 2,
+    "gremlin_style/tst_shortcut_list_bar.qml": 3,
     "gremlin_style/tst_themed_menu_before_show.qml": 1,
     "gremlin_style/tst_treat_as_question.qml": 6,
     "gremlin_style/tst_whats_new_banner.qml": 2,
@@ -174,6 +186,10 @@ def runner() -> pathlib.Path:
 
 _FILES = sorted(p.relative_to(_HERE).as_posix() for p in _HERE.glob("*/tst_*.qml"))
 
+_OFFSCREEN_LIMIT = re.compile(
+    r"This plugin does not support (propagateSizeHints|raise)\(\)"
+)
+
 _TOTALS = re.compile(
     r"^Totals: (\d+) passed, (\d+) failed, (\d+) skipped", re.MULTILINE
 )
@@ -229,7 +245,14 @@ def test_qml_piece(name: str, runner: pathlib.Path, tmp_path: pathlib.Path) -> N
     passed, failed = int(totals.group(1)), int(totals.group(2))
     assert failed == 0 and result.returncode == 0, f"{name}: {shown}"
     # A Qt warning (a QML file that did not load, a binding error) fails.
-    warnings = [ln for ln in text.splitlines() if ln.startswith(("QWARN", "QSYSTEM"))]
+    # The offscreen platform plugin can't raise a window or pass its size hints on; it says so
+    # once for each window call a case makes (how many depends on the case), which is a limit of
+    # the test platform, not a fault of the piece.
+    warnings = [
+        ln
+        for ln in text.splitlines()
+        if ln.startswith(("QWARN", "QSYSTEM")) and not _OFFSCREEN_LIMIT.search(ln)
+    ]
     assert warnings == [], f"{name}: {warnings}\n{shown}"
     assert "Overwriting binding" not in shown, shown
     # initTestCase and cleanupTestCase are not cases.

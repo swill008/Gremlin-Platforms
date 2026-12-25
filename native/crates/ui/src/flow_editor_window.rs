@@ -2,9 +2,9 @@
 
 //! The Binding Flow Editor's rules (16 S54-S114, S153-S161, S189-S203; 13 S161-S177): the
 //! window's state (what is shown, the selection, the Setup and Library panels, the zoom, Follow
-//! Presses, the last refusal, the lights, the one open settings dialog) and every invokable's
-//! rule, with no Qt. The Qt object is [`crate::flow_editor_model`]; the program is the
-//! installed [`FlowEditorEnv`].
+//! Presses, Fade Highlights, the last refusal, the lights, the one open settings dialog) and
+//! every invokable's rule, with no Qt. The Qt object is [`crate::flow_editor_model`]; the
+//! program is the installed [`FlowEditorEnv`].
 //!
 //! Every change the window makes to the profile is one named step on the profile's one Undo
 //! list (`record_step` with `StepPlace::FlowEditor`, 16 S77, S86, S88), and the window then
@@ -12,44 +12,69 @@
 //! sets `refusal` (16 S80, R3). No env call is made inside `with_profile` (R7). Every text is
 //! made here; QML only lays it out.
 
-mod chart;
+mod box_lines;
+mod boxes_card;
+mod central_edits;
+mod central_json;
+pub(crate) mod chart;
+mod control_values;
 mod edits;
-mod frames; // FRAMES (pf9/frames, D-16-FRAMES): the labelled frames
-mod library_panel;
+// GRID hook (D-16-NO-BANDS): the ruler guides and Snap to Grid.
+mod grid;
+mod insert_flow;
+pub(crate) mod library_panel;
 mod lights;
+mod make_flow;
 mod setup;
 mod status;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
-mod tests_frames; // FRAMES (pf9/frames)
+mod tests_box_lines;
+#[cfg(test)]
+mod tests_boxes_card;
+#[cfg(test)]
+mod tests_central;
+#[cfg(test)]
+mod tests_central_optin;
+#[cfg(test)]
+mod tests_control_values;
+#[cfg(test)]
+mod tests_grid;
 #[cfg(test)]
 mod tests_items;
 #[cfg(test)]
 mod tests_library;
 #[cfg(test)]
 mod tests_setup_claims;
+#[cfg(test)]
+mod tests_values;
+mod values;
 
 use std::cell::RefCell;
 use std::sync::Arc;
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{SystemTime, UNIX_EPOCH};
 
-use gremlin_core::event::InputType;
+use gremlin_core::event::{Event, InputId, InputType, InputValue};
 use gremlin_core::flow::{self, FlowGraph, Place};
 use gremlin_core::notices::Notice;
 use gremlin_core::profile_model::{
-    normalize_uuid, DraftId, InputKey, ProfileModel, Refusal, StepKind, StepPlace,
+    normalize_uuid, DraftId, InputKey, PagePart, PageRestore, ProfileModel, Refusal, StepKind,
+    StepPlace,
 };
 use gremlin_core::profile_xml::Element;
 use gremlin_core::wiring::path_record::PathRecord;
 use serde_json::{json, Value};
 
 pub use chart::{Chart, Known};
+pub use insert_flow::PendingInsert;
 pub use library_panel::{FitsControl, LibraryState};
 pub use setup::{control_label, Filter, SetupState};
 
 use crate::backends::flow_editor::{FlowEditorEnv, FlowRunState, LiveNews, Stamp};
+use crate::backends::flow_insert::{self, FlowInsertWorld};
 use crate::device_map::options::FLOW_PANELS;
+use crate::input_listener::significance;
 
 /// The window's own title (01 S57; the title bar puts the program and version first).
 pub const WINDOW_TITLE: &str = "Binding Flow Editor";
@@ -119,30 +144,45 @@ pub enum Dialog {
         model: usize,
         profile: u64,
     },
+    /// The settings window of several boxes of one kind (contract edit-on-the-chart 3.9): one
+    /// held draft per box, opened by `boxes_edit`, until OK or Cancel.
+    Boxes {
+        boxes: Vec<(String, DraftId)>,
+        kind: String,
+        answer: String,
+        profile: u64,
+    },
 }
 
 impl Dialog {
+    /// The mode the dialog edits in; the several-box window edits in none of its own.
     fn mode(&self) -> &str {
         match self {
             Self::Box { mode, .. } | Self::Control { mode, .. } => mode,
+            Self::Boxes { .. } => "",
         }
     }
 
     fn name(&self) -> &str {
         match self {
             Self::Box { name, .. } | Self::Control { name, .. } => name,
+            Self::Boxes { kind, .. } => kind,
         }
     }
 
     fn answer(&self) -> &str {
         match self {
-            Self::Box { answer, .. } | Self::Control { answer, .. } => answer,
+            Self::Box { answer, .. }
+            | Self::Control { answer, .. }
+            | Self::Boxes { answer, .. } => answer,
         }
     }
 
     fn profile(&self) -> u64 {
         match self {
-            Self::Box { profile, .. } | Self::Control { profile, .. } => *profile,
+            Self::Box { profile, .. }
+            | Self::Control { profile, .. }
+            | Self::Boxes { profile, .. } => *profile,
         }
     }
 
@@ -152,7 +192,9 @@ impl Dialog {
         if let Self::Control { key, .. } = self {
             new.clone_into(&mut key.mode);
         }
-        let (Self::Box { mode, answer, .. } | Self::Control { mode, answer, .. }) = self;
+        let (Self::Box { mode, answer, .. } | Self::Control { mode, answer, .. }) = self else {
+            return;
+        };
         if let Ok(mut json) = serde_json::from_str::<Value>(answer) {
             let title = json["title"].as_str().unwrap_or_default();
             let old_tail = format!("Mode {mode}");
@@ -181,6 +223,11 @@ pub enum Out {
     Lights,
     /// `found`.
     Found,
+    /// `openInsertBefore(json)`: the box Before you insert "<name>" opens, or shows its new
+    /// model (16 S194; contract D 3.6).
+    InsertBefore(String),
+    /// `closeInsertBefore`: the box closed (Insert, Cancel, a Run started).
+    CloseInsertBefore,
 }
 
 /// The Binding Flow Editor's state and rules.
@@ -194,20 +241,25 @@ pub struct FlowEditor {
     library: LibraryState,
     zoom: i32,
     follow: bool,
+    /// View › Fade Highlights (D-16-LIGHTS-PER-CONTROL): on, QML fades each control's lights;
+    /// off, they stay until that control's next event.
+    fade: bool,
     refusal: String,
     found: Option<Value>,
     pressed: Option<String>,
-    lights: Option<Value>,
-    last_event: Option<String>,
-    /// The press whose lights are shown now and when it was made (its stamp's monotonic time),
-    /// for its quick release (16 S107).
-    press: Option<(PathRecord, Duration)>,
-    /// The records whose lights are shown (a press, a tap's press and release, and a box's
-    /// later sends added to them, 16 S107): what a later send is added to.
-    shown: Vec<PathRecord>,
+    /// Each control's lights and the status bar's event line (16 S107, S112).
+    lights: lights::Lights,
     dialog: Option<Dialog>,
     chart: RefCell<Option<Chart>>,
     out: Vec<Out>,
+    /// The open box Before you insert "<name>" (16 S194).
+    before: Option<PendingInsert>,
+    /// The program side of a library insert ([`flow_insert::installed`] at the start).
+    insert_world: Option<Arc<dyn FlowInsertWorld>>,
+    /// The one value open in place on the chart (16 S83-S92; contract edit-on-the-chart 3.4).
+    value_edit: Option<values::ValueEdit>,
+    /// GRID hook (D-16-NO-BANDS, 16 S340): Snap to Grid's size while it is on (`grid.rs`).
+    snap_grid: Option<i32>,
 }
 
 /// "" when done, else the sentence.
@@ -233,17 +285,25 @@ impl FlowEditor {
             library: LibraryState::default(),
             zoom: 100,
             follow: false,
+            fade: true,
             refusal: String::new(),
             found: None,
             pressed: None,
-            lights: None,
-            last_event: None,
-            press: None,
-            shown: Vec::new(),
+            lights: lights::Lights::default(),
             dialog: None,
             chart: RefCell::new(None),
             out: Vec::new(),
+            before: None,
+            insert_world: flow_insert::installed(),
+            value_edit: None,
+            snap_grid: None,
         }
+    }
+
+    /// Another program side for library inserts (tests hand a fake).
+    pub fn set_insert_world(&mut self, world: Option<Arc<dyn FlowInsertWorld>>) {
+        self.insert_world = world;
+        self.refresh();
     }
 
     pub fn env(&self) -> Arc<dyn FlowEditorEnv> {
@@ -273,6 +333,8 @@ impl FlowEditor {
         Known {
             facts: self.env.facts(),
             run: self.env.run_state(),
+            // Read for the chart only (`with_chart`): the box lines' facts.
+            values: Default::default(),
         }
     }
 
@@ -287,8 +349,8 @@ impl FlowEditor {
                 .connections
                 .retain(|id| connections.contains(id));
         }
-        // FRAMES hook (pf9/frames): a frame deleted elsewhere (Undo, another window) leaves it.
-        self.keep_selected_frames();
+        // An open value whose box went is closed as Esc closes it (05 S26).
+        self.drop_value_if_gone();
     }
 
     /// `f` over the chart last made (made now when there is none).
@@ -296,16 +358,26 @@ impl FlowEditor {
     /// mode switch during a Run (a Pause or Resume with no press comes as `LiveNews::RunState`),
     /// so a chart made for another state is made again.
     fn with_chart<T>(&self, f: impl FnOnce(&Chart) -> T) -> Option<T> {
-        let known = self.known();
+        let mut known = self.known();
         let stale = self
             .chart
             .borrow()
             .as_ref()
             .is_none_or(|c| !c.made_for(&known.run));
         if stale {
+            // The box lines' facts, read before the lock (R7).
+            known.values = self.env.value_facts();
             let picked = self.shown_mode(&known.run);
+            // 16 S197: what this PC and the program have for the boxes, read before the lock (R7),
+            // for the red marks of a box that names something missing.
+            let lacks = self.insert_world.as_ref().and_then(|world| {
+                let boxes = self.read(|m| m.document().library.clone())?;
+                Some(world.box_facts(&boxes))
+            });
             let built = self.read(|m| {
-                let chart = chart::build(m, &known, &self.view, &picked);
+                // GRID hook (D-16-NO-BANDS): new items land on the grid (16 S340).
+                m.set_new_item_grid(self.snap_grid);
+                let chart = chart::build_with(m, &known, &self.view, &picked, lacks.as_ref());
                 // Laid out once (16 S99): what was drawn for the first time stays there, kept by
                 // the profile's model whether or not this window stays open.
                 m.keep_first_places(&chart.fresh);
@@ -403,11 +475,7 @@ impl FlowEditor {
     }
 
     pub fn library_json(&self) -> String {
-        let known = self.known();
-        let fits = self.fits(&known);
-        let offered = edits::offered(fits.as_ref().map(|f| f.input));
-        library_panel::library_json(&self.library, fits.as_ref(), &offered, known.run.running)
-            .to_string()
+        self.library_value().to_string()
     }
 
     pub fn status_json(&self) -> String {
@@ -427,14 +495,19 @@ impl FlowEditor {
             View::Everything => (String::new(), String::new()),
         };
         let editing = self.dialog.as_ref().map(Dialog::name);
+        // Asked before the lock (R7): both read the profile and the env themselves.
+        let editing_value = self.editing_words();
+        let selected = self.selected_words();
         self.read(|m| {
             let parts = status::StatusParts {
                 zoom_percent: self.zoom,
                 shown: status::shown_text(m, &self.view, &device_name, &label),
                 mode: &mode,
                 running: known.run.running,
-                last_event: self.last_event.as_deref(),
+                last_event: self.lights.line(),
                 editing,
+                editing_value,
+                selected,
                 pressed: self.pressed.as_deref(),
             };
             status::status_json(m, &parts).to_string()
@@ -443,9 +516,7 @@ impl FlowEditor {
     }
 
     pub fn lights_json(&self) -> String {
-        self.lights
-            .as_ref()
-            .map_or_else(|| "{}".to_owned(), Value::to_string)
+        self.lights.json().to_string()
     }
 
     pub fn found_json(&self) -> String {
@@ -516,6 +587,28 @@ impl FlowEditor {
 
     pub fn follow_presses(&self) -> bool {
         self.follow
+    }
+
+    pub fn fade_highlights(&self) -> bool {
+        self.fade
+    }
+
+    /// Whether an axis reading counts for press to find and the lights (16 S105, S112;
+    /// D-16-AXIS-ONE-RULE): the program's one `Significance` answers, the rule Listen and the
+    /// Device Bindings page's highlight use (it moved more than a third of its travel from where
+    /// it was last seen). QML asks once per axis per read; the answer is shared state with those
+    /// other users, so there is no copy of the rule here.
+    pub fn axis_significant(&self, device: &str, index: i32, value: f64) -> bool {
+        let Ok(index) = u32::try_from(index) else {
+            return false;
+        };
+        let event = Event::new(
+            InputType::JoystickAxis,
+            InputId::Index(index),
+            device,
+            InputValue::Axis(value),
+        );
+        significance::program().should_process(&event, self.env.clock().monotonic())
     }
 
     pub fn zoom_percent(&self) -> i32 {
@@ -617,6 +710,12 @@ impl FlowEditor {
     /// View › Follow Presses (16 S106).
     pub fn set_follow_presses(&mut self, on: bool) -> String {
         self.follow = on;
+        String::new()
+    }
+
+    /// View › Fade Highlights (16 S107, D-16-LIGHTS-PER-CONTROL): on by default; QML reads it.
+    pub fn set_fade_highlights(&mut self, on: bool) -> String {
+        self.fade = on;
         String::new()
     }
 
@@ -830,6 +929,10 @@ impl FlowEditor {
         match played {
             Ok(Some(_)) => {
                 self.refusal.clear();
+                // A Redo that put an insert's inputs back another way says so (D-OWNERS).
+                if let Some(note) = self.insert_world.as_ref().and_then(|w| w.take_note()) {
+                    self.refusal = note;
+                }
                 self.changed_profile();
                 String::new()
             }
@@ -850,8 +953,27 @@ impl FlowEditor {
         label: &str,
         f: impl FnOnce(&mut ProfileModel) -> Result<R, Refusal>,
     ) -> Result<R, Refusal> {
+        self.edit_with_page(kind, label, None, f)
+    }
+
+    /// [`edit`](Self::edit) with a page part of the same step (an insert's Logical Device and OSC
+    /// part, 16 S198, D-Q2 a): its restore is registered on the model first, then the step is
+    /// `record_step_with_page`.
+    fn edit_with_page<R>(
+        &mut self,
+        kind: StepKind,
+        label: &str,
+        page: Option<(PagePart, PageRestore)>,
+        f: impl FnOnce(&mut ProfileModel) -> Result<R, Refusal>,
+    ) -> Result<R, Refusal> {
         let result = self
-            .read(|m| m.record_step(StepPlace::FlowEditor, kind, label, f))
+            .read(|m| match page {
+                Some((part, restore)) => {
+                    m.set_page_restore(StepPlace::FlowEditor, Some(restore));
+                    m.record_step_with_page(StepPlace::FlowEditor, kind, label, part, f)
+                }
+                None => m.record_step(StepPlace::FlowEditor, kind, label, f),
+            })
             .unwrap_or_else(|| Err(Refusal(NO_PROFILE.to_owned())));
         match &result {
             Ok(_) => {
@@ -931,6 +1053,9 @@ impl FlowEditor {
     /// A box dialog's OK (16 S83): its draft as one step "Edit <name>"; refused, the dialog
     /// stays open with the sentence (16 S87, S92).
     pub fn box_ok(&mut self, draft: u64) -> String {
+        if draft == 0 && matches!(self.dialog, Some(Dialog::Boxes { .. })) {
+            return self.boxes_ok();
+        }
         let Some(Dialog::Box {
             draft: open, name, ..
         }) = &self.dialog
@@ -964,16 +1089,7 @@ impl FlowEditor {
         // Settings are open while the dialog is: Undo waits (16 S84); the step itself is not
         // held back by it.
         let result = self.edit(StepKind::Settings, &label, |m| {
-            if let Some(behavior) = edits.behavior {
-                m.set_behavior(&start, behavior)?;
-            }
-            if let Some(virtual_button) = edits.virtual_button {
-                m.set_virtual_button(&start, virtual_button)?;
-            }
-            if let Some(note) = &edits.note {
-                m.set_note(&start, note)?;
-            }
-            Ok(())
+            control_values::write_control(m, &start, &edits)
         });
         match result {
             Ok(()) => {
@@ -984,11 +1100,16 @@ impl FlowEditor {
         }
     }
 
+    /// The settings window of several boxes is open (3.9).
+    pub fn boxes_open(&self) -> bool {
+        matches!(self.dialog, Some(Dialog::Boxes { .. }))
+    }
+
     /// Cancel (16 S83): the dialog closes and nothing changes.
     pub fn box_cancel(&mut self, draft: u64) -> String {
         let open = match &self.dialog {
             Some(Dialog::Box { draft: open, .. }) => open.number() == draft,
-            Some(Dialog::Control { .. }) => draft == 0,
+            Some(Dialog::Control { .. } | Dialog::Boxes { .. }) => draft == 0,
             None => false,
         };
         if !open {
@@ -1015,6 +1136,7 @@ impl FlowEditor {
                     self.out.push(Out::FreeModel(model));
                 }
             }
+            Some(Dialog::Boxes { boxes, .. }) => self.discard_held(&boxes),
             None => return,
         }
         self.out.push(Out::CloseSettings);
@@ -1022,6 +1144,7 @@ impl FlowEditor {
 
     /// The window goes (a forced close): the open dialog closes as Cancel does.
     pub fn closing(&mut self) {
+        self.cancel_open_value();
         self.close_dialog();
     }
 
@@ -1053,8 +1176,15 @@ impl FlowEditor {
             }
             Notice::Plain(gremlin_core::notices::Topic::ProfileChanged) => {
                 // 05 S30: another profile was loaded under the dialog: it closes, with no
-                // sentence (the guard before the load asked first, 05 S26).
+                // sentence (the guard before the load asked first, 05 S26). The box Before you
+                // insert closes as Cancel does.
                 let now = self.read(|m| m.id());
+                // An open value closes as Esc closes it (05 S26) when another profile opened or
+                // its box went; one that keeps its box stays open (3.10 l).
+                self.cancel_open_value_on_profile_change();
+                if self.insert_profile().is_some_and(|p| Some(p) != now) {
+                    self.cancel_insert_quietly();
+                }
                 if self
                     .dialog
                     .as_ref()
@@ -1066,25 +1196,28 @@ impl FlowEditor {
             Notice::Event { topic, .. } if *topic == gremlin_core::notices::Topic::RunStopped => {
                 self.clear_lights();
             }
+            // Detail 3.10 f: the profile starts running while the box is open: it closes as
+            // Cancel does (16 S199).
+            notice if notice.topic() == gremlin_core::notices::Topic::RunStarted => {
+                self.cancel_insert_quietly();
+            }
             _ => {}
         }
         self.refresh();
     }
 
     fn clear_lights(&mut self) {
-        if self.lights.take().is_some() || self.last_event.take().is_some() {
+        if self.lights.clear() {
             self.out.push(Out::Lights);
         }
-        self.last_event = None;
-        self.press = None;
-        self.shown.clear();
     }
 
-    /// What the live observer heard (06 S202): the newest record replaces the lights (16
-    /// S107), only while the profile is running (16 S113); a stop clears them. A release less
-    /// than [`lights::QUICK_TAP`] after the press whose lights are shown keeps the press's
-    /// lights beside its own (16 S107, S112). `at` is when the record was made, read on the
-    /// Run's thread (`flow_editor_model.rs`), not when this thread handles it.
+    /// What the live observer heard (06 S202): a record replaces its own control's lights (16
+    /// S107, D-16-LIGHTS-PER-CONTROL; [`lights::Lights`]), only while the profile is running
+    /// (16 S113); a stop clears them. A release less than [`lights::QUICK_TAP`] after its
+    /// control's press keeps the press's lights beside its own (16 S107, S112). `at` is when the
+    /// record was made, read on the Run's thread (`flow_editor_model.rs`), not when this thread
+    /// handles it.
     /// True when the rest of the window must be read again too (`changed`): a stop, or a run
     /// state the chart's gates were not made for (a Change Mode action, a Pause; 16 S70, S75).
     /// A record alone asks only for the lights: its status line is `lights_json.status`. A
@@ -1119,21 +1252,8 @@ impl FlowEditor {
                     .as_ref()
                     .is_some_and(|c| !c.made_for(&known.run));
                 let at_ms = wall_ms(at.wall);
-                let press = self
-                    .press
-                    .take()
-                    .filter(|(press, pressed_at)| {
-                        lights::quick_tap(press, *pressed_at, &record, at.monotonic)
-                    })
-                    .map(|(press, _)| press);
-                // 16 S107: a box's later timer send adds to the tap whose lights are shown.
-                let added = self.lights.is_some() && lights::adds_to(&self.shown, &record);
-                let mut shown = std::mem::take(&mut self.shown);
-                if !added {
-                    shown.clear();
-                    shown.extend(press);
-                }
-                shown.push(record.clone());
+                // 16 S107: a quick tap's press, or the records a box's later send adds to.
+                let shown = self.lights.records_with(&record, at.monotonic);
                 let built = self.read(|m| {
                     let doc = m.document();
                     let graph = FlowGraph::of(doc);
@@ -1144,15 +1264,9 @@ impl FlowEditor {
                         _ => lights::joined_lights_json(&records, &graph, &names, at_ms),
                     }
                 });
-                self.shown = shown;
-                if let Some(lights) = built {
-                    let status = lights["status"].as_str().unwrap_or_default().to_owned();
-                    self.lights = Some(lights);
-                    self.last_event = Some(status);
+                if let Some(json) = built {
+                    self.lights.put(&record, shown, json, at.monotonic);
                     self.out.push(Out::Lights);
-                    if lights::is_press(&record) {
-                        self.press = Some((record, at.monotonic));
-                    }
                 }
                 if gates_stale {
                     self.refresh();

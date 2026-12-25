@@ -23,7 +23,10 @@ Idea and Use columns of claude/glossary.md and the spec statements (lines
 starting "- **S") in claude/program-map/*.md. It also reads the string literals
 of tools/soak.py and tools/gremlin_mcp/*.py (Python) and of the Rust sources
 under native/crates (not the test files: tests.rs, *_tests.rs, tests/ and
-testdata/ folders). Single-line literals only; comments are skipped.
+testdata/ folders). Single-line literals only; comments are skipped. And the
+texts of the built-in flows (16 S165, S208): the name, description, Where to use
+it, How it flows notes and Settings you'll want to change in
+native/crates/core/src/action_library/starter/*.gflow.
 
 Allowed: text inside backticks (internal names such as `ticked`), a
 "(was: ...)" history part, and a real timer or clock tick (a tick next to
@@ -270,6 +273,21 @@ def json_texts(source: str) -> list[tuple[int, str]]:
     return out
 
 
+# The parts of a built-in flow file people read (16 S162-S165).
+_GFLOW_TEXT = re.compile(
+    r"<(name|description|where-to-use|note|settings-to-change)\b[^>]*>([^<]*)</\1>"
+)
+
+
+def gflow_texts(source: str) -> list[tuple[int, str]]:
+    """(line, text) of a built-in flow file's name, description, texts and notes."""
+    out = []
+    for m in _GFLOW_TEXT.finditer(source):
+        text = m.group(2).replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&")
+        out.append((source.count("\n", 0, m.start()) + 1, text))
+    return out
+
+
 def _read(path: Path) -> str:
     return path.read_text(encoding="utf-8")
 
@@ -298,6 +316,10 @@ def scan_all() -> list[str]:
             add(f"{_rel(installer)}:{n}", text)
     for path in sorted((_ROOT / "qml" / "help").glob("*.js")):
         for n, text in js_texts(_read(path)):
+            add(f"{_rel(path)}:{n}", text)
+    starter = _ROOT / "native" / "crates" / "core" / "src" / "action_library" / "starter"
+    for path in sorted(starter.glob("*.gflow")):
+        for n, text in gflow_texts(_read(path)):
             add(f"{_rel(path)}:{n}", text)
     notes = _ROOT / "release-notes" / "DRAFT-next.md"
     if notes.exists():
@@ -459,6 +481,30 @@ def test_scan_finds_an_added_tick_word(tmp_path: Path) -> None:
     path.write_text('Text { text: qsTr("Tick the box") }\n', encoding="utf-8")
     texts = qml_texts(_read(path))
     assert texts and find_words(texts[0][1])
+
+
+def test_gflow_scan_reads_the_built_in_flows_texts(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """scan_all reads a built-in flow's texts, and only them (16 S165, S208)."""
+    starter = tmp_path / "native" / "crates" / "core" / "src" / "action_library" / "starter"
+    starter.mkdir(parents=True)
+    (tmp_path / "claude").mkdir()
+    (tmp_path / "claude" / "glossary.md").write_text("", encoding="utf-8")
+    (starter / "01-x.gflow").write_text(
+        "<gremlin-flow>\n<name>X</name>\n<description>Tick the box.</description>\n"
+        "<boxes><action id=\"b1\" type=\"tempo\"><property type=\"string\">"
+        "<name>action-label</name><value>Untick it</value></property></action></boxes>\n"
+        "<texts><where-to-use>A button.</where-to-use><how-it-flows>\n"
+        "<note box=\"b1\">while Run is on</note></how-it-flows>\n"
+        "<settings-to-change>The ticked list.</settings-to-change></texts></gremlin-flow>\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(sys.modules[__name__], "_ROOT", tmp_path)
+    found = scan_all()
+    assert len(found) == 3, found
+    assert all("starter/01-x.gflow" in f for f in found)
+    assert [f.split(":")[1] for f in found] == ["3", "6", "7"]
 
 
 def test_iss_scan_reads_only_string_literals() -> None:

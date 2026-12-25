@@ -23,6 +23,7 @@ use gremlin_core::wiring::{BindingId, ObserverId, Observers, RunObserver};
 use serde_json::{json, Map, Value};
 
 use super::*;
+use crate::action_editor_backend::box_values::ValueFacts;
 use crate::backends::flow_editor::{
     FlowEditorEnv, FlowRunState, LiveNews, LiveSink, SetupControl, SetupDevice, SetupSource, Stamp,
 };
@@ -145,6 +146,8 @@ pub(super) struct Fake {
     facts: Option<Arc<dyn UsageFacts + Send + Sync>>,
     /// The live view's clock (16 S107's quick tap): moved only by `step`.
     clock: VirtualClock,
+    /// What the in-place editors read; a test sets the facts it needs.
+    pub(super) value_facts: Mutex<ValueFacts>,
 }
 
 impl Fake {
@@ -231,6 +234,9 @@ impl FlowEditorEnv for Fake {
     }
     fn clock(&self) -> Arc<dyn Clock> {
         Arc::new(self.clock.clone())
+    }
+    fn value_facts(&self) -> ValueFacts {
+        self.value_facts.lock().unwrap().clone()
     }
 }
 
@@ -320,6 +326,7 @@ pub(super) fn fake_from(
         source,
         announced: AtomicU32::new(0),
         panels: Mutex::new(Map::new()),
+        value_facts: Mutex::default(),
         observers: Observers::new(),
         paused: AtomicBool::new(false),
         facts,
@@ -342,6 +349,21 @@ pub(super) fn editor(env: &Arc<Fake>) -> FlowEditor {
 
 pub(super) fn parsed(text: &str) -> Value {
     serde_json::from_str(text).expect("JSON")
+}
+
+/// The fake profile starts or stops running (the insert tests switch it).
+pub(super) fn set_running(env: &Fake, on: bool) {
+    env.running.store(on, Ordering::SeqCst);
+}
+
+/// The lights of the control whose event came last, in the window's `lights_json` (each control
+/// has its own, the newest last, D-16-LIGHTS-PER-CONTROL); `null` when nothing is lit.
+pub(super) fn newest(ed: &FlowEditor) -> Value {
+    parsed(&ed.lights_json())["controls"]
+        .as_array()
+        .and_then(|c| c.last())
+        .cloned()
+        .unwrap_or_default()
 }
 
 fn undo_label(env: &Fake) -> Option<String> {
@@ -742,6 +764,68 @@ fn a_first_or_last_connection_says_why_and_makes_no_undo_step() {
     );
 }
 
+/// 16 S21 (changed 2026-12-24, Move Earlier/Later at the ends a): a control box's Move Earlier
+/// on the control's first binding in its mode and Move Later on its last are refused with "It
+/// is already the first binding." / "It is already the last binding." and make no Undo step; a
+/// move that can be made is. Fails on the old code: both answered "" (ran: true, no change).
+#[test]
+fn a_first_or_last_binding_is_refused_with_its_reason_and_no_undo_step() {
+    let env = fake();
+    let mut ed = editor(&env);
+    // Button 1 (Default) gets a second binding: s1 first, the new one last.
+    let made = parsed(&ed.add_binding(STICK, "button 1", "Default", "", ""));
+    let second = made["binding"]
+        .as_str()
+        .unwrap_or_else(|| panic!("{made}"))
+        .to_owned();
+    let before = undo_label(&env);
+    assert_eq!(
+        ed.move_binding("s1", true),
+        "It is already the first binding."
+    );
+    assert_eq!(
+        ed.move_binding(&second, false),
+        "It is already the last binding."
+    );
+    assert_eq!(
+        undo_label(&env),
+        before,
+        "no Undo step for a move that moves nothing"
+    );
+    assert_eq!(ed.move_binding("s1", false), "");
+    assert_ne!(undo_label(&env), before);
+    assert_eq!(
+        ed.move_binding("s1", false),
+        "It is already the last binding."
+    );
+}
+
+/// 16 S21: the reason the menu and `flowEditor.binding.moveEarlier/Later` grey the items with,
+/// counted among the control's bindings in its mode; "" where the move can be made and for an
+/// unknown start. A control with one binding is both first and last.
+#[test]
+fn the_binding_move_reason_names_the_first_and_the_last() {
+    let env = fake();
+    let mut ed = editor(&env);
+    assert_eq!(
+        ed.binding_move_reason("s1", true),
+        "It is already the first binding."
+    );
+    assert_eq!(
+        ed.binding_move_reason("s1", false),
+        "It is already the last binding."
+    );
+    let made = parsed(&ed.add_binding(STICK, "button 1", "Default", "", ""));
+    let second = made["binding"].as_str().unwrap().to_owned();
+    assert_eq!(ed.binding_move_reason("s1", false), "");
+    assert_eq!(ed.binding_move_reason(&second, true), "");
+    assert_eq!(
+        ed.binding_move_reason(&second, false),
+        "It is already the last binding."
+    );
+    assert_eq!(ed.binding_move_reason("nope", true), "");
+}
+
 /// 2.1: every panel id the editor keeps is one of `options::FLOW_PANELS`, so the Device
 /// Mapping Editor's Reset Panels keeps it; the editor's own Reset Panels puts back its two
 /// panels and leaves the Keyboard Shortcuts pin.
@@ -937,10 +1021,10 @@ fn record(raw: f64, step_box: &str, runs: u32) -> PathRecord {
     }
 }
 
-/// 16 S107, S108, S111-S113: the newest record replaces the lights (a release too, half a
-/// second or more after its press: the quick tap is `lights::tests`); a box run three times
-/// says "×3"; a lit connection's tip names its step and time; a stop clears the lights, and
-/// nothing lights while the profile is stopped.
+/// 16 S107, S108, S111-S113: a control's newest record replaces its lights (a release too,
+/// half a second or more after its press: the quick tap is `lights::tests`); a box run three
+/// times says "×3"; a lit connection's tip names its step and time; a stop clears the lights,
+/// and nothing lights while the profile is stopped.
 #[test]
 fn lights_keep_only_the_newest_record() {
     let env = fake();
@@ -950,7 +1034,7 @@ fn lights_keep_only_the_newest_record() {
 
     env.running.store(true, Ordering::SeqCst);
     ed.live(LiveNews::Path(record(1.0, "t1", 3)), env.stamp());
-    let lights = parsed(&ed.lights_json());
+    let lights = newest(&ed);
     assert_eq!(lights["event"], "press");
     assert_eq!(lights["boxes"][0], json!({"id": "s1"}));
     assert_eq!(lights["boxes"][1]["count"], "×3");
@@ -969,15 +1053,22 @@ fn lights_keep_only_the_newest_record() {
     quick.steps_us = vec![("Tempo".to_owned(), 20), ("total".to_owned(), 4)];
     ed.live(LiveNews::Path(quick), env.stamp());
     assert_eq!(
-        parsed(&ed.lights_json())["status"],
+        newest(&ed)["status"],
         "Last press: Button 1 in 0.004 ms end to end"
     );
 
     env.step(Duration::from_millis(600));
     ed.live(LiveNews::Path(record(0.0, "t1", 1)), env.stamp());
-    let lights = parsed(&ed.lights_json());
+    let lights = newest(&ed);
     assert_eq!(lights["event"], "release");
     assert!(lights["boxes"][1].get("count").is_none(), "only the newest");
+    assert_eq!(
+        parsed(&ed.lights_json())["controls"]
+            .as_array()
+            .map(Vec::len),
+        Some(1),
+        "one control, one set of lights"
+    );
     assert_eq!(
         parsed(&ed.status_json())["last"],
         "Last release: Button 1 in 0.02 ms end to end"
@@ -986,6 +1077,54 @@ fn lights_keep_only_the_newest_record() {
     ed.live(LiveNews::Stopped, env.stamp());
     assert_eq!(ed.lights_json(), "{}");
     assert!(ed.take_out().contains(&Out::Lights));
+}
+
+/// View › Fade Highlights (16 S107, D-16-LIGHTS-PER-CONTROL; the user, 2026-12-24: "lets make an
+/// option at the top row for fading highlights. I want to disable that 2 second fade."): on when
+/// the window opens, switched off and on by its rule; QML reads it to fade each control's lights
+/// or keep them until its next event. Fails on c06d2e475: there was no such setting.
+#[test]
+fn fade_highlights_is_on_at_first_and_can_be_switched_off() {
+    let env = fake();
+    let mut ed = editor(&env);
+    assert!(ed.fade_highlights());
+    assert_eq!(ed.set_fade_highlights(false), "");
+    assert!(!ed.fade_highlights());
+    assert_eq!(ed.set_fade_highlights(true), "");
+    assert!(ed.fade_highlights());
+}
+
+/// 16 S105, S112 (D-16-AXIS-ONE-RULE): the editor's axis decision is the program's one
+/// `Significance` (the rule Listen and the Device Bindings page use), not a rule of its own.
+/// Fails on the old code: there was no `axis_significant`; the editor counted an axis by
+/// a percentage of its own.
+#[test]
+fn the_editors_axis_decision_is_the_programs_significance() {
+    use crate::input_listener::significance;
+    use gremlin_core::event::{Event, InputId, InputType, InputValue};
+    let env = fake();
+    let ed = editor(&env);
+    let device = "{AXIS-ONE-RULE-0000-0000-0000-000000000001}";
+    let same = |v: f64| {
+        let e = Event::new(
+            InputType::JoystickAxis,
+            InputId::Index(2),
+            device,
+            InputValue::Axis(v),
+        );
+        significance::program().should_process(&e, std::time::Duration::from_secs(1))
+    };
+    // First value seen: only starts the record.
+    assert!(!ed.axis_significant(device, 2, 0.0));
+    // A small wobble does not count.
+    assert!(!ed.axis_significant(device, 2, 0.1));
+    // More than a third of its travel does.
+    assert!(ed.axis_significant(device, 2, 0.6));
+    // The editor and any other user share one record: the 0.6 is now the last seen value,
+    // so the same reading asked another way is not a new move.
+    assert!(!same(0.6));
+    // A negative index is no axis.
+    assert!(!ed.axis_significant(device, -1, 1.0));
 }
 
 /// 04 S46, 05 S29 (B-22): deleting the mode of the open dialog closes it, discards its draft
@@ -1142,7 +1281,7 @@ fn the_chart_names_lanes_boxes_and_points() {
         .clone();
     assert_eq!(tempo["name"], "Tempo");
     // 16 S67: the settings line is the settings, never the box's name again.
-    assert_eq!(tempo["line"], "750 ms");
+    assert_eq!(box_lines::joined_text(&tempo), "750 ms · press");
     assert_eq!(
         tempo["points"],
         json!([
@@ -1195,7 +1334,11 @@ fn the_gates_follow_a_mode_switch_and_pause_during_a_run() {
     *env.mode.lock().unwrap() = "Default".to_owned();
     let chart = parsed(&ed.chart_json());
     assert_eq!(chart["lanes"][0]["active"], true);
-    assert_eq!(chart["lanes"][0]["bindings"][0]["gates"]["pause"], false);
+    // 16 S75: no Pause gate while the profile runs (the key is left out).
+    assert!(
+        chart["lanes"][0]["bindings"][0]["gates"]["pause"].is_null(),
+        "{chart}"
+    );
 
     *env.mode.lock().unwrap() = "Combat".to_owned();
     env.paused.store(true, Ordering::SeqCst);
@@ -1206,7 +1349,10 @@ fn the_gates_follow_a_mode_switch_and_pause_during_a_run() {
     let chart = parsed(&ed.chart_json());
     assert_eq!(chart["lanes"][0]["active"], false);
     assert_eq!(chart["lanes"][1]["active"], true);
-    assert_eq!(chart["lanes"][0]["bindings"][0]["gates"]["pause"], true);
+    assert_eq!(
+        chart["lanes"][0]["bindings"][0]["gates"]["pause"],
+        json!({"text": "paused", "state": "not active"})
+    );
     assert!(
         !ed.live(LiveNews::Path(record(0.0, "t1", 1)), env.stamp()),
         "same state: lights only"
@@ -1224,7 +1370,10 @@ fn a_pause_with_no_press_redraws_the_gates() {
     let mut ed = editor(&env);
     env.running.store(true, Ordering::SeqCst);
     let chart = parsed(&ed.chart_json());
-    assert_eq!(chart["lanes"][0]["bindings"][0]["gates"]["pause"], false);
+    assert_eq!(
+        chart["lanes"][0]["bindings"][0]["gates"]["pause"],
+        Value::Null
+    );
 
     env.paused.store(true, Ordering::SeqCst);
     assert!(
@@ -1232,7 +1381,10 @@ fn a_pause_with_no_press_redraws_the_gates() {
         "the whole window moves"
     );
     let chart = parsed(&ed.chart_json());
-    assert_eq!(chart["lanes"][0]["bindings"][0]["gates"]["pause"], true);
+    assert_eq!(
+        chart["lanes"][0]["bindings"][0]["gates"]["pause"],
+        json!({"text": "paused", "state": "not active"})
+    );
     assert!(
         !ed.live(LiveNews::RunState, env.stamp()),
         "same state: nothing"
@@ -1244,7 +1396,10 @@ fn a_pause_with_no_press_redraws_the_gates() {
         "Resume moves it back"
     );
     let chart = parsed(&ed.chart_json());
-    assert_eq!(chart["lanes"][0]["bindings"][0]["gates"]["pause"], false);
+    assert_eq!(
+        chart["lanes"][0]["bindings"][0]["gates"]["pause"],
+        Value::Null
+    );
 }
 
 /// REV should-fix 4: one name for a control in the whole window: the Logical Device's first
@@ -1265,7 +1420,8 @@ fn one_name_for_a_control_everywhere() {
         setup::control_label(
             chart::Known {
                 facts: None,
-                run: FlowRunState::default()
+                run: FlowRunState::default(),
+                values: Default::default(),
             }
             .facts(),
             logical,

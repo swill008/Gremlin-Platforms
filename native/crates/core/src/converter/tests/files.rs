@@ -45,7 +45,7 @@ fn good_profile() -> String {
 
 /// An old profile the converter can't keep (a value changer inside a Condition acting on press
 /// only, with an action after the Condition: 16 S314, S296).
-fn failing_profile() -> String {
+pub(super) fn failing_profile() -> String {
     let condition = action(
         "k1",
         "condition",
@@ -611,7 +611,9 @@ fn a_converted_file_the_program_wont_open_is_not_swapped_in() {
 }
 
 /// H9: the old fixtures (the app's converter tests use `raw_xml_v16.xml`) are still converted and
-/// swapped in, and each opens with the program's own reader.
+/// swapped in, and each opens with the program's own reader. The two whose converted profile gets
+/// the box-type note ("... is used by inputs of different types ...", a note: nothing repaired or
+/// left out) have it copied into the report (the lead, 2026-12-24).
 #[test]
 fn the_old_fixtures_are_still_swapped_in_and_open() {
     let names = [
@@ -639,6 +641,18 @@ fn the_old_fixtures_are_still_swapped_in_and_open() {
         assert!(!is_old_layout_profile(&text), "{name} is swapped in");
         opens(&text).unwrap_or_else(|e| panic!("{name} opens: {e}"));
     }
+    let noted: Vec<&str> = report
+        .unused
+        .iter()
+        .filter(|(_, u)| {
+            !u.notes.is_empty()
+                && u.notes
+                    .iter()
+                    .all(|n| n.contains("is used by inputs of different types"))
+        })
+        .map(|(i, _)| i.shown.as_str())
+        .collect();
+    assert_eq!(noted, ["actions_all_v16.xml", "devices_mixed_v16.xml"]);
 }
 
 /// H9, 16 S296: the next start lists the refused files again, still old, and only them.
@@ -684,6 +698,94 @@ fn a_recovery_copy_the_program_wont_open_is_not_swapped_in() {
     );
     assert_eq!(std::fs::read(&at).expect("in its place"), before);
     assert!(part_files(&root.join("recovery")).is_empty());
+}
+
+/// Save Zip and Convert over a data folder holding `files` (name, old text).
+fn run_files(files: &[(&str, &str)]) -> (Dir, DataFolders, Report) {
+    let dir = Dir::new();
+    let data = DataFolders::new(dir.0.join("home"), None);
+    let profiles = data.profiles_dir();
+    for (name, text) in files {
+        write(&profiles.join(name), text);
+    }
+    let ports = TestPorts::default();
+    let plan = scan(&data, &ports);
+    assert_eq!(plan.profiles.len(), files.len());
+    let out = dir.0.join("Documents");
+    std::fs::create_dir_all(&out).expect("folder");
+    let report = run(&plan, &out.join("old layout.zip"), &ports, &|_| {});
+    (dir, data, report)
+}
+
+/// H9 (the lead, post-C review N2, 2026-12-24), 16 S296: a converted file the reader opens only
+/// by repairing it (here a Startup Mode that isn't a mode, read as Last Active: a Repaired
+/// warning) is a failed check: not swapped in, the original byte for byte in its place, named in
+/// the report with the warning's text. Nothing changes silently. The good file is still swapped in.
+#[test]
+fn a_converted_file_the_reader_repairs_is_not_swapped_in() {
+    let repaired = good_profile().replacen(
+        "<startup-mode>Last Active</startup-mode>",
+        "<startup-mode>Nowhere</startup-mode>",
+        1,
+    );
+    assert_ne!(repaired, good_profile());
+    let (_dir, data, report) =
+        run_files(&[("repaired.xml", &repaired), ("good.xml", &good_profile())]);
+    let profiles = data.profiles_dir();
+    let (_, why) = report
+        .failed
+        .iter()
+        .find(|(i, _)| i.shown == "repaired.xml")
+        .unwrap_or_else(|| panic!("repaired.xml is listed as failed: {report:?}"));
+    assert!(
+        why.contains("Startup Mode 'Nowhere' isn't a mode of this profile"),
+        "the warning's text: {why}"
+    );
+    assert_eq!(
+        read(&profiles.join("repaired.xml")),
+        repaired,
+        "the original stays"
+    );
+    let kept = PathBuf::from(data.data_folder())
+        .join(OLD_FOLDER)
+        .join("profiles");
+    assert!(!kept.join("repaired.xml").exists());
+    assert!(part_files(&profiles).is_empty());
+    let converted: Vec<&str> = report
+        .converted
+        .iter()
+        .map(|(i, _)| i.shown.as_str())
+        .collect();
+    assert_eq!(converted, ["good.xml"]);
+}
+
+/// H9 (the lead, 2026-12-24): a reader's note (here a binding in a mode the profile doesn't
+/// list: kept as it is, it doesn't show or run) passes; the file is swapped in and the note is
+/// copied into its line of the report.
+#[test]
+fn a_reader_note_passes_and_is_copied_into_the_report() {
+    let noted = profile_that_opens(
+        16,
+        &[input("button", "1", "Ghost", &["r1"])],
+        &[root("r1", "", &["v1"]), vjoy("v1", 1)],
+    );
+    let (_dir, data, report) = run_files(&[("noted.xml", &noted)]);
+    assert!(report.failed.is_empty(), "{:?}", report.failed);
+    assert!(!is_old_layout_profile(&read(
+        &data.profiles_dir().join("noted.xml")
+    )));
+    let (_, unused) = report
+        .unused
+        .iter()
+        .find(|(i, _)| i.shown == "noted.xml")
+        .unwrap_or_else(|| panic!("noted.xml has its note: {report:?}"));
+    assert_eq!(unused.notes.len(), 1, "{:?}", unused.notes);
+    assert!(
+        unused.notes[0].contains("Some bindings are in modes this profile doesn't list")
+            && unused.notes[0].contains("Ghost"),
+        "{:?}",
+        unused.notes
+    );
 }
 
 /// The old pack fixture with the H9 case's blocks added to its Default mode: an input, its root,
@@ -844,6 +946,38 @@ fn delete_old_files_keeps_the_original_of_a_converted_file_that_wont_open() {
     std::fs::write(&good, &converted).expect("put back");
     delete_old(&report, &ports).expect("sent once it opens");
     assert_eq!(ports.trashed.borrow().len(), 1);
+}
+
+/// H9 (the lead, post-C review N2), 16 S299: Delete Old Files' re-check counts a warning of a
+/// repair as a failed check too (here a Startup Mode that isn't a mode, which the reader repairs
+/// to Last Active): the original stays, named with the warning's text, and nothing goes to the bin.
+#[test]
+fn delete_old_files_keeps_the_original_of_a_converted_file_that_opens_with_a_warning() {
+    let world = World::new();
+    let ports = TestPorts::default();
+    let plan = scan(&world.data, &ports);
+    let (report, _) = world.run(&plan, &ports);
+    let good = world.data.profiles_dir().join("good.xml");
+    let converted = read(&good);
+    let warned = converted.replacen(
+        "<startup-mode>Last Active</startup-mode>",
+        "<startup-mode>Nowhere</startup-mode>",
+        1,
+    );
+    assert_ne!(warned, converted, "the Startup Mode is changed");
+    std::fs::write(&good, &warned).expect("written");
+    let why = delete_old(&report, &ports).expect_err("not sent");
+    assert!(
+        why.contains("good.xml") && why.contains("Startup Mode 'Nowhere' isn't a mode"),
+        "the warning's text: {why}"
+    );
+    assert!(ports.trashed.borrow().is_empty(), "nothing went to the bin");
+    let kept = world
+        .root
+        .join(OLD_FOLDER)
+        .join("profiles")
+        .join("good.xml");
+    assert_eq!(read(&kept), good_profile(), "the original is still there");
 }
 
 /// E-8, 16 S280: a converted profile renamed or deleted after the run doesn't bring its

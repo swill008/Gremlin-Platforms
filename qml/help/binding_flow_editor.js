@@ -77,7 +77,7 @@ function topics() {
                 + _table(["Menu", "What it holds"], [
                     ["<b>File</b>", "<b>Close</b> (Ctrl+W)"],
                     ["<b>Edit</b>", "<b>Undo</b> (Ctrl+Z) and <b>Redo</b> (Ctrl+Y), each with the change's name; <b>Select All</b> (Ctrl+A); <b>Duplicate</b> (Ctrl+D); <b>Delete</b> (Delete)"],
-                    ["<b>View</b>", "<b>Zoom In</b> (Ctrl+=), <b>Zoom Out</b> (Ctrl+-), <b>Reset View</b> (Ctrl+0). <b>Show Everything</b>, <b>Show Only the Picked Control</b>, <b>Show Only a Mode</b>, <b>Follow Presses</b>. <b>Setup</b> (F6), <b>Action Library</b> (F7), <b>Reset Panels</b>"],
+                    ["<b>View</b>", "<b>Zoom In</b> (Ctrl+=), <b>Zoom Out</b> (Ctrl+-), <b>Reset View</b> (Ctrl+0). <b>Show Everything</b>, <b>Show Only the Picked Control</b>, <b>Show Only a Mode</b>, <b>Follow Presses</b>, <b>Fade Highlights</b>. <b>Setup</b> (F6), <b>Action Library</b> (F7), <b>Reset Panels</b>"],
                     ["<b>Insert</b>", "<b>Action…</b>"],
                     ["<b>Arrange</b>", "<b>Tidy Everything</b>, <b>Tidy Selection</b>, every Align and Distribute command, <b>Zoom to Selection</b> (Ctrl+2), <b>Zoom to Fit</b> (Ctrl+1)"],
                     ["<b>Help</b>", "<b>Help</b> (F1), which opens this chapter, and <b>Keyboard Shortcuts…</b> (Ctrl+K), which opens the Keyboard Shortcuts window"]
@@ -91,6 +91,7 @@ function topics() {
                 + _good([
                     "<b>Follow Presses</b> is a checkbox, clear at first. See " + _link("live", "Watch a press") + ".",
                     "<b>Show Only a Mode</b> opens a list of the modes. See " + _link("show-mode", "Show only one mode") + ".",
+                    "<b>Fade Highlights</b> is a checkbox, selected at first. Clear it to keep each control's lights on until that control's next event.",
                     "<b>Insert</b> is grayed while the profile is running.",
                     "The two side panels can be pinned and folded, and you can drag their inner edge to resize them. In a narrow window they give way to the chart."
                 ]),
@@ -306,7 +307,8 @@ function topics() {
                     "Choose <b>Arrange › Tidy Everything</b> to lay out every box in rows from the top left. One mode follows the next, with an empty row between them.",
                     "Choose <b>Tidy Selection</b> to line up only the selected boxes in rows, from where they are now.",
                     "Use the Align and Distribute commands on the <b>Arrange</b> menu to line boxes up.",
-                    "Zoom with <b>View › Zoom In</b> and <b>Zoom Out</b>, from 10% to 400%. <b>Zoom to Fit</b> shows everything."
+                    "Zoom with <b>View › Zoom In</b> and <b>Zoom Out</b>, from 10% to 400%. <b>Zoom to Fit</b> shows everything.",
+                    "The mouse wheel zooms at the pointer, as in the Device Mapping Editor. <b>Shift+wheel</b> scrolls across. <b>Ctrl+wheel</b> scrolls up and down. To pan, drag with the middle mouse button anywhere, or hold <b>Space</b> and drag with the left button; the pointer is a hand while you pan. The chart reaches past the outermost box, so you can drag a box into empty space."
                 ])
                 + _good([
                     "A box's place is saved on the box in the profile. It travels with the binding in an export, a Device Library configuration, a restore and a Device Pack.",
@@ -318,7 +320,33 @@ function topics() {
                     "The Swap's automatic backup puts everything back where it was, boxes included.",
                     "Moving and tidying boxes still work while the profile is running."
                 ]),
-            related: ["binding-flow-editor-undo", "binding-flow-editor-running", "binding-flow-editor-lanes"]
+            related: ["binding-flow-editor-undo", "binding-flow-editor-running", "binding-flow-editor-lanes", "binding-flow-editor-grid"]
+        },
+        {
+            // The Device Mapping Editor's grid, snapping and guides, the Flow Editor's own copy
+            // (16 S59, S339, S340; D-16-NO-BANDS); the words are device_mapping_editor.js's.
+            id: "binding-flow-editor-grid",
+            section: watch,
+            title: "Use the grid, snapping and guides",
+            body: "<p>Use the grid and guides to line boxes up, as in the Device Mapping Editor.</p>"
+                + "<h4>Grid and snapping</h4><ul><li>" + [
+                    "<b>View › Grid</b> has <b>Show Grid</b> (<b>Ctrl+'</b>) and the grid's <b>Size</b>.",
+                    "<b>View › Snap to Grid</b> (<b>Ctrl+Shift+'</b>) turns snapping to the grid on or off.",
+                    "<b>View › Snap to Entities</b> (<b>Ctrl+Shift+;</b>) snaps to the edges and middles of other boxes, with guide lines.",
+                    "Hold <b>Ctrl</b> while dragging to skip snapping."
+                ].join("</li><li>") + "</li></ul>"
+                + "<h4>Guides</h4><ol><li>" + [
+                    "Drag down out of the top ruler for a horizontal guide, or right out of the left ruler for a vertical one.",
+                    "Drag a guide to move it. Drop it on its ruler to delete it."
+                ].join("</li><li>") + "</li></ol>"
+                + _good([
+                    "Boxes you move snap their edges or middles to a guide before anything else.",
+                    "<b>View › Show Guides</b> (<b>Ctrl+;</b>) hides and shows them. <b>View › Clear Guides</b> removes them all.",
+                    "With <b>Snap to Grid</b> on, a box you drop and a new binding land on the grid.",
+                    "The guides are saved with the profile, as box places are. Each change is one Undo step, and History doesn't list them.",
+                    "The grid settings and Show Guides are the same for every profile, and the editor keeps them as you left them."
+                ]),
+            related: ["binding-flow-editor-move-and-tidy", "device-mapping-editor-view", "device-mapping-editor-rulers"]
         },
         {
             id: "binding-flow-editor-frames",
@@ -366,8 +394,10 @@ function topics() {
             title: "Watch a press: the lights",
             body: "<p>While the editor is open and the profile is running, every event on a control lights its path. A press, a release, an axis move or a hat change all light it.</p>"
                 + _see([
-                    "The control, gates, boxes and connections the event took light up green. The ones it didn't take stay gray.",
-                    "The light fades 2 seconds after the event. A new event replaces the lights of the earlier one.",
+                    "The control, gates, boxes and connections the event took light up green. The ones it didn't take stay gray. The control's box and the output boxes it reached are bright green, so the two ends of the path stand out.",
+                    "Each control lights on its own, so two controls pressed together are both lit, and so are their rows in <b>Setup</b>. A new event on a control replaces that control's lights.",
+                    "A control's light fades 2 seconds after its last event. While the control is held (a button down, a hat pushed, an axis moved well off centre) it stays lit, and fades 2 seconds after you let it go.",
+                    "To keep the lights on, clear <b>View › Fade Highlights</b>. Each control's lights then stay until its next event.",
                     "A release that comes less than half a second after its press keeps the press's path lit beside its own. A quick tap then shows what the press reached, and the status bar says, for example, \"Last press and release: Button 3 → vJoy 1 Button 5 in 0.06 ms end to end\".",
                     "A box that ran more than once for one press shows a small count, \"×3\", or \"round 3\" inside a Wait loop.",
                     "Where a press stopped, the box turns red and says why, for example \"stopped here: Button 5 isn't held (nothing on false)\". A binding that didn't run shows \"not run: another mode\" or \"not run: paused\" on its gate.",
@@ -381,7 +411,7 @@ function topics() {
                     "The stop reason says the same words as Trace's Path row."
                 ])
                 + "<h4>Find a control by pressing it</h4>"
-                + "<p>With the editor open, press a control on a device, whether or not the profile is running. The editor selects it in <b>Setup</b>, brings its path into view in every mode that has one, and outlines it in green. It finds joystick buttons, axes and hats only, not keys or the Logical Device.</p>"
+                + "<p>With the editor open, press a control on a device, whether or not the profile is running. The editor selects it in <b>Setup</b> and scrolls the tree to it, with a green edge round its row, brings its path into view in every mode that has one, and outlines it in green. It finds joystick buttons, axes and hats only, not keys or the Logical Device.</p>"
                 + _good([
                     "It switches what is shown to that control only while <b>View › Follow Presses</b> is selected. It is clear at first.",
                     "With it clear, pressing a control that isn't shown names it in the status bar. It finds it only when everything is shown."

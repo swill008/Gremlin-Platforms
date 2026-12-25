@@ -10,6 +10,7 @@
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime};
 
+use gremlin_core::action_library::{ActionLibrary, FlowOscTarget, OscInputRow};
 use gremlin_core::clock::Clock;
 use gremlin_core::event::InputType;
 use gremlin_core::notices::NoticeHub;
@@ -17,6 +18,9 @@ use gremlin_core::profile_model::ProfileModel;
 use gremlin_core::usages::UsageFacts;
 use gremlin_core::wiring::observe::ObserverId;
 use gremlin_core::wiring::path_record::PathRecord;
+
+use crate::action_editor_backend::box_values::ValueFacts;
+use crate::action_editor_backend::RustEditorBackend;
 
 /// The program's side of the Binding Flow Editor (installed by `app/flow_editor_host.rs`).
 /// No env call while `with_profile` runs (the profile's lock is held).
@@ -52,6 +56,33 @@ pub trait FlowEditorEnv: Send + Sync {
     /// which times the reason records too. A test's env gives its own.
     fn clock(&self) -> Arc<dyn Clock> {
         gremlin_core::clock::program()
+    }
+    /// The Action Library's store (16 S151-S210): Save as Flow, Import and Export call it. None
+    /// before the program has made it (and in a test with no store): those actions then refuse.
+    fn action_library(&self) -> Option<Arc<ActionLibrary>> {
+        None
+    }
+    /// OSC's Send OSC targets as OSC's file holds them (id, name, network address, port), read
+    /// before a cut so Save as Flow can keep each named target's address (16 S180; question D-Q9 a).
+    /// None when OSC's file can't be read (Save as Flow then says so). Only read; no profile
+    /// lock is held.
+    fn osc_targets(&self) -> Option<Vec<FlowOscTarget>> {
+        Some(Vec::new())
+    }
+    /// OSC's input rows as OSC's file holds them (`read_inputs()`), read before a cut so the
+    /// flow keeps the row of each OSC input its boxes name (16 S180, S184; the cut's
+    /// `osc_inputs`). Empty when OSC's file has none or can't be read. Only read; no profile lock
+    /// is held.
+    fn osc_inputs(&self) -> Vec<OscInputRow> {
+        Vec::new()
+    }
+    /// What the in-place value editors read (16 S83-S92, S324; contract edit-on-the-chart 3.3),
+    /// asked before the profile's lock (R7). Required: a default would let a side forget it.
+    fn value_facts(&self) -> ValueFacts;
+    /// The action editors' backend the in-place writes go through: the program's one. A test
+    /// gives its own, so it never installs the global one.
+    fn editor_backend(&self) -> Option<Arc<RustEditorBackend>> {
+        crate::action_editor_backend::installed()
     }
 }
 

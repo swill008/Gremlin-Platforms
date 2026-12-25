@@ -450,8 +450,14 @@ fn gate_and_inherited_chip_places_round_trip() {
         .lane_places
         .insert(mode.clone(), Place { x: 300, y: 6 });
     let text = write(&profile);
-    assert!(text.contains(r#"<place gate="mode" x="200" y="108"/>"#), "{text}");
-    assert!(text.contains(r#"<place gate="claim" x="400" y="-8"/>"#), "{text}");
+    assert!(
+        text.contains(r#"<place gate="mode" x="200" y="108"/>"#),
+        "{text}"
+    );
+    assert!(
+        text.contains(r#"<place gate="claim" x="400" y="-8"/>"#),
+        "{text}"
+    );
     assert!(
         text.contains(&format!(r#"<place mode="{mode}" x="300" y="6"/>"#)),
         "{text}"
@@ -501,6 +507,28 @@ fn a_free_control_box_round_trips_as_a_layout_entry() {
     assert_eq!(back.free_controls, profile.free_controls);
     assert_eq!(back.inputs, inputs, "no binding is made for it");
     assert_eq!(write(&back), text);
-    let stray = text.replace(&format!(r#"mode="{mode}" x="700""#), r#"mode="Nowhere" x="700""#);
+    let stray = text.replace(
+        &format!(r#"mode="{mode}" x="700""#),
+        r#"mode="Nowhere" x="700""#,
+    );
     assert!(read(&stray).unwrap().free_controls.is_empty());
+}
+
+/// 16 S70 (the user, 2026-12-24: "Your choice is saved with the profile's layout"): the
+/// Binding Flow Editor's `<flow-layout>` after `<devices>` is read and written back byte for
+/// byte, and a file without it (every profile before) is written as before. Uses only `read`
+/// and `write`, so it builds on the code before the central box's choice and fails there: that
+/// reader dropped the section.
+#[test]
+fn the_flow_layout_section_round_trips_and_a_file_without_it_is_unchanged() {
+    let layout = "    <flow-layout>\n        <central-box id=\"j1\" mode=\"Default\" gate=\"mode\" x=\"200\" y=\"-14\"/>\n    </flow-layout>\n";
+    let with = SAMPLE.replace("</profile>\n", &format!("{layout}</profile>\n"));
+    assert_ne!(with, SAMPLE);
+    let profile = read(&with).unwrap();
+    assert_eq!(String::from_utf8(to_file_bytes(&profile)).unwrap(), with);
+    assert_eq!(
+        String::from_utf8(to_file_bytes(&sample())).unwrap(),
+        SAMPLE,
+        "a file with no flow-layout is written as before"
+    );
 }

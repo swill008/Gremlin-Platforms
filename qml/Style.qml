@@ -42,7 +42,7 @@ Item {
         alert: "#F97316", noteFill: "#8A7A2A", noteLine: "#C4B44A",
         gold: "#FFD21E", goldDeep: "#C79A14", goldFill: "#1FFFD21E",
         goldFillStrong: "#38FFD21E", goldLine: "#8CFFD21E", onGold: "#000000",
-        onLive: "#0B1220",
+        onLive: "#0B1220", okBrightText: "#052E16",
         diffRemovedBg: "#3A1C20", diffAddedBg: "#17321F",
         diffRemovedWord: "#7F1D1D", diffAddedWord: "#166534",
         diffRemovedBar: "#F87171", diffAddedBar: "#4ADE80",
@@ -69,7 +69,7 @@ Item {
         alert: "#9A3412", noteFill: "#B8B085", noteLine: "#8A6D05",
         gold: "#A16207", goldDeep: "#854D0E", goldFill: "#26CA8A04",
         goldFillStrong: "#40CA8A04", goldLine: "#8CA16207", onGold: "#FFFFFF",
-        onLive: "#FFFFFF",
+        onLive: "#FFFFFF", okBrightText: "#FFFFFF",
         diffRemovedBg: "#C4A9AB", diffAddedBg: "#A7C2AE",
         diffRemovedWord: "#D78C8F", diffAddedWord: "#7DBC8E",
         diffRemovedBar: "#B91C1C", diffAddedBar: "#15803D",
@@ -159,6 +159,9 @@ Item {
     readonly property color noteText: "#1B1B1B"
     // Text on a live (sky blue) fill.
     readonly property color onLive: _scheme.onLive
+    // Text on an okBright fill (a lit control or output box, D-16-LIGHTS-PER-CONTROL): over
+    // 7:1 in both modes.
+    readonly property color okBrightText: _scheme.okBrightText
     // History's Before/After (08 S104): a changed line's soft tint, its
     // changed words' stronger tint, and the thin bar on its left edge.
     readonly property color diffRemovedBg: _scheme.diffRemovedBg

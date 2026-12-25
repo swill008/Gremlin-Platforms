@@ -52,6 +52,7 @@ fn laid_with(profile: &Profile, placed: &HashMap<BoxId, Place>) -> Laid {
         shown: Shown::Everything,
         placed,
         lanes: &lanes,
+        heights: &HashMap::new(),
     })
 }
 
@@ -153,6 +154,7 @@ fn tidy_puts_a_moved_item_back_in_its_own_bands_row() {
         shown: Shown::Everything,
         placed: &placed,
         lanes: &lanes,
+        heights: &HashMap::new(),
     };
     let tidied = tidy(&input, Some(&["vj"][..]));
     assert_eq!(tidied, [("vj".to_owned(), home.places["vj"])]);
@@ -201,8 +203,9 @@ fn a_hover_picture_draws_placed_and_unplaced_boxes_in_one_frame() {
         },
         placed: &placed,
         lanes: &lanes,
+        heights: &HashMap::new(),
     };
-    let bands = Bands::of(&graph, &profile.modes, &lanes);
+    let bands = Bands::of(&graph, &profile.modes, &lanes, &HashMap::new());
     for hover in [lay_out(&input), lay_out_in(&input, &bands)] {
         assert_eq!(hover.places["s3"], world.places["s3"]);
         assert_eq!(hover.places["y"], world.places["y"], "one frame");
@@ -234,9 +237,13 @@ fn tidy_everything_lays_nothing_over_a_free_control_box() {
         shown: Shown::Everything,
         placed: &placed,
         lanes: &lanes,
+        heights: &HashMap::new(),
     };
     let tidied: HashMap<BoxId, Place> = tidy(&input, None).into_iter().collect();
-    assert!(!tidied.contains_key(&free), "the free box stays where it is");
+    assert!(
+        !tidied.contains_key(&free),
+        "the free box stays where it is"
+    );
     let s1 = tidied["s1"];
     assert_eq!(s1.x, LEFT);
     assert!(

@@ -8,7 +8,7 @@
 
 use std::collections::HashSet;
 
-use gremlin_core::device_class::{UUID_KEYBOARD, UUID_LOGICAL_DEVICE};
+use gremlin_core::device_class::{DeviceKind, UUID_KEYBOARD, UUID_LOGICAL_DEVICE};
 use gremlin_core::device_match::{self, Candidate};
 use gremlin_core::event::{InputId, InputType};
 use gremlin_core::health::Facts;
@@ -394,10 +394,10 @@ pub fn find_control(
         .iter()
         .map(|d| Candidate::new(&d.guid, &[&d.name]))
         .collect();
-    for (guid, name) in [
-        (UUID_KEYBOARD, "Keyboard"),
-        (UUID_LOGICAL_DEVICE, "Logical Device"),
-    ] {
+    for kind in [DeviceKind::Keyboard, DeviceKind::LogicalDevice] {
+        let (Some(guid), name) = (kind.fixed_id(), kind.display_name()) else {
+            continue;
+        };
         if !candidates.iter().any(|c| c.guid == guid) {
             candidates.push(Candidate::new(guid, &[name]));
         }

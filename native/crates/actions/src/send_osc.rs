@@ -199,7 +199,9 @@ pub fn register(factory: &mut ActionFactory) {
 
 /// The registry's facts about this kind (16 S47-S50).
 pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
-    use gremlin_core::action_registry::{ActionDeclaration, Heading, Points};
+    use gremlin_core::action_registry::{
+        ActionDeclaration, BoxValue, Heading, Points, SharedItem, ValueEditor,
+    };
     use gremlin_core::event::InputType;
     ActionDeclaration {
         tag: "send-osc",
@@ -221,6 +223,64 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
         form: "action_plugins/send_osc/SendOscAction.qml",
         icon: "\u{f1d8}",
         modes: None,
+        box_values: &[
+            BoxValue {
+                key: "target",
+                label: "Target",
+                line: 1,
+                editor: ValueEditor::List,
+                shared: None,
+            },
+            BoxValue {
+                key: "target_address",
+                label: "Target address",
+                line: 1,
+                editor: ValueEditor::Text,
+                shared: Some(SharedItem::OscTarget),
+            },
+            BoxValue {
+                key: "address",
+                label: "Address",
+                line: 2,
+                editor: ValueEditor::Text,
+                shared: None,
+            },
+            BoxValue {
+                key: "values",
+                label: "Values",
+                line: 3,
+                editor: ValueEditor::Card,
+                shared: None,
+            },
+            BoxValue {
+                key: "min",
+                label: "Min",
+                line: 3,
+                editor: ValueEditor::Number {
+                    step: 0.1,
+                    min: -100000.0,
+                    max: 100000.0,
+                    decimals: 2,
+                    scale: 1.0,
+                    unit: "",
+                },
+                shared: None,
+            },
+            BoxValue {
+                key: "max",
+                label: "Max",
+                line: 3,
+                editor: ValueEditor::Number {
+                    step: 0.1,
+                    min: -100000.0,
+                    max: 100000.0,
+                    decimals: 2,
+                    scale: 1.0,
+                    unit: "",
+                },
+                shared: None,
+            },
+        ],
     }
 }
 

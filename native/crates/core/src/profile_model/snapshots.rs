@@ -63,7 +63,9 @@ impl ProfileModel {
     }
 
     /// Replaces an input with a snapshot (None: the input goes). A snapshot that can't be read
-    /// changes nothing. A box still in the library keeps its place and takes the kept element
+    /// changes nothing, and neither does one whose input is another control than the key's (C5,
+    /// post-C batch 2: a copy goes back on ITS row, never emptying it; the key names the device
+    /// and the mode). A box still in the library keeps its place and takes the kept element
     /// (settings, connections, place, lane), so a box other inputs' connections reach is restored
     /// for all of them, one box (04 S74; 05 S41). Nothing is removed from the library: a box the
     /// old input held stays (13 S188), and leaves only by a delete (the one removal rule, 3.5).
@@ -73,6 +75,28 @@ impl ProfileModel {
         snapshot: Option<&InputSnapshot>,
         check_only: bool,
     ) -> Result<()> {
+        self.put_input_inner(key, snapshot, check_only).map(|_| ())
+    }
+
+    /// [`Self::put_input`] for History's Restore, which says what it did: the other inputs the
+    /// kept copy changed, each once, in the profile's order (C6, post-C batch 2: "a shared box may
+    /// be restored (04 S74), and the notice names every other input it changed"). An input is
+    /// changed when it held ([`boxes_of`]) a box the copy put back with other content, or of
+    /// another kind.
+    pub fn restore_input(
+        &mut self,
+        key: &InputKey,
+        snapshot: Option<&InputSnapshot>,
+    ) -> Result<Vec<InputKey>> {
+        self.put_input_inner(key, snapshot, false)
+    }
+
+    fn put_input_inner(
+        &mut self,
+        key: &InputKey,
+        snapshot: Option<&InputSnapshot>,
+        check_only: bool,
+    ) -> Result<Vec<InputKey>> {
         self.note_edit();
         let parsed = match snapshot {
             Some(snap) => {
@@ -82,13 +106,30 @@ impl ProfileModel {
                         key.mode
                     )));
                 }
-                Some(check_snapshot(snap)?)
+                let (library, input, fresh) =
+                    check_snapshot_mended(snap, &|copy| self.ids_outside(key, copy))?;
+                check_same_control(key, &input)?;
+                Some((library, input, fresh))
             }
             None => None,
         };
         if check_only {
-            return Ok(());
+            return Ok(Vec::new());
         }
+        // F1-F3 (post-C batch 1): a kept copy has no notice of its own, so what the repair did
+        // is said once in the log, in the lead's line, naming the input.
+        let parsed = parsed.map(|(library, input, fresh)| {
+            if let Some(line) =
+                crate::flow::fresh_ids_line(fresh.count, &[missing_input_name(&input)])
+            {
+                log::warn!(target: "system", "{line}");
+            }
+            (library, input)
+        });
+        let others = parsed
+            .as_ref()
+            .map(|(library, _)| self.others_changed_by(key, library))
+            .unwrap_or_default();
         let device = key.device_id.clone();
         if let Some((_, items)) = self.groups.iter_mut().find(|(d, _)| *d == device) {
             items.retain(|i| !key.matches(i));
@@ -121,7 +162,66 @@ impl ProfileModel {
             self.group_mut(&device).push(input);
         }
         self.sync();
-        Ok(())
+        Ok(others)
+    }
+
+    /// The ids of the profile a kept copy for `key` with the boxes `copy` doesn't put back, in lower
+    /// case (V3b, rv4-S3): every other input's start and connection ids, and the boxes the copy
+    /// doesn't replace with their connection ids. The row's own input is replaced, so its ids are
+    /// free to come back.
+    fn ids_outside(&self, key: &InputKey, copy: &[Element]) -> HashSet<String> {
+        let lower = |id: &str| id.to_ascii_lowercase();
+        let replaced: HashSet<String> = copy
+            .iter()
+            .filter_map(|a| a.attribute("id").map(lower))
+            .collect();
+        let mut taken: HashSet<String> = HashSet::new();
+        for input in self.inputs().filter(|i| !key.matches(i)) {
+            for binding in &input.bindings {
+                taken.insert(lower(&binding.id));
+                taken.extend(binding.connections.iter().map(|c| lower(&c.id)));
+            }
+        }
+        for action in &self.doc.library {
+            let Some(id) = action.attribute("id").map(lower) else {
+                continue;
+            };
+            if replaced.contains(&id) {
+                continue;
+            }
+            taken.insert(id);
+            taken.extend(flow::connections_of(action).iter().map(|c| lower(&c.id)));
+        }
+        taken
+    }
+
+    /// The inputs other than `key`'s that hold a box `library` (a kept copy's boxes) puts back
+    /// with other content (C6), before it is put back.
+    fn others_changed_by(&self, key: &InputKey, library: &[Element]) -> Vec<InputKey> {
+        let changed: HashSet<&str> = library
+            .iter()
+            .filter_map(|fresh| {
+                let id = fresh.attribute("id")?;
+                self.doc
+                    .action(id)
+                    .is_some_and(|here| here != fresh)
+                    .then_some(id)
+            })
+            .collect();
+        if changed.is_empty() {
+            return Vec::new();
+        }
+        let mut others: Vec<InputKey> = Vec::new();
+        for input in self.inputs().filter(|i| !key.matches(i)) {
+            let holds = boxes_of(input, &self.doc.library)
+                .iter()
+                .any(|id| changed.contains(id.as_str()));
+            let other = InputKey::of(input);
+            if holds && !others.contains(&other) {
+                others.push(other);
+            }
+        }
+        others
     }
 
     /// Adds inputs, and the boxes they hold, given as XML (a Device Pack, a Library copy, a control
@@ -170,6 +270,9 @@ impl ProfileModel {
                 )));
             }
         }
+        // F1-F3 (post-C batch 1): the one duplicate-id repair of every way in, inside the blocks,
+        // before the ids the profile has are given new ones (that keeps one id one id).
+        let fresh = crate::flow::fresh_duplicate_ids(&mut nodes, &mut actions);
         let moved = self.remap_action_ids(&mut actions, &mut nodes, &shared);
         let added_ids: Vec<String> = actions
             .iter()
@@ -195,7 +298,39 @@ impl ProfileModel {
         let keys = items.iter().map(InputKey::of).collect();
         self.group_mut(&device).extend(items);
         self.sync();
-        Ok(AddedInputs { keys, moved })
+        let fresh_line = self.fresh_ids_said(&fresh, &moved);
+        // Said once in the log too, so no caller drops it silently (main, 2026-12-24); a caller
+        // with a notice of its own (the Device Pack import) shows `fresh_line` there.
+        if let Some(line) = &fresh_line {
+            log::warn!(target: "system", "{line}");
+        }
+        Ok(AddedInputs {
+            keys,
+            moved,
+            fresh_line,
+        })
+    }
+
+    /// The lead's line for what the duplicate-id repair did to blocks just added, naming them as
+    /// the load does, by their ids after `moved` ([`load_repair::fresh_ids_report`]).
+    fn fresh_ids_said(
+        &self,
+        fresh: &crate::flow::FreshIds,
+        moved: &[(String, String)],
+    ) -> Option<String> {
+        let now = |id: &String| {
+            moved
+                .iter()
+                .find(|(was, _)| was == id)
+                .map_or_else(|| id.clone(), |(_, new)| new.clone())
+        };
+        let after = crate::flow::FreshIds {
+            count: fresh.count,
+            starts: fresh.starts.iter().map(now).collect(),
+            boxes: fresh.boxes.iter().map(now).collect(),
+        };
+        // Its text: the import's notice and the log say it (no load warning here).
+        load_repair::fresh_ids_report(&self.doc, &after).map(|line| line.text().to_owned())
     }
 
     /// Gives every incoming id the profile already has a fresh one, on the parsed blocks, through

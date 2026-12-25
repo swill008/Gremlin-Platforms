@@ -23,21 +23,77 @@ mod tests;
 #[cfg(test)]
 mod tests_v17;
 
-pub(crate) use read::{canonical_ids, read_input};
-pub use read::{is_old_layout, mode_warnings, parse_element, read, read_with_warnings};
+pub(crate) use read::{canonical_ids, read_input, OLD_VERSIONS};
+pub use read::{
+    is_new_layout, is_old_layout, mode_warnings, parse_element, read, read_with_fresh_ids,
+    read_with_warnings, MAX_DEPTH,
+};
 pub(crate) use write::qualify_namespaces;
 #[cfg(test)]
 pub use write::to_file_bytes;
-pub use write::{input_element, write, write_filtered};
+pub use write::{document_text, input_element, write, write_filtered};
 
 use crate::error::{GremlinError, Result};
 
 /// The version a new profile is written with.
 pub const CURRENT_VERSION: u32 = 17;
+/// The tag of the Binding Flow Editor's own layout section ([`Profile::flow_layout`]), after
+/// `<devices>`. A reader that doesn't know it leaves it alone.
+pub const FLOW_LAYOUT: &str = "flow-layout";
 /// The versions that can be read (04 S25).
 pub const READABLE_VERSIONS: [u32; 1] = [17];
 
 const BOM: char = '\u{feff}';
+
+/// What a load warning says the reader did (H9, the lead 2026-12-24): each warning declares its
+/// kind where it is made, so a new warning can't slip through unmarked.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WarningKind {
+    /// The reader changed something to read the file (a fresh id, a mode made top-level, a
+    /// setting replaced): a save writes the change.
+    Repaired,
+    /// The reader left something of the file out (a connection, a mode listed twice).
+    Dropped,
+    /// What the file holds is kept as it is; the warning only says how it behaves.
+    Note,
+}
+
+/// A load warning: its text, said on screen, and its [`WarningKind`]. The only way to make one
+/// is [`LoadWarning::new`], which takes the kind.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LoadWarning {
+    kind: WarningKind,
+    text: String,
+}
+
+impl LoadWarning {
+    pub fn new(kind: WarningKind, text: impl Into<String>) -> Self {
+        Self {
+            kind,
+            text: text.into(),
+        }
+    }
+
+    pub fn kind(&self) -> WarningKind {
+        self.kind
+    }
+
+    pub fn text(&self) -> &str {
+        &self.text
+    }
+
+    /// True when the reader repaired or dropped something: what was read is not what the file
+    /// holds.
+    pub fn changes_what_was_read(&self) -> bool {
+        self.kind != WarningKind::Note
+    }
+}
+
+impl std::fmt::Display for LoadWarning {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.text)
+    }
+}
 
 /// One piece of an element's content.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -210,12 +266,16 @@ pub struct Profile {
     /// The control boxes put on the chart with no binding yet, in the order put there (16 S63,
     /// D-16-FREE-CONTROL): layout entries at the end of `<inputs>`, never bindings (04 S68).
     pub free_controls: Vec<crate::flow::FreeControl>,
-    /// FRAMES (pf9/frames, D-16-FRAMES): the chart's labelled frames, in the order drawn, each a
-    /// rectangle on the chart's world plane (`<frames>`, written only when there is one).
-    pub frames: Vec<crate::flow::Frame>,
+    /// GRID hook (D-16-NO-BANDS, 16 S339): the Flow Editor's ruler guides, layout entries after the
+    /// free control boxes (`<inputs><place guide x>`, [`crate::flow::grid`]).
+    pub guides: crate::flow::grid::Guides,
     /// `<scripts>` kept as read.
     pub scripts: Element,
     pub devices: Vec<Device>,
+    /// `<flow-layout>` kept as read: the Binding Flow Editor's own layout choices (16 S70: the
+    /// central boxes the person made, `flow_layout::joined`). None when the file has none; a
+    /// profile without it is written as before.
+    pub flow_layout: Option<Element>,
 }
 
 impl Default for Profile {
@@ -232,9 +292,10 @@ impl Default for Profile {
             }],
             lane_places: std::collections::BTreeMap::new(),
             free_controls: Vec::new(),
-            frames: Vec::new(),
+            guides: crate::flow::grid::Guides::default(),
             scripts: Element::new("scripts"),
             devices: Vec::new(),
+            flow_layout: None,
         }
     }
 }

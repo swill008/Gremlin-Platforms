@@ -112,6 +112,8 @@ rust::String scroll_item(std::int32_t id, std::int32_t mode, double amount, std:
 rust::String menu_read(std::size_t window, rust::Str name);
 // The QML file the window was made from ("WindowHistory.qml"), "" when unknown.
 rust::String window_source(std::size_t window);
+// The `chartJson` of the one `FlowEditor` object under the window ("" when there is none).
+rust::String flow_chart_json(std::size_t window);
 // test.animations: while `off`, each walk of a window's items first finishes its running QML
 // animations (endless ones excepted).
 void animations_set(bool off);

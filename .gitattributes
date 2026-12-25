@@ -7,6 +7,7 @@ native/crates/core/src/device_zip/testdata/** -text
 native/crates/core/src/library_profiles/testdata/** -text
 native/crates/core/src/device_pack/testdata/** -text
 native/crates/core/src/health/testdata/** -text
+native/crates/core/src/history/testdata/** -text
 native/crates/core/src/fingerprint/*.txt -text
 native/crates/core/src/osc_rows/** -text
 native/crates/core/src/pytext/*.txt -text
@@ -18,6 +19,7 @@ native/crates/core/src/history_modules/testdata/** -text
 native/crates/core/src/module_store/testdata/** -text
 native/crates/core/src/usages/testdata/** -text
 native/crates/core/src/binding_edit/testdata/** -text
+native/crates/core/src/action_library/starter/** -text
 native/crates/core/src/search_query/testdata/** -text
 native/crates/core/src/search_index/testdata/** -text
 native/crates/ui/src/device_library_window/testdata/** -text

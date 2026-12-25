@@ -113,30 +113,39 @@ impl<'a> PackImport<'a> {
         }
         let mut by_id: Vec<(String, String)> = Vec::new();
         let mut at: HashMap<String, usize> = HashMap::new();
-        for block in wires
+        let mut times: HashMap<String, u32> = HashMap::new();
+        for (place, block) in wires
             .get("actions")
             .and_then(Value::as_array)
             .into_iter()
             .flatten()
+            .enumerate()
         {
             let text = py_str(block);
-            let Ok(node) = parse_element(&text) else {
+            let Ok(mut node) = parse_element(&text) else {
                 continue;
             };
             if let Some(aid) = node.attribute("id").filter(|a| !a.is_empty()) {
-                let key = id_key(aid);
-                match at.get(&key) {
-                    Some(n) => by_id[*n].1 = text,
-                    None => {
-                        at.insert(key.clone(), by_id.len());
-                        by_id.push((key, text));
-                    }
+                let mut key = id_key(aid);
+                let mut text = text;
+                let seen = times.entry(key.clone()).or_default();
+                *seen += 1;
+                if at.contains_key(&key) {
+                    // P1: a later box with a box's id is kept, under a fresh id.
+                    key = fresh_box_id(&mut node, place, *seen);
+                    text = et_tostring(&node);
+                    plan.fresh_boxes
+                        .push((key.clone(), crate::profile_model::box_name(&node)));
                 }
+                at.insert(key.clone(), by_id.len());
+                by_id.push((key, text));
             }
         }
         // The boxes the inputs reach, through the one list of ids (RF-5).
         let mut reach: HashSet<String> = HashSet::new();
         let mut pending: Vec<String> = plan.inputs.iter().flat_map(|b| ids_in(b)).collect();
+        // A box given a fresh id is reached by nothing: it is kept, with what it reaches (P1).
+        pending.extend(plan.fresh_boxes.iter().map(|(key, _)| key.clone()));
         while let Some(aid) = pending.pop() {
             if reach.contains(&aid) {
                 continue;
@@ -152,6 +161,8 @@ impl<'a> PackImport<'a> {
             .filter(|(aid, _)| reach.contains(aid))
             .map(|(_, block)| block)
             .collect();
+        // P1's count: only the boxes the import brings (the lead's W3c).
+        plan.file_boxes = plan.actions.len();
         plan.missing_logical = self.missing_logical(&plan.actions);
         plan.missing_osc = self.missing_osc(&plan.inputs, &plan.actions, wires.get("osc"));
         self.plan_osc_targets(&mut plan, wires.get("oscTargets"));
@@ -313,6 +324,7 @@ impl<'a> PackImport<'a> {
     /// The one way back for every step of [`Self::wire_steps`] that fails.
     pub(super) fn undo_wire_steps(&self, profile: &mut ProfileModel, undo: &WiresUndo) {
         let _ = put_inputs_back(profile, &undo.uid, &undo.restore, &undo.added);
+        profile.drop_kept_boxes(&undo.kept_boxes);
         if let Some(free) = &undo.free {
             profile.set_free_controls(free.clone());
         }
@@ -346,6 +358,8 @@ impl<'a> PackImport<'a> {
         let uid = undo.uid.clone();
         let moved = moved_actions(plan, &uid, steps.moves);
         let mut later: Vec<String> = Vec::new();
+        // The "Added" line, taken back when the Logical Device's file isn't saved (C3).
+        let mut added_line: Option<String> = None;
         if !plan.missing_logical.is_empty() && steps.create_logical {
             let mut made_names: Vec<String> = Vec::new();
             for (kind, number, pack_uid) in &plan.missing_logical {
@@ -356,20 +370,11 @@ impl<'a> PackImport<'a> {
                 undo.logical.push(made_uid);
                 made_names.push(format!("{} {made_id}", capitalize(kind)));
             }
-            later.push(format!(
-                "Added to the Logical Device: {}.",
-                made_names.join(", ")
-            ));
+            let line = format!("Added to the Logical Device: {}.", made_names.join(", "));
+            later.push(line.clone());
+            added_line = Some(line);
         } else if !plan.missing_logical.is_empty() {
-            later.push(format!(
-                "These actions send to Logical Device inputs that aren't here yet, so they do \
-                 nothing until you add those inputs: {}.",
-                plan.missing_logical
-                    .iter()
-                    .map(|(k, n, _)| format!("{} {n}", capitalize(k)))
-                    .collect::<Vec<_>>()
-                    .join(", ")
-            ));
+            later.push(not_here_yet_line(plan));
         }
         let mut added_osc: Vec<String> = Vec::new();
         for row in &plan.missing_osc {
@@ -449,6 +454,13 @@ impl<'a> PackImport<'a> {
         let added = profile
             .add_inputs(&uid, &osc_inputs, &fresh, &shared)
             .map_err(|e| e.to_string())?;
+        // W1's one owner's line for what add_inputs mended (two starts with one id, a box with a
+        // start's id, a repeated connection id): said in the report, once.
+        let mended = added.fresh_line;
+        // P1's boxes with new ids that nothing reaches: the load's one rule (F4) keeps them, in the
+        // first mode's lane; one with a lane of its own keeps it (the lead's W3c).
+        let (kept, kept_ids) = keep_fresh_boxes(profile, &plan.fresh_boxes, &added.moved);
+        undo.kept_boxes = kept_ids;
         undo.added = added.keys;
         profile.replace_free_controls_of(&uid, &plan.modes, &free);
         if !profile
@@ -471,6 +483,9 @@ impl<'a> PackImport<'a> {
             let noun = if count == 1 { "action" } else { "actions" };
             notes.push(format!("{mode}: {count} {noun} from the file."));
         }
+        notes.extend(fresh_boxes_line(plan));
+        notes.extend(mended);
+        notes.extend(kept);
         notes.extend(later);
         if !plan.left_out.is_empty() {
             notes.push(format!(
@@ -481,6 +496,17 @@ impl<'a> PackImport<'a> {
         notes.extend(self.not_here_notes(plan, &uid));
         if !undo.logical.is_empty() {
             if let Err(e) = self.world.logical_save() {
+                // C3 ("the report says 'Added' only when it really is"): the file wasn't saved, so
+                // nothing was added: the inputs made go back out (memory matches the file), and
+                // the actions send to inputs that aren't here yet.
+                for made in std::mem::take(&mut undo.logical) {
+                    self.world.logical_remove(&made);
+                }
+                for note in &mut notes {
+                    if added_line.as_ref() == Some(note) {
+                        *note = not_here_yet_line(plan);
+                    }
+                }
                 notes.push(e);
             }
         }
@@ -569,6 +595,20 @@ pub(super) fn moved_actions(plan: &Plan, uid: &str, moves: &RefMoves) -> Vec<Str
     }
     moves.osc_targets.clone_from(&plan.osc_target_moves);
     moved_blocks(&plan.actions, &moves)
+}
+
+/// The plan's Logical Device inputs that aren't here (not made, or made and taken back when the
+/// file wasn't saved): what their actions do until they are added.
+fn not_here_yet_line(plan: &Plan) -> String {
+    format!(
+        "These actions send to Logical Device inputs that aren't here yet, so they do nothing \
+         until you add those inputs: {}.",
+        plan.missing_logical
+            .iter()
+            .map(|(k, n, _)| format!("{} {n}", capitalize(k)))
+            .collect::<Vec<_>>()
+            .join(", ")
+    )
 }
 
 /// The inputs an import of these modes onto device `uid` replaces, and all the others.
@@ -761,4 +801,77 @@ pub(super) fn copy_names_onto_nodes(nodes: &mut [Value], names: &Doc) -> Result<
         }
     }
     Ok(())
+}
+
+// ---- P1: boxes with one id ---------------------------------------------------------
+
+/// P1 (the lead: "the same fresh-id rule as W1"): a box with the id of a box before it in the
+/// file is given a fresh id, so both are kept (the first keeps the id; what reaches it reaches
+/// that one). W1's one owner ([`crate::flow::fresh_duplicate_ids`]) leaves two boxes with one
+/// id to each way in, so this is the import's. The fresh id is the owner's
+/// ([`crate::flow::xml::repaired_id`]): from the id as read, the box's place among the file's actions
+/// and which occurrence of the id it is, so the same file always gives the same ids. Returns it
+/// as [`id_key`] gives it.
+fn fresh_box_id(action: &mut Element, place: usize, occurrence: u32) -> String {
+    let id = action.attribute("id").unwrap_or_default().to_owned();
+    let fresh = crate::flow::xml::repaired_id("box", &id, &format!("box {place}"), occurrence);
+    action.set_attribute("id", &fresh);
+    id_key(&fresh)
+}
+
+/// The boxes [`fresh_box_id`] moved, as the profile holds them after `add_inputs` (which gave
+/// any id the profile already had another, `moved`), handed to the load's one rule for boxes
+/// nothing reaches ([`ProfileModel::keep_unreached_added_boxes`], W1's F4): one with no lane is
+/// kept in the first mode's lane and named in the load's words; one with a lane of its own keeps
+/// it, so nothing is moved silently. Returns that line (None when no box needed it) and the
+/// boxes' ids as the profile holds them, for Restore Import (rv4-S1).
+fn keep_fresh_boxes(
+    profile: &mut ProfileModel,
+    fresh: &[(String, String)],
+    moved: &MovedIds,
+) -> (Option<String>, Vec<String>) {
+    if fresh.is_empty() {
+        return (None, Vec::new());
+    }
+    let mut keys: HashSet<String> = fresh.iter().map(|(key, _)| key.clone()).collect();
+    for (old, new) in moved {
+        if keys.remove(&id_key(old)) {
+            keys.insert(id_key(new));
+        }
+    }
+    let ids: HashSet<String> = profile
+        .library()
+        .iter()
+        .filter_map(|a| a.attribute("id"))
+        .filter(|id| keys.contains(&id_key(id)))
+        .map(str::to_owned)
+        .collect();
+    let line = profile
+        .keep_unreached_added_boxes(&ids)
+        .map(|warning| warning.text().to_owned());
+    let mut ids: Vec<String> = ids.into_iter().collect();
+    ids.sort();
+    (line, ids)
+}
+
+/// The report's line for the boxes [`fresh_box_id`] moved, in the lead's shape (2026-12-24
+/// follow-up): "M of the N actions from the file had the same id as others, so they were given
+/// new ones: A, B."; for one, "1 of the 2 actions from the file had the same id as another, so
+/// it was given a new one: Map to vJoy.". None when there were none.
+fn fresh_boxes_line(plan: &Plan) -> Option<String> {
+    let names: Vec<&str> = plan.fresh_boxes.iter().map(|(_, n)| n.as_str()).collect();
+    let all = plan.file_boxes;
+    match names.len() {
+        0 => None,
+        1 => Some(format!(
+            "1 of the {all} actions from the file had the same id as another, so it was given a \
+             new one: {}.",
+            names[0]
+        )),
+        n => Some(format!(
+            "{n} of the {all} actions from the file had the same id as others, so they were given \
+             new ones: {}.",
+            names.join(", ")
+        )),
+    }
 }

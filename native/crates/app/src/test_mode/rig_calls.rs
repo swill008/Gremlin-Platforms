@@ -139,6 +139,7 @@ impl Engine {
             "history": text(folders.history_dir()),
             "plugins": text(folders.plugins_dir()),
             "library": text(folders.library_dir()),
+            "actionLibrary": text(folders.action_library_dir()),
             "updates": text(folders.updates_dir()),
         });
         let fallbacks: Vec<Value> = folders

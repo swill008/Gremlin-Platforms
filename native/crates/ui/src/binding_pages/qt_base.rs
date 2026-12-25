@@ -202,6 +202,7 @@ pub enum BaseCall {
     EditInFlow(i64),                             // editInFlow (3.16)
     InsertKinds(i64),                            // insertKinds (3.16)
     InsertItem(i64, String),                     // insertItem (3.16)
+    RowInput(i64),                               // rowInput (contract D 3.8)
     // --- Notices (not QML slots).
     Rebuild,
     OnExternal,
@@ -244,6 +245,7 @@ impl BaseCall {
             Self::EditInFlow(_) => "editInFlow",
             Self::InsertKinds(_) => "insertKinds",
             Self::InsertItem(..) => "insertItem",
+            Self::RowInput(_) => "rowInput",
             Self::Rebuild => "_rebuild",
             Self::OnExternal => "_on_external",
             Self::OnReloaded => "_on_reloaded",
@@ -626,6 +628,12 @@ impl<P: Page> LayoutDriver for Driver<P> {
             BaseCall::InsertItem(row, tag) => Value::String(
                 self.step(name, Call::Slot, sink, |e| {
                     usize::try_from(row).map_or_else(|_| String::new(), |r| e.insert_item(r, &tag))
+                })
+                .unwrap_or_default(),
+            ),
+            BaseCall::RowInput(row) => Value::String(
+                self.step(name, Call::Slot, sink, |e| {
+                    usize::try_from(row).map_or_else(|_| String::new(), |r| e.row_input(r))
                 })
                 .unwrap_or_default(),
             ),

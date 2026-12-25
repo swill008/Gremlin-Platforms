@@ -10,24 +10,34 @@ import "control_menu_insert.js" as InsertMenu
 // (R2; 3.11 "need no new id"): a box's Edit Settings…, Duplicate, Delete and
 // Insert after its point; a control's box's Move Earlier, Move Later (16 S21)
 // and Insert; a connection's Move Earlier, Move Later and Delete (16 S81);
-// Insert on empty chart. Insert lists `editor.insertMenu(box, point)` (the
+// Insert on empty chart; a path's own Mode or Claim gate's Make a Central Box,
+// greyed with its reason when no other path of the mode passes that gate, and
+// a central box's Split into Gates (16 S70). Insert lists `editor.insertMenu(box, point)` (the
 // kinds that point passes, in the Add Action Menu's order) through the one
 // converter the row menu uses too (control_menu_insert.js `submenu`, 2.3).
-// Rows that change the profile are greyed while it runs (16 S92).
+// Rows that change the profile are greyed while it runs (16 S92). Save as Flow… (16 S177)
+// is on a selected box's menu and on empty chart while boxes are selected; greyed with
+// "Select boxes first." when only controls are, and never greyed for the Run (it changes
+// nothing in the profile).
 ContextMenu {
     id: _menu
 
     // The FlowCanvas.
     property var canvas: null
     // What was right-clicked: {kind: "box" | "start" | "pending" | "connection"
-    // | "chart", node?, point?, connection?, x, y} (drawn places, R4).
+    // | "gate" | "central" | "chart", node?, point?, connection?, gate?, x, y}
+    // (drawn places, R4).
     property var context: null
 
     build: function() { return _menu.modelFor(_menu.context) }
 
     function openFor(ctx, item, x, y) {
         context = ctx
-        if (modelFor(ctx) === null)
+        // A menu with no rows never opens (16 S15, D-16-NO-EMPTY-MENU).
+        var m = modelFor(ctx)
+        // Judged by the rows ContextMenu would show: while the profile runs
+        // every row is greyed and hidden, so such a menu would open blank.
+        if (!hasShownRows(m))
             return false
         openAt(item, x, y)
         return true
@@ -40,6 +50,12 @@ ContextMenu {
     // Why a connection can't move earlier (or later): "" when it can (16 S21).
     function _moveWhy(c, earlier) {
         return String(_menu.canvas.editor.connectionMoveReason(c, earlier) || "")
+    }
+
+    // Why a control box's binding can't move earlier (or later) among its control's: "" when it
+    // can (16 S21).
+    function _bindingMoveWhy(s, earlier) {
+        return String(_menu.canvas.editor.bindingMoveReason(s, earlier) || "")
     }
 
     function _editing() {
@@ -59,19 +75,56 @@ ContextMenu {
         return sub.quick.length || sub.sections.length ? sub : null
     }
 
+    // The editor's selection: {boxes: [ids], connections: [ids]}.
+    function _selection() {
+        var editor = canvas ? canvas.editor : null
+        try {
+            return JSON.parse(String(editor ? editor.selectionJson : "{}")) || {}
+        } catch (e) {
+            return {}
+        }
+    }
+
+    // Save as Flow… (16 S177): the row, or null when no box is selected at all; greyed with the
+    // editor's reason when only controls are.
+    function _saveFlowRow() {
+        if ((_selection().boxes || []).length === 0)
+            return null
+        var why = String(canvas.editor.saveFlowReason || "")
+        return MenuModel.action(qsTr("Save as Flow…"), _run("flow.save", {}), why.length === 0,
+                                { shownOff: true, tip: why, actionId: "flowEditor.flow.save" })
+    }
+
     function modelFor(ctx) {
         if (!ctx)
             return null
         var on = _editing()
+        // The person's central boxes are layout: like a move, they run while the profile runs (16 S70).
+        if (ctx.kind === "gate") {
+            var g = ctx.gate
+            var why = g.joinable ? "" : qsTr("No other path in this mode passes this gate.")
+            return MenuModel.menu("flow-gate", "", [
+                MenuModel.action(qsTr("Make a Central Box"), _run("gate.joinCentral", { start: g.start, gate: g.gate }),
+                                 !!g.joinable, { shownOff: true, tip: why, actionId: "flowEditor.gate.joinCentral" })
+            ], [])
+        }
+        if (ctx.kind === "central") {
+            return MenuModel.menu("flow-central", "", [
+                MenuModel.action(qsTr("Split into Gates"), _run("central.split", { central: ctx.gate.id }), true,
+                                 { actionId: "flowEditor.central.split" })
+            ], [])
+        }
         if (ctx.kind === "connection") {
             var c = ctx.connection
             return MenuModel.menu("flow-connection", "", [
                 MenuModel.action(qsTr("Move Earlier"), _run("connection.moveEarlier", { connection: c }),
                                  on && !_moveWhy(c, true),
-                                 { actionId: "flowEditor.connection.moveEarlier" }),
+                                 { shownOff: on, tip: _moveWhy(c, true),
+                                   actionId: "flowEditor.connection.moveEarlier" }),
                 MenuModel.action(qsTr("Move Later"), _run("connection.moveLater", { connection: c }),
                                  on && !_moveWhy(c, false),
-                                 { actionId: "flowEditor.connection.moveLater" }),
+                                 { shownOff: on, tip: _moveWhy(c, false),
+                                   actionId: "flowEditor.connection.moveLater" }),
                 MenuModel.action(qsTr("Delete"), _run("connection.delete", { connection: c }), on,
                                  { danger: true, hint: "Delete", actionId: "flowEditor.connection.delete" })
             ], [])
@@ -81,14 +134,23 @@ ContextMenu {
             var pts = b.points || []
             var point = ctx.point !== undefined && ctx.point !== null ? ctx.point
                       : (pts.length === 1 ? pts[0].name : null)
+            var picked = _selection().boxes || []
+            // With 2 or more boxes selected, their one settings window first (16 S83; 3.9).
+            var several = picked.length >= 2 && picked.indexOf(b.id) >= 0
             var rows = [
-                MenuModel.action(qsTr("Edit Settings…"), _run("box.edit", { box: b.id }), true,
-                                 { hint: "Enter", actionId: "flowEditor.box.edit" }),
+                several ? MenuModel.action(qsTr("Edit Settings of %1 Boxes…").arg(picked.length),
+                                           _run("boxes.edit", {}), on,
+                                           { actionId: "flowEditor.boxes.edit" })
+                        : MenuModel.action(qsTr("Edit Settings…"), _run("box.edit", { box: b.id }), true,
+                                           { hint: "Enter", actionId: "flowEditor.box.edit" }),
                 MenuModel.action(qsTr("Duplicate"), _run("box.duplicate", { box: b.id }), on,
                                  { hint: "Ctrl+D", actionId: "flowEditor.box.duplicate" }),
                 MenuModel.action(qsTr("Delete"), _run("box.delete", { box: b.id }), on,
                                  { danger: true, hint: "Delete", actionId: "flowEditor.box.delete" })
             ]
+            // On a selected box only (16 S177).
+            if ((_selection().boxes || []).indexOf(b.id) >= 0)
+                rows.splice(2, 0, _saveFlowRow())
             if (point !== null)
                 rows.push(insertRows(b.id, point, function(tag) {
                     return { id: "box.add", args: { kind: tag, after: { box: b.id, point: point } } }
@@ -101,10 +163,14 @@ ContextMenu {
             return MenuModel.menu("flow-start", title, [
                 MenuModel.action(qsTr("Edit Settings…"), _run("box.edit", { box: s.start }), true,
                                  { hint: "Enter", actionId: "flowEditor.box.edit" }),
-                MenuModel.action(qsTr("Move Earlier"), _run("binding.moveEarlier", { binding: s.start }), on,
-                                 { actionId: "flowEditor.binding.moveEarlier" }),
-                MenuModel.action(qsTr("Move Later"), _run("binding.moveLater", { binding: s.start }), on,
-                                 { actionId: "flowEditor.binding.moveLater" }),
+                MenuModel.action(qsTr("Move Earlier"), _run("binding.moveEarlier", { binding: s.start }),
+                                 on && !_bindingMoveWhy(s.start, true),
+                                 { shownOff: true, tip: _bindingMoveWhy(s.start, true),
+                                   actionId: "flowEditor.binding.moveEarlier" }),
+                MenuModel.action(qsTr("Move Later"), _run("binding.moveLater", { binding: s.start }),
+                                 on && !_bindingMoveWhy(s.start, false),
+                                 { shownOff: true, tip: _bindingMoveWhy(s.start, false),
+                                   actionId: "flowEditor.binding.moveLater" }),
                 insertRows(s.start, "", function(tag) {
                     return { id: "box.add", args: { kind: tag, after: { box: s.start } } }
                 })
@@ -123,7 +189,8 @@ ContextMenu {
             var at = insertRows("", "", function(tag) {
                 return { id: "box.add", args: { kind: tag, x: Math.round(ctx.x), y: Math.round(ctx.y) } }
             })
-            return at ? MenuModel.menu("flow-chart", "", [at], []) : null
+            var chartRows = [at, _saveFlowRow()].filter(function(r) { return r !== null })
+            return chartRows.length ? MenuModel.menu("flow-chart", "", chartRows, []) : null
         }
         return null
     }

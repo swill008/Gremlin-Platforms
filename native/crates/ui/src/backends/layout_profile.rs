@@ -225,20 +225,6 @@ impl RustLayoutProfile {
         let key = to_core(real?);
         self.run(|model| model.input(&key).is_some().then(|| f(model, &key)))?
     }
-
-    /// The input type what reaches the control's first binding is (its Treat as), else the
-    /// control's own type: what an Insert on the row offers and makes boxes for (16 S134).
-    fn passed_type(&self, guid: &str, kind: InputType, id: i64, mode: &str) -> InputType {
-        let key = CoreKey::new(guid, kind, core_id(kind, id), mode);
-        self.run(|model| {
-            model
-                .input(&key)
-                .and_then(|i| i.bindings.first())
-                .and_then(|b| InputType::from_name(&b.behavior).ok())
-        })
-        .flatten()
-        .unwrap_or(kind)
-    }
 }
 
 /// The notes the pages show beside the profile questions: the pages' own backends
@@ -468,6 +454,20 @@ impl ProfileAccess for RustLayoutProfile {
         })
     }
 
+    /// The input type what reaches the control's first binding is (its Treat as), else the
+    /// control's own type: what an Insert on the row offers and makes boxes for (16 S134).
+    fn passed_type(&self, guid: &str, kind: InputType, id: i64, mode: &str) -> InputType {
+        let key = CoreKey::new(guid, kind, core_id(kind, id), mode);
+        self.run(|model| {
+            model
+                .input(&key)
+                .and_then(|i| i.bindings.first())
+                .and_then(|b| InputType::from_name(&b.behavior).ok())
+        })
+        .flatten()
+        .unwrap_or(kind)
+    }
+
     fn edit_step(
         &mut self,
         place: StepPlace,
@@ -524,6 +524,10 @@ impl ProfileAccess for RustLayoutProfile {
 
     fn redo(&mut self) -> Res<Option<UndoOutcome>> {
         self.play(|model| model.binding_redo())
+    }
+
+    fn take_note(&self) -> Option<String> {
+        super::flow_insert::installed().and_then(|world| world.take_note())
     }
 
     fn undo_state(&self, shown_in: StepPlace) -> UndoState {

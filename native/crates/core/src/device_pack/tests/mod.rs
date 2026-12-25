@@ -318,6 +318,10 @@ struct FakeWorld {
     vjoy_problem: (String, String),
     vjoy_absent: Vec<i64>,
     xbox_problem: (String, String),
+    /// What the Logical Device's save says when it isn't saved (None: it is).
+    logical_save_fails: Option<String>,
+    /// The inputs taken back out, by uid.
+    removed: Mutex<Vec<String>>,
 }
 
 impl PackWorld for FakeWorld {
@@ -338,9 +342,11 @@ impl PackWorld for FakeWorld {
         lock(&self.made).push((kind.name().to_owned(), number, uid.map(str::to_owned)));
         Ok((format!("uid-{number}"), number))
     }
-    fn logical_remove(&self, _uid: &str) {}
+    fn logical_remove(&self, uid: &str) {
+        lock(&self.removed).push(uid.to_owned());
+    }
     fn logical_save(&self) -> Result<(), String> {
-        Ok(())
+        self.logical_save_fails.clone().map_or(Ok(()), Err)
     }
     fn osc_resolve(
         &self,
@@ -712,6 +718,7 @@ const ALL_ITEMS: [&str; 13] = [
 
 mod arrival;
 mod connections;
+mod damaged;
 mod flow_import;
 mod golden;
 mod import_core_fixes;
@@ -719,6 +726,7 @@ mod imported_action_refs;
 mod library_port;
 mod library_port_import_undo;
 mod library_port_undo_rules;
+mod module_without_claim;
 mod module_written_last;
 mod new_device;
 mod pack_id_forms;
@@ -729,3 +737,19 @@ mod share_in;
 mod small_pieces;
 mod undo;
 mod window;
+
+/// The old program's profile after Restore Import (the saved answers: und1, und2, new1, new2)
+/// kept the device entry the import added; this program takes it out when nothing added since
+/// uses it (W3f, the lead's call; 08 S80), so the device list is as before the import. The
+/// recorded files stay as they are (frozen references): the comparison takes out their device
+/// list, which each profile before the import didn't have (`<devices/>`). They differ from
+/// their goldens on purpose.
+fn without_added_device(golden: &[u8]) -> Vec<u8> {
+    let text = String::from_utf8_lossy(golden);
+    let (Some(start), Some(end)) = (text.find("    <devices>\n"), text.find("    </devices>\n"))
+    else {
+        return golden.to_vec();
+    };
+    let end = end + "    </devices>\n".len();
+    format!("{}    <devices/>\n{}", &text[..start], &text[end..]).into_bytes()
+}

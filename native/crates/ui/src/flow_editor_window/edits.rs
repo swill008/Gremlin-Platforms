@@ -23,14 +23,12 @@ use super::library_panel::{doesnt_fit, tag_of_name};
 use super::setup::{control_label, device_name, held_name, parse_control};
 use super::{answer, Dialog, FlowEditor, View, CONTROL_FORM, NO_PROFILE};
 use crate::action_editor_backend::{self, RustEditorBackend};
-use crate::action_editors::offered::{offered_kinds, OfferedKinds};
+use crate::action_editors::offered::OfferedKinds;
 
-/// The kinds offered for `input` (None: every kind), in the person's order (16 S135).
+/// The kinds offered for `input` (None: every kind), in the person's order (16 S135): the one
+/// owner is the Action Library's row builder (`action_library_window::rows::offered`).
 pub(super) fn offered(input: Option<InputType>) -> OfferedKinds {
-    match action_editor_backend::installed() {
-        Some(backend) => backend.offered(input),
-        None => offered_kinds(input, false, &Value::Null),
-    }
+    crate::action_library_window::rows::offered(input)
 }
 
 /// A new box's template settings, asked before the lock (R7).
@@ -217,7 +215,7 @@ fn shared_note(
 }
 
 /// Where a new box goes (R4; 16 S189, S202, S203; USER 12 a).
-enum Target {
+pub(super) enum Target {
     /// Connected after this start's or box's point.
     After { from: String, point: String },
     /// After the shown control's first binding in `mode`, made when there is none.
@@ -474,7 +472,7 @@ impl FlowEditor {
     }
 
     /// Where a new box goes, from the gesture's arguments.
-    fn target(
+    pub(super) fn target(
         &mut self,
         x: i32,
         y: i32,
@@ -653,13 +651,19 @@ impl FlowEditor {
         }
     }
 
-    /// A Plain action put in (16 S189, S202, S203; 13 S177): dropped on empty chart (`x`, `y`),
-    /// on a control's box (`onto`), or Enter on a panel row (`x` and `y` below 0). One step
-    /// "Insert <name>".
+    /// An Action Library item put in (16 S189, S202, S203; 13 S177): dropped on empty chart
+    /// (`x`, `y`), on a control's box (`onto`), or Enter on a panel row (`x` and `y` below 0). A
+    /// Plain action (its shown name or tag first, risk 8) is one step "Insert <name>" and never
+    /// opens the box (S194); any other item is the library's ([`Self::insert_library_item`]).
     pub fn insert_item(&mut self, name: &str, x: i32, y: i32, onto: &str) -> String {
-        let Some(tag) = tag_of_name(name) else {
-            return refused(&self.refuse(format!("No Plain action is named {name}.")));
-        };
+        match tag_of_name(name) {
+            Some(tag) => self.insert_plain(tag, x, y, onto),
+            None => self.insert_library_item(name, x, y, onto, None, None),
+        }
+    }
+
+    /// A Plain action put in: the stage 1 path.
+    pub(super) fn insert_plain(&mut self, tag: &'static str, x: i32, y: i32, onto: &str) -> String {
         if self.env.run_state().running {
             // 16 S199: refused with no new text.
             return refused(&self.refuse(Refusal::running().0));
@@ -674,8 +678,12 @@ impl FlowEditor {
     /// The drop highlight's check (16 S190, S200): "" when the item can land on `onto` (or on
     /// empty chart), else the sentence. Pure.
     pub fn check_insert(&self, name: &str, onto: &str) -> String {
-        let Some(tag) = tag_of_name(name) else {
-            return format!("No Plain action is named {name}.");
+        let tag = match tag_of_name(name) {
+            Some(tag) => tag,
+            None => match self.named_item(name) {
+                Ok(super::insert_flow::Named::Plain(tag)) => tag,
+                _ => return self.check_library_item(name, onto),
+            },
         };
         if onto.is_empty() {
             return String::new();
@@ -728,7 +736,10 @@ impl FlowEditor {
             return self.refuse(NOT_ON_A_ROW.to_owned());
         };
         let key = InputKey::new(&normalize_uuid(device), input_type, id, &mode);
-        if self.read(|m| !m.starts_of(&key).is_empty()).unwrap_or(false) {
+        if self
+            .read(|m| !m.starts_of(&key).is_empty())
+            .unwrap_or(false)
+        {
             return self.show_control(device, control, &mode);
         }
         let known = self.known();
@@ -812,9 +823,47 @@ impl FlowEditor {
         }
     }
 
+    /// Why Move Earlier (or Move Later) can't move the binding (16 S21): it is already the
+    /// first (or last) of its control's bindings in its mode. "" when it can move, or when no
+    /// binding has the start (the move itself answers that). Pure: it makes no Undo step.
+    pub fn binding_move_reason(&self, start: &str, earlier: bool) -> String {
+        self.read(|m| {
+            let graph = FlowGraph::of(m.document());
+            let starts = graph.starts();
+            let Some(s) = starts.iter().find(|s| s.start == start) else {
+                return String::new();
+            };
+            let ns = starts
+                .iter()
+                .filter(|o| {
+                    o.device == s.device
+                        && o.input_type == s.input_type
+                        && o.input_id == s.input_id
+                        && o.mode == s.mode
+                })
+                .map(|o| o.n);
+            let edge = if earlier { ns.min() } else { ns.max() };
+            if edge == Some(s.n) {
+                if earlier {
+                    "It is already the first binding."
+                } else {
+                    "It is already the last binding."
+                }
+                .to_owned()
+            } else {
+                String::new()
+            }
+        })
+        .unwrap_or_default()
+    }
+
     /// The control box's right-click Move Earlier / Move Later (16 S21): among that control's
-    /// bindings in its mode.
+    /// bindings in its mode. At the ends it is refused with the reason and makes no Undo step.
     pub fn move_binding(&mut self, start: &str, earlier: bool) -> String {
+        let reason = self.binding_move_reason(start, earlier);
+        if !reason.is_empty() {
+            return self.refuse(reason);
+        }
         let found = self.read(|m| {
             let graph = FlowGraph::of(m.document());
             graph
@@ -846,10 +895,24 @@ impl FlowEditor {
 
     /// A drawn item's saved place now (16 S96): its saved place, or the one its drawn place
     /// stands for when it has none yet (R4).
+    #[cfg(test)]
     pub(super) fn saved_now(&self, id: &str) -> Option<Place> {
         self.with_chart(|c| {
             let drawn = c.laid.drawn_place(id)?;
             c.laid.saved_place(id, drawn)
+        })
+        .flatten()
+    }
+
+    /// Where a drawn item is now as a move names it (13 S125, answer 3a): its drawn point on the
+    /// world plane, a gate's less its control box's (the gate's saved place).
+    fn moved_from(&self, id: &str) -> Option<Place> {
+        self.with_chart(|c| {
+            let drawn = c.laid.drawn_place(id)?;
+            match flow::item_of(id) {
+                flow::Item::Gate { .. } => c.laid.saved_place(id, drawn),
+                _ => Some(drawn),
+            }
         })
         .flatten()
     }
@@ -888,13 +951,15 @@ impl FlowEditor {
         .flatten()
     }
 
-    /// `flowEditor.box.move {box, x, y}` (13 S171, 16 S96; USER 16 a): the box goes to the
-    /// saved place (x, y) and, when it is selected, every other selected box moves by the
-    /// same offset, all as one step.
+    /// `flowEditor.box.move {box, x, y}` (13 S171, 16 S96; USER 16 a): the item is drawn at
+    /// (x, y), a point on the world plane (a gate's less its control box's, 13 S125, answer 3a)
+    /// and, when it is selected, every other selected item moves by the same offset, all as one
+    /// step. Each saves the place its new drawn point stands for (a box drawn one column right
+    /// while paused one column left of it, 16 S75).
     pub fn move_box(&mut self, id: &str, x: i32, y: i32) -> String {
         // A box the view doesn't draw (13 S171: the API may name a box of another binding)
-        // moves alone: (x, y) is already its saved place, and nothing selected goes with it.
-        let Some(from) = self.saved_now(id) else {
+        // moves alone: (x, y) is its saved place, and nothing selected goes with it.
+        let Some(from) = self.moved_from(id) else {
             let exists = self
                 .read(|m| {
                     let doc = m.document();
@@ -954,6 +1019,9 @@ impl FlowEditor {
 
     fn tidy(&mut self, which: Option<Vec<String>>, label: &str) -> String {
         let view = self.view.clone();
+        // Each box as tall as the chart draws it (16 S324), so Tidy's rows are its bands' rows
+        // (16 S100).
+        let heights = self.with_chart(|c| c.heights.clone()).unwrap_or_default();
         answer(self.edit(StepKind::Move, label, |m| {
             let placed = chart::kept_places(m);
             let doc = m.document();
@@ -965,6 +1033,7 @@ impl FlowEditor {
                 shown: chart::shown_of(doc, &view),
                 placed: &placed,
                 lanes: &lanes,
+                heights: &heights,
             };
             let ids: Option<Vec<&str>> = which
                 .as_ref()

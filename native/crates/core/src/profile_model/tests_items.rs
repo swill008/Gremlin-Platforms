@@ -15,6 +15,7 @@ const PROFILE: &str = r#"<profile version="17"><settings><startup-mode>Last Acti
 <device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>button</input-type>
 <mode>Default</mode><input-id>1</input-id>
 <binding id="s1"><behavior>button</behavior><connect id="c1" to="b1"/></binding></input></inputs>
+<settings><startup-mode>Last Active</startup-mode><macro-default-delay>0.05</macro-default-delay></settings>
 <library><action id="b1" type="smart-toggle"/></library>
 <modes><mode>Default</mode><mode parent="Default">Combat</mode></modes></profile>"#;
 
@@ -49,7 +50,9 @@ fn a_gate_move_is_one_undo_step_saved_with_its_binding() {
     assert_eq!(gates(&m).claim, None);
     assert_eq!(m.binding_undo_label().as_deref(), Some("Move Mode gate"));
     assert!(m.has_unsaved_changes(), "a move marks the profile changed");
-    assert!(m.xml_text().contains(r#"<place gate="mode" x="230" y="20"/>"#));
+    assert!(m
+        .xml_text()
+        .contains(r#"<place gate="mode" x="230" y="20"/>"#));
     assert_eq!(m.binding_undo(), Ok(Some(UndoOutcome::Model)));
     assert_eq!(gates(&m), GatePlaces::default());
     assert_eq!(m.binding_redo(), Ok(Some(UndoOutcome::Model)));
@@ -66,7 +69,9 @@ fn a_chip_move_is_saved_with_its_lane_and_follows_the_mode() {
     let mut m = model();
     moved(&mut m, "Move inherited chip", &[("inherited/Combat", AWAY)]);
     assert_eq!(m.document().lane_places.get("Combat"), Some(&AWAY));
-    assert!(m.xml_text().contains(r#"<place mode="Combat" x="230" y="20"/>"#));
+    assert!(m
+        .xml_text()
+        .contains(r#"<place mode="Combat" x="230" y="20"/>"#));
     assert_eq!(m.binding_undo(), Ok(Some(UndoOutcome::Model)));
     assert!(m.document().lane_places.is_empty());
     assert_eq!(m.binding_redo(), Ok(Some(UndoOutcome::Model)));
@@ -96,9 +101,16 @@ fn history_and_diff_skip_a_gate_or_chip_move() {
     );
     let after = m.xml_text();
     assert_ne!(before, after);
-    assert!(crate::history_profile::only_places_changed(Some(&before), &after));
+    assert!(crate::history_profile::only_places_changed(
+        Some(&before),
+        &after
+    ));
     let diff = crate::profile_diff::diff_texts(&before, &after).unwrap();
-    assert!(diff.differences_json().is_empty(), "{:?}", diff.differences_json());
+    assert!(
+        diff.differences_json().is_empty(),
+        "{:?}",
+        diff.differences_json()
+    );
 }
 
 fn button_3(mode: &str) -> InputKey {
@@ -118,15 +130,24 @@ fn button_3(mode: &str) -> InputKey {
 fn a_free_control_box_is_one_step_saved_with_no_binding() {
     let mut m = model();
     let before = m.xml_text();
-    m.record_step(StepPlace::FlowEditor, StepKind::Wiring, "Place Button 3", |m| {
-        m.place_free_control(&button_3("Default"), AWAY)
-    })
+    m.record_step(
+        StepPlace::FlowEditor,
+        StepKind::Wiring,
+        "Place Button 3",
+        |m| m.place_free_control(&button_3("Default"), AWAY),
+    )
     .unwrap();
     assert_eq!(m.binding_undo_label().as_deref(), Some("Place Button 3"));
-    assert_eq!(m.free_control_of(&button_3("Default")).map(|f| f.place), Some(AWAY));
+    assert_eq!(
+        m.free_control_of(&button_3("Default")).map(|f| f.place),
+        Some(AWAY)
+    );
     assert!(m.starts_of(&button_3("Default")).is_empty(), "no binding");
     let after = m.xml_text();
-    assert!(crate::history_profile::only_places_changed(Some(&before), &after));
+    assert!(crate::history_profile::only_places_changed(
+        Some(&before),
+        &after
+    ));
     let back = ProfileModel::load(&after, None, &LoadContext::default()).unwrap();
     assert_eq!(back.document().free_controls, m.document().free_controls);
     assert_eq!(back.document().inputs, m.document().inputs);

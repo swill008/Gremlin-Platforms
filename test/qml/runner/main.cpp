@@ -5,8 +5,9 @@
 //     is ever shown on screen, no real clipboard, printer or input is touched;
 //   * the singleton `Gremlin.Style` (qml/Style.qml, the real file) and the context
 //     property `backend` it reads (`backend.uiScale`, a fixed 100 here);
-//   * the type `WindowPlacement` of `Gremlin.Backend` (the search box's Tag tick): its
-//     kept states are in memory, no settings file;
+//   * the type `WindowPlacement` of `Gremlin.Backend` (the search box's Tag tick, a tool
+//     window's ToolWindowMemory): its kept states are in memory, no settings file, and no
+//     window size or place is kept;
 //   * the program's own leave-text filter (native/crates/ui/src/leave_text.cpp),
 //     installed on the application as the program does.
 // Needs GREMLIN_ROOT (the repository folder). Run: gremlin_qml_tests -input <folder>.
@@ -59,6 +60,10 @@ public:
     {
         states().insert(name, json);
     }
+    // A tool window's size and place (ToolWindowMemory): none kept, the window's own size.
+    Q_INVOKABLE bool hasTool(const QString&) const { return false; }
+    Q_INVOKABLE void restoreTool(QObject*, const QString&, int, int) const {}
+    Q_INVOKABLE void saveTool(QObject*, const QString&) const {}
 
 private:
     static QHash<QString, QString>& states()

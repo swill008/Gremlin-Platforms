@@ -352,12 +352,22 @@ impl Engine {
 impl Engine {
     /// Tests: holds the input thread and fills its queue, so the next command is refused.
     /// Sending on the returned gate (or dropping it) lets the thread go on.
+    ///
+    /// The queue is filled only once the thread runs the hold: a hold still queued behind
+    /// other work (a busy machine) would be taken off the queue after the fill, which frees a
+    /// place, so the next command would be queued instead of refused.
     pub(crate) fn fill_input_queue(&self) -> std::sync::mpsc::Sender<()> {
         let (open, gate) = std::sync::mpsc::channel::<()>();
+        let (holding, taken) = std::sync::mpsc::channel::<()>();
         let held = self.input.call(move || {
+            let _ = holding.send(());
             let _ = gate.recv_timeout(Duration::from_secs(10));
         });
         assert!(held.is_ok(), "the input thread is not running");
+        assert!(
+            taken.recv_timeout(Duration::from_secs(10)).is_ok(),
+            "the input thread never took the hold"
+        );
         for _ in 0..=gremlin_core::input_thread::QUEUE_LIMIT {
             if self.input.call(|| {}).is_err() {
                 return open;

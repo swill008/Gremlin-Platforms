@@ -15,6 +15,10 @@
 //! place (of any band, a start's gate moved off its column, a free control box and an inherited
 //! chip with a place included; never a place kept for an item since deleted) and no item laid
 //! out before it (D-16-MOVE-ANY).
+//!
+//! A band's rows are as tall as its tallest box plus the gap between rows (`row_step`): a box
+//! that shows more value lines (16 S324) moves the rows below it down. Every box sits at the top
+//! of its row, so its way in and a control's way out stay at `BOX.h / 2` from its top.
 
 use std::collections::{HashMap, HashSet};
 
@@ -168,6 +172,7 @@ impl Sheet {
         band_top: i32,
     ) -> i32 {
         let saved_of = |id: &str| input.placed.get(id).map(|place| near(*place));
+        let step = row_step(input, band);
         // Each member's row and last column; the last column used on each row.
         let mut at: HashMap<&str, (i32, i32)> = HashMap::new();
         let mut row_end: HashMap<i32, i32> = HashMap::new();
@@ -176,7 +181,7 @@ impl Sheet {
             let width = span(visit.is_start);
             let (row, col, drawn) = match saved_of(visit.id.as_str()) {
                 Some(saved) => (
-                    (saved.y - band_top + ROW / 2).div_euclid(ROW),
+                    (saved.y - band_top + step / 2).div_euclid(step),
                     (saved.x - LEFT + COLUMN / 2).div_euclid(COLUMN),
                     saved,
                 ),
@@ -188,7 +193,7 @@ impl Sheet {
                     };
                     let chips = &self.chips;
                     let taken = self.taken.get_or_insert_with(|| Taken::of(input, chips));
-                    let cells = |row: i32| cells_of(band_top, row, col, width);
+                    let cells = |row: i32| cells_of(band_top, row, col, width, step);
                     let straight_on = visit
                         .parent
                         .as_deref()
@@ -209,12 +214,12 @@ impl Sheet {
                     next_row = next_row.max(row + 1);
                     let drawn = Place {
                         x: LEFT + col * COLUMN,
-                        y: band_top.saturating_add(row * ROW),
+                        y: band_top.saturating_add(row.saturating_mul(step)),
                     };
                     if visit.is_start {
                         // A moved gate of a start laid out here keeps the boxes off it too.
                         for gate in moved_gates(input, &visit.id, drawn) {
-                            taken.add(box_rect(gate, 1));
+                            taken.add(box_rect(gate, 1, BOX.h));
                         }
                     }
                     (row, col, drawn)
@@ -234,7 +239,7 @@ impl Sheet {
                 band_top,
             );
         }
-        next_row * ROW
+        next_row.saturating_mul(step)
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -271,6 +276,28 @@ impl Sheet {
         }
         self.order.push(id.to_owned());
     }
+}
+
+/// A band's row step: its tallest box (a box `heights` doesn't name is `BOX.h`) plus the gap
+/// between rows (`ROW - BOX.h`). A band of boxes of today's size steps by [`ROW`].
+fn row_step(input: &LayoutInput, band: &Band) -> i32 {
+    let tallest = band
+        .visits
+        .iter()
+        .map(|visit| height_of(input, &visit.id))
+        .max()
+        .unwrap_or(BOX.h);
+    tallest + (ROW - BOX.h)
+}
+
+/// A box's height on the chart: `heights`' value, at least `BOX.h` (and kept within [`FAR`]).
+pub(super) fn height_of(input: &LayoutInput, id: &str) -> i32 {
+    input
+        .heights
+        .get(id)
+        .copied()
+        .unwrap_or(BOX.h)
+        .clamp(BOX.h, FAR)
 }
 
 /// A rectangle on the world plane.
@@ -323,19 +350,21 @@ impl Taken {
             let place = near(*place);
             match flow::item_of(id) {
                 Item::Box(id) if starts.contains(id) => {
-                    taken.add(box_rect(place, span(true)));
+                    taken.add(box_rect(place, span(true), height_of(input, id)));
                     for gate in moved_gates(input, id, place) {
-                        taken.add(box_rect(gate, 1));
+                        taken.add(box_rect(gate, 1, BOX.h));
                     }
                 }
-                Item::Box(id) if boxes.contains(id) => taken.add(box_rect(place, 1)),
+                Item::Box(id) if boxes.contains(id) => {
+                    taken.add(box_rect(place, 1, height_of(input, id)));
+                }
                 Item::Chip { mode } if chips.contains(mode) => taken.add(Rect {
                     x: place.x,
                     y: place.y,
                     w: CHIP.w,
                     h: CHIP.h,
                 }),
-                Item::Free { .. } => taken.add(box_rect(place, 1)),
+                Item::Free { .. } => taken.add(box_rect(place, 1, BOX.h)),
                 // A gate with a place is taken with its start, from the start's place.
                 _ => {}
             }
@@ -359,23 +388,24 @@ impl Taken {
 }
 
 /// The cells from column `col`, `width` wide, of row `row` of a band whose rows start at
-/// `band_top`.
-fn cells_of(band_top: i32, row: i32, col: i32, width: i32) -> Rect {
+/// `band_top` and step by `step` ([`row_step`]).
+fn cells_of(band_top: i32, row: i32, col: i32, width: i32, step: i32) -> Rect {
     Rect {
         x: LEFT + col * COLUMN,
-        y: band_top.saturating_add(row * ROW),
+        y: band_top.saturating_add(row.saturating_mul(step)),
         w: width * COLUMN,
-        h: ROW,
+        h: step,
     }
 }
 
-/// What an item drawn at `at` covers: a box, or a start with its gates' columns (`width` 3).
-pub(super) fn box_rect(at: Place, width: i32) -> Rect {
+/// What an item drawn at `at` covers: a box, or a start with its gates' columns (`width` 3),
+/// `height` tall ([`height_of`]; a gate and a free control box are `BOX.h`).
+pub(super) fn box_rect(at: Place, width: i32, height: i32) -> Rect {
     Rect {
         x: at.x,
         y: at.y,
         w: (width - 1) * COLUMN + BOX.w,
-        h: BOX.h,
+        h: height,
     }
 }
 

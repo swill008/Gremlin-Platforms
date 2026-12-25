@@ -9,7 +9,7 @@
 //! connections are kept grouped by point in the kind's point order, so their numbers need no
 //! attribute and close up when one is removed.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use super::{BoxConnection, FreeControl, Gate, GatePlaces, Lane, Place, OUT};
 use crate::action_registry;
@@ -300,19 +300,94 @@ fn id_names(tag: &str) -> &'static [&'static str] {
 }
 
 /// Calls `f` on every id ([`id_names`]) at any depth under `element`, in file order. The one walker
-/// of ids: [`crate::profile_xml::canonical_ids`] and [`remap_ids`] go through it.
+/// of ids: [`crate::profile_xml::canonical_ids`], [`remap_ids`] and [`remap_box_names`] go
+/// through it.
 pub fn for_each_id(element: &mut Element, f: &mut impl FnMut(&mut String)) {
+    for_each_named_id(element, &mut |_, _, value| f(value));
+}
+
+/// [`for_each_id`], with the tag and the attribute each id is in (`connect` and `to` for a
+/// connection's box).
+fn for_each_named_id(element: &mut Element, f: &mut impl FnMut(&str, &str, &mut String)) {
     let names = id_names(&element.tag);
     for (name, value) in &mut element.attributes {
         if names.contains(&name.as_str()) {
-            f(value);
+            f(&element.tag, name, value);
         }
     }
     for node in &mut element.children {
         if let Node::Element(child) = node {
-            for_each_id(child, f);
+            for_each_named_id(child, f);
         }
     }
+}
+
+/// Gives the boxes `map` names (keyed by the id as written) their new ids where a connection
+/// names them (a `<connect>`'s `to`, at any depth under `element`, [`for_each_id`]); nothing
+/// else changes: a start's or a box's own id, a connection's id and a lane's binding stay.
+pub fn remap_box_names(element: &mut Element, map: &HashMap<String, String>) {
+    for_each_named_id(element, &mut |tag, name, value| {
+        if tag == CONNECT && name == "to" {
+            if let Some(new) = map.get(value.as_str()) {
+                value.clone_from(new);
+            }
+        }
+    });
+}
+
+/// Gives each `<connect>` of this box or start whose id an earlier `<connect>` of it already has
+/// a fresh id (post-C batch 1, F3: one box's connections are told apart by their ids), made by
+/// [`repaired_id`] from the id, `place` (where the holder is) and the occurrence, so the same
+/// file gives the same ids every time. Returns how many were given one.
+pub fn fresh_repeated_connection_ids(action: &mut Element, place: &str) -> usize {
+    let mut seen: HashMap<String, u32> = HashMap::new();
+    let mut moved = 0;
+    for node in &mut action.children {
+        let Node::Element(connect) = node else {
+            continue;
+        };
+        if connect.tag != CONNECT {
+            continue;
+        }
+        let id = connect.attribute("id").unwrap_or_default().to_owned();
+        let times = seen.entry(id.clone()).or_default();
+        *times += 1;
+        if *times > 1 {
+            let fresh = repaired_id("connection", &id, place, *times);
+            connect.set_attribute("id", &fresh);
+            moved += 1;
+        }
+    }
+    moved
+}
+
+/// The fresh id the duplicate-id repair gives (N3: ids are canonical on every way in, so two
+/// opens of one file give the same ids): made from what is mended (`role`), its id as read,
+/// where it is in the file (`place`) and which occurrence of that id it is. UUID form
+/// (version 8, from SHA-256). Also the Device Pack import's, for a box with a box's id (P1),
+/// so one owner gives every way in repeatable ids.
+pub(crate) fn repaired_id(role: &str, id: &str, place: &str, occurrence: u32) -> String {
+    use sha2::{Digest, Sha256};
+    let mut hasher = Sha256::new();
+    for part in ["repaired id", role, id, place] {
+        hasher.update(part.as_bytes());
+        hasher.update(b"\n");
+    }
+    hasher.update(occurrence.to_le_bytes());
+    let digest = hasher.finalize();
+    let mut bytes = [0u8; 16];
+    bytes.copy_from_slice(&digest[..16]);
+    bytes[6] = (bytes[6] & 0x0f) | 0x80;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    let hex = hex::encode(bytes);
+    format!(
+        "{}-{}-{}-{}-{}",
+        &hex[0..8],
+        &hex[8..12],
+        &hex[12..16],
+        &hex[16..20],
+        &hex[20..32]
+    )
 }
 
 /// Gives new ids, at any depth under `element` ([`for_each_id`]): box, start and connection ids and
@@ -323,6 +398,227 @@ pub fn remap_ids(element: &mut Element, map: &HashMap<String, String>) {
             value.clone_from(new);
         }
     });
+}
+
+/// What [`fresh_duplicate_ids`] did: how many ids it gave anew, and the holders it touched (a
+/// start or box given a fresh id, or holding a connection that was), each by its id afterwards,
+/// in file order. The caller names them in its own report ([`fresh_ids_line`]).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct FreshIds {
+    /// How many ids were given anew: starts, boxes and connections.
+    pub count: usize,
+    /// The starts touched.
+    pub starts: Vec<String>,
+    /// The boxes touched.
+    pub boxes: Vec<String>,
+}
+
+/// THE one owner of the duplicate-id repair on every way in (post-C batch 1, F1-F3; the lead:
+/// "keep both"), on the blocks as read, after their ids are canonical
+/// ([`crate::profile_xml::canonical_ids`]): `starts` holds `<input>` elements (their `<binding>`
+/// children are the starts) or `<binding>` elements, `boxes` the `<action>` elements, both in
+/// file order. In file order the first holder keeps an id and a later one gets a fresh id, made
+/// from the id, where the holder is and the occurrence ([`repaired_id`]), so the same file gives
+/// the same ids on every open (N3):
+/// - a second start with a start's id;
+/// - a box with a start's id: every `<connect to>` naming it, in the boxes and the starts,
+///   follows it ([`remap_box_names`]; a `to` names only a box), a `<lane binding>` names the
+///   start and stays;
+/// - a second `<connect>` with the same id inside one box or one start.
+///
+/// Two boxes with one id are not mended here (not even when a start has it too): every way in
+/// refuses them as before.
+///
+/// The same pass writes each box's Logical Device uids in the canonical (lower) case
+/// ([`crate::pack_refs::lower_logical_uids`], C3), so an action finds its input on every way in.
+/// That is not an id given anew: it isn't counted or named.
+pub fn fresh_duplicate_ids(starts: &mut [Element], boxes: &mut [Element]) -> FreshIds {
+    let mut done = FreshIds::default();
+    let mut seen: HashMap<String, u32> = HashMap::new();
+    for (at, holder) in starts.iter_mut().enumerate() {
+        let bindings: Vec<&mut Element> = if is_start(holder) {
+            vec![holder]
+        } else {
+            holder
+                .children
+                .iter_mut()
+                .filter_map(|node| match node {
+                    Node::Element(e) if is_start(e) => Some(e),
+                    _ => None,
+                })
+                .collect()
+        };
+        for (n, binding) in bindings.into_iter().enumerate() {
+            let id = binding.attribute("id").unwrap_or_default().to_owned();
+            let place = format!("start {at} {n}");
+            let mut moved = fresh_repeated_connection_ids(binding, &place);
+            let times = seen.entry(id.clone()).or_default();
+            *times += 1;
+            if *times > 1 {
+                binding.set_attribute("id", &repaired_id("start", &id, &place, *times));
+                moved += 1;
+            }
+            if moved > 0 {
+                done.count += moved;
+                done.starts
+                    .push(binding.attribute("id").unwrap_or_default().to_owned());
+            }
+        }
+    }
+    // A box id that two boxes have is left as it is, so the way in still refuses it.
+    let mut box_ids: HashMap<String, usize> = HashMap::new();
+    for id in boxes.iter().filter_map(|a| a.attribute("id")) {
+        *box_ids.entry(id.to_owned()).or_default() += 1;
+    }
+    let mut renamed: HashMap<String, String> = HashMap::new();
+    for (at, action) in boxes.iter_mut().enumerate() {
+        let place = format!("box {at}");
+        crate::pack_refs::lower_logical_uids(action);
+        let mut moved = fresh_repeated_connection_ids(action, &place);
+        let id = action.attribute("id").map(str::to_owned);
+        if let Some(id) = id.filter(|id| seen.contains_key(id) && box_ids.get(id) == Some(&1)) {
+            let fresh = repaired_id("box", &id, &place, 1);
+            action.set_attribute("id", &fresh);
+            renamed.insert(id, fresh);
+            moved += 1;
+        }
+        if moved > 0 {
+            done.count += moved;
+            done.boxes
+                .push(action.attribute("id").unwrap_or_default().to_owned());
+        }
+    }
+    if !renamed.is_empty() {
+        for element in boxes.iter_mut().chain(starts.iter_mut()) {
+            remap_box_names(element, &renamed);
+        }
+    }
+    done
+}
+
+/// The one owner's rule for a kept copy put back into a profile (History's Restore, Undo;
+/// post-C batch 2 V3b, rv4-S3; the lead: "The restored copy's ids go through W1's ONE id owner
+/// against the whole profile, so another input's id is never reused silently"). Run after
+/// [`fresh_duplicate_ids`] has mended the copy inside itself. `starts` holds the copy's
+/// `<input>` elements, `boxes` its `<action>` elements; `taken` holds the profile's ids that the
+/// copy doesn't put back (other inputs' starts and connections, the boxes the copy doesn't
+/// replace and their connections), in lower case. A start id or a connection id of the copy that
+/// `taken` holds gets a fresh id ([`repaired_id`], so the same copy gives the same ids), and a
+/// `<lane binding>` of the copy naming such a start follows it. Box ids stay: a kept box with a
+/// box's id here is that box, restored for every input that holds it (04 S74).
+pub fn fresh_ids_against(
+    starts: &mut [Element],
+    boxes: &mut [Element],
+    taken: &HashSet<String>,
+) -> FreshIds {
+    let mut done = FreshIds::default();
+    let mut given: HashSet<String> = HashSet::new();
+    let mut fresh = |role: &str, id: &str, place: &str| -> String {
+        let mut occurrence = 1;
+        loop {
+            let new = repaired_id(role, id, place, occurrence);
+            let key = new.to_ascii_lowercase();
+            if !taken.contains(&key) && given.insert(key) {
+                return new;
+            }
+            occurrence += 1;
+        }
+    };
+    let mut renamed: HashMap<String, String> = HashMap::new();
+    for (at, holder) in starts.iter_mut().enumerate() {
+        let bindings: Vec<&mut Element> = if is_start(holder) {
+            vec![holder]
+        } else {
+            holder
+                .children
+                .iter_mut()
+                .filter_map(|node| match node {
+                    Node::Element(e) if is_start(e) => Some(e),
+                    _ => None,
+                })
+                .collect()
+        };
+        for (n, binding) in bindings.into_iter().enumerate() {
+            let place = format!("kept start {at} {n}");
+            let mut moved = fresh_taken_connection_ids(binding, taken, &place, &mut fresh);
+            let id = binding.attribute("id").unwrap_or_default().to_owned();
+            if taken.contains(&id.to_ascii_lowercase()) {
+                let new = fresh("start", &id, &place);
+                binding.set_attribute("id", &new);
+                renamed.insert(id, new);
+                moved += 1;
+            }
+            if moved > 0 {
+                done.count += moved;
+                done.starts
+                    .push(binding.attribute("id").unwrap_or_default().to_owned());
+            }
+        }
+    }
+    for (at, action) in boxes.iter_mut().enumerate() {
+        let place = format!("kept box {at}");
+        let moved = fresh_taken_connection_ids(action, taken, &place, &mut fresh);
+        if moved > 0 {
+            done.count += moved;
+            done.boxes
+                .push(action.attribute("id").unwrap_or_default().to_owned());
+        }
+        if !renamed.is_empty() {
+            for_each_named_id(action, &mut |tag, name, value| {
+                if tag == LANE && name == "binding" {
+                    if let Some(new) = renamed.get(value.as_str()) {
+                        value.clone_from(new);
+                    }
+                }
+            });
+        }
+    }
+    done
+}
+
+/// Gives each `<connect>` of this box or start whose id `taken` holds a fresh one (`fresh`).
+/// Returns how many.
+fn fresh_taken_connection_ids(
+    holder: &mut Element,
+    taken: &HashSet<String>,
+    place: &str,
+    fresh: &mut impl FnMut(&str, &str, &str) -> String,
+) -> usize {
+    let mut moved = 0;
+    for node in &mut holder.children {
+        let Node::Element(connect) = node else {
+            continue;
+        };
+        if connect.tag != CONNECT {
+            continue;
+        }
+        let id = connect.attribute("id").unwrap_or_default().to_owned();
+        if taken.contains(&id.to_ascii_lowercase()) {
+            connect.set_attribute("id", &fresh("connection", &id, place));
+            moved += 1;
+        }
+    }
+    moved
+}
+
+/// The one line that tells what [`fresh_duplicate_ids`] did, the lead's words: "1 box or
+/// connection had the same id as another; it was given a new id and kept: Button 2
+/// (Default)." / "N boxes or connections had the same id as others; they were given new ids and
+/// kept: <names>.". `names` are the caller's (as the load names them: the controls whose
+/// bindings hold them, a box no input reaches by its label). None when no id was given anew.
+pub fn fresh_ids_line(count: usize, names: &[String]) -> Option<String> {
+    let names = names.join(", ");
+    match count {
+        0 => None,
+        1 => Some(format!(
+            "1 box or connection had the same id as another; it was given a new id and kept: \
+             {names}."
+        )),
+        n => Some(format!(
+            "{n} boxes or connections had the same id as others; they were given new ids and \
+             kept: {names}."
+        )),
+    }
 }
 
 fn is_start(element: &Element) -> bool {

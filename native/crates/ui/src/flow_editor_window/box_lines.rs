@@ -1,0 +1,221 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! A box's lines and height in chart_json (16 S67, S324; contract 3.5; ruling 3): the one place
+//! a box's `"lines"`, `"values"` and `"h"` are made, for an action box from
+//! `box_values::lines_of` and for the control box from `box_values::control_lines` (3.11). The
+//! words are the readers' own (the row chips' and Search's, `binding_summary`); this file only
+//! lays them out as parts, marks the shared ones and counts the box's height.
+//!
+//! A box is `BOX.h` high with one line and 16 more per line after the first (README-C: 56 to 88
+//! for three lines). The control box's first line is today's line (its own words, or "axis as
+//! button", 16 S85); its value lines follow, so a control box with no values is drawn as today.
+//! The points don't move with a taller box (the QML's, 5.5).
+
+use std::collections::HashMap;
+
+use gremlin_core::action_registry::{self, BoxValue, ValueEditor};
+use gremlin_core::flow_layout::BOX;
+use gremlin_core::profile_xml::{Binding, Element, Input, Profile};
+use gremlin_core::usages::shared_items::{boxes_using, SharedRef};
+use gremlin_core::usages::UsageFacts;
+use serde_json::{json, Map, Value};
+
+use super::values::{editor_word, item_id, item_word};
+use crate::action_editor_backend::box_values::{self, Own, ValueFacts, ValuePart};
+
+/// The height each line after the first adds (README-C).
+pub const LINE_H: i32 = 16;
+
+/// The most lines a box shows (16 S324: up to three value lines).
+pub const MOST_LINES: usize = 3;
+
+/// A box of `lines` lines: `BOX.h` for one (or none), 16 more for each after the first.
+pub fn height_of(lines: usize) -> i32 {
+    let extra = lines.clamp(1, MOST_LINES) - 1;
+    BOX.h + LINE_H * i32::try_from(extra).unwrap_or(0)
+}
+
+/// How many boxes use each shared item, counted once per chart (`boxes_using`, EDIT-CORE's one
+/// walk), so a chart of many boxes walks the profile once per item, not once per box.
+pub struct UsedBy<'a> {
+    profile: &'a Profile,
+    facts: &'a dyn UsageFacts,
+    counts: HashMap<(&'static str, String), usize>,
+}
+
+impl<'a> UsedBy<'a> {
+    pub fn new(profile: &'a Profile, facts: &'a dyn UsageFacts) -> Self {
+        Self {
+            profile,
+            facts,
+            counts: HashMap::new(),
+        }
+    }
+
+    /// "used by N boxes" (3.7).
+    pub fn count(&mut self, item: &SharedRef) -> usize {
+        let key = (item_word(item), item_id(item).to_owned());
+        if let Some(n) = self.counts.get(&key) {
+            return *n;
+        }
+        let n = boxes_using(self.profile, self.facts, item).len();
+        self.counts.insert(key, n);
+        n
+    }
+}
+
+/// A declared value as chart_json lists it (3.5): `{key, label, editor}` and a number's step,
+/// range, decimals, scale and unit.
+pub fn value_json(value: &BoxValue) -> Value {
+    let mut out = json!({
+        "key": value.key,
+        "label": value.label,
+        "editor": editor_word(value.editor),
+    });
+    if let ValueEditor::Number {
+        step,
+        min,
+        max,
+        decimals,
+        scale,
+        unit,
+    } = value.editor
+    {
+        out["step"] = json!(step);
+        out["min"] = json!(min);
+        out["max"] = json!(max);
+        out["decimals"] = json!(decimals);
+        out["scale"] = json!(scale);
+        out["unit"] = json!(unit);
+    }
+    out
+}
+
+/// One part as chart_json gives it: `{"text"}` for a joining word, `{"text", "key"}` for a
+/// value, with `"card": true` for a Card value, `"cant_send": true` for a part that names what
+/// can't be sent, and `"shared"` for a shared item's value.
+fn part_json(part: &ValuePart, declared: &[BoxValue], shared: Option<Value>) -> Value {
+    let mut out = Map::new();
+    out.insert("text".into(), json!(part.text));
+    if let Some(key) = part.key {
+        out.insert("key".into(), json!(key));
+        if declared
+            .iter()
+            .any(|v| v.key == key && v.editor == ValueEditor::Card)
+        {
+            out.insert("card".into(), json!(true));
+        }
+    }
+    if part.cant_send {
+        out.insert("cant_send".into(), json!(true));
+    }
+    if let Some(shared) = shared {
+        out.insert("shared".into(), shared);
+    }
+    Value::Object(out)
+}
+
+/// The lines without empty ones, at most [`MOST_LINES`].
+fn kept(lines: Vec<Vec<ValuePart>>) -> Vec<Vec<ValuePart>> {
+    lines
+        .into_iter()
+        .filter(|line| !line.is_empty())
+        .take(MOST_LINES)
+        .collect()
+}
+
+/// An action box's `{"lines", "values"}` and its height (3.5), from its element only (draw
+/// time: no draft, no editor).
+pub fn box_lines_json(
+    value_facts: &ValueFacts,
+    action: &Element,
+    own: Own<'_>,
+    used_by: &mut UsedBy<'_>,
+) -> (Value, i32) {
+    let kind = action.attribute("type").unwrap_or_default();
+    let declared = action_registry::get(kind).map_or(&[][..], |d| d.box_values);
+    let lines = kept(box_values::lines_of(action, value_facts, own));
+    let mut shared: HashMap<&str, Value> = HashMap::new();
+    for value in declared.iter().filter(|v| v.shared.is_some()) {
+        if let Some((item, name)) = box_values::shared_item_of(action, value.key, value_facts) {
+            let n = used_by.count(&item);
+            shared.insert(
+                value.key,
+                json!({"item": item_word(&item), "id": item_id(&item), "name": name, "usedBy": n}),
+            );
+        }
+    }
+    let lines_json: Vec<Value> = lines
+        .iter()
+        .map(|line| {
+            Value::Array(
+                line.iter()
+                    .map(|p| part_json(p, declared, p.key.and_then(|k| shared.get(k).cloned())))
+                    .collect(),
+            )
+        })
+        .collect();
+    let values: Vec<Value> = declared.iter().map(value_json).collect();
+    let h = height_of(lines.len());
+    (json!({"lines": lines_json, "values": values}), h)
+}
+
+/// The control box's `{"lines", "values"}` and its height (3.11). Its first line is today's
+/// line with the values that sit on it (Treat as beside "axis as button"); each further line of
+/// values adds 16. A control box with no values (a button with no Note) is `BOX.h`, as today.
+pub fn control_lines_json(input: &Input, binding: &Binding) -> (Value, i32) {
+    let declared = box_values::control_values();
+    let lines = box_values::control_lines(input, binding);
+    let further = lines
+        .iter()
+        .skip(1)
+        .filter(|line| !line.is_empty())
+        .count()
+        .min(MOST_LINES - 1);
+    let lines_json: Vec<Value> = lines
+        .iter()
+        .take(MOST_LINES)
+        .map(|line| Value::Array(line.iter().map(|p| part_json(p, declared, None)).collect()))
+        .collect();
+    let shown: Vec<Value> = declared
+        .iter()
+        .filter(|v| {
+            v.key == super::control_values::NOTE
+                || lines.iter().flatten().any(|p| p.key == Some(v.key))
+        })
+        .map(value_json)
+        .collect();
+    (
+        json!({"lines": lines_json, "values": shown}),
+        height_of(further + 1),
+    )
+}
+
+/// Puts a box's lines, values and height into its chart_json entry (the merge line of chart.rs
+/// calls this for `box_json` and `control_json`).
+pub fn put(entry: &mut Value, (lines, h): (Value, i32)) {
+    if let (Some(entry), Value::Object(made)) = (entry.as_object_mut(), lines) {
+        for (key, value) in made {
+            entry.insert(key, value);
+        }
+        entry.insert("h".into(), json!(h));
+    }
+}
+
+/// A box's lines as one text, " " between lines (the tests' reads that took the old `"line"`).
+#[cfg(test)]
+pub fn joined_text(entry: &Value) -> String {
+    entry["lines"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|line| {
+            line.as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|p| p["text"].as_str())
+                .collect::<String>()
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
+}

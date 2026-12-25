@@ -119,6 +119,7 @@ fn declaration_of(row: &serde_json::Value) -> ActionDeclaration {
         form: text("form"),
         icon: text("icon"),
         modes: None,
+        box_values: &[],
     }
 }
 
@@ -356,6 +357,7 @@ fn a_stand_in_table_replaces_the_golden_one_for_the_closure_only() {
         form: "",
         icon: "",
         modes: None,
+        box_values: &[],
     };
     with_declarations(vec![one], || {
         assert_eq!(all().len(), 1);
@@ -373,4 +375,30 @@ fn a_panic_in_a_stand_in_closure_puts_the_table_back() {
     });
     assert!(caught.is_err());
     assert_eq!(all().len(), 27);
+}
+
+/// 16 S324: a kind's `box_values` are not part of the types answer: `actions.types` and its golden table keep their
+/// keys, whatever a kind declares.
+#[test]
+fn box_values_are_not_part_of_to_json() {
+    const VALUES: &[BoxValue] = &[BoxValue {
+        key: "max",
+        label: "Max",
+        line: 1,
+        editor: ValueEditor::Number {
+            step: 0.1,
+            min: -1.0,
+            max: 1.0,
+            decimals: 2,
+            scale: 1.0,
+            unit: "",
+        },
+        shared: Some(SharedItem::OscTarget),
+    }];
+    let bare = golden().first().expect("a golden row").clone();
+    let mut with = bare.clone();
+    with.box_values = VALUES;
+    assert_eq!(with.box_values.len(), 1);
+    assert_eq!(with.to_json(), bare.to_json());
+    assert!(!with.to_json().to_string().contains("box_values"));
 }

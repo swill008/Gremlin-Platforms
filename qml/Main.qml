@@ -620,6 +620,12 @@ ApplicationWindow {
         return _mainWindows.openBindingFlowEditor(device, control, mode)
     }
 
+    // The Action Library (16 S151): row "" shows the window as it was left; otherwise selects that row.
+    // Answers "" or the window's {error, code} object.
+    function openActionLibrary(row) {
+        return _mainWindows.openActionLibrary(row)
+    }
+
     function deviceMappingEditorNeedsLeave() { return _mainWindows.deviceMappingEditorNeedsLeave() }
 
     // Set once the quit has asked everything: the close the quit makes

@@ -900,9 +900,11 @@ fn a_press_by_a_timer_during_a_pause_leaves_no_hold() {
 }
 
 /// A press that finds the sequence still under way (its release was dropped in a Pause)
-/// resets it and only sets the buttons: nothing is left that no release would end.
+/// resets it and holds what the reset sends until that control's next release (06 S191,
+/// question 19 a): once the button is released, nothing is left down. No probe taps: vJoy
+/// is read directly.
 #[test]
-fn a_reset_after_a_dropped_release_holds_nothing() {
+fn a_reset_after_a_dropped_release_lets_go_on_its_next_release() {
     for tag in ["tempo", "double-tap"] {
         let live = Live::new(&two_inputs("c", &with_timers(tag)), register_containers);
         live.send(button(1, true));
@@ -911,8 +913,8 @@ fn a_reset_after_a_dropped_release_holds_nothing() {
         lock(&live.wiring).apply(Request::Resume);
         live.send(button(1, true));
         live.advance(300);
-        live.send(button(2, true));
-        live.send(button(2, false));
+        live.send(button(1, false));
+        live.advance(600);
         assert!(!on(&live.rec), "{tag}");
     }
 }
@@ -1066,9 +1068,10 @@ fn a_shared_chain_ends_each_step_with_the_release_of_its_own_press() {
 
 /// Control 1 taps first when `tap_first`, then presses and holds `hold_ms`, holding `held`
 /// through the shared box. Control 2 presses: the box has no transition for it there and
-/// resets, which only sets its buttons (06 S191). Both let go (control 1 first), the timers have
-/// their time, and the other input taps Button 5 and Button 6. Returns the buttons still down:
-/// a hold the reset left behind.
+/// resets, which sends control 2's press along both points, held by control 2 (06 S191). Both
+/// let go (control 1 first) and the timers have their time. Returns the buttons still down,
+/// read straight from vJoy: no other input's tap first, whose release would let go of a button
+/// nobody holds and hide one that was only set (check-stage1 item 57).
 fn held_after_a_reset(live: &Live, tap_first: bool, hold_ms: u64, held: &[u32]) -> Vec<u32> {
     if tap_first {
         live.send(button(1, true));
@@ -1086,10 +1089,6 @@ fn held_after_a_reset(live: &Live, tap_first: bool, hold_ms: u64, held: &[u32]) 
     live.send(button(1, false));
     live.send(button(2, false));
     live.advance(300);
-    for probe in [3, 4] {
-        live.send(button(probe, true));
-        live.send(button(probe, false));
-    }
     [5, 6]
         .into_iter()
         .filter(|number| button_on(&live.rec, *number))
@@ -1107,14 +1106,16 @@ fn timed_settings(activate_on: &str) -> String {
 }
 
 /// 16 S10, 06 S191: control 2's press while control 1 holds the one Tempo they share has no
-/// transition, so the box resets, and its reset only sets the buttons. What control 1's press
-/// held through the box before the reset is let go all the same: once both controls are up,
-/// another input's tap on that vJoy button leaves it up. Each reset path that finds a button
-/// held: on press while short (Button 5) and while long (Buttons 5 and 6), on release while long
-/// (Button 6, pressed by the timer). Fails on 648d35666: the reset goes back to the start
-/// (`reset_fsm`, tempo.rs:332-345) without ending what the sequence held, and both releases
-/// then find the box waiting, which sends nothing (tempo.rs:243), so control 1's hold is never
-/// let go.
+/// transition, so the box resets and sends control 2's press along both points. What control
+/// 1's press held through the box before the reset is let go all the same, and so is what the
+/// reset pressed for control 2: once both controls are up, nothing is down. Each reset path
+/// that finds a button held: on press while short (Button 5) and while long (Buttons 5 and 6),
+/// on release while long (Button 6, pressed by the timer). Fails on 648d35666: the reset goes
+/// back to the start (`reset_fsm`, tempo.rs:332-345) without ending what the sequence held, and
+/// both releases then find the box waiting, which sends nothing (tempo.rs:243), so control 1's
+/// hold is never let go. Fails on dc7f059c8 too, now that `held_after_a_reset` has no probe
+/// taps (item 57): the reset only set the buttons for control 2, so on press while short
+/// Button 6 and on release while long Button 5 (the ones control 1 did not hold) stay down.
 #[test]
 fn a_reset_of_a_shared_tempo_leaves_no_hold_behind() {
     let cases: [(&str, u64, &[u32]); 3] = [
@@ -1139,7 +1140,9 @@ fn a_reset_of_a_shared_tempo_leaves_no_hold_behind() {
 /// pressed by the timer) and in the second tap (Button 6). Fails on 648d35666: the reset goes
 /// back to neutral (`reset_fsm`, double_tap.rs:195-208) without ending what the sequence held,
 /// and both releases then find it neutral, which sends nothing (double_tap.rs:83), so control
-/// 1's hold is never let go.
+/// 1's hold is never let go. Fails on dc7f059c8 too, now that `held_after_a_reset` has no probe
+/// taps (item 57): the reset only set both buttons for control 2, and the one control 1 did not
+/// hold (Button 6, then Button 5) stays down.
 #[test]
 fn a_reset_of_a_shared_exclusive_double_tap_leaves_no_hold_behind() {
     let cases: [(bool, u64, &[u32]); 2] = [(false, 200, &[5]), (true, 0, &[6])];
@@ -1194,11 +1197,13 @@ fn a_reset_of_a_shared_combined_double_tap_leaves_no_hold_behind() {
 /// own press ends it. Three controls feed one box: control 1 holds through it (the exclusive
 /// Double Tap after a first tap), control 2's press resets it, and control 5 starts a new
 /// sequence that holds Button 5 (the Double Tap's once past its threshold). Control 2 lets go
-/// (its press held nothing: ignored), then control 1 (what the reset left it is let go): control
-/// 5 still holds Button 5 until its own release ends it, and nothing is held at the end. Fails
+/// (what its press held through the reset is let go; it goes no further), then control 1 (what
+/// the reset left it is let go): control 5 still holds Button 5 until its own release ends it,
+/// and nothing is down at the end, read straight from vJoy (item 57: no probe taps). Fails
 /// on 0be465d15 and 648d35666: control 2's release went to the box's state machine and ended
 /// control 5's sequence, so control 5's release found the box waiting, which sends nothing
-/// (tempo.rs:243, double_tap.rs:83), and Button 5 stayed held.
+/// (tempo.rs:243, double_tap.rs:83), and Button 5 stayed held. Fails on dc7f059c8 too, for the
+/// Tempo: control 2's reset only set Button 6, which nothing let go.
 #[test]
 fn a_release_ends_only_the_sequence_of_its_own_press() {
     let cases = [
@@ -1230,28 +1235,84 @@ fn a_release_ends_only_the_sequence_of_its_own_press() {
             wrong.push(format!("{tag}: control 5's own release left Button 5 held"));
         }
         live.advance(300);
-        for probe in [3, 4] {
-            live.send(button(probe, true));
-            live.send(button(probe, false));
-        }
         for number in [5, 6] {
             if button_on(&live.rec, number) {
-                wrong.push(format!("{tag}: Button {number} is held at the end"));
+                wrong.push(format!("{tag}: Button {number} is down at the end"));
             }
         }
     }
     assert!(wrong.is_empty(), "{wrong:?}");
 }
 
-/// 16 S12, 06 S191: one press that reaches one box by two connections (here its start's two
-/// connections to it) runs it twice, and so does its release. A Tempo on press takes the first
-/// arrival (Button 5 held) and resets on the second; the first release lets go of what the
-/// reset left held. The combined Double Tap and the Chain are guards. Once the control is up
-/// another input's taps leave Buttons 5 and 6 up. Fails on 648d35666 for the Tempo: the reset
-/// went back to the start without ending the first arrival's hold, and both releases found it
-/// waiting, which sends nothing (tempo.rs:243), so Button 5 stayed held. The guards pass there:
-/// the combined Double Tap's second release resets it again along both points, and the Chain's
-/// first release ends step 1.
+/// 16 S10, S14, 06 S191 (check-stage1 item 57, the trial 8b check's orders): two controls
+/// overlap on one Tempo (on release, as a new one is) and on one exclusive Double Tap (as a new
+/// one is). Control 2's press finds control 1's sequence under way, so the box resets and sends
+/// control 2's press along both points: control 2 holds Buttons 5 and 6 until its release,
+/// whichever control lets go first, and once both are up and the timers have had their time
+/// nothing is down, read straight from vJoy (no other input's tap, whose release lets go of a
+/// button nobody holds and hid this). Fails on dc7f059c8 (the trial 8b engine): the reset sent
+/// control 2's press under OneEnd (`reset_fsm` in tempo.rs and double_tap.rs), so Map to vJoy
+/// only set Buttons 5 and 6 (map_to_vjoy.rs `write_button`, `only_sets`), and no release reached
+/// them: both found the box waiting, which sends nothing (tempo.rs `(_, Wait, Release)`,
+/// double_tap.rs `(Exclusive, Neutral, Release)`). Left down there: Buttons 5 and 6 after the
+/// short overlaps, Button 5 (Tempo) or 6 (Double Tap) after the long ones, as the check saw on
+/// vJoy 1 Buttons 11 to 14; and in the third order control 1's release let go of a button
+/// control 2 still pressed.
+#[test]
+fn overlapping_presses_on_a_shared_tempo_or_double_tap_leave_nothing_down() {
+    let kinds = [
+        ("tempo", "release", "short", "long"),
+        ("double-tap", "exclusive", "single", "double"),
+    ];
+    // The order; how long control 1 is held before control 2 presses, and control 2 before
+    // the first release; which control lets go first.
+    let orders: [(&str, u64, u64, u32); 4] = [
+        ("1 down, 2 down, 1 up, 2 up", 0, 0, 1),
+        ("1 down, 2 down, 2 up, 1 up", 0, 0, 2),
+        ("1 held past the threshold, 2 down, 1 up, 2 up", 200, 0, 1),
+        ("1 and 2 held past the threshold, 2 up, 1 up", 200, 200, 2),
+    ];
+    let mut wrong = Vec::new();
+    for (tag, activate_on, first, second) in kinds {
+        for (order, hold_1, hold_2, first_up) in orders {
+            let p = one_box_fed_by_two(tag, &timed_settings(activate_on), first, second);
+            let live = Live::new(&p, register_containers);
+            live.send(button(1, true));
+            live.advance(hold_1);
+            live.send(button(2, true));
+            live.advance(hold_2);
+            live.send(button(first_up, false));
+            if first_up == 1 && !(button_on(&live.rec, 5) && button_on(&live.rec, 6)) {
+                wrong.push(format!(
+                    "{tag}, {order}: control 1's release let go of what control 2 holds"
+                ));
+            }
+            live.send(button(3 - first_up, false));
+            live.advance(300);
+            for number in [5, 6] {
+                if button_on(&live.rec, number) {
+                    wrong.push(format!(
+                        "{tag}, {order}: Button {number} is down at the end"
+                    ));
+                }
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:?}");
+}
+
+/// 16 S12, 06 S191 (PF9-HOLDS-57B, question 19 a, 2026-12-24): one press that reaches one box
+/// by two connections (here its start's two connections to it) runs it twice, and so does its
+/// release. A Tempo on press takes the first arrival (Button 5 held) and resets on the second,
+/// which sends the press along both points, held by the same control until its release. Once
+/// the control is up and the timers have had their time, nothing is down, read straight from
+/// vJoy (no other input's tap, whose release let go of buttons nobody held and hid this). The
+/// combined Double Tap is the same; the Chain is a guard (05 S56, S89: its steps are its own).
+/// Fails on 88ea6c388 for the Tempo and the Double Tap: the second arrival's press has the
+/// same source as the first, which `LeftHeld::reset` took for a lost release and only set
+/// (Button 6 for the Tempo's long point, Button 6 for the Double Tap's double point), and no
+/// release reached it: the first release let go of the kept Button 5 only, the second found
+/// the box waiting, which sends nothing (tempo.rs `(_, Wait, Release)`).
 #[test]
 fn one_press_that_reaches_a_box_twice_leaves_no_hold_behind() {
     use crate::props::testkit::profile;
@@ -1276,27 +1337,17 @@ fn one_press_that_reaches_a_box_twice_leaves_no_hold_behind() {
         );
         let library = [
             root("r1", &["c", "c"]),
-            root("r3", &["p5"]),
-            root("r4", &["p6"]),
             action("c", tag, &body),
             map_on("own", 5, "False", "both"),
             map_on("own2", 6, "False", "both"),
-            map_on("p5", 5, "False", "both"),
-            map_on("p6", 6, "False", "both"),
         ];
-        let inputs = [
-            ("button", "1", "r1"),
-            ("button", "3", "r3"),
-            ("button", "4", "r4"),
-        ];
-        let live = Live::new(&profile(&inputs, &library), register_containers);
+        let live = Live::new(
+            &profile(&[("button", "1", "r1")], &library),
+            register_containers,
+        );
         live.send(button(1, true));
         live.send(button(1, false));
         live.advance(300);
-        for probe in [3, 4] {
-            live.send(button(probe, true));
-            live.send(button(probe, false));
-        }
         for number in [5, 6] {
             if button_on(&live.rec, number) {
                 stuck.push(format!("{tag}: Button {number}"));
@@ -1304,6 +1355,40 @@ fn one_press_that_reaches_a_box_twice_leaves_no_hold_behind() {
         }
     }
     assert!(stuck.is_empty(), "held after the press: {stuck:?}");
+}
+
+/// 06 S191 (PF9-HOLDS-57B, question 19 a, 2026-12-24): a press that finds its own sequence
+/// still under way (its release was lost) resets the box, and what the reset sends is held by
+/// that control until its release, as another control's press is. Press, press again with no
+/// release between, release: once the timers have had their time nothing is down, read
+/// straight from vJoy. Fails on 88ea6c388 in all four kinds: the second press has the source
+/// of the sequence it resets, so `LeftHeld::reset` only set Buttons 5 and 6 (`only_sets`), and
+/// the release let go of nothing it kept (a Tempo on press kept Button 5 only) or found the
+/// box waiting (Tempo on release, Double Tap: tempo.rs `(_, Wait, Release)`, double_tap.rs
+/// `(Exclusive, Neutral, Release)`), which sends nothing: Button 6, or 5 and 6, stayed down.
+#[test]
+fn a_lost_release_leaves_nothing_down() {
+    let kinds = [
+        ("tempo", "press", "short", "long"),
+        ("tempo", "release", "short", "long"),
+        ("double-tap", "exclusive", "single", "double"),
+        ("double-tap", "combined", "single", "double"),
+    ];
+    let mut stuck = Vec::new();
+    for (tag, activate_on, first, second) in kinds {
+        let p = one_box_fed_by_two(tag, &timed_settings(activate_on), first, second);
+        let live = Live::new(&p, register_containers);
+        live.send(button(1, true));
+        live.send(button(1, true));
+        live.send(button(1, false));
+        live.advance(300);
+        for number in [5, 6] {
+            if button_on(&live.rec, number) {
+                stuck.push(format!("{tag} on {activate_on}: Button {number}"));
+            }
+        }
+    }
+    assert!(stuck.is_empty(), "held after the lost release: {stuck:?}");
 }
 
 // ---- Unplug of a stick whose axis works as a button ----------------------------------

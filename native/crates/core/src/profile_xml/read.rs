@@ -5,21 +5,30 @@
 
 use std::collections::BTreeMap;
 
-use crate::error::{ErrorText, GremlinError, Result};
+use crate::error::{
+    already_new_layout_sentence, ErrorText, GremlinError, Result, NESTED_TOO_DEEPLY_SENTENCE,
+};
 use crate::flow::xml::{
-    connections_of, for_each_id, free_control_of, gate_places_of, lane_place_of, place_of,
+    connections_of, for_each_id, free_control_of, fresh_duplicate_ids, gate_places_of,
+    lane_place_of, place_of, FreshIds,
 };
 use crate::flow::Place;
 use crate::profile_model::normalize_uuid;
 
 use super::{
-    default_settings, Binding, Device, Element, Input, Mode, Node, Profile, BOM, CURRENT_VERSION,
-    READABLE_VERSIONS,
+    default_settings, Binding, Device, Element, Input, LoadWarning, Mode, Node, Profile,
+    WarningKind, BOM, CURRENT_VERSION, FLOW_LAYOUT, READABLE_VERSIONS,
 };
 
 /// ONE-TIME (OT-8): the versions of the layout before the Binding Flow Editor, each binding a
 /// list of actions (04 S25). Once the converter goes they get the "only version 17" sentence.
-const OLD_VERSIONS: [u32; 3] = [14, 15, 16];
+pub(crate) const OLD_VERSIONS: [u32; 3] = [14, 15, 16];
+
+/// The most levels of elements the reader takes, the root counted as 1. The deepest file the
+/// program writes has 8; the reader and what works on its trees (each walks one level per
+/// call) stay well inside Windows' 1 MB main-thread stack at this depth (about 2,500 levels
+/// overflowed it).
+pub const MAX_DEPTH: usize = 256;
 
 /// Reads a profile file's text (a leading byte order mark is allowed).
 pub fn read(text: &str) -> Result<Profile> {
@@ -31,28 +40,44 @@ pub fn read(text: &str) -> Result<Profile> {
 /// left out, a name listed twice kept once, "Default" added when there are no
 /// modes, a parent that isn't in the profile or makes a loop (gripe 87: said on screen, and
 /// also written to the system log).
-pub fn read_with_warnings(text: &str) -> Result<(Profile, Vec<String>)> {
+pub fn read_with_warnings(text: &str) -> Result<(Profile, Vec<LoadWarning>)> {
+    read_mended(text, false).map(|(profile, warnings, _)| (profile, warnings))
+}
+
+/// [`read_with_warnings`] for the load: the duplicate-id repair ([`fresh_duplicate_ids`], the
+/// one owner on every way in; the same file gives the same ids) runs on the blocks as read, and
+/// what it did comes back for the load report (post-C batch 1, F1-F3).
+pub fn read_with_fresh_ids(text: &str) -> Result<(Profile, Vec<LoadWarning>, FreshIds)> {
+    read_mended(text, true)
+}
+
+fn read_mended(text: &str, mend: bool) -> Result<(Profile, Vec<LoadWarning>, FreshIds)> {
     let root = parse_element(text)?;
     let version = readable_version(&root)?;
     let warnings = mode_warnings(&root);
     for warning in &warnings {
-        log::warn!(target: "system", "{warning}");
+        crate::log::open_line(warning);
     }
-    Ok((read_root(&root, version)?, warnings))
+    let (profile, fresh) = read_root(&root, version, mend)?;
+    Ok((profile, warnings, fresh))
 }
 
 /// The warnings of reading the mode list.
-pub fn mode_warnings(root: &Element) -> Vec<String> {
+pub fn mode_warnings(root: &Element) -> Vec<LoadWarning> {
     let mut out = Vec::new();
     let mut names: Vec<String> = Vec::new();
     for modes in root.elements().filter(|e| e.tag == "modes") {
         for node in modes.elements().filter(|e| e.tag == "mode") {
             let name = node.text().unwrap_or_default();
             if name.split_whitespace().next().is_none() {
-                out.push("A mode with no name was left out.".to_owned());
+                out.push(LoadWarning::new(
+                    WarningKind::Dropped,
+                    "A mode with no name was left out.",
+                ));
             } else if names.contains(&name) {
-                out.push(format!(
-                    "The mode '{name}' is listed more than once; it is kept once."
+                out.push(LoadWarning::new(
+                    WarningKind::Dropped,
+                    format!("The mode '{name}' is listed more than once; it is kept once."),
                 ));
             } else {
                 names.push(name);
@@ -60,7 +85,10 @@ pub fn mode_warnings(root: &Element) -> Vec<String> {
         }
     }
     if names.is_empty() {
-        out.push("This profile has no modes; the mode Default was added.".to_owned());
+        out.push(LoadWarning::new(
+            WarningKind::Repaired,
+            "This profile has no modes; the mode Default was added.",
+        ));
     }
     let (_, parents) = read_modes(
         root.elements()
@@ -74,7 +102,9 @@ pub fn mode_warnings(root: &Element) -> Vec<String> {
 /// The file's version when it can be read: version 17 only (04 S25, 09 S48). Versions 14, 15
 /// and 16, and a file of any other version that has the old shape ([`is_old_layout`]), are the
 /// old layout; any other version gets "This profile is of version N; only version 17 can be
-/// read.".
+/// read.". A file that says 14, 15 or 16 but has the new layout's shape and not the old one
+/// ([`is_new_layout`]) gets [`already_new_layout_sentence`] (16 S279: found by shape; Update
+/// would not convert it).
 fn readable_version(root: &Element) -> Result<u32> {
     let version_text = root.attribute("version").unwrap_or("0");
     let version: u32 = version_text.trim().parse().map_err(|_| {
@@ -83,7 +113,11 @@ fn readable_version(root: &Element) -> Result<u32> {
         ))
     })?;
     // ONE-TIME (OT-8): the old layout, by number and by shape (16 S279).
-    if OLD_VERSIONS.contains(&version) || is_old_layout(root) {
+    let old_shape = is_old_layout(root);
+    if OLD_VERSIONS.contains(&version) && !old_shape && is_new_layout(root) {
+        return Err(GremlinError::profile(already_new_layout_sentence(version)));
+    }
+    if OLD_VERSIONS.contains(&version) || old_shape {
         return Err(GremlinError::old_layout());
     }
     if !READABLE_VERSIONS.contains(&version) {
@@ -112,14 +146,38 @@ pub fn is_old_layout(root: &Element) -> bool {
     old(root, false)
 }
 
-fn read_root(root: &Element, version: u32) -> Result<Profile> {
+/// ONE-TIME (OT-8): the new layout's shape (16 S279): a `<binding>` under an `<input>` of
+/// `<inputs>`, or a `<connect>` or `<lane>` in an `<action>` of `<library>`. A file with this
+/// shape and none of the old one ([`is_old_layout`]) is in the new layout whatever number it
+/// says.
+pub fn is_new_layout(root: &Element) -> bool {
+    let sections = |tag: &'static str| root.elements().filter(move |e| e.tag == tag);
+    let starts = sections("inputs")
+        .flat_map(|s| s.elements().filter(|e| e.tag == "input"))
+        .any(|input| input.child("binding").is_some());
+    starts
+        || sections("library")
+            .flat_map(|l| l.elements().filter(|a| a.tag == "action"))
+            .any(|action| action.child("connect").is_some() || action.child("lane").is_some())
+}
+
+fn read_root(root: &Element, version: u32, mend: bool) -> Result<(Profile, FreshIds)> {
     let sections = |tag: &'static str| root.elements().filter(move |e| e.tag == tag);
     let mut library: Vec<Element> = sections("library")
         .flat_map(|l| l.elements().filter(|a| a.tag == "action").cloned())
         .collect();
     library.iter_mut().for_each(canonical_ids);
+    let mut nodes: Vec<Element> = sections("inputs")
+        .flat_map(|s| s.elements().filter(|e| e.tag == "input").cloned())
+        .collect();
+    nodes.iter_mut().for_each(canonical_ids);
+    let fresh = if mend {
+        fresh_duplicate_ids(&mut nodes, &mut library)
+    } else {
+        FreshIds::default()
+    };
     let mut inputs = Vec::new();
-    for node in sections("inputs").flat_map(|s| s.elements().filter(|e| e.tag == "input")) {
+    for node in &nodes {
         inputs.push(read_input(node)?);
     }
     let (modes, _) = read_modes(sections("modes").flat_map(|s| s.elements()));
@@ -141,7 +199,7 @@ fn read_root(root: &Element, version: u32) -> Result<Profile> {
             })
         })
         .collect::<Result<Vec<_>>>()?;
-    Ok(Profile {
+    let profile = Profile {
         version,
         inputs,
         settings: root
@@ -152,13 +210,16 @@ fn read_root(root: &Element, version: u32) -> Result<Profile> {
         modes,
         lane_places,
         free_controls,
-        frames,
+        // GRID hook (D-16-NO-BANDS): the ruler guides' layout entries in `<inputs>`.
+        guides: crate::flow::grid::guides_of(sections("inputs").flat_map(|s| s.elements())),
         scripts: root
             .child("scripts")
             .cloned()
             .unwrap_or_else(|| Element::new("scripts")),
         devices,
-    })
+        flow_layout: root.child(FLOW_LAYOUT).cloned(),
+    };
+    Ok((profile, fresh))
 }
 
 /// RF-5, the one owner: every id of a box, a start or a connection is made canonical
@@ -185,10 +246,17 @@ pub fn parse_element(text: &str) -> Result<Element> {
                 "The profile's XML can't be read: {e}"
             )))
         })?;
-    Ok(convert(doc.root_element()))
+    // UNLOGGED: like the parser's error, the caller logs why the file can't be read.
+    convert(doc.root_element(), 1)
+        .ok_or_else(|| GremlinError::Profile(ErrorText::unlogged(NESTED_TOO_DEEPLY_SENTENCE)))
 }
 
-fn convert(node: roxmltree::Node<'_, '_>) -> Element {
+/// One element and what it holds, `depth` levels down (the root is 1); None when an element is
+/// deeper than [`MAX_DEPTH`] (F7): the file is refused, the walk never runs out of stack.
+fn convert(node: roxmltree::Node<'_, '_>, depth: usize) -> Option<Element> {
+    if depth > MAX_DEPTH {
+        return None;
+    }
     let tag = node.tag_name();
     let mut element = Element::new(&qualified(tag.namespace(), tag.name()));
     element.attributes = node
@@ -197,7 +265,9 @@ fn convert(node: roxmltree::Node<'_, '_>) -> Element {
         .collect();
     for child in node.children() {
         if child.is_element() {
-            element.children.push(Node::Element(convert(child)));
+            element
+                .children
+                .push(Node::Element(convert(child, depth + 1)?));
         } else if let Some(text) = child.text().filter(|_| child.is_text()) {
             match element.children.last_mut() {
                 Some(Node::Text(last)) => last.push_str(text),
@@ -216,7 +286,7 @@ fn convert(node: roxmltree::Node<'_, '_>) -> Element {
     element
         .children
         .retain(|n| !matches!(n, Node::Text(t) if t.is_empty()));
-    element
+    Some(element)
 }
 
 /// ElementTree's name for a namespaced tag or attribute: `{uri}local`.
@@ -324,8 +394,8 @@ fn lane_places_of<'a>(
 /// missing parent or a loop of parents makes a top-level mode; listed
 /// depth-first, roots and children in file order.
 /// Also the sentences for a parent that isn't in the profile and for a loop of parents.
-fn read_modes<'a>(nodes: impl Iterator<Item = &'a Element>) -> (Vec<Mode>, Vec<String>) {
-    let mut said: Vec<String> = Vec::new();
+fn read_modes<'a>(nodes: impl Iterator<Item = &'a Element>) -> (Vec<Mode>, Vec<LoadWarning>) {
+    let mut said: Vec<LoadWarning> = Vec::new();
     let mut listed: Vec<Mode> = Vec::new();
     for node in nodes.filter(|n| n.tag == "mode") {
         let name = node.text().unwrap_or_default();
@@ -346,10 +416,13 @@ fn read_modes<'a>(nodes: impl Iterator<Item = &'a Element>) -> (Vec<Mode>, Vec<S
             continue;
         };
         if !listed.iter().any(|m| m.name == parent) {
-            said.push(format!(
-                "Mode '{}' names a parent mode '{parent}' that isn't in the profile; \
+            said.push(LoadWarning::new(
+                WarningKind::Repaired,
+                format!(
+                    "Mode '{}' names a parent mode '{parent}' that isn't in the profile; \
                  it is kept as a top-level mode.",
-                listed[i].name
+                    listed[i].name
+                ),
             ));
             continue;
         }
@@ -367,10 +440,13 @@ fn read_modes<'a>(nodes: impl Iterator<Item = &'a Element>) -> (Vec<Mode>, Vec<S
                 .and_then(|p| accepted[p].clone());
         }
         if looped {
-            said.push(format!(
-                "Mode '{}' names a parent mode '{parent}' that makes a loop of parents; \
+            said.push(LoadWarning::new(
+                WarningKind::Repaired,
+                format!(
+                    "Mode '{}' names a parent mode '{parent}' that makes a loop of parents; \
                  it is kept as a top-level mode.",
-                listed[i].name
+                    listed[i].name
+                ),
             ));
         } else {
             accepted[i] = Some(parent);

@@ -19,6 +19,7 @@ use gremlin_core::event::{Event, InputId, InputType, InputValue};
 use gremlin_core::flow::FlowGraph;
 use gremlin_core::health::Facts;
 use gremlin_core::modules::{Claim, Kind};
+use gremlin_core::profile_model::normalize_uuid;
 use gremlin_core::profile_xml::{self, Profile};
 use gremlin_core::usages::UsageFacts;
 use gremlin_core::wiring::path_record::{
@@ -30,7 +31,7 @@ use gremlin_core::wiring::{
 use serde_json::{json, Value};
 
 use super::super::chart::{Known, Names};
-use super::super::tests::{editor, fake_on, parsed, Fake};
+use super::super::tests::{editor, fake_on, newest, parsed, Fake};
 use super::super::FlowEditor;
 use super::{lights_json, status_line, QUICK_TAP};
 use crate::backends::flow_editor::{FlowRunState, LiveNews};
@@ -95,7 +96,7 @@ const PROFILE: &str = r#"<?xml version="1.0" ?>
             </binding>
         </input>
     </inputs>
-    <settings/>
+    <settings><startup-mode>Last Active</startup-mode><macro-default-delay>0.05</macro-default-delay><macro-delay-source>options</macro-delay-source></settings>
     <library>
         <action id="t1" type="tempo">
             <property type="float"><name>threshold</name><value>0.75</value></property>
@@ -242,6 +243,7 @@ fn known(sendable: bool) -> Known {
     Known {
         facts: sendable.then(|| Arc::new(Sendable(true)) as Arc<dyn UsageFacts + Send + Sync>),
         run: FlowRunState::default(),
+        values: Default::default(),
     }
 }
 
@@ -250,6 +252,7 @@ fn vjoy_not_found() -> Known {
     Known {
         facts: Some(Arc::new(Sendable(false)) as Arc<dyn UsageFacts + Send + Sync>),
         run: FlowRunState::default(),
+        values: Default::default(),
     }
 }
 
@@ -550,9 +553,9 @@ fn a_wait_boxs_later_send_lights_no_start_box() {
 
 /// 16 S109 (fault 8): a binding that ran up to a box that stopped it (its record's reason is
 /// that box's stop, the Path row's "not run") lights its control and gates, and only that box
-/// is red with the reason; a binding no box of which ran has the reason on its Mode gate and
-/// an unlit control. Fails on the old code: the binding stopped at the Condition had "not run:
-/// condition false" on its Mode gate and its control unlit.
+/// is red with the reason; a binding no box of which ran has the reason on the gate that held
+/// it and lights up to that gate. Fails on the old code: the binding stopped at the Condition
+/// had "not run: condition false" on its Mode gate and its control unlit.
 #[test]
 fn a_binding_stopped_at_a_box_lights_its_gates_and_only_the_box_is_red() {
     let stop = Reason::ConditionFalse {
@@ -571,15 +574,17 @@ fn a_binding_stopped_at_a_box_lights_its_gates_and_only_the_box_is_red() {
     );
     assert_eq!(lit["connections"][0]["id"], "c1");
 
-    // No box ran: the reason is on the gate, and nothing else lights.
+    // No box ran: the reason is on the gate that held it (the Pause gate for paused, 16 S109),
+    // and the path lights up to that gate (question 4 a): its start is in `boxes` with `held`;
+    // its connections stay grey.
     let mut not_run = press(Vec::new());
     not_run.bindings = vec![binding("Default", false, Reason::Paused)];
     let lit = lights(&not_run);
     assert_eq!(
         lit["gates"],
-        json!([{"start": "s1", "gate": "mode", "text": "not run: paused"}])
+        json!([{"start": "s1", "gate": "pause", "text": "not run: paused"}])
     );
-    assert_eq!(lit["boxes"], json!([]));
+    assert_eq!(lit["boxes"], json!([{"id": "s1", "held": "pause"}]));
     assert_eq!(lit["connections"], json!([]));
 }
 
@@ -837,7 +842,7 @@ fn a_quick_tap_keeps_the_presss_path_lit_beside_the_releases() {
     ed.live(LiveNews::Path(press), env.stamp());
     env.step(Duration::from_millis(60));
     ed.live(LiveNews::Path(release), env.stamp());
-    let lit = parsed(&ed.lights_json());
+    let lit = newest(&ed);
     assert_eq!(lit_boxes(&lit), ["s3", "t3", "st3", "v5"], "{lit}");
     assert_eq!(lit_ids(&lit), ["c1", "c2", "c3"], "{lit}");
     assert_eq!(lit["event"], "release");
@@ -866,7 +871,7 @@ fn a_release_half_a_second_after_its_press_replaces_the_lights() {
         ed.live(LiveNews::Path(records[0].clone()), env.stamp());
         env.step(after);
         ed.live(LiveNews::Path(records[1].clone()), env.stamp());
-        let lit = parsed(&ed.lights_json());
+        let lit = newest(&ed);
         assert_eq!(lit_boxes(&lit), ["s3", "t3", "st3"], "{after:?}: {lit}");
         assert_eq!(lit_ids(&lit), ["c1", "c2"], "{after:?}");
         status_of(&lit, "Last release: Button 3 in ");
@@ -882,13 +887,13 @@ fn a_plain_bindings_quick_tap_changes_only_the_words() {
     let records = tap_records(&[(4, true), (4, false)]);
     let (alone_env, mut alone) = tap_window();
     alone.live(LiveNews::Path(records[1].clone()), alone_env.stamp());
-    let alone = parsed(&alone.lights_json());
+    let alone = newest(&alone);
 
     let (env, mut ed) = tap_window();
     ed.live(LiveNews::Path(records[0].clone()), env.stamp());
     env.step(Duration::from_millis(60));
     ed.live(LiveNews::Path(records[1].clone()), env.stamp());
-    let lit = parsed(&ed.lights_json());
+    let lit = newest(&ed);
     assert_eq!(lit_boxes(&lit), ["s4", "p5"], "{lit}");
     for key in ["event", "boxes", "connections", "gates"] {
         assert_eq!(lit[key], alone[key], "{key}");
@@ -904,10 +909,12 @@ fn a_plain_bindings_quick_tap_changes_only_the_words() {
 }
 
 /// 16 S107: a press and a release of different controls never join, however close: Button
-/// 3's press, then Button 4's release 60 ms later, lights only that release. Nor does a
-/// release join a press whose lights another event replaced: Button 3's press, Button 4's
-/// press, then Button 3's release lights only Button 3's release. A guard: it passes on
-/// 4e03530e3 too, and fails on a join by time alone.
+/// 3's press, then Button 4's release 60 ms later, lights only that release as Button 4's.
+/// Another control's press no longer replaces a press's lights (each control has its own,
+/// D-16-LIGHTS-PER-CONTROL): Button 3's press, Button 4's press, then Button 3's release 80 ms
+/// after its press joins Button 3's own tap, and Button 4's press stays lit beside it. The first
+/// half is a guard (it fails on a join by time alone); the second fails on c06d2e475, where
+/// Button 4's press replaced Button 3's lights, so its release lit only itself.
 #[test]
 fn a_press_and_a_release_of_different_controls_never_join() {
     let records = tap_records(&[(3, true), (4, true), (3, false), (4, false)]);
@@ -915,7 +922,7 @@ fn a_press_and_a_release_of_different_controls_never_join() {
     ed.live(LiveNews::Path(records[0].clone()), env.stamp());
     env.step(Duration::from_millis(60));
     ed.live(LiveNews::Path(records[3].clone()), env.stamp());
-    let lit = parsed(&ed.lights_json());
+    let lit = newest(&ed);
     assert_eq!(lit_boxes(&lit), ["s4", "p5"], "{lit}");
     status_of(&lit, "Last release: Button 4 \u{2192} vJoy 1 Button 5 in ");
 
@@ -924,9 +931,14 @@ fn a_press_and_a_release_of_different_controls_never_join() {
         ed.live(LiveNews::Path(record.clone()), env.stamp());
         env.step(Duration::from_millis(40));
     }
-    let lit = parsed(&ed.lights_json());
-    assert_eq!(lit_boxes(&lit), ["s3", "t3", "st3"], "{lit}");
-    status_of(&lit, "Last release: Button 3 in ");
+    let lit = newest(&ed);
+    assert_eq!(lit_boxes(&lit), ["s3", "t3", "st3", "v5"], "{lit}");
+    status_of(
+        &lit,
+        "Last press and release: Button 3 \u{2192} vJoy 1 Button 5 in ",
+    );
+    let all = parsed(&ed.lights_json());
+    assert_eq!(lit_boxes(&all["controls"][0]), ["s4", "p5"], "{all}");
 }
 
 /// The tap's lights for `release` handed 60 ms after `press` on the test clock, and the
@@ -936,7 +948,7 @@ fn lit_after(press: PathRecord, release: PathRecord) -> Value {
     ed.live(LiveNews::Path(press), env.stamp());
     env.step(Duration::from_millis(60));
     ed.live(LiveNews::Path(release), env.stamp());
-    parsed(&ed.lights_json())
+    newest(&ed)
 }
 
 /// 16 S107 (QUICKTAP-2 should-fix 1): the half second is the time each record was made, read
@@ -954,7 +966,7 @@ fn the_half_second_is_when_the_records_were_made() {
     let later = env.stamp();
     ed.live(LiveNews::Path(records[0].clone()), made);
     ed.live(LiveNews::Path(records[1].clone()), later);
-    let lit = parsed(&ed.lights_json());
+    let lit = newest(&ed);
     assert_eq!(lit_boxes(&lit), ["s3", "t3", "st3"], "{lit}");
     status_of(&lit, "Last release: Button 3 in ");
 
@@ -965,7 +977,7 @@ fn the_half_second_is_when_the_records_were_made() {
     ed.live(LiveNews::Path(records[0].clone()), made);
     env.step(Duration::from_secs(2));
     ed.live(LiveNews::Path(records[1].clone()), later);
-    let lit = parsed(&ed.lights_json());
+    let lit = newest(&ed);
     assert_eq!(lit_boxes(&lit), ["s3", "t3", "st3", "v5"], "{lit}");
     status_of(&lit, "Last press and release: ");
 }
@@ -999,7 +1011,7 @@ fn stopped_at_the_toggle(press_stop: Option<&str>, release_stop: Option<&str>) -
     );
     let (alone_env, mut alone) = tap_window();
     alone.live(LiveNews::Path(release.clone()), alone_env.stamp());
-    (lit_after(press, release), parsed(&alone.lights_json()))
+    (lit_after(press, release), newest(&alone))
 }
 
 /// 16 S107 (QUICKTAP-2 nits 1-2, the lead's call): in a joined tap a box the press passed on
@@ -1041,7 +1053,7 @@ fn a_boxs_own_last_run_shows_in_a_joined_tap() {
     let (alone_env, mut alone) = tap_window();
     alone.live(LiveNews::Path(release.clone()), alone_env.stamp());
     // A list names the box twice; QML shows the last (16 S108).
-    let alone = parsed(&alone.lights_json());
+    let alone = newest(&alone);
     let alone = alone["boxes"]
         .as_array()
         .and_then(|b| b.iter().rev().find(|b| b["id"] == "st3"))
@@ -1141,7 +1153,7 @@ fn a_tempo_pulse_that_switches_a_toggle_off_lights_map_to_vjoy() {
     ed.live(LiveNews::Path(release), env.stamp());
     env.step(Duration::from_millis(50));
     ed.live(LiveNews::Path(later), env.stamp());
-    let lit = parsed(&ed.lights_json());
+    let lit = newest(&ed);
     assert_eq!(lit_boxes(&lit), ["s3", "t3", "st3", "v5"], "{lit}");
     assert!(lit_ids(&lit).contains(&"c1".to_owned()), "{lit}");
     assert_eq!(lit["at_ms"], 1_000_000_110_u64, "the later send's time");
@@ -1176,7 +1188,7 @@ fn a_later_send_of_another_control_or_a_wait_box_replaces_the_lights() {
         ed.live(LiveNews::Path(release.clone()), env.stamp());
         env.step(Duration::from_millis(50));
         ed.live(LiveNews::Path(next), env.stamp());
-        let lit = parsed(&ed.lights_json());
+        let lit = newest(&ed);
         assert!(
             !lit["status"]
                 .as_str()
@@ -1186,4 +1198,121 @@ fn a_later_send_of_another_control_or_a_wait_box_replaces_the_lights() {
         );
         assert!(!lit_boxes(&lit).contains(&"s3".to_owned()), "{what}: {lit}");
     }
+}
+
+/// The Setup tree's row id of a Stick control (`setup.rs`), the key of its lights.
+fn key_of(control: &str) -> String {
+    format!("{}/{control}", normalize_uuid(STICK))
+}
+
+/// 16 S107 (D-16-LIGHTS-PER-CONTROL; the user, 2026-12-24: "each control and rows should light
+/// up to show both being activated, since button 1 and 2 are active"): two controls pressed
+/// together each keep their own lights, however long apart (QML fades each one; the window
+/// keeps them until that control's next event), each under its Setup row's key, the newest
+/// last, and the status bar names the newest press. A new event on Button 3 then replaces only
+/// Button 3's lights and comes last. Fails on c06d2e475: Button 4's press replaced Button 3's
+/// lights (`lights_json` held one record, with no `controls`).
+#[test]
+fn two_controls_pressed_together_both_stay_lit() {
+    let records = tap_records(&[(3, true), (4, true), (3, false)]);
+    let (env, mut ed) = tap_window();
+    ed.live(LiveNews::Path(records[0].clone()), env.stamp());
+    env.step(Duration::from_secs(3));
+    ed.live(LiveNews::Path(records[1].clone()), env.stamp());
+    let all = parsed(&ed.lights_json());
+    let keys = |all: &Value| -> Vec<String> {
+        all["controls"]
+            .as_array()
+            .expect("controls")
+            .iter()
+            .map(|c| c["key"].as_str().unwrap_or_default().to_owned())
+            .collect()
+    };
+    assert_eq!(
+        keys(&all),
+        [key_of("button 3"), key_of("button 4")],
+        "{all}"
+    );
+    assert_eq!(
+        lit_boxes(&all["controls"][0]),
+        ["s3", "t3", "st3", "v5"],
+        "{all}"
+    );
+    assert_eq!(lit_boxes(&all["controls"][1]), ["s4", "p5"], "{all}");
+    assert!(
+        all["controls"][0]["n"].as_u64() < all["controls"][1]["n"].as_u64(),
+        "a newer event has a higher n: {all}"
+    );
+    status_of(&all, "Last press: Button 4 \u{2192} vJoy 1 Button 5 in ");
+    assert_eq!(parsed(&ed.status_json())["last"], all["status"]);
+
+    env.step(Duration::from_millis(600));
+    ed.live(LiveNews::Path(records[2].clone()), env.stamp());
+    let all = parsed(&ed.lights_json());
+    assert_eq!(
+        keys(&all),
+        [key_of("button 4"), key_of("button 3")],
+        "{all}"
+    );
+    assert_eq!(
+        lit_boxes(&all["controls"][0]),
+        ["s4", "p5"],
+        "Button 4's stay: {all}"
+    );
+    assert_eq!(lit_boxes(&all["controls"][1]), ["s3", "t3", "st3"], "{all}");
+    status_of(&all, "Last release: Button 3 in ");
+}
+
+/// D-16-LIGHTS-PER-CONTROL (the user, 2026-12-24: "give the input and output a diffrent color
+/// so it stands out"): a lit box that sends an output (under the **Map to** heading) is marked
+/// `output`, which QML draws bright as it draws the control's box; the boxes between them are
+/// not. Fails on c06d2e475: no box was marked.
+#[test]
+fn a_lit_output_box_is_marked_and_a_middle_box_is_not() {
+    let records = tap_records(&[(3, true)]);
+    let (env, mut ed) = tap_window();
+    ed.live(LiveNews::Path(records[0].clone()), env.stamp());
+    let lit = newest(&ed);
+    assert_eq!(box_entry(&lit, "v5")["output"], true, "{lit}");
+    for id in ["s3", "t3", "st3"] {
+        assert!(box_entry(&lit, id).get("output").is_none(), "{id}: {lit}");
+    }
+}
+
+/// 16 S112 (D-16-LIGHTS-PER-CONTROL): the status bar names the newest press or release; an
+/// axis move names itself only when no press or release came in the 2 s before it, though it
+/// lights its own path at once. Fails on c06d2e475: every record's line replaced the last, so
+/// a move 1 s after a press read "Last move".
+#[test]
+fn an_axis_move_names_itself_only_2_s_after_a_press() {
+    let facts = Arc::new(Sendable(true)) as Arc<dyn UsageFacts + Send + Sync>;
+    let env = fake_on(PROFILE, Vec::new(), Some(facts));
+    env.set_running(true);
+    let mut ed = editor(&env);
+    let mut tempo = step("t1", "tempo", "Tempo", "c1");
+    tempo.took = took("c3", "short");
+    ed.live(LiveNews::Path(press(vec![tempo])), env.stamp());
+    let pressed = parsed(&ed.status_json())["last"].clone();
+    assert!(
+        pressed
+            .as_str()
+            .unwrap_or_default()
+            .starts_with("Last press: Button 1 "),
+        "{pressed}"
+    );
+    env.step(Duration::from_secs(1));
+    ed.live(LiveNews::Path(moved()), env.stamp());
+    assert_eq!(
+        parsed(&ed.status_json())["last"],
+        pressed,
+        "a move 1 s after the press"
+    );
+    assert_eq!(parsed(&ed.lights_json())["status"], pressed);
+    assert_eq!(newest(&ed)["event"], "move", "the move lights its own path");
+    env.step(Duration::from_millis(1100));
+    ed.live(LiveNews::Path(moved()), env.stamp());
+    assert_eq!(
+        parsed(&ed.status_json())["last"],
+        "Last move: X Axis \u{2192} vJoy 1 X Axis in 0.03 ms end to end"
+    );
 }

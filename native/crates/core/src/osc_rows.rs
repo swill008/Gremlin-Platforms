@@ -1023,6 +1023,61 @@ impl OscRows {
         Ok(())
     }
 
+    /// The input with `row`'s uid set to `row` (a row as OSC's file holds one: `type`, `label` = its address, `id`,
+    /// and [`SETTING_KEYS`]) where it is: its place in the list is kept (an Undo of an in-place edit gives the list
+    /// back exactly). Ok(false), nothing changed, when no input has that uid; Ok(true) when it is there (changed or
+    /// already the same). Refused, nothing changed, by the rules `create` and `update` apply (the address, the
+    /// settings, the type and its mode, an address or a number another input has).
+    pub fn replace(&mut self, row: &Map<String, Value>) -> Result<bool, RowError> {
+        let uid = row.get("uid").map(value_str).unwrap_or_default();
+        let Some(at) = self.position(&uid) else {
+            return Ok(false);
+        };
+        let mut new = self.rows[at].clone();
+        new.label = check_address(row.get("label").unwrap_or(&Value::Null))?;
+        let settings: Map<String, Value> = SETTING_KEYS
+            .iter()
+            .filter_map(|key| Some(((*key).to_owned(), row.get(*key)?.clone())))
+            .collect();
+        for (key, value) in check_settings(&settings)? {
+            new.apply(&key, &value);
+        }
+        if let Some(kind) = row
+            .get("type")
+            .and_then(Value::as_str)
+            .and_then(|name| InputType::from_name(name).ok())
+        {
+            new.input_type = kind;
+        }
+        if let Some(id) = row.get("id").and_then(Value::as_i64) {
+            new.input_id = id;
+        }
+        if new.range_min == new.range_max {
+            return err("OSC range needs two different ends".to_owned());
+        }
+        if type_of_mode(&new.mode, &new.enc_output) != new.input_type {
+            return err(format!(
+                "OSC mode {} doesn't fit {}",
+                new.mode,
+                py_type_name(new.input_type)
+            ));
+        }
+        self.check_unique(&new, Some(at))?;
+        if self
+            .rows
+            .iter()
+            .enumerate()
+            .any(|(i, r)| i != at && r.input_type == new.input_type && r.input_id == new.input_id)
+        {
+            return err(format!("OSC input number {} is taken", new.input_id));
+        }
+        if new != self.rows[at] {
+            self.rows[at] = new;
+            self.changed();
+        }
+        Ok(true)
+    }
+
     /// `update(uid, **settings)`: changes per-input settings. A mode change to or from axis
     /// moves the input to the other type (lowest free number there; uid kept).
     pub fn update(&mut self, uid: &str, settings: &Map<String, Value>) -> Result<OscRow, RowError> {
@@ -1066,6 +1121,11 @@ impl OscRows {
     /// `load_warnings` and kept in `unreadable`, so the rows after it still load and Save
     /// writes it back. `keep_unreadable`: the ones already held stay (the same file's rows
     /// read again), else they are this layout's.
+    ///
+    /// Numbers (C2): each entry keeps its own number while no earlier row has it. An entry
+    /// whose number an earlier row has, or that has none, takes the lowest number no row and
+    /// no entry of the file has, so no later entry is moved; each one moved is named in one
+    /// load warning ([`renumbered_line`]).
     pub fn load_dict(&mut self, data: &Value, keep_unreadable: bool) {
         let held = self.unreadable.clone();
         self.rows.clear();
@@ -1077,69 +1137,161 @@ impl OscRows {
             .cloned()
             .unwrap_or_else(|| Value::Array(Vec::new()));
         let entries = entries.as_array().cloned().unwrap_or_default();
+        let claimed: Vec<(InputType, i64)> = {
+            let _quiet = Quiet::enter();
+            entries
+                .iter()
+                .filter_map(|entry| read_entry(entry).ok())
+                .filter_map(|read| match read.kind {
+                    Kind::Type(t) => read.input_id.map(|n| (t, n)),
+                    Kind::Other(_) => None,
+                })
+                .collect()
+        };
+        let mut moved: Vec<String> = Vec::new();
         for (index, entry) in entries.iter().enumerate() {
-            if let Err(fail) = self.load_entry(entry) {
-                skipped.push((index, entry.clone()));
-                let reason = fail.to_string();
-                let stop = if reason.ends_with('.') { "" } else { "." };
-                warnings.push(format!(
-                    "OSC input {}{} skipped: {reason}{stop} It is kept in the file as it is.",
-                    index + 1,
-                    address_note(entry)
-                ));
+            match self.load_entry(entry, &claimed) {
+                Ok(Some(line)) => moved.push(line),
+                Ok(None) => {}
+                Err(fail) => {
+                    skipped.push((index, entry.clone()));
+                    let reason = fail.to_string();
+                    let stop = if reason.ends_with('.') { "" } else { "." };
+                    warnings.push(format!(
+                        "OSC input {}{} skipped: {reason}{stop} It is kept in the file as it is.",
+                        index + 1,
+                        address_note(entry)
+                    ));
+                }
             }
         }
+        warnings.extend(renumbered_line("OSC input", "OSC inputs", &moved));
         self.unreadable = if keep_unreadable { held } else { skipped };
         self.load_warnings = warnings;
         self.mark_saved();
     }
 
-    fn load_entry(&mut self, entry: &Value) -> Result<(), Fail> {
-        let Some(map) = entry.as_object() else {
-            return Err(Fail::Unreadable(format!(
-                "it should be a set of settings but it is {}",
-                what_it_is(entry)
-            )));
-        };
-        let mut kind = match map.get("type") {
-            None => Kind::Type(InputType::JoystickButton),
-            Some(Value::String(name)) if pyjson::non_finite_of(name).is_none() => {
-                match to_enum(name) {
-                    Some(t) => Kind::Type(t),
-                    None => {
-                        return Err(Fail::Gremlin(RowError::new(
-                            "the type isn't one the program knows".to_owned(),
-                        )))
-                    }
-                }
-            }
-            Some(other) => Kind::Other(other.clone()),
-        };
-        let mut settings = Map::new();
-        for key in SETTING_KEYS {
-            if let Some(v) = map.get(key) {
-                settings.insert(key.to_owned(), v.clone());
-            }
+    /// One entry of the file. `Some(name)`: it was given a new number, named for the load
+    /// warning ("<address> (Button 1 is now Button 3)").
+    fn load_entry(
+        &mut self,
+        entry: &Value,
+        claimed: &[(InputType, i64)],
+    ) -> Result<Option<String>, Fail> {
+        let read = read_entry(entry)?;
+        let mut input_id = read.input_id;
+        let mut was = None;
+        if let Kind::Type(t) = read.kind {
+            let chosen = number_at_load(t, input_id, |n| self.by_number(t, n).is_some(), claimed);
+            was = input_id.filter(|n| *n != chosen);
+            input_id = Some(chosen);
         }
-        if let Some(mode) = settings.get("mode") {
-            let enc_output = settings
-                .get("enc_output")
-                .cloned()
-                .unwrap_or_else(|| Value::from("axis"));
-            kind = Kind::Type(type_of_mode_value(mode, &enc_output));
+        let row = self
+            .create_kind(&read.kind, &read.label, read.uid, input_id, &read.settings)
+            .map_err(Fail::Gremlin)?;
+        Ok(was.map(|n| {
+            let kind = row.input_type.control_word();
+            format!("{} ({kind} {n} is now {kind} {})", row.label, row.input_id)
+        }))
+    }
+}
+
+/// What a file's entry holds, read but not made.
+struct ReadEntry {
+    kind: Kind,
+    label: Value,
+    uid: Option<Value>,
+    input_id: Option<i64>,
+    settings: Map<String, Value>,
+}
+
+/// `_load_entry`'s reading half: the entry's kind, address, uid, number and settings.
+fn read_entry(entry: &Value) -> Result<ReadEntry, Fail> {
+    let Some(map) = entry.as_object() else {
+        return Err(Fail::Unreadable(format!(
+            "it should be a set of settings but it is {}",
+            what_it_is(entry)
+        )));
+    };
+    let mut kind = match map.get("type") {
+        None => Kind::Type(InputType::JoystickButton),
+        Some(Value::String(name)) if pyjson::non_finite_of(name).is_none() => match to_enum(name) {
+            Some(t) => Kind::Type(t),
+            None => {
+                return Err(Fail::Gremlin(RowError::new(
+                    "the type isn't one the program knows".to_owned(),
+                )))
+            }
+        },
+        Some(other) => Kind::Other(other.clone()),
+    };
+    let mut settings = Map::new();
+    for key in SETTING_KEYS {
+        if let Some(v) = map.get(key) {
+            settings.insert(key.to_owned(), v.clone());
         }
-        let input_id = match map.get("id") {
-            None | Some(Value::Null) => None,
-            Some(v) => match py_int(v) {
-                Ok(n) => Some(n),
-                Err(text) => return Err(Fail::Unreadable(text)),
-            },
-        };
-        let label = map.get("label").cloned().unwrap_or_else(|| Value::from(""));
-        let uid = map.get("uid").filter(|u| truthy(u)).cloned();
-        self.create_kind(&kind, &label, uid, input_id, &settings)
-            .map(|_| ())
-            .map_err(Fail::Gremlin)
+    }
+    if let Some(mode) = settings.get("mode") {
+        let enc_output = settings
+            .get("enc_output")
+            .cloned()
+            .unwrap_or_else(|| Value::from("axis"));
+        kind = Kind::Type(type_of_mode_value(mode, &enc_output));
+    }
+    let input_id = match map.get("id") {
+        None | Some(Value::Null) => None,
+        Some(v) => match py_int(v) {
+            Ok(n) => Some(n),
+            Err(text) => return Err(Fail::Unreadable(text)),
+        },
+    };
+    let label = map.get("label").cloned().unwrap_or_else(|| Value::from(""));
+    let uid = map.get("uid").filter(|u| truthy(u)).cloned();
+    Ok(ReadEntry {
+        kind,
+        label,
+        uid,
+        input_id,
+        settings,
+    })
+}
+
+/// C2's number rule, the ONE owner for every load that numbers inputs from a file: OSC's
+/// ([`OscRows::load_dict`]) and both of the Logical Device file's (the editor's,
+/// `LogicalRows::load_dict`, and the Run's, `wiring::LogicalDevice::from_rows`), so no two of them
+/// disagree about an input's number. An input keeps its own number while no input kept before it
+/// has it (`taken`); else, or when it has none (`None`), it takes the lowest number no kept input
+/// and no input of the file (`claimed`) has, so no later input moves.
+pub fn number_at_load(
+    kind: InputType,
+    own: Option<i64>,
+    taken: impl Fn(i64) -> bool,
+    claimed: &[(InputType, i64)],
+) -> i64 {
+    if let Some(own) = own.filter(|n| !taken(*n)) {
+        return own;
+    }
+    (1..)
+        .find(|n| !taken(*n) && !claimed.contains(&(kind, *n)))
+        .unwrap_or_else(|| own.unwrap_or(1))
+}
+
+/// The one load warning for the inputs a load gave a new number (C2), in the form of the
+/// profile load's line for ids (`flow::xml::fresh_ids_line`): `one` / `many` name the rows
+/// ("OSC input" / "OSC inputs"); `moved` names each one moved, in file order. None when none
+/// moved.
+pub fn renumbered_line(one: &str, many: &str, moved: &[String]) -> Option<String> {
+    let names = moved.join(", ");
+    match moved.len() {
+        0 => None,
+        1 => Some(format!(
+            "1 {one} had the same number as another; it was given a new number and kept: \
+             {names}."
+        )),
+        n => Some(format!(
+            "{n} {many} had the same number as others; they were given new numbers and kept: \
+             {names}."
+        )),
     }
 }
 

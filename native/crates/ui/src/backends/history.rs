@@ -213,6 +213,10 @@ impl HistoryBackend for RustHistoryBackend {
         let (ok, error, entries, bytes) = self.history.clear_all();
         dump(&json!({"ok": ok, "error": error, "entries": entries, "bytes": bytes}))
     }
+
+    fn read_warning(&self) -> String {
+        self.history.read_warning().unwrap_or_default().to_owned()
+    }
 }
 
 /// Installs the Rust backend as the window's (replaces any earlier one) and tells every live

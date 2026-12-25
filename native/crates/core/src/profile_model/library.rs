@@ -158,7 +158,9 @@ impl ProfileModel {
         }
         for clash in clashes {
             let place = brought.get(&clash.start).map_or("", |b| b.1.as_str());
-            self.load_warnings.push(clash.line(&self.doc, place));
+            let line = clash.line(&self.doc, place);
+            self.load_warnings
+                .push(LoadWarning::new(WarningKind::Note, line));
         }
     }
 

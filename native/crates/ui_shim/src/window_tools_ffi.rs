@@ -89,6 +89,8 @@ pub mod ffi {
         fn menu_read(window: usize, name: &str) -> String;
         /// The QML file the window was made from, "" when unknown.
         fn window_source(window: usize) -> String;
+        /// The `chartJson` of the window's one `FlowEditor` object, "" when it has none.
+        fn flow_chart_json(window: usize) -> String;
         /// `test.animations`: finish running QML animations before each walk (test mode).
         fn animations_set(off: bool);
         /// Whether any of Qt's own menu, combo or tooltip effects is on.
@@ -114,10 +116,11 @@ pub mod ffi {
 pub use ffi::{
     activate, animations_set, busy_windows_json, click_held, clipboard_set_text, clipboard_text,
     close_window, dialog_watch_install, dialogs_pending, field_text, finish_edit, fire_timers,
-    focus_item, focused_id, folder_of, grab_window, grab_window_image, grab_window_rect,
-    help_book_json, hold_item, items_json, key, menu_read, mouse, move_window, platform_name,
-    resize, screens_json, scroll_item, set_text, set_value, set_window_state, type_keys,
-    ui_effects_enabled, unsaved_windows_json, window_geometry, window_source, windows_json,
+    flow_chart_json, focus_item, focused_id, folder_of, grab_window, grab_window_image,
+    grab_window_rect, help_book_json, hold_item, items_json, key, menu_read, mouse, move_window,
+    platform_name, resize, screens_json, scroll_item, set_text, set_value, set_window_state,
+    type_keys, ui_effects_enabled, unsaved_windows_json, window_geometry, window_source,
+    windows_json,
 };
 
 use std::collections::VecDeque;

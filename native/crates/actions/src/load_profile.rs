@@ -63,7 +63,9 @@ pub fn register(factory: &mut ActionFactory) {
 
 /// The registry's facts about this kind (16 S47-S50).
 pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
-    use gremlin_core::action_registry::{ActionDeclaration, Heading, Points};
+    use gremlin_core::action_registry::{
+        ActionDeclaration, BoxValue, Heading, Points, ValueEditor,
+    };
     use gremlin_core::event::InputType;
     ActionDeclaration {
         tag: "load-profile",
@@ -81,6 +83,13 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
         form: "action_plugins/load_profile/LoadProfileAction.qml",
         icon: "\u{f37b}",
         modes: None,
+        box_values: &[BoxValue {
+            key: "profile",
+            label: "Profile filename",
+            line: 1,
+            editor: ValueEditor::Card,
+            shared: None,
+        }],
     }
 }
 

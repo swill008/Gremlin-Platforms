@@ -103,7 +103,11 @@ function finishConnect(state) {
 }
 
 // A move of `ids` (the selection, or the grabbed box alone) by the box
-// `grabbed` ({id, x, y, origin}: its drawn place and chart_json's `origin`).
+// `grabbed` ({id, x, y, origin?}: its drawn place and, for a gate, its control
+// box's drawn place, which its saved place counts from).
+// A central box moves the same way, alone (`grabbed.central` its id, `ids`
+// ["central:<id>"]): the person's own central box (16 S70) moves like any item;
+// its place is a plain world point, so it has no origin.
 function startMove(ids, grabbed, x, y, scale) {
     return { kind: "move", ids: ids, grabbed: grabbed, x0: x, y0: y, dx: 0, dy: 0,
              started: false, scale: scale || 1 }
@@ -126,15 +130,22 @@ function movedPlace(state, id, x, y) {
 }
 
 // The one `box.move` a drag runs, on release only (16 S96: one step per
-// drag), for the grabbed box (13 S171): its saved place, which is its drawn
-// place less its `origin` (user question 16 a; arithmetic only). Rust moves
-// the rest of the selection by the same offset (`move_box`, 2.1).
+// drag), for the grabbed box (13 S171): its drawn point on the world as it is
+// (D-16-WORLD-CANVAS; 13 S125, answer 3a), a gate's less its control box's
+// (`origin`; arithmetic only). Rust takes off the column a box is drawn right
+// of its place while paused (16 S75) and moves the rest of the selection by
+// the same offset (`move_box`, 2.1).
 function finishMove(state) {
     if (state.kind !== "move" || !state.started || (state.dx === 0 && state.dy === 0))
         return null
     var g = state.grabbed
-    return { id: "box.move", args: { box: g.id, x: Math.round(g.x + state.dx - g.origin.x),
-                                     y: Math.round(g.y + state.dy - g.origin.y) } }
+    var o = g.origin || { x: 0, y: 0 }
+    // A central box's place is a world point: its drawn place (D-16-WORLD-CANVAS).
+    if (g.central)
+        return { id: "central.move", args: { central: g.central, x: Math.round(g.x + state.dx - o.x),
+                                             y: Math.round(g.y + state.dy - o.y) } }
+    return { id: "box.move", args: { box: g.id, x: Math.round(g.x + state.dx - o.x),
+                                     y: Math.round(g.y + state.dy - o.y) } }
 }
 
 // A band on empty chart (16 S82).
@@ -163,13 +174,15 @@ function finishBand(state, top, bottom) {
 }
 
 // A library row over the chart (16 S200, S202, S203): a target only on empty
-// chart (`onto` "") or a control's box (`onto` its start), and only where
-// checkInsert answers "" (16 S190).
+// chart (`onto` ""), on an in-point of a box, which counts as empty chart there
+// (16 S192: onto an open end of another flow nothing is connected; detail 3.10 b),
+// or on a control's box (`onto` its start), and only where checkInsert answers ""
+// (16 S190).
 function dropTarget(name, hit, running, checkInsert) {
     if (running || !name || !hit)
         return { ok: false, onto: "" }
     var onto
-    if (hit.kind === "chart")
+    if (hit.kind === "chart" || hit.kind === "inpoint")
         onto = ""
     else if (hit.kind === "start")
         onto = hit.node.id
@@ -198,6 +211,34 @@ function finishDrop(name, target, x, y) {
     if (target.onto)
         return { id: "flow.insert", args: { item: name, x: -1, y: -1, onto: target.onto } }
     return { id: "flow.insert", args: { item: name, x: Math.max(0, Math.round(x)), y: Math.max(0, Math.round(y)), onto: "" } }
+}
+
+// A Setup control over the chart (16 S200, S204; D-Q7 a): a target only on a box's way in (an
+// in-point), and only where checkFromSetup answers "" (S190). On empty chart, a gate, a box's
+// body or a control's box nothing is taken (S63). `control` is {device, control}; answers
+// {ok, target} (`target` the box whose way in it is).
+function setupTarget(control, hit, running, checkFromSetup) {
+    if (running || !control || !hit || hit.kind !== "inpoint")
+        return { ok: false, target: "" }
+    return { ok: checkFromSetup(control.device, control.control, hit.node.id) === "", target: hit.node.id }
+}
+
+// The id a Setup control's drop runs: `connection.fromSetup` on a target, nothing elsewhere.
+function finishSetupDrop(control, target) {
+    if (!control || !target || !target.ok)
+        return null
+    return { id: "connection.fromSetup", args: { device: control.device, control: control.control,
+                                                 target: target.target } }
+}
+
+// Whether a box move hands over to the selection's system drag (16 S205): the move has started,
+// something is selected and the pointer has left the chart (outside), so the drop can land on
+// Mine. Inside the chart a drag keeps moving the boxes (16 S96).
+function handsOver(state, selected, outside) {
+    // A central box's move never hands the selection over: it moves alone.
+    if (state.grabbed && state.grabbed.central)
+        return false
+    return state.kind === "move" && state.started && selected > 0 && !!outside
 }
 
 // What a left press on `hit` (flow_cull.js hitAt) starts: {drag, call}, the
@@ -232,6 +273,12 @@ function press(hit, running, selection, lanes, add, wx, wy, scale) {
     }
     if (hit.kind === "connection")
         return { drag: idle(), call: { id: "select.connection", args: { connection: hit.connection } } }
+    // A Mode or Claim central box moves alone, like any item, and selects nothing (16 S70, S72).
+    if (hit.kind === "central" && (hit.gate.kind === "mode" || hit.gate.kind === "claim")) {
+        var c = hit.gate
+        var held = { id: "central:" + c.id, central: c.id, x: c.x, y: c.y }
+        return { drag: startMove([held.id], held, wx, wy, scale), call: null }
+    }
     if (hit.kind === "chart")
         return { drag: startBand(wx, wy, add, scale), call: null }
     return { drag: idle(), call: null }
@@ -247,6 +294,9 @@ function release(state, pressed, add, selected, top, bottom) {
     if (state.kind === "move") {
         if (state.started)
             return finishMove(state)
+        // A click on a central box selects nothing (it is no box, 16 S72).
+        if (state.grabbed && state.grabbed.central)
+            return null
         return add || selected > 1 ? { id: "select.box", args: { box: pressed, add: add } } : null
     }
     if (state.kind === "band")
@@ -261,11 +311,22 @@ function doubleClick(hit) {
         return { id: "box.edit", args: { box: hit.node.id } }
     if (hit.kind === "gate" && hit.gate.gate === "claim")
         return { id: "gate.open", args: { start: hit.gate.start, gate: "claim" } }
+    // A central Claim box: its first path's device (16 S72; one stick per Claim box).
+    if (hit.kind === "central" && hit.gate.kind === "claim")
+        return { id: "gate.open", args: { start: hit.gate.rows[0].start, gate: "claim" } }
     return null
 }
 
 // What a right-click on `hit` opens the menu for (FlowCanvasMenu.qml), or null.
+// A path's own Mode or Claim gate offers Make a Central Box, a Mode or Claim
+// central box (or a point on it) Split into Gates (16 S70); a Pause gate, the
+// Pause central box (it follows its Claim box) and the folded chip have none.
 function menuContext(hit) {
+    if (hit.kind === "gate" && (hit.gate.gate === "mode" || hit.gate.gate === "claim"))
+        return { kind: "gate", gate: hit.gate }
+    if ((hit.kind === "central" || hit.kind === "centralPoint")
+            && (hit.gate.kind === "mode" || hit.gate.kind === "claim"))
+        return { kind: "central", gate: hit.gate }
     if (hit.kind === "point")
         return { kind: hit.node.kind, node: hit.node, point: hit.point }
     if (hit.kind === "box" || hit.kind === "start" || hit.kind === "pending")

@@ -663,6 +663,206 @@ fn a_new_control_takes_the_lowest_free_number() {
     take_logs();
 }
 
+/// The numbers a load gives, by label, as Save writes them.
+fn saved_numbers(rows: &LogicalRows) -> Vec<(String, i64)> {
+    rows.to_dict()["controls"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|c| {
+            (
+                c["label"].as_str().unwrap().to_owned(),
+                c["id"].as_i64().unwrap(),
+            )
+        })
+        .collect()
+}
+
+/// C2 (Q3c's O2): two controls are Button 1, a third is Button 2. The copy gets a number no
+/// control of the file has, once, and the load warning names it; Button 2 keeps its number,
+/// so the Save writes it as it was.
+#[test]
+fn a_duplicate_number_is_renumbered_once_and_named_and_no_later_control_moves() {
+    let file = crate::pyjson::parse(include_str!(
+        "testdata/q3c-O2-logical-two-controls-one-number.json"
+    ))
+    .expect("the file reads");
+    let mut rows = bare_rows();
+    rows.load_dict(&file["logical-device"], false);
+    let want = [("Button 1", 1), ("Button 1 copy", 3), ("Button 2", 2)];
+    assert_eq!(saved_numbers(&rows), want.map(|(l, n)| (l.to_owned(), n)));
+    assert_eq!(
+        rows.load_warnings,
+        [
+            "1 Logical Device control had the same number as another; it was given a new number \
+          and kept: Button 1 copy (Button 1 is now Button 3)."
+        ]
+    );
+    assert!(rows.unreadable.is_empty());
+    assert!(!rows.dirty());
+    take_logs();
+}
+
+/// Several copies, of two types: each is named once, in file order, and no control that was
+/// fine moves.
+#[test]
+fn every_renumbered_control_is_named_in_one_line() {
+    let mut rows = bare_rows();
+    rows.load_dict(
+        &json!({"controls": [
+            {"type": "button", "id": 1, "label": "A"},
+            {"type": "button", "id": 1, "label": "B"},
+            {"type": "axis", "id": 2, "label": "X"},
+            {"type": "axis", "id": 2, "label": "Y"},
+            {"type": "button", "id": 2, "label": "C"},
+            {"type": "axis", "id": 1, "label": "Z"},
+        ], "groups": []}),
+        false,
+    );
+    let want = [("A", 1), ("B", 3), ("X", 2), ("Y", 3), ("C", 2), ("Z", 1)];
+    let mut got = saved_numbers(&rows);
+    got.sort();
+    let mut want = want.map(|(l, n)| (l.to_owned(), n)).to_vec();
+    want.sort();
+    assert_eq!(got, want);
+    assert_eq!(
+        rows.load_warnings,
+        [
+            "2 Logical Device controls had the same number as others; they were given new numbers \
+          and kept: B (Button 1 is now Button 3), Y (Axis 2 is now Axis 3)."
+        ]
+    );
+    take_logs();
+}
+
+/// V2e: a control's system name ("Button 3") and the "No such control" words come from the one
+/// control word. For the three kinds a file can hold the strings are exactly what they were, so
+/// no saved label stops matching (a user label equal to the system name is still cleaned away);
+/// a kind a file can't hold yet is never named by a code spelling like "Virtual_button".
+#[test]
+fn a_control_is_named_by_the_one_control_word_in_its_system_name_and_the_missing_words() {
+    let row = |kind| LogicalRow {
+        kind,
+        id: 3,
+        label: String::new(),
+        uid: String::new(),
+        user_label: "Button 3".to_owned(),
+        group: String::new(),
+        hide_system: false,
+    };
+    for (kind, name) in [
+        (InputType::JoystickAxis, "Axis 3"),
+        (InputType::JoystickButton, "Button 3"),
+        (InputType::JoystickHat, "Hat 3"),
+    ] {
+        assert_eq!(row(kind).system_name(), name, "{kind:?}");
+    }
+    // A user label equal to the system name is not a second name.
+    assert_eq!(row(InputType::JoystickButton).second_name(), "");
+    assert_eq!(row(InputType::JoystickAxis).second_name(), "Button 3");
+    for (kind, word) in [
+        (InputType::JoystickAxis, "Axis"),
+        (InputType::JoystickButton, "Button"),
+        (InputType::JoystickHat, "Hat"),
+        (InputType::VirtualButton, "Virtual button"),
+        (InputType::Keyboard, "Key"),
+        (InputType::Mouse, "Mouse button"),
+        (InputType::Invalid, "Input"),
+    ] {
+        assert_eq!(row(kind).system_name(), format!("{word} 3"), "{kind:?}");
+        match Ident::new(kind, 3).missing() {
+            RowsError::Key(text) => assert_eq!(text, format!("No such control: {word} 3")),
+            other => panic!("{kind:?}: {other:?}"),
+        }
+    }
+}
+
+/// V2e: the name in the renumber line, for every kind (a file can't hold a virtual button, a key
+/// or a mouse button yet, but the name is one owner's, and a code spelling like "Virtual_button"
+/// is never shown): the words the OSC page's line uses.
+#[test]
+fn the_renumber_name_of_every_kind_is_the_one_control_word() {
+    use crate::logical_rows::moved_name;
+    for (kind, word) in [
+        (InputType::VirtualButton, "Virtual button"),
+        (InputType::Keyboard, "Key"),
+        (InputType::Mouse, "Mouse button"),
+        (InputType::Invalid, "Input"),
+        (InputType::JoystickButton, "Button"),
+        (InputType::JoystickAxis, "Axis"),
+        (InputType::JoystickHat, "Hat"),
+    ] {
+        assert_eq!(
+            moved_name("", kind, 1, 3),
+            format!("{word} 1 is now {word} 3"),
+            "{kind:?}"
+        );
+        assert_eq!(
+            moved_name("A", kind, 2, 4),
+            format!("A ({word} 2 is now {word} 4)"),
+            "{kind:?}"
+        );
+    }
+}
+
+/// V2e: the renumber line names a control by the one control word (`InputType::control_word`).
+/// A Logical Device file holds axes, buttons and hats only, so the editor's load is tried with
+/// those; the Run's is `wiring::tests::logical::load_names_every_renumbered_kind_by_the_one_control_word`.
+#[test]
+fn the_renumber_line_names_every_kind_by_the_one_control_word() {
+    for (kind, word) in [("button", "Button"), ("axis", "Axis"), ("hat", "Hat")] {
+        let mut rows = bare_rows();
+        rows.load_dict(
+            &json!({"controls": [
+                {"type": kind, "id": 1, "label": "A"},
+                {"type": kind, "id": 1, "label": "B"},
+            ], "groups": []}),
+            false,
+        );
+        assert_eq!(
+            rows.load_warnings,
+            [format!(
+                "1 Logical Device control had the same number as another; it was given a new \
+                 number and kept: B ({word} 1 is now {word} 2)."
+            )],
+            "{kind}"
+        );
+        take_logs();
+    }
+}
+
+/// V2b (the lead's b): two controls whose uids differ only in capitals are one uid (C3's
+/// canonical case), so the second is skipped, and the note names the first; a true duplicate
+/// (the same text) keeps today's note. The editor's load; the Run's is
+/// `wiring::tests::logical::a_uid_that_differs_only_in_capitals_is_named_with_the_first_row`.
+#[test]
+fn a_uid_that_differs_only_in_capitals_is_named_with_the_first_control() {
+    let mut rows = bare_rows();
+    rows.load_dict(
+        &json!({"controls": [
+            {"type": "button", "id": 7, "label": "Button 7", "uid": "AAAAAAAA-0000-4000-8000-00000000000B"},
+            {"type": "button", "id": 8, "label": "Button 8", "uid": "aaaaaaaa-0000-4000-8000-00000000000b"},
+            {"type": "button", "id": 9, "label": "Button 9", "uid": "AAAAAAAA-0000-4000-8000-00000000000B"},
+        ], "groups": []}),
+        false,
+    );
+    assert_eq!(saved_numbers(&rows), [("Button 7".to_owned(), 7)]);
+    assert_eq!(
+        rows.load_warnings,
+        [
+            "Logical Device control Button 8 skipped: its uid differs from Button 7's only in \
+             capitals, so it is the same uid. It is kept in the file as it is.",
+            "Logical Device control Button 9 skipped: a control with the same uid is already \
+             there. It is kept in the file as it is.",
+        ]
+    );
+    assert_eq!(
+        rows.unreadable.iter().map(|(i, _)| *i).collect::<Vec<_>>(),
+        [1, 2]
+    );
+    take_logs();
+}
+
 /// 06 S78: sorting compares names by number, so "Button 2" comes before "Button 10" (a text
 /// sort would put 10, 11 and 12 between 1 and 2), and the same holds for the user's names.
 #[test]
@@ -893,4 +1093,116 @@ fn the_notice_is_one_per_burst_and_none_after_a_hand_sent_one() {
     assert_eq!(fx.notices(), 1);
     fx.owner.edit(LogicalRows::sort_groups);
     assert_eq!(fx.notices(), 1);
+}
+
+// -- made in memory, not saved (an insert's Create; contract D-OWNERS 1.1) ------------------
+// Each fails on f8c8078d3: there is no `add_unsaved`, `take_out_unsaved` or `put_back_unsaved`.
+
+/// The Logical Device's file as it is now (None: no file yet).
+fn file_controls(fx: &Fixture) -> Option<Value> {
+    let path = fx.owner.file_path().expect("a path");
+    read_json(&path).map(Value::Object)
+}
+
+/// 16 S197, 09 S200, D-Q10 a: an input an insert makes is in memory only (the title's `*`), the Logical page is
+/// told, and the next save writes it.
+#[test]
+fn a_logical_input_added_unsaved_is_dirty_and_written_by_the_next_save() {
+    let fx = Fixture::new();
+    fx.owner.load_file().expect("reads");
+    let uid = "4f1c0000000000000000000000000abc";
+    let made = fx
+        .owner
+        .add_unsaved(InputType::JoystickButton, 3, uid)
+        .expect("made");
+    assert_eq!((made.id, made.uid.as_str()), (3, uid));
+    assert!(fx.owner.dirty());
+    assert_eq!(fx.notices(), 1);
+    assert_eq!(file_controls(&fx), None, "nothing is saved yet");
+    assert!(fx.owner.save_if_dirty("").expect("saved"));
+    assert!(!fx.owner.dirty());
+    let held = file_controls(&fx).expect("the file");
+    assert!(held.to_string().contains(uid), "{held}");
+}
+
+/// The insert's Undo takes it out in memory, its Redo puts the same control back; each a second time changes
+/// nothing.
+#[test]
+fn an_inserts_logical_input_goes_with_undo_and_comes_back_with_redo() {
+    let fx = Fixture::new();
+    let uid = "4f1c0000000000000000000000000abc";
+    let made = fx
+        .owner
+        .add_unsaved(InputType::JoystickButton, 3, uid)
+        .expect("made");
+    fx.owner
+        .edit(|rows| rows.set_user_label(Ref::Label(&made.label), "Gear"))
+        .expect("named");
+    let row = fx.owner.by_uid(uid).expect("there").to_json();
+    assert!(fx.owner.save("").expect("saved"));
+    fx.notices();
+    assert!(fx.owner.take_out_unsaved(uid));
+    assert!(fx.owner.by_uid(uid).is_none());
+    assert!(fx.owner.dirty(), "taken out in memory, to save");
+    assert!(!fx.owner.take_out_unsaved(uid), "not there: nothing");
+    assert_eq!(fx.owner.put_back_unsaved(&row), Ok(None));
+    assert_eq!(fx.owner.by_uid(uid).expect("back").to_json(), row);
+    assert_eq!(
+        fx.owner.put_back_unsaved(&row),
+        Ok(None),
+        "there already: nothing"
+    );
+    assert_eq!(fx.owner.ordered().len(), 1);
+    assert!(fx.notices() >= 1);
+}
+
+/// The lead's Q4 d: a Redo whose label another control took meanwhile gets the next free label, and says which.
+#[test]
+fn a_logical_input_put_back_whose_label_was_taken_comes_back_under_the_next_free_label() {
+    let fx = Fixture::new();
+    let uid = "4f1c0000000000000000000000000abc";
+    let made = fx
+        .owner
+        .add_unsaved(InputType::JoystickButton, 3, uid)
+        .expect("made");
+    let row = made.to_json();
+    assert!(fx.owner.take_out_unsaved(uid));
+    fx.owner
+        .edit(|rows| {
+            rows.create(
+                InputType::JoystickButton,
+                Some(7),
+                Some(&made.label),
+                "",
+                "",
+                None,
+            )
+        })
+        .expect("another takes the label");
+    let came_back = fx.owner.put_back_unsaved(&row).expect("put back");
+    let back = fx.owner.by_uid(uid).expect("back");
+    assert_ne!(back.label, made.label);
+    assert_eq!(came_back, Some(back.label.clone()));
+    assert_eq!(back.id, 3);
+}
+
+/// An in-place replace that would give a control another's label or number is refused, and nothing changes.
+#[test]
+fn an_in_place_replace_onto_another_controls_label_is_refused() {
+    let fx = Fixture::new();
+    for n in 1..=2 {
+        fx.owner
+            .add_unsaved(InputType::JoystickButton, n, &format!("u{n}"))
+            .expect("made");
+    }
+    let before = fx.owner.to_dict();
+    let mut clash = fx.owner.by_uid("u2").expect("2").to_json();
+    clash["label"] = json!("Button 1");
+    assert!(fx.owner.replace_unsaved(&clash).is_err());
+    assert_eq!(fx.owner.to_dict(), before);
+    assert_eq!(
+        fx.owner
+            .replace_unsaved(&json!({"uid": "nope", "type": "button", "id": 9, "label": "X"})),
+        Ok(false)
+    );
 }

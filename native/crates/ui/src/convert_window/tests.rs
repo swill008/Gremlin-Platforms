@@ -272,6 +272,7 @@ fn declared(tag: &'static str, name: &'static str) -> action_registry::ActionDec
         form: "",
         icon: "",
         modes: None,
+        box_values: &[],
     }
 }
 
@@ -296,6 +297,7 @@ fn failed_and_kept_by_hand() {
             inputs: vec![
                 "Fire wasn't carried over, because none of its actions led anywhere.".to_owned(),
             ],
+            notes: vec!["Action 'x' keeps working as button.".to_owned()],
         },
     )];
     converted(&mut window, &env, done);
@@ -310,13 +312,15 @@ fn failed_and_kept_by_hand() {
     assert_eq!(rows[1]["ok"], false);
     assert_eq!(rows[1]["text"], "It can't be read: bad");
     let notes = rows[2]["notes"].as_array().unwrap();
-    assert_eq!(notes.len(), 3, "{notes:?}");
+    assert_eq!(notes.len(), 4, "{notes:?}");
     assert!(notes[0]
         .as_str()
         .unwrap()
         .contains("kept as a box nothing reaches"));
     assert!(notes[1].as_str().unwrap().contains("not carried over"));
     assert!(notes[2].as_str().unwrap().contains("Fire"));
+    // H9: the reader's note on the converted file, as it says it.
+    assert_eq!(notes[3], "Action 'x' keeps working as button.");
     assert_eq!(rows[2]["text"], "same controls, actions and outputs");
     let _ = std::fs::remove_dir_all(&dir);
 }

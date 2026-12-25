@@ -168,6 +168,12 @@ ALLOWED: dict[str, str] = {
         "keeps a damaged list of disabled devices aside as a .bad copy (a rename); the "
         "list goes through the shared save"
     ),
+    "native/crates/core/src/recovery.rs": (
+        "the R2 set-aside rename never replaces a file"
+    ),
+    "native/crates/core/src/profile_model/tests_damaged.rs": (
+        "a test's own temp file"
+    ),
 }
 
 
@@ -259,13 +265,13 @@ MOVED = (
     "native/crates/core/src/library_copy/disk.rs",
     "native/crates/core/src/library_copy/helpers.rs",
     "native/crates/core/src/library_profiles.rs",
-    "native/crates/core/src/recovery.rs",
     "native/crates/app/src/library_owners.rs",
     "native/crates/app/src/library_store/pack.rs",
 )
 KEEP_MARKERS = (
     "native/crates/core/src/plugins/state.rs",
     "native/crates/core/src/screen_saver/device_disable.rs",
+    "native/crates/core/src/recovery.rs",
 )
 
 

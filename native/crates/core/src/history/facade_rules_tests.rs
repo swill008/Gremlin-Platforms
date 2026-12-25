@@ -21,7 +21,7 @@ fn prune_area_drops_old_entries_keeps_cleared_and_names_kept_files() {
     match prune_area(&text, oldest, Limit::Int(20 * 1024 * 1024)) {
         PruneStep::Write(new, needed) => {
             assert_eq!(
-                new,
+                String::from_utf8(new).unwrap(),
                 [
                     line("cleared", 1.0, ", \"kind\": \"cleared\""),
                     line("new", NOW - 1.0, ", \"after\": {\"keptFile\": \"a.png\"}")
@@ -53,7 +53,10 @@ fn prune_area_fits_a_float_limit_oldest_first() {
     let each = text.len() / 4;
     let limit = Limit::Float(each as f64 * 2.5);
     match prune_area(&text, 0.0, limit) {
-        PruneStep::Write(new, _) => assert_eq!(new.lines().count(), 2),
+        PruneStep::Write(new, _) => assert_eq!(
+            new.split(|b| *b == b'\n').filter(|l| !l.is_empty()).count(),
+            2
+        ),
         other => panic!("{other:?}"),
     }
 }

@@ -290,8 +290,8 @@ impl HistoryFiles for HeldFiles {
         }
         self.inner.append_area(area, text)
     }
-    fn write_area(&self, area: &str, text: &str) -> io::Result<()> {
-        self.inner.write_area(area, text)
+    fn write_area(&self, area: &str, data: &[u8]) -> io::Result<()> {
+        self.inner.write_area(area, data)
     }
     fn remove_area(&self, area: &str) -> io::Result<()> {
         self.inner.remove_area(area)
@@ -755,5 +755,38 @@ fn a_writer_held_past_the_bound_makes_undo_this_run_say_history_is_still_writing
     assert_eq!(notices.wait_for(2, Duration::from_secs(30)), 2);
     assert!(history.run_entry("run-1").expect("written").is_some());
     assert!(history.stop_writer(Duration::from_secs(5)));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+const H2: &[u8] =
+    include_bytes!("../../../../core/src/history/testdata/q3b_h2_latin1_byte_in_a_title.jsonl");
+
+/// H2 (the lead: "the F8 warning on read"; W3's `History::read_warning`): a History file read with
+/// a byte that isn't UTF-8 replaced gives the window the shared sentence after a reload, and a
+/// refresh after the file is put right clears it. Does not build on ea1c74c7f (the window had
+/// no way to ask; the sentence went to the log only).
+#[test]
+fn a_file_read_with_a_replaced_character_is_said_in_the_window_while_it_reads_so() {
+    let dir = temp_folder("read-warning");
+    std::fs::write(dir.join("profile.jsonl"), H2).unwrap();
+    let history = Arc::new(History::new(
+        Box::new(FolderFiles::new(dir.clone())),
+        Arc::new(Quiet),
+        clock(1_780_100_000.0),
+    ));
+    let be = RustHistoryBackend::new(Arc::clone(&history));
+    let mut window = crate::history_window::HistoryWindow::new();
+    assert_eq!(window.read_warning(), "");
+    let pending = window.reload(&be);
+    window.commit(pending);
+    assert_eq!(
+        window.read_warning(),
+        gremlin_core::error::CHARACTERS_REPLACED_SENTENCE
+    );
+    assert_eq!(window.row_count(), 1, "the entry is still listed");
+    let clean = String::from_utf8_lossy(H2).replace('\u{FFFD}', "\u{e9}");
+    std::fs::write(dir.join("profile.jsonl"), clean).unwrap();
+    window.refresh(&be);
+    assert_eq!(window.read_warning(), "");
     let _ = std::fs::remove_dir_all(&dir);
 }

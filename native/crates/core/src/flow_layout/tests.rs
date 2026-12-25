@@ -71,6 +71,7 @@ struct Chart {
     graph: FlowGraph,
     placed: HashMap<BoxId, Place>,
     lanes: HashMap<BoxId, Lane>,
+    heights: HashMap<BoxId, i32>,
 }
 
 impl Chart {
@@ -79,6 +80,7 @@ impl Chart {
             graph: FlowGraph::of(&profile),
             placed: places_of(&profile),
             lanes: lanes_of(&profile),
+            heights: HashMap::new(),
             profile,
         }
     }
@@ -90,6 +92,7 @@ impl Chart {
             shown,
             placed: &self.placed,
             lanes: &self.lanes,
+            heights: &self.heights,
         }
     }
 
@@ -726,6 +729,109 @@ fn five_hundred_bindings_lay_out_within_the_proposed_figure() {
         took <= LAYOUT_500_BINDINGS_MS,
         "500 bindings took {took} ms to lay out (the proposed figure is {LAYOUT_500_BINDINGS_MS} ms)"
     );
+}
+
+// ---- a box's own height (16 S324, C-4: a box shows its value lines; edit-on-chart contract 2.2) ----
+
+/// C-4: a box drawn 88 tall (two more value lines) makes its band's rows 32 taller, so the next
+/// row of its band and every band below it move down; the boxes on its own row stay. Boxes with
+/// no height of their own (or `BOX.h`) keep today's places. Fails on the old code: `LayoutInput`
+/// has no `heights`.
+#[test]
+fn a_taller_box_moves_the_rows_below_it_down() {
+    let chart = || {
+        Chart::new(profile(
+            &[
+                button(1, "Default", &[("s1", &["t"])]),
+                button(2, "Default", &[("s2", &["vj2"])]),
+            ],
+            &[
+                node("t", "tempo", &[("short", "st"), ("long", "w")]),
+                node("st", "smart-toggle", &[("out", "vj")]),
+                node("vj", "map-to-vjoy", &[]),
+                node("w", "wait", &[]),
+                node("vj2", "map-to-vjoy", &[]),
+            ],
+            "<mode>Default</mode>",
+        ))
+    };
+    let today = chart().laid();
+    let mut tall = chart();
+    tall.heights.insert("st".to_owned(), 88);
+    let laid = tall.laid();
+    for id in ["s1", "t", "st", "vj"] {
+        assert_eq!(
+            at(&laid, id),
+            at(&today, id),
+            "{id} is on the tall box's row"
+        );
+    }
+    assert_eq!(at(&laid, "w").y, at(&today, "w").y + 32, "the next row");
+    assert_eq!(at(&laid, "w").y - at(&laid, "t").y, 88 + ROW - BOX.h);
+    assert_eq!(
+        at(&laid, "s2").y,
+        at(&today, "s2").y + 2 * 32,
+        "the band below"
+    );
+    assert_eq!(at(&laid, "vj2").y, at(&laid, "s2").y);
+    assert_eq!(laid.lanes[0].height, today.lanes[0].height + 2 * 32);
+    let mut same = chart();
+    for id in ["s1", "t", "st", "vj", "w", "s2", "vj2"] {
+        same.heights.insert(id.to_owned(), BOX.h);
+    }
+    assert_eq!(same.laid(), today);
+}
+
+/// README-C ("Their connector stays at the top line"): a taller box keeps the top of its row, so
+/// its way in, `BOX.h / 2` from its top, stays level with the out point of the box before it; a
+/// taller control box keeps its gates and its first box level with it. Fails on the old code:
+/// `LayoutInput` has no `heights`.
+#[test]
+fn the_way_in_stays_at_the_first_line() {
+    let mut chart = tempo_chart();
+    chart.heights.insert("st".to_owned(), 104);
+    chart.heights.insert("s1".to_owned(), 72);
+    let laid = chart.laid();
+    let way_in = |id: &str| at(&laid, id).y + BOX.h / 2;
+    assert_eq!(way_in("st"), way_in("t"), "the Smart Toggle's way in");
+    assert_eq!(way_in("vj"), way_in("st"));
+    assert_eq!(way_in("t"), way_in("s1"), "the control's way out");
+    let (mode_gate, claim_gate) = laid.gates["s1"];
+    assert_eq!(mode_gate.y, at(&laid, "s1").y);
+    assert_eq!(claim_gate.y, at(&laid, "s1").y);
+}
+
+/// 16 S96, S100: a saved place is kept as it is beside a taller box (a point on the world
+/// plane, D-16-WORLD-CANVAS), and Tidy of a taller box spaces the rows by its height. Fails on
+/// the old code: `LayoutInput` has no `heights`.
+#[test]
+fn saved_places_and_tidy_keep_their_rule() {
+    let mut chart = tempo_chart();
+    chart.heights.insert("t".to_owned(), 88);
+    chart
+        .placed
+        .insert("vj".to_owned(), place(LEFT + 6 * COLUMN, 200));
+    let laid = chart.laid();
+    assert_eq!(at(&laid, "vj"), place(LEFT + 6 * COLUMN, 200));
+    assert_eq!(
+        laid.saved_place("vj", at(&laid, "vj")),
+        Some(place(LEFT + 6 * COLUMN, 200))
+    );
+    let mut fresh = tempo_chart();
+    let today: HashMap<BoxId, Place> = tidy(&fresh.input(Shown::Everything), None)
+        .into_iter()
+        .collect();
+    assert_eq!(today["w"].y - today["t"].y, ROW);
+    fresh.heights.insert("t".to_owned(), 88);
+    let tidied: HashMap<BoxId, Place> = tidy(&fresh.input(Shown::Everything), None)
+        .into_iter()
+        .collect();
+    assert_eq!(
+        tidied["w"].y - tidied["t"].y,
+        88 + ROW - BOX.h,
+        "Tidy spaces by the tall box"
+    );
+    assert_eq!(tidied["st"], today["st"]);
 }
 
 /// 16 S103 on the path a chart opened again takes (D-16-WORLD-CANVAS): every item of the 500

@@ -47,7 +47,6 @@ TestCase {
                 signal found()
                 function checkConnection(from, point, to) { return "" }
                 function checkInsert(name, onto) { return "" }
-                function laneTitle(mode, shown) { return "Mode " + mode }
                 function insertMenu(box, point) { return "{\"quick\":[],\"groups\":[]}" }
                 function pressFound(device, control) {}
             }
@@ -62,31 +61,39 @@ TestCase {
 
     property var win: null
 
+    // lights_json of one control's record (each control has its own lights,
+    // D-16-LIGHTS-PER-CONTROL): its key and a new `n` each time, so it counts as a new event.
+    property int _lightsN: 0
+    function oneControl(record) {
+        _lightsN++
+        var entry = Object.assign({ key: "dev/button 3", n: _lightsN }, record)
+        return JSON.stringify({ status: record.status || "", controls: [entry] })
+    }
+
     // One lane: s1 (T.16000M · X Axis) at column 0, its Mode and Claim gates in columns 1 and 2,
     // Response Curve b1 in column 3 and Map to vJoy b2 in column 4 (flow_layout.rs: LEFT 24,
     // COLUMN 200, BOX 160 x 56). c1 runs s1 -> b1 under both gates; c2 runs b1 -> b2.
     function axisChart() {
         return JSON.stringify({
             layout: layout,
-            size: { w: 1200, h: 200 },
+            bounds: { x: 0, y: 0, w: 1200, h: 200 },
             lanes: [
-                { mode: "Default", title: "Mode Default", active: true, total: 1, top: 0, height: 200,
-                  rest_top: 140,
+                { mode: "Default", title: "Mode Default", active: true, rect: { x: 0, y: 0, w: 1200, h: 200 },
                   bindings: [{ start: "s1", n: 0, placed: false,
                                control: { device: "dev", device_name: "T.16000M", control: "axis 1",
                                           label: "X Axis" },
-                               place: { x: 24, y: 40 }, origin: { x: 0, y: 0 },
+                               place: { x: 24, y: 40 },
                                gates: { mode: { text: "active", state: "active" },
                                         claim: { text: "claimed: T.16000M", state: "active" }, pause: false },
                                gate_places: { mode: { x: 224, y: 40 }, claim: { x: 424, y: 40 } } }] }
             ],
             boxes: [
                 { id: "b1", kind: "response-curve", name: "Response Curve", line: "", lane: 0, binding: "s1",
-                  place: { x: 624, y: 40 }, origin: { x: 0, y: 0 }, placed: false,
+                  place: { x: 624, y: 40 }, placed: false,
                   keeps_running_while_paused: false,
                   points: [{ name: "out", label: "", number_shown: false }] },
                 { id: "b2", kind: "map-to-vjoy", name: "Map to vJoy", line: "vJoy 1 · X Axis", lane: 0,
-                  place: { x: 824, y: 40 }, origin: { x: 0, y: 0 }, placed: false,
+                  place: { x: 824, y: 40 }, placed: false,
                   keeps_running_while_paused: false, points: [] }
             ],
             connections: [
@@ -99,7 +106,7 @@ TestCase {
     // The record lights_json sends for an axis move (lights.rs): each box's way in carries
     // the value that came into it.
     function lights(into, outOf) {
-        return JSON.stringify({
+        return oneControl({
             event: "move", at_ms: 1,
             boxes: [{ id: "b1" }, { id: "b2" }],
             connections: [{ id: "c1", tip: "X Axis → Response Curve · 0.01 ms", value: into },
@@ -200,7 +207,7 @@ TestCase {
         verify(chip.height / 2 - chip.radius < 0.01, "fully rounded")
         compare(find("flowConnectionValueText", chip).text, "0.42")
         // A connection the event did not take shows no value (16 S107).
-        win.ed.lightsJson = JSON.stringify({ event: "move", at_ms: 2, boxes: [{ id: "b2" }],
+        win.ed.lightsJson = oneControl({ event: "move", at_ms: 2, boxes: [{ id: "b2" }],
                                              connections: [{ id: "c2", tip: "", value: "0.31" }] })
         verify(!valueOf("c1").visible)
         verify(valueOf("c2").visible)

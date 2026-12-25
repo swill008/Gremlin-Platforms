@@ -29,8 +29,13 @@
 
 mod arrange;
 mod arrival;
+pub mod central;
+pub mod joined;
 mod lanes;
 mod order;
+
+pub use central::{CentralGate, CentralRow, GateKind, GateRow};
+pub use joined::Joined;
 
 use std::collections::{HashMap, HashSet};
 
@@ -80,6 +85,12 @@ pub struct LayoutInput<'a> {
     /// lane box (one with a `<lane>`, reached by a connection or not) is drawn in (16 S69) and
     /// the binding it belongs to.
     pub lanes: &'a HashMap<BoxId, Lane>,
+    /// The height a box is drawn at when it is taller than [`BOX`] (16 S324: a box shows up to
+    /// three value lines; the control box its own value lines), by box or start id. A box it
+    /// doesn't name is `BOX.h`. A band's row step is its tallest box plus the gap between rows
+    /// (`ROW - BOX.h`), so a taller box moves the rows below it down; every box keeps the top of
+    /// its row, so its way in stays at `BOX.h / 2` from its top.
+    pub heights: &'a HashMap<BoxId, i32>,
 }
 
 /// What the chart shows.
@@ -118,6 +129,13 @@ pub struct Laid {
     /// right to left, whichever box the shown bindings enter a loop at; a loop without a Wait
     /// box has none (Health and the Run name it).
     pub loop_backs: HashSet<ConnectionId>,
+    /// The gates drawn once (the ones the person joined, `joined`), lane by lane: Mode, then
+    /// Claim, then Pause.
+    pub central: Vec<CentralGate>,
+    /// The Pause gate of each path not in a Claim gate drawn once, while paused.
+    pub pause_gates: HashMap<BoxId /* start */, Place>,
+    /// A box's drawn x less its laid-out x (COLUMN while paused, else absent).
+    pub shift_x: HashMap<BoxId, i32>,
 }
 
 /// One mode's band (16 S69): its title row, the row of its inherited chip, and the rows its
@@ -172,7 +190,11 @@ impl Laid {
         moved: &HashMap<String, Place>,
     ) -> Option<Place> {
         match flow::item_of(id) {
-            Item::Box(id) => self.members.contains_key(id).then_some(drawn),
+            // A box drawn one column right while paused (`shift_x`) keeps its place.
+            Item::Box(id) => self.members.contains_key(id).then(|| Place {
+                x: drawn.x - self.shift_x.get(id).copied().unwrap_or(0),
+                y: drawn.y,
+            }),
             Item::Gate { start, .. } => {
                 self.gates.get(start)?;
                 let from = moved
@@ -214,11 +236,12 @@ impl Laid {
                     Gate::Claim => *claim,
                 })
             }
-            Item::Chip { mode } => self
-                .lanes
-                .iter()
-                .find(|lane| lane.mode == mode)?
-                .inherited_place,
+            Item::Chip { mode } => {
+                self.lanes
+                    .iter()
+                    .find(|lane| lane.mode == mode)?
+                    .inherited_place
+            }
             Item::Free { .. } => self.free.get(id).copied(),
         }
     }
@@ -233,8 +256,9 @@ pub fn gate_home(gate: Gate) -> Place {
     }
 }
 
-/// Every box, start and gate is drawn this size (a long name is elided, and a chip drawn below
-/// [`CHIP_BELOW_ZOOM`] sits inside the same footprint), so the layout needs no text sizes.
+/// Every box, start and gate is drawn this size or, when [`LayoutInput::heights`] names it,
+/// that height (a long name is elided, and a chip drawn below [`CHIP_BELOW_ZOOM`] sits inside
+/// the same footprint), so the layout needs no text sizes.
 pub const BOX: Size = Size { w: 160, h: 56 };
 /// A lane's inherited chip: three boxes wide (16 S74; `qml/FlowLane.qml`).
 pub const CHIP: Size = Size {
@@ -252,7 +276,8 @@ pub const COLUMN: i32 = 200;
 /// a found frame's edges and a Wait box's loop line with its caption (16 S79, S105, S109), sized
 /// by `qml/flow_cull.js` (`UNDER_ROW`; `test/unit/test_flow_under_row.py` holds the two together).
 pub const UNDER_ROW: i32 = 52;
-/// From one row's top to the next.
+/// From one row's top to the next in a band of boxes of [`BOX`]'s size (a taller box makes its
+/// band's rows taller by the difference, [`LayoutInput::heights`]).
 pub const ROW: i32 = BOX.h + UNDER_ROW;
 /// The left edge of the first column (the controls).
 pub const LEFT: i32 = 24;
@@ -283,8 +308,14 @@ pub fn lay_out_in(input: &LayoutInput, bands: &Bands) -> Laid {
 pub struct Bands(Laid);
 
 impl Bands {
-    /// The bands of the profile whose graph, modes and `<lane>`s these are.
-    pub fn of(graph: &FlowGraph, modes: &[Mode], lanes: &HashMap<BoxId, Lane>) -> Self {
+    /// The bands of the profile whose graph, modes and `<lane>`s these are, each box as tall as
+    /// `heights` says ([`LayoutInput::heights`]).
+    pub fn of(
+        graph: &FlowGraph,
+        modes: &[Mode],
+        lanes: &HashMap<BoxId, Lane>,
+        heights: &HashMap<BoxId, i32>,
+    ) -> Self {
         let none = HashMap::new();
         let bare = LayoutInput {
             graph,
@@ -292,6 +323,7 @@ impl Bands {
             shown: Shown::Everything,
             placed: &none,
             lanes,
+            heights,
         };
         let shown = lanes::shown_lanes(&bare);
         let plan = order::plan(&bare, &shown);
@@ -331,6 +363,7 @@ pub fn tidy(input: &LayoutInput, which: Option<&[&str]>) -> Vec<(BoxId, Place)> 
         shown: input.shown.clone(),
         placed: &kept,
         lanes: input.lanes,
+        heights: input.heights,
     };
     let (laid, order) = lay_out_in_order(&fresh, None);
     let named = |id: &str| which.is_none_or(|ids| ids.contains(&id));
@@ -423,12 +456,14 @@ pub fn loop_backs_of(graph: &FlowGraph) -> HashSet<ConnectionId> {
         .filter_map(|id| Some((id.clone(), graph.lane(id)?.clone())))
         .collect();
     let placed = HashMap::new();
+    let heights = HashMap::new();
     let input = LayoutInput {
         graph,
         modes: &[],
         shown: Shown::Everything,
         placed: &placed,
         lanes: &lanes,
+        heights: &heights,
     };
     let lane = lanes::ShownLane {
         mode: String::new(),
@@ -461,11 +496,12 @@ fn lay_out_in_order(input: &LayoutInput, bands: Option<&Bands>) -> (Laid, Vec<Bo
             shown: Shown::Everything,
             placed: &none,
             lanes: input.lanes,
+            heights: input.heights,
         };
         let bands = arrange::place(&bare, &lanes, &plan, None).0;
         arrange::place(input, &lanes, &plan, Some(&bands))
     } else {
-        let bands = Bands::of(input.graph, input.modes, input.lanes);
+        let bands = Bands::of(input.graph, input.modes, input.lanes, input.heights);
         arrange::place(input, &lanes, &plan, Some(&bands.0))
     };
     laid.loop_backs = plan.loop_backs;
@@ -475,7 +511,11 @@ fn lay_out_in_order(input: &LayoutInput, bands: Option<&Bands>) -> (Laid, Vec<Bo
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
+mod tests_central;
+#[cfg(test)]
 mod tests_items;
+#[cfg(test)]
+mod tests_joined;
 #[cfg(test)]
 mod tests_loop_backs;
 #[cfg(test)]

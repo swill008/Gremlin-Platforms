@@ -149,6 +149,43 @@ impl LeftHeld {
         }
     }
 
+    /// A reset (16 S10, S14): what the sequence under way held (`held`) stays held by its
+    /// source, and the event goes along `points` in order. Every reset's press (another
+    /// control's, a lost release's, or the second arrival of one press, 16 S12) holds what it
+    /// presses for its own source, kept here so that its next release lets it go (06 S191: the
+    /// button lets go with the last source). A reset by a release only sets the buttons: no
+    /// hold that nothing would end (06 S191).
+    pub(crate) fn reset(
+        &mut self,
+        held: Option<Held>,
+        source: u64,
+        points: &'static [&'static str],
+        event: &Event,
+        value: &Value,
+        ctx: &mut ActionContext<'_>,
+    ) {
+        let press = matches!(value.current, InputValue::Button(true));
+        if let Some(held) = held {
+            self.keep(held);
+        }
+        if press {
+            self.keep(Held {
+                source,
+                points,
+                value_press: *value,
+            });
+            for &point in points {
+                ctx.emit(point, event, value);
+            }
+        } else {
+            ctx.with_property(ActionProperty::OneEnd, |ctx| {
+                for &point in points {
+                    ctx.emit(point, event, value);
+                }
+            });
+        }
+    }
+
     /// Whether anything is left held, by any source.
     pub(crate) fn is_empty(&self) -> bool {
         self.0.is_empty()
@@ -423,14 +460,16 @@ impl Inner {
         pulse(self.from, in_timer, "short", &event, &self.value_press, ctx);
     }
 
-    /// Back to the start, the short then the long connections get the event. What the
-    /// sequence held (`held`, read before the event) stays held by its source until that
-    /// source's release lets it go ([`LeftHeld`]).
+    /// Back to the start, the short then the long connections get the event of `source`. What
+    /// the sequence held (`held`, read before the event) stays held by its source until that
+    /// source's release lets it go, and so does what any press that resets it sends here
+    /// ([`LeftHeld::reset`]).
     fn reset_fsm(
         &mut self,
         held: Held,
+        source: u64,
         event: &Event,
-        value: &mut Value,
+        value: &Value,
         ctx: &mut ActionContext<'_>,
     ) {
         log::warn!(target: "event", "Tempo: Resetting due to invalid FSM transition.");
@@ -438,14 +477,8 @@ impl Inner {
             timer.cancel();
         }
         self.state = State::Wait;
-        self.left.keep(held);
-        // The release that would end a press here may have been dropped (a Pause), so the
-        // press only sets the buttons: no hold that nothing would end.
-        let from = self.from;
-        ctx.with_property(ActionProperty::OneEnd, |ctx| {
-            send(ctx, from, false, "short", event, value);
-            send(ctx, from, false, "long", event, value);
-        });
+        self.left
+            .reset(Some(held), source, &["short", "long"], event, value, ctx);
     }
 }
 
@@ -490,13 +523,13 @@ impl Action for Tempo {
             inner.event_press = Some(event.clone());
             inner.press_source = source;
             if !inner.perform(me, Step::Press, Some((event, value)), ctx) {
-                inner.reset_fsm(held, event, value, ctx);
+                inner.reset_fsm(held, source, event, value, ctx);
             }
         } else {
             // The release belongs to the sequence its press started.
             let mut sequence = sequence_value(value, &inner.value_press);
             if !inner.perform(me, Step::Release, Some((event, &mut sequence)), ctx) {
-                inner.reset_fsm(held, event, &mut sequence, ctx);
+                inner.reset_fsm(held, source, event, &sequence, ctx);
             }
         }
         true
@@ -565,7 +598,9 @@ pub fn register(factory: &mut ActionFactory) {
 
 /// The registry's facts about this kind (16 S47-S50).
 pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
-    use gremlin_core::action_registry::{ActionDeclaration, Heading, Points};
+    use gremlin_core::action_registry::{
+        ActionDeclaration, BoxValue, Heading, Points, ValueEditor,
+    };
     use gremlin_core::event::InputType;
     ActionDeclaration {
         tag: "tempo",
@@ -583,6 +618,29 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
         form: "action_plugins/tempo/TempoAction.qml",
         icon: "\u{f580}",
         modes: None,
+        box_values: &[
+            BoxValue {
+                key: "threshold",
+                label: "Long-press threshold",
+                line: 1,
+                editor: ValueEditor::Number {
+                    step: 0.05,
+                    min: 0.0,
+                    max: 100.0,
+                    decimals: 0,
+                    scale: 1000.0,
+                    unit: " ms",
+                },
+                shared: None,
+            },
+            BoxValue {
+                key: "activate_on",
+                label: "Activate on",
+                line: 1,
+                editor: ValueEditor::List,
+                shared: None,
+            },
+        ],
     }
 }
 

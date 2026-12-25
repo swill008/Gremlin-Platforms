@@ -18,8 +18,9 @@ QtObject {
         Helpers.toggleComponent("DialogInputViewer.qml")
     }
 
-    // The component Module Setup is made from (the QML test swaps in a stand-in window).
-    property url _configureModuleSource: "DialogConfigureModule.qml"
+    // Left empty, Module Setup is made from DialogConfigureModule.qml; the QML test sets a
+    // stand-in window here.
+    property url _configureModuleOverride: ""
 
     // card: the card a card command came from; menu commands leave it out
     // and get the selected card. opener: the window that asked (the Binding Flow
@@ -100,7 +101,9 @@ QtObject {
     }
 
     function _makeConfigureModule(want, name, guid, timing, opener) {
-        var comp = Qt.createComponent(_configureModuleSource)
+        var comp = _configureModuleOverride.toString() !== ""
+            ? Qt.createComponent(_configureModuleOverride)
+            : Qt.createComponent("DialogConfigureModule.qml")
         if (comp.status !== Component.Ready) {
             if (timing)
                 windowTrace.responseDrop("window.first_frame", "Module Setup")
@@ -385,6 +388,18 @@ QtObject {
         if (String(control || "").length > 0)
             return win.showControl(String(device || ""), String(control), String(mode || "")) || ""
         win.showEverything()
+        return ""
+    }
+
+    // The Action Library window (16 S151; 01 S258): one window, made when it is closed and raised when it is
+    // open. A row (its key or its shown name) is selected when given (S161: the (i) on a panel row).
+    // Answers "" when done, else the window's {error, code} object.
+    function openActionLibrary(row) {
+        var win = Helpers.createHere("WindowActionLibrary.qml", {})
+        if (!win)
+            return { error: "The Action Library could not be opened.", code: "not_ready" }
+        if (String(row || "").length > 0)
+            return win.selectRow(String(row)) || ""
         return ""
     }
 

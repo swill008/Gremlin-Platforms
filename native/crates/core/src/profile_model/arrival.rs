@@ -4,7 +4,6 @@
 //! bring are points on that profile's world plane, so before they are added their blocks move
 //! onto this profile's world ([`flow_layout::arrival_shifts`], the one owner of where).
 
-
 use super::*;
 use crate::flow::{self, FreeControl, Place};
 use crate::flow_layout::{self, Arriving, LayoutInput, Shown};
@@ -119,6 +118,7 @@ impl ProfileModel {
             shown: Shown::Everything,
             placed: &placed,
             lanes: &lanes,
+            heights: &Default::default(),
         };
         let items: Vec<Arriving> = arriving.iter().map(|(_, a)| a.clone()).collect();
         let shifts = flow_layout::arrival_shifts(&target, &items);

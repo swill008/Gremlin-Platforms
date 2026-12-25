@@ -5,8 +5,8 @@
 // found frame's edges, the live words of a box or gate, a Pause gate and a
 // loop's line, uprights and caption drawn over one another (16 S75, S79, S105,
 // S108, S109), or cut at the chart's right edge. The charts are as the program
-// sends them: chart_json's size is its last box's right edge (chart.rs
-// size_json), a binding's "not run: ..." words are its Mode gate's
+// sends them: chart_json's bounds end at its last box's right edge (chart.rs
+// bounds_of), a binding's "not run: ..." words are its Mode gate's
 // (lights.rs). The live-view cases run at 100%, 60% and 35% zoom, with the
 // runner's font and with a larger one, as Segoe UI's lines are taller; words
 // are measured as painted (contentWidth, contentHeight), not by their items.
@@ -54,7 +54,6 @@ TestCase {
                 signal found()
                 function checkConnection(from, point, to) { return "" }
                 function checkInsert(name, onto) { return "" }
-                function laneTitle(mode, shown) { return "Mode " + mode + " · " + shown + " shown" }
                 function insertMenu(box, point) { return "{\"quick\":[],\"groups\":[]}" }
                 function pressFound(device, control) {}
             }
@@ -70,26 +69,54 @@ TestCase {
 
     property var win: null
 
+    // lights_json of one control's record (each control has its own lights,
+    // D-16-LIGHTS-PER-CONTROL): its key and a new `n` each time, so it counts as a new event.
+    property int _lightsN: 0
+    function oneControl(record) {
+        _lightsN++
+        var entry = Object.assign({ key: "dev/button 3", n: _lightsN }, record)
+        return JSON.stringify({ status: record.status || "", controls: [entry] })
+    }
+
     function binding(start, control, top) {
         return { start: start, n: 0, placed: false,
                  control: { device: "dev", device_name: "T.16000M", control: control,
                             label: control.charAt(0).toUpperCase() + control.slice(1) },
-                 place: { x: 24, y: top }, origin: { x: 0, y: 0 },
+                 place: { x: 24, y: top },
                  gates: { mode: { text: "active", state: "active" },
-                          claim: { text: "claimed: T.16000M", state: "active" }, pause: false },
+                          claim: { text: "claimed: T.16000M", state: "active" } },
                  gate_places: { mode: { x: 224, y: top }, claim: { x: 424, y: top } } }
+    }
+
+    // The same binding while the profile is paused (16 S75; D-8): its own Pause
+    // gate in a third column, which chart_json gives as a place and as
+    // `gates.pause` (words "paused", the state of a gate that stops the path).
+    function pausedBinding(start, control, top) {
+        var b = binding(start, control, top)
+        b.gates.pause = { text: "paused", state: "not active" }
+        b.gate_places.pause = { x: 624, y: top }
+        return b
+    }
+
+    function pausedChart() {
+        return JSON.stringify({
+            layout: layout, bounds: { x: 0, y: 0, w: 1000, h: 200 },
+            lanes: [{ mode: "Default", title: "Mode Default", active: true, rect: { x: 0, y: 0, w: 1000, h: 160 },
+                      bindings: [pausedBinding("sP", "button 5", 40)] }],
+            boxes: [], connections: []
+        })
     }
 
     function box(id, kind, name, start, x, y, points) {
         return { id: id, kind: kind, name: name, line: "", lane: 0, binding: start,
-                 place: { x: x, y: y }, origin: { x: 0, y: 0 }, placed: false,
+                 place: { x: x, y: y }, placed: false,
                  keeps_running_while_paused: false, points: points }
     }
 
     // flow_layout's row pitch (ROW: the box height and the band under a row).
     readonly property int row: layout.box.h + Cull.UNDER_ROW
 
-    // chart_json's width as chart.rs size_json gives it: the right edge of the
+    // chart_json's width as chart.rs bounds_of gives it: the right edge of the
     // rightmost control's box, gate or box.
     function widthOf(bindings, boxes) {
         var w = 0
@@ -128,9 +155,9 @@ TestCase {
         }
         var bindings = [binding("sB", "button 1", 40), binding("sA", "button 3", top2)]
         return JSON.stringify({
-            layout: layout, size: { w: widthOf(bindings, boxes), h: top2 + row + 16 },
-            lanes: [{ mode: "Default", title: "Mode Default", active: true, total: 2, top: 0,
-                      height: top2 + row + 16, rest_top: top2 + row, bindings: bindings }],
+            layout: layout, bounds: { x: 0, y: 0, w: widthOf(bindings, boxes), h: top2 + row + 16 },
+            lanes: [{ mode: "Default", title: "Mode Default", active: true,
+                      rect: { x: 0, y: 0, w: widthOf(bindings, boxes), h: top2 + row + 16 }, bindings: bindings }],
             boxes: boxes,
             connections: connections
         })
@@ -138,19 +165,20 @@ TestCase {
 
     // The check's case (CHECK-LIVEFIX-2 blocker 1): Button 3 -> Mode -> Claim ->
     // Condition (624) -> Map to vJoy (824), one row, as flow_layout places it,
-    // 984 across; `paused` draws the Pause gate under the Claim gate (16 S75,
-    // flow_cull.js gatesOf()).
+    // 984 across; `paused` gives the binding its own Pause gate in the column
+    // after Claim (624) and draws every action box one column on, as
+    // chart_json does while paused (16 S75; D-8; flow_layout/central.rs).
     function conditionRow(paused) {
-        var b = binding("sA", "button 3", 40)
-        b.gates.pause = !!paused
+        var b = paused ? pausedBinding("sA", "button 3", 40) : binding("sA", "button 3", 40)
+        var on = paused ? 200 : 0
         var out = [{ name: "true", label: "true", number_shown: false },
                    { name: "false", label: "false", number_shown: false }]
-        var boxes = [box("c", "condition", "Condition", "sA", 624, 40, out),
-                     box("m", "map-to-vjoy", "Map to vJoy", "sA", 824, 40, [])]
+        var boxes = [box("c", "condition", "Condition", "sA", 624 + on, 40, out),
+                     box("m", "map-to-vjoy", "Map to vJoy", "sA", 824 + on, 40, [])]
         return JSON.stringify({
-            layout: layout, size: { w: widthOf([b], boxes), h: 40 + row + 16 },
-            lanes: [{ mode: "Default", title: "Mode Default", active: true, total: 1, top: 0,
-                      height: 40 + row + 16, rest_top: 40 + row, bindings: [b] }],
+            layout: layout, bounds: { x: 0, y: 0, w: widthOf([b], boxes), h: 40 + row + 16 },
+            lanes: [{ mode: "Default", title: "Mode Default", active: true,
+                      rect: { x: 0, y: 0, w: widthOf([b], boxes), h: 40 + row + 16 }, bindings: [b] }],
             boxes: boxes,
             connections: [{ id: "c1", from: "sA", point: "", to: "c", order: 0, loop_back: false },
                           { id: "c2", from: "c", point: "true", to: "m", order: 0, loop_back: false }]
@@ -163,15 +191,15 @@ TestCase {
     // chip's cases need no more room under a row than that.
     function inheritedChart() {
         return JSON.stringify({
-            layout: layout, size: { w: 784, h: 376 },
+            layout: layout, bounds: { x: 0, y: 0, w: 784, h: 376 },
             lanes: [
-                { mode: "Default", parent: "", title: "Mode Default", active: true, total: 1, top: 0,
-                  height: 136, rest_top: 120, bindings: [binding("s0", "button 1", 40)] },
+                { mode: "Default", parent: "", title: "Mode Default", active: true,
+                  rect: { x: 0, y: 0, w: 784, h: 136 }, bindings: [binding("s0", "button 1", 40)] },
                 { mode: "Combat", parent: "Default", title: "Mode Combat · inherits from Default",
-                  active: false, total: 1, top: 160, height: 216, rest_top: 360, inherited_top: 200,
+                  active: false, rect: { x: 0, y: 160, w: 784, h: 216 },
                   inherited: { text: "Button 1, Button 2, X Axis · inherited from Default",
                                sub: "they run Default's paths above",
-                               id: "inherited/Combat", place: { x: 24, y: 200 }, origin: { x: 0, y: 200 } },
+                               id: "inherited/Combat", place: { x: 24, y: 200 } },
                   bindings: [binding("s1", "button 40", 280)] }
             ],
             boxes: [], connections: []
@@ -295,8 +323,10 @@ TestCase {
     function insideTheChart(where) {
         var world = find("flowCanvasWorld")
         var area = { x: 0, y: 0, w: win.canvas.chartWidth, h: win.canvas.stackHeight }
-        compare(find("flowCanvasView").contentWidth, area.w * win.canvas.zoom,
+        // The view scrolls as far as the chart and the margin past it (16 S338).
+        compare(find("flowCanvasView").contentWidth, win.canvas._spanW(win.canvas.zoom) * win.canvas.zoom,
                 where + ": the view scrolls as far as the chart")
+        verify(find("flowCanvasView").contentWidth >= area.w * win.canvas.zoom, where + ": the view reaches the chart")
         var frames = ["flowBoxNoteFrame", "flowGatePause", "flowFoundOutline"]
         var seen = 0
         walkAll(win.contentItem, function(item) {
@@ -435,7 +465,7 @@ TestCase {
         win.ed.chartJson = loopUnderFound(true, false)
         win.ed.running = true
         var words = "stopped here: current mode isn't Combat (nothing on false)"
-        win.ed.lightsJson = JSON.stringify({ event: "press", at_ms: 1, boxes: [{ id: "k", stop: words }] })
+        win.ed.lightsJson = oneControl({ event: "press", at_ms: 1, boxes: [{ id: "k", stop: words }] })
         showFound("button 1")
         atEveryZoomAndFont(function(where) {
             var frame = find("flowBoxNoteFrame", find("flowBox:k"))
@@ -461,7 +491,7 @@ TestCase {
     function test_the_loops_note_and_the_found_frame_keep_apart() {
         win.ed.chartJson = loopUnderFound(true, false)
         win.ed.running = true
-        win.ed.lightsJson = JSON.stringify({ event: "press", at_ms: 1,
+        win.ed.lightsJson = oneControl({ event: "press", at_ms: 1,
                                              boxes: [{ id: "k", stop: "stopped here: Button 1 isn't held (nothing on false)" },
                                                      { id: "m", count: "×3" }] })
         showFound("button 3")
@@ -479,7 +509,7 @@ TestCase {
     function test_a_loops_caption_keeps_clear_of_the_next_rows_found_frame() {
         win.ed.chartJson = loopUnderFound(true, true)
         win.ed.running = true
-        win.ed.lightsJson = JSON.stringify({ event: "press", at_ms: 1, boxes: [{ id: "m2", count: "×2" }] })
+        win.ed.lightsJson = oneControl({ event: "press", at_ms: 1, boxes: [{ id: "m2", count: "×2" }] })
         showFound("button 3")
         var outline = find("flowFoundOutline", find("flowFoundPath:sA"))
         var note = find("flowLoopNote", find("flowConnection:loop"))
@@ -505,7 +535,7 @@ TestCase {
         win.width = 900
         win.ed.chartJson = conditionRow(false)
         win.ed.running = true
-        win.ed.lightsJson = JSON.stringify({ event: "press", at_ms: 1, boxes: [{ id: "c", stop: longStop }] })
+        win.ed.lightsJson = oneControl({ event: "press", at_ms: 1, boxes: [{ id: "c", stop: longStop }] })
         showFound("button 3")
         atEveryZoomAndFont(function(where) {
             var frame = find("flowBoxNoteFrame", find("flowBox:c"))
@@ -533,12 +563,12 @@ TestCase {
         win.width = 900
         win.ed.chartJson = loopUnderFound(true, false)
         win.ed.running = true
-        win.ed.lightsJson = JSON.stringify({ event: "press", at_ms: 1, boxes: [{ id: "w", stop: longStop }] })
+        win.ed.lightsJson = oneControl({ event: "press", at_ms: 1, boxes: [{ id: "w", stop: longStop }] })
         wait(50)
         atEveryZoomAndFont(function(where) {
             verify(find("flowBoxNoteFrame", find("flowBox:w")).visible, where)
             var loop = find("flowConnection:loop")
-            verify(loop.pts[1].x > JSON.parse(win.ed.chartJson).size.w, where + ": the upright at "
+            verify(loop.pts[1].x > JSON.parse(win.ed.chartJson).bounds.w, where + ": the upright at "
                    + loop.pts[1].x + " is not past the chart's last box")
             insideTheChart(where)
             noOverlappingLabels(where)
@@ -549,70 +579,6 @@ TestCase {
         wait(50)
         var loop = find("flowConnection:loop")
         compare(loop.pts[1].x, 824 + layout.box.w + Cull.loopSide(layout))
-    }
-
-    // While paused (16 S75, S109), Button 3's binding didn't run: lights_json
-    // gives "not run: paused" to its Mode gate (lights.rs), the Pause gate is
-    // under its Claim gate (gatesOf()), and the words follow the Pause gate,
-    // one line in the band, as long as the words; Button 3 found. Fails on
-    // 9087b1275: the Pause gate hangs 16 to 34 below the row, across the found
-    // frame's bottom edge; on 2d399b35d the words stay on the Mode gate.
-    function test_the_gate_words_and_the_pause_gate_keep_to_the_band() {
-        win.ed.chartJson = conditionRow(true)
-        win.ed.running = true
-        win.ed.paused = true
-        var words = "not run: paused"
-        win.ed.lightsJson = JSON.stringify({ event: "press", at_ms: 1,
-                                             gates: [{ start: "sA", gate: "mode", text: words }] })
-        showFound("button 3")
-        verify(find("flowGatePause", find("flowGate:sA/claim")).visible)
-        compare(find("flowGateNote", find("flowGate:sA/claim")).text, words)
-        verify(!find("flowGateNote", find("flowGate:sA/mode")).visible, "the Mode gate keeps the words too")
-        atEveryZoomAndFont(function(where) {
-            var outline = find("flowFoundOutline", find("flowFoundPath:sA"))
-            var gate = win.canvas.chips ? find("flowGate:sA/folded") : find("flowGate:sA/claim")
-            var note = find("flowGateNote", gate)
-            verify(note.visible, where)
-            var pause = paintedOf(find("flowGatePauseText", gate))
-            verify(paintedOf(note).x > pause.x + pause.w, where + ": the words do not follow the Pause gate")
-            verify(within(paintedOf(note), insideOf(outline)), where + ": the gate's words "
-                   + JSON.stringify(paintedOf(note)) + " are not inside the found frame " + JSON.stringify(insideOf(outline)))
-            insideTheChart(where)
-            noLabelOnTheEdges(outline, where)
-            noOverlappingLabels(where, 2)
-        })
-    }
-
-    // Long gate words while paused (CHECK-LIVEFIX-3 should-fix 1): words longer
-    // than the Mode gate's room before the Claim gate, where the Pause gate is.
-    // They follow the Pause gate, so the two never meet. Fails on 2d399b35d: at
-    // 100% and 60% the Mode gate's words run under the Pause gate.
-    readonly property string longNotRun: "not run: left out (Map to Keyboard, Wait, Map to vJoy, Response Curve)"
-
-    function test_long_mode_gate_words_keep_clear_of_the_pause_gate() {
-        win.ed.chartJson = conditionRow(true)
-        win.ed.running = true
-        win.ed.paused = true
-        win.ed.lightsJson = JSON.stringify({ event: "press", at_ms: 1,
-                                             gates: [{ start: "sA", gate: "mode", text: longNotRun }] })
-        wait(50)
-        atEveryZoomAndFont(function(where) {
-            var note = null
-            walkAll(win.contentItem, function(item) {
-                if (item.objectName === "flowGateNote" && item.visible && item.text !== "")
-                    note = item
-            })
-            verify(note !== null, where + ": no gate words drawn")
-            compare(note.text, longNotRun)
-            // The case is the check's: the words are longer than the Mode gate's
-            // room before the Claim gate.
-            verify(note.contentWidth > 200, where + ": the words are " + note.contentWidth + " across")
-            var gate = win.canvas.chips ? find("flowGate:sA/folded") : find("flowGate:sA/claim")
-            verify(find("flowGatePause", gate).visible, where + ": no Pause gate")
-            noOverlappingLabels(where, 2)
-            verify(note.parent === gate, where + ": the words are not on the gate that carries the Pause gate")
-            insideTheChart(where)
-        })
     }
 
     // Nothing is cut at the chart's right edge (16 S105, S109; CHECK-LIVEFIX-3
@@ -629,15 +595,15 @@ TestCase {
             var one = cases[c]
             win.ed.chartJson = one.json
             win.ed.running = true
-            win.ed.lightsJson = JSON.stringify({ event: "press", at_ms: 1, boxes: [{ id: one.box, stop: longStop }] })
+            win.ed.lightsJson = oneControl({ event: "press", at_ms: 1, boxes: [{ id: one.box, stop: longStop }] })
             showFound(one.found)
-            verify(find("flowCanvasView").width < JSON.parse(one.json).size.w, "the view is narrower than the chart")
+            verify(find("flowCanvasView").width < JSON.parse(one.json).bounds.w, "the view is narrower than the chart")
             atEveryZoomAndFont(function(where) {
                 where = "chart " + c + ", " + where
                 var view = find("flowCanvasView")
                 var note = find("flowBoxNote", find("flowBox:" + one.box))
                 var words = paintedOf(note, find("flowCanvasWorld"))
-                verify(words.x + words.w > JSON.parse(one.json).size.w, where + ": the case is the check's: the words "
+                verify(words.x + words.w > JSON.parse(one.json).bounds.w, where + ": the case is the check's: the words "
                        + JSON.stringify(words) + " end inside the chart's last box")
                 insideTheChart(where)
                 // Scrolled to its right end, the view shows the words whole.
@@ -662,16 +628,18 @@ TestCase {
     // flow_cull.js's band is where they are. Fails on 9087b1275: a gate's
     // words have no fixed place (they wrap and hang below the band), and long
     // stop words run past the frame; on 2d399b35d the stop words run past
-    // the chart's right edge at 100%.
+    // the chart's right edge at 100%. While paused the reason is the Pause
+    // gate's own note (16 S109; D-8), so that chart has two live words: the
+    // box's and the Pause gate's.
     function test_every_live_word_fits_its_place_whatever_the_font() {
-        var charts = [{ json: loopUnderFound(true, true), found: "button 3", start: "sA",
+        var charts = [{ json: loopUnderFound(true, true), found: "button 3", start: "sA", words: 3,
                         lights: { event: "press", at_ms: 1,
                                   boxes: [{ id: "k", stop: "stopped here: Button 1 isn't held (nothing on false)" },
                                           { id: "m2", count: "×2" }],
                                   gates: [{ start: "sB", gate: "mode", text: "not run: another mode" }] } },
-                      { json: conditionRow(true), found: "button 3", start: "sA", paused: true,
+                      { json: conditionRow(true), found: "button 3", start: "sA", paused: true, words: 2,
                         lights: { event: "press", at_ms: 1, boxes: [{ id: "c", count: "×3", stop: longStop }],
-                                  gates: [{ start: "sA", gate: "mode", text: "not run: paused" }] } }]
+                                  gates: [{ start: "sA", gate: "pause", text: "not run: paused" }] } }]
         var sizes = [0, 13, 20]
         // A view narrower than the charts (984 across), as the editor often is.
         win.width = 900
@@ -679,7 +647,7 @@ TestCase {
             win.ed.chartJson = charts[c].json
             win.ed.running = true
             win.ed.paused = !!charts[c].paused
-            win.ed.lightsJson = JSON.stringify(charts[c].lights)
+            win.ed.lightsJson = oneControl(charts[c].lights)
             showFound(charts[c].found)
             for (var z = 0; z < zooms.length; z++) {
                 for (var f = 0; f < sizes.length; f++) {
@@ -713,7 +681,7 @@ TestCase {
                             verify(within(paintedOf(item), insideOf(outline)), name + " " + JSON.stringify(paintedOf(item))
                                    + " is not painted inside the found frame " + JSON.stringify(insideOf(outline)))
                     })
-                    verify(seen >= 3, where + ": live words found: " + seen)
+                    verify(seen >= charts[c].words, where + ": live words found: " + seen)
                     // Nothing cut: every word inside the chart's scroll area.
                     insideTheChart(where)
                 }
@@ -770,5 +738,44 @@ TestCase {
         compare(chip.width, layout.box.w * 3)
         verify(find("flowInheritedSub", chip).visible)
         compare(find("flowInheritedSub", chip).text, "they run Default's paths above")
+    }
+
+    // ---- the Pause gate (16 S75, S109; D-8) ------------------------------------
+
+    // A one-path lane while paused draws its Pause gate as a gate of its own in
+    // the column after Claim, titled "Pause", and no small chip under the last
+    // gate; the reason "not run: paused" is the Pause gate's note, not the Mode
+    // gate's (16 S109). Fails on the old code: `gates.pause` was a truth value
+    // drawn as a chip (`flowGatePause`), and the reason sat on the Mode gate.
+    function test_the_pause_gate_stands_in_its_own_column_and_holds_its_reason() {
+        win.ed.paused = true
+        win.ed.chartJson = pausedChart()
+        var pause = find("flowGate:sP/pause")
+        verify(pause !== null)
+        compare(pause.x, 624)
+        compare(pause.y, 40)
+        compare(find("flowGateTitle", pause).text, "Pause")
+        compare(find("flowGateText", pause).text, "paused")
+        verify(find("flowGatePause") === null, "no chip under the last gate")
+        verify(find("flowGate:sP/claim").x + find("flowGate:sP/claim").width <= pause.x)
+        win.ed.running = true
+        win.ed.lightsJson = oneControl({ event: "press", at_ms: 1, boxes: [{ id: "sP" }],
+                                         gates: [{ start: "sP", gate: "pause", text: "not run: paused" }] })
+        compare(find("flowGateNote", find("flowGate:sP/pause")).text, "not run: paused")
+        compare(find("flowGateNote", find("flowGate:sP/mode")).text, "")
+        verify(find("flowGateNote", find("flowGate:sP/pause")).visible)
+        win.ed.lightsJson = ""
+    }
+
+    // At 35% the lane's gates fold into one chip over the three columns.
+    function test_the_folded_chip_names_the_pause_gate_while_paused() {
+        win.ed.paused = true
+        win.ed.chartJson = pausedChart()
+        win.ed.zoomPercent = 35
+        var chip = find("flowGate:sP/folded")
+        verify(chip !== null)
+        compare(find("flowGateText", chip).text, "Mode · Claim · Pause")
+        compare(chip.x, 224)
+        compare(chip.width, 624 + 160 - 224)
     }
 }

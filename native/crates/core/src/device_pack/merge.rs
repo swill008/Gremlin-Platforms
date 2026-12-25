@@ -60,7 +60,9 @@ impl<'a> PackImport<'a> {
         }
         let has = |piece: &str| chosen.contains(&format!("{prefix}{piece}"));
         let mut notes: Vec<String> = Vec::new();
-        // `_claim(base)` is the file's own dict, or a detached one when the file has none.
+        // `_claim(base)` is the file's own dict, or a new one when the file has none (OSC's and
+        // the Logical Device's files never hold one). Unlike the old program, a new one is
+        // written when the import brings a checked control or a name (C1: never a silent loss).
         let attached = base.get("claim").is_some_and(Value::is_object);
         let mut claim = dict_of(base.get("claim"));
         for key in ["buttons", "axes", "hats", "keys"] {
@@ -151,6 +153,7 @@ impl<'a> PackImport<'a> {
         claim.insert("axes".into(), ids_value(&axes));
         claim.insert("hats".into(), ids_value(&hats));
         let incoming_names = dict_of(dict_of(incoming.get("claim")).get("friendly"));
+        notes.extend(old_button_names_line(&incoming_names));
         if has("names") {
             let mut written = 0;
             let mut skipped = 0;
@@ -299,14 +302,20 @@ impl<'a> PackImport<'a> {
         let (mut in_bg, mut incoming_nodes): (Vec<Value>, Vec<Value>) =
             copied.into_iter().partition(is_background);
         if has("layout") {
-            let mut missing_picture = false;
+            let (mut missing_picture, mut refused_name) = (false, false);
             for node in incoming_nodes.iter_mut().chain(in_bg.iter_mut()) {
                 if !is_picture(node) {
                     continue;
                 }
-                let arc = path_name(&node.get("src").map(py_str).unwrap_or_default());
+                let src = node.get("src").map(py_str).unwrap_or_default();
+                let arc = path_name(&src);
                 if !arc.is_empty() && !chosen.contains(&format!("pic:{arc}")) {
-                    missing_picture = true;
+                    // A name the reader refuses was never offered: nothing could be selected.
+                    if picture_name_refused(&src) {
+                        refused_name = true;
+                    } else {
+                        missing_picture = true;
+                    }
                     if let Some(map) = node.as_object_mut() {
                         map.shift_remove("src");
                         map.shift_remove("srcUrl");
@@ -317,6 +326,13 @@ impl<'a> PackImport<'a> {
             if missing_picture {
                 notes.push(
                     "The map uses an image you didn't select, so the image was left out.".into(),
+                );
+            }
+            if refused_name {
+                notes.push(
+                    "The map uses an image whose name in the file can't be used, so the image was \
+                     left out."
+                        .into(),
                 );
             }
             let mut covered: BTreeSet<(String, i64)> = BTreeSet::new();
@@ -387,10 +403,51 @@ impl<'a> PackImport<'a> {
                 }
             }
         }
-        if attached {
+        if attached || holds_any(&claim) {
             base.insert("claim".into(), Value::Object(claim));
         }
         base.shift_remove("pack");
         Ok((base, notes))
     }
+}
+
+/// Whether a map picture's `src` names a file under `pictures/` by a name the pack reader
+/// refuses (a trailing space or dot, a folder, `\`, `:`, a name Windows keeps for a device;
+/// [`crate::stores::pack_safe_member`]): such a picture is never offered, so the report gives
+/// that reason, not "you didn't select" (the lead, Q3b's misleading reason).
+fn picture_name_refused(src: &str) -> bool {
+    src.starts_with("pictures/") && crate::stores::pack_safe_member(src).is_empty()
+}
+
+/// The report's line for names under the old `btn:N` keys (only hand-made files have them; the
+/// program writes `button:N`), which the import doesn't read (the lead's words): "2 buttons named
+/// in an older way weren't brought in." / "1 button named in an older way wasn't brought in."
+/// None when the file has none.
+fn old_button_names_line(names: &Doc) -> Option<String> {
+    let count = names
+        .iter()
+        .filter(|(key, label)| {
+            key.strip_prefix("btn:")
+                .is_some_and(|n| py_int(&Value::String(n.to_owned())).is_some())
+                && truthy(label)
+                && !py_str(label).trim().is_empty()
+        })
+        .count();
+    match count {
+        0 => None,
+        1 => Some("1 button named in an older way wasn't brought in.".to_owned()),
+        n => Some(format!(
+            "{n} buttons named in an older way weren't brought in."
+        )),
+    }
+}
+
+/// Whether a claim holds a checked control, a chosen key or a name.
+fn holds_any(claim: &Doc) -> bool {
+    claim.values().any(|value| match value {
+        Value::Array(items) => !items.is_empty(),
+        Value::Object(map) => !map.is_empty(),
+        Value::Bool(set) => *set,
+        _ => false,
+    })
 }

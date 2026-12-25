@@ -418,14 +418,17 @@ fn the_claim_gate_says_claimed_or_not_claimed_and_is_left_out_for_xbox() {
         claimed.claim.map(|c| c.text),
         Some(format!("claimed: {}", facts.device_name(DEV, "")))
     );
-    assert!(!claimed.pause);
+    assert!(claimed.pause.is_none());
     let unclaimed = gate("s8", false).claim.unwrap();
     assert_eq!(
         (unclaimed.text.as_str(), unclaimed.state.as_str()),
         ("not claimed", "not active")
     );
     assert_eq!(gate("s7", false).claim, None);
-    assert!(gate("s7", true).pause);
+    assert_eq!(
+        gate("s7", true).pause.map(|p| p.text),
+        Some("paused".to_owned())
+    );
     let json = serde_json::to_value(gate("s7", false)).unwrap();
     assert!(json.get("claim").is_none(), "{json}");
 }

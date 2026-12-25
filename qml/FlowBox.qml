@@ -5,6 +5,7 @@ import QtQuick
 import Gremlin.Style
 import "flow_cull.js" as Cull
 import "flow_hit.js" as Hit
+import "flow_values.js" as Values
 
 // One box on the Binding Flow Editor's chart (16 S67, S68): a control's box (a
 // start, or a picked control with no binding yet, 16 S63) or an action box.
@@ -12,10 +13,18 @@ import "flow_hit.js" as Hit
 // outline, the name on top and the settings line under it; below 60% zoom a
 // chip with the title only, inside the same footprint, its words kept readable
 // on screen (16 S102). Green, red and blue only for state: lit, stopped,
-// selected (16 S68, S107, S109). The words come from chart_json and
-// lights_json, but a control's box line, which the lane gives ("your control",
-// "Combat's own"; picture 03); the place is set by the lane, which also draws
-// the found outline round the path (16 S105).
+// selected (16 S68, S107, S109); a lit control's box and a lit output box are
+// solid bright green with dark text, so the two ends of the path stand out,
+// and a lit box between them is green (D-16-LIGHTS-PER-CONTROL). The words
+// come from chart_json and lights_json, but a control's box line, which the
+// lane gives ("your control", "Combat's own"; picture 03); the place is set by
+// the lane, which also draws the found outline round the path (16 S105).
+//
+// Edit on the chart (16 S67, S83-S92, S324-S328): an action box shows its main values as
+// text lines (`node.box.lines`, the box as tall as `node.box.h` says); a control box keeps its
+// own line and shows its values under it (`node.binding.control.lines`). A part that has a key is a
+// value: it gets a dotted underline while the pointer is over the box and the profile is
+// stopped (`editable`), and a click on it edits it in place (the canvas asks `valueAt`).
 Item {
     id: _box
     objectName: "flowBox:" + (node ? node.id : "")
@@ -26,7 +35,7 @@ Item {
     // The profile is paused: a box that keeps running then carries its mark (16 S75).
     property bool paused: false
     property bool selected: false
-    // "", "lit" or "stop" (flow_lights.js boxState).
+    // "", "lit", "output" or "stop" (flow_lights.js boxState).
     property string light: ""
     property string note: ""
     property bool found: false
@@ -36,12 +45,28 @@ Item {
     property real zoom: 1
     // A control's box line when it has no "as" tag (16 S67; picture 03).
     property string ownLine: ""
+    // The profile is stopped, so a value can be edited (the lane gives !editor.running).
+    property bool editable: false
+    // The value open in place now, "<box id>:<key>" (the lane gives the canvas's), or "".
+    property string valueOpen: ""
+    // The pointer is over this control's path (a central gate's point or piece, 16 S102): its
+    // out point is drawn in the selection colour.
+    property bool pathHover: false
 
     readonly property bool isBox: !!node && node.kind === "box"
     readonly property var control: node && !isBox ? node.binding.control : null
     readonly property string title: isBox ? node.box.name : (control ? control.device_name + " · " + control.label : "")
+    // TEMP (TMP-1254): removed at merge step 3 (How it flows to box_lines): the Library's boxes
+    // still give one `line` each; the editor's boxes give `lines`.
     readonly property string line: isBox ? (node.box.line || "") : ownLine
+    readonly property bool hasLines: !!node && Values.boxLines(node).length > 0
+    // Each value part's rectangle in the box (the drawing and the click use these).
+    readonly property var parts: layout && node ? Values.partRects(node, layout, _measure) : []
+    readonly property real bodyHeight: layout ? Hit.nodeHeight(node, layout) : 0
     readonly property string tag: control && control.treat_as ? control.treat_as : ""
+    readonly property bool _lit: light === "lit" || light === "output"
+    // An end of a lit path: the control's own box or an output box (D-16-LIGHTS-PER-CONTROL).
+    readonly property bool bright: light === "output" || (light === "lit" && !isBox)
     // The note says where a press stopped (16 S109): drawn in its red frame.
     readonly property bool _stopNote: note !== "" && light === "stop"
     // How wide the live words are drawn (0: none), chart units from the box's
@@ -57,7 +82,24 @@ Item {
     }
 
     width: layout ? layout.box.w : 0
-    height: layout ? layout.box.h : 0
+    height: bodyHeight
+
+    FontMetrics {
+        id: _fm
+        font.pixelSize: Values.FONT
+    }
+    function _measure(text) {
+        return Math.ceil(_fm.advanceWidth(text)) + 1
+    }
+
+    // The value part under a point in chart units, or null: {box, key, rect} (the canvas's click).
+    function valueAt(px, py) {
+        return node && layout && !chip ? Values.valueAt(node, px, py, layout, _measure) : null
+    }
+
+    HoverHandler {
+        id: _hover
+    }
 
     Rectangle {
         id: _body
@@ -66,10 +108,11 @@ Item {
         width: parent.width
         height: parent.height
         y: 0
-        radius: height / 2
+        radius: Math.min(height, layout ? layout.box.h : height) / 2
         antialiasing: true
         color: _box.light === "stop" ? Style.dangerFill
-             : _box.light === "lit" ? Style.okFillDeep
+             : _box.bright ? Style.okBright
+             : _box._lit ? Style.okFill
              : _box.isBox ? Style.bgCard : Style.bgRaised
         border.width: _box.selected || _box.found || _box.target !== "" ? 2 : 1
         border.color: _box.target === "refused" ? Style.danger
@@ -77,7 +120,7 @@ Item {
                     : _box.selected ? Style.accent
                     : _box.found ? Style.okBright
                     : _box.light === "stop" ? Style.danger
-                    : _box.light === "lit" ? Style.okBright
+                    : _box._lit ? Style.okBright
                     : Style.lineStrong
     }
 
@@ -88,9 +131,9 @@ Item {
         visible: !_box.chip
         x: _body.radius * 0.6
         width: parent.width - 2 * x
-        y: parent.height * 0.18
+        y: (layout ? layout.box.h : parent.height) * 0.18
         text: _box.title
-        color: Style.fgStrong
+        color: _box.bright ? Style.okBrightText : Style.fgStrong
         font.bold: true
         font.pixelSize: 13
         elide: Text.ElideRight
@@ -106,7 +149,7 @@ Item {
         width: _title.width
         height: parent.height
         text: _box.title
-        color: Style.fgStrong
+        color: _box.bright ? Style.okBrightText : Style.fgStrong
         font.bold: true
         font.pixelSize: 10 / Math.max(0.01, _box.zoom)
         fontSizeMode: Text.Fit
@@ -121,21 +164,61 @@ Item {
     Text {
         renderType: Text.QtRendering
         objectName: "flowBoxLine"
-        visible: !_box.chip && (_box.line !== "" || _box.tag !== "")
+        visible: !_box.chip && (_box.isBox ? (!_box.hasLines && _box.line !== "")
+                                          : (_box.line !== "" || _box.tag !== ""))
         x: _title.x
         width: _title.width
         y: _title.y + _title.height + 2
         text: _box.tag !== "" ? _box.tag : _box.line
-        color: Style.fgSoft
+        color: _box.bright ? Style.okBrightText : Style.fgSoft
         font.pixelSize: 11
         elide: Text.ElideRight
+    }
+
+    // The value lines (3.5): light text for a value, the note grey for a joining word, red for a
+    // part that can't send (C-4). A taller box keeps its way in and out points where they are.
+    Repeater {
+        model: _box.chip ? [] : _box.parts
+        delegate: Item {
+            id: _part
+            required property var modelData
+            readonly property bool open: _box.valueOpen === _box.node.id + ":" + modelData.key
+            x: modelData.x
+            y: modelData.y
+            width: modelData.w
+            height: modelData.h
+            Text {
+                objectName: "flowValue:" + _part.modelData.key
+                visible: _part.modelData.text !== ""
+                width: parent.width
+                text: _part.modelData.text
+                color: _part.modelData.cantSend ? Style.danger
+                     : _part.modelData.editable ? Style.fgSoft : Style.fgMuted
+                font.pixelSize: Values.FONT
+                elide: Text.ElideRight
+            }
+            // The dotted underline of an editable part (16 S83; contract 3.10 k).
+            Repeater {
+                model: _part.modelData.editable && (_part.open || (_box.editable && _hover.hovered))
+                       ? Math.floor(_part.width / 3) : 0
+                delegate: Rectangle {
+                    objectName: "flowValueDot"
+                    required property int index
+                    x: index * 3
+                    y: _part.height - 1
+                    width: _part.open ? 3 : 1
+                    height: 1
+                    color: Style.fgMuted
+                }
+            }
+        }
     }
 
     // The way in: the middle of the left edge (a control's box takes none).
     Rectangle {
         visible: _box.isBox
         width: 8; height: 8; radius: 4
-        x: -4; y: parent.height / 2 - 4
+        x: -4; y: (layout ? layout.box.h : parent.height) / 2 - 4
         color: Style.fgMuted
         border.color: Style.lineStrong
     }
@@ -152,15 +235,17 @@ Item {
                 objectName: "flowPoint:" + _pt.modelData.name
                 width: 8; height: 8; radius: 4
                 x: -4; y: -4
-                color: Style.fgMuted
+                color: _box.pathHover && !_box.isBox ? Style.accent : Style.fgMuted
                 border.color: Style.lineStrong
             }
-            // Named beside the point only on a box with two or more (16 S68).
+            // Named beside the point only on a box with two or more (16 S68). The word sits just
+            // above the connection's first stretch, which leaves the point level (the order number
+            // is on the same side, past it), so no line runs through it (16 S20, S68).
             Text {
                 renderType: Text.QtRendering
                 objectName: "flowPointLabel:" + _pt.modelData.name
                 visible: !_box.chip && Hit.pointLabelShown(_box.points, _pt.index)
-                x: 8; y: -height / 2
+                x: 8; y: -height - 1
                 text: _pt.modelData.label
                 color: Style.fgMuted
                 font.pixelSize: 10
@@ -178,7 +263,7 @@ Item {
         visible: !_box.chip && !!mark
         anchors.right: parent.right
         anchors.rightMargin: _body.radius * 0.5
-        y: parent.height * 0.12
+        y: (layout ? layout.box.h : parent.height) * 0.12
         text: "⚠"
         font.family: Style.symbolFont
         font.pixelSize: 12
@@ -192,11 +277,11 @@ Item {
         visible: !_box.chip && _box.paused && _box.isBox && !!_box.node.box.keeps_running_while_paused
         anchors.right: _mark.visible ? _mark.left : parent.right
         anchors.rightMargin: _mark.visible ? 4 : _body.radius * 0.5
-        y: parent.height * 0.12
+        y: (layout ? layout.box.h : parent.height) * 0.12
         text: "▶"
         font.family: Style.symbolFont
         font.pixelSize: 11
-        color: Style.fgStrong
+        color: _box.bright ? Style.okBrightText : Style.fgStrong
     }
     Text {
         renderType: Text.QtRendering
@@ -209,7 +294,7 @@ Item {
         anchors.bottomMargin: parent.height * 0.12
         width: Math.min(implicitWidth, parent.width / 2)
         text: shared
-        color: Style.fgMuted
+        color: _box.bright ? Style.okBrightText : Style.fgMuted
         font.pixelSize: 9
         elide: Text.ElideRight
     }

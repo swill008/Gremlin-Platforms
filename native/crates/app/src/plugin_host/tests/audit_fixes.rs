@@ -32,8 +32,10 @@ fn re_enabling_waits_for_the_old_copy_to_stop() {
 /// the old code: Enable started a second copy beside the stuck one.
 #[test]
 fn enable_is_refused_while_the_old_copy_is_stuck() {
+    // The limit also covers the plugin's load and start, which a loaded machine can stall for
+    // 150 ms: a limit that short made the sleep answer "not_answering" instead of "timeout".
     let rig = rig_with("stuck", |user| {
-        put_plugin(user, "stuck", 150);
+        put_plugin(user, "stuck", 1000);
     });
     assert!(rig.host.turn_on("stuck").is_ok());
     let slept = call(&rig.host, "stuck", 1, "sleep");

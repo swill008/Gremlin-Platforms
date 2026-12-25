@@ -118,6 +118,7 @@ impl Chart {
             shown,
             placed: &self.placed,
             lanes: &self.lanes,
+            heights: &HashMap::new(),
         })
     }
 

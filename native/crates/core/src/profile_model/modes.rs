@@ -169,6 +169,12 @@ fn fold(text: &str) -> String {
     crate::pytext::casefold(text)
 }
 
+/// True when two mode names are one mode name, ignoring capitals and spacing (04 S40, Q21):
+/// the rule [`ProfileModel::name_taken`] compares with.
+pub(crate) fn same_mode_name(a: &str, b: &str) -> bool {
+    fold(&clean_mode_name(a)) == fold(&clean_mode_name(b))
+}
+
 /// Pre-order walk: roots in list order, each mode's children in list order.
 fn ordered(modes: &[Mode]) -> Vec<Mode> {
     fn visit(modes: &[Mode], parent: Option<&str>, out: &mut Vec<Mode>) {
@@ -324,7 +330,7 @@ impl ProfileModel {
         }
         self.modes()
             .iter()
-            .any(|m| m.name != ignore && fold(&clean_mode_name(&m.name)) == fold(&text))
+            .any(|m| m.name != ignore && same_mode_name(&m.name, &text))
     }
 
     /// Mode edits are refused while a Run is going (04 S49, D-04-NO-PROFILE-EDITS-RUNNING,
@@ -626,6 +632,8 @@ impl ProfileModel {
         if self.settings.startup_mode == old {
             self.settings.startup_mode = new.to_owned();
         }
+        // The central boxes of its lane follow it (16 S70).
+        crate::flow_layout::joined::rename_joined_mode(&mut self.doc, old, new);
         // Every earlier name of this mode now leads to the newest; the name it had is its own
         // again only if a mode of that name is made.
         for (_, now) in &mut self.renamed {

@@ -53,6 +53,12 @@ pub fn write_filtered(profile: &Profile, keep: &dyn Fn(&Element) -> bool) -> Str
             .children
             .push(Node::Element(free_control_element(free)));
     }
+    // GRID hook (D-16-NO-BANDS): the ruler guides, after the free control boxes.
+    inputs.children.extend(
+        crate::flow::grid::guide_elements(&profile.guides)
+            .into_iter()
+            .map(Node::Element),
+    );
     let mut library = Element::new("library");
     library.children.extend(
         profile
@@ -103,6 +109,26 @@ pub fn write_filtered(profile: &Profile, keep: &dyn Fn(&Element) -> bool) -> Str
     {
         root.children.push(Node::Element(section));
     }
+    // Only when it holds something, so a profile without it is written as before.
+    if let Some(layout) = profile
+        .flow_layout
+        .as_ref()
+        .filter(|l| l.elements().next().is_some())
+    {
+        root.children.push(Node::Element(layout.clone()));
+    }
+    qualify_namespaces(&mut root);
+    let mut out = String::from("<?xml version=\"1.0\" ?>\n");
+    write_pretty(&mut out, &root, 0);
+    out
+}
+
+/// A whole XML document for `root` in the profile file's form: the `<?xml version="1.0" ?>`
+/// header, then one element per line with a four-space indent (namespaced names qualified as
+/// [`write`] does); no byte order mark. The one XML writer for other files that keep boxes
+/// (the Action Library's `.gflow` files).
+pub fn document_text(root: &Element) -> String {
+    let mut root = root.clone();
     qualify_namespaces(&mut root);
     let mut out = String::from("<?xml version=\"1.0\" ?>\n");
     write_pretty(&mut out, &root, 0);

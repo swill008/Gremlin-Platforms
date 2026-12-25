@@ -12,6 +12,9 @@ import Gremlin.Menus
 import Gremlin.Style
 import "helpers.js" as Helpers
 import "flow_actions.js" as FlowActions
+import "flow_library_actions.js" as FlowLibraryActions
+import "flow_make_actions.js" as FlowMakeActions
+import "flow_value_actions.js" as FlowValueActions
 
 // The Binding Flow Editor (16 S54-S66, S83-S86, S92, S94; 01 S57, S261): one window for the
 // whole program, with the Device Mapping Editor's frame: the menu bar (FlowMenuBar) with
@@ -45,13 +48,27 @@ ApplicationWindow {
     readonly property alias canvas: _canvas
     readonly property alias panels: _panels
     readonly property alias boxDialog: _boxDialog
+    readonly property alias valueEditor: _valueEditor
+    readonly property alias valueList: _valueList
+    readonly property alias boxesDialog: _boxesDialog
+    readonly property alias insertBefore: _insertBefore
     readonly property alias libraryPanel: _libraryPanel
+    readonly property alias makeFlows: _makeFlows
     readonly property alias setupSide: _setupSide
     readonly property alias librarySide: _librarySide
     readonly property alias menuBarItem: _menuBar
     readonly property alias shortcutsWindow: _shortcutsWin
 
     FlowEditor { id: _editor }
+    // New items with no drop point land on the grid while Snap to Grid is on (16 S340): Rust is
+    // told the grid (0: off) whenever it changes, and once the kept view is read.
+    function _tellGrid() { act("grid.snap", { on: snapOn, size: gridSize }) }
+    onSnapOnChanged: _tellGrid()
+    onGridSizeChanged: _tellGrid()
+
+    // Save as Flow, Import Flow… and Export Flow… (16 S177-S187): the box, its name question and the
+    // file boxes; its ids are flow_make_actions.js's.
+    FlowMakeFlows { id: _makeFlows; editor: _editor }
 
     // The forms' icons (bsi.icons in Condition, Macro, Send OSC, Change Mode, Chain): this
     // window's own copy, as the Script Manager's.
@@ -108,6 +125,13 @@ ApplicationWindow {
     function showEverything() {
         _raise()
         return ""
+    }
+
+    // Inserts an Action Library item as Use in Flow Editor does (16 S189; contract D 3.7): the
+    // declared flowEditor.flow.insert, so the gesture and the API take one path (13 S119, S180).
+    function insertLibraryItem(item) {
+        _raise()
+        return act("flow.insert", { item: String(item) })
     }
 
     // Runs one of the window's declared actions (R2); kind is what the user used (01 S227).
@@ -187,12 +211,12 @@ ApplicationWindow {
     function undoWhy() {
         if (_editor.running)
             return FlowActions.RUNNING
-        return _editor.settingsOpen ? Style.closeSettingsToUndo : "There is nothing to undo."
+        return _editor.settingsOpen || _editor.valueEditing ? Style.closeSettingsToUndo : "There is nothing to undo."
     }
     function redoWhy() {
         if (_editor.running)
             return FlowActions.RUNNING
-        return _editor.settingsOpen ? Style.closeSettingsToRedo : "There is nothing to redo."
+        return _editor.settingsOpen || _editor.valueEditing ? Style.closeSettingsToRedo : "There is nothing to redo."
     }
 
     // box.edit (16 S83, S85): the editor's openSettings opens the dialog, or raises the one
@@ -228,9 +252,34 @@ ApplicationWindow {
         return act("box.add", { kind: tag }, "menu-item")
     }
 
-    // ---- the window memory: filter, Follow Presses, the control shown (16 S55, S141) --------
+    // ---- the window memory: filter, Follow Presses, Fade Highlights, the control shown -------
+    // (16 S55, S141)
 
     property var _shown: null
+
+    // View › Grid, Snap to Grid and Snap to Entities (16 S59, D-16-NO-BANDS): the Flow Editor's
+    // own, program-wide (answer 16 a), kept with the view as Follow Presses is; the defaults are
+    // the Device Mapping Editor's (all on, Size 8; one place: here).
+    property bool gridOn: true
+    property int gridSize: 8
+    property bool snapOn: true
+    property bool snapEntOn: true
+    // View › Show Guides (the user, grid question 22 a): the ruler guides drawn and snapped to.
+    property bool guidesOn: true
+
+    // A grid row's run (flow_actions.js): key one of gridOn, gridSize, snapOn, snapEntOn, guidesOn.
+    function setGridPref(key, value) {
+        if (key === "gridSize") {
+            var size = Math.round(Number(value))
+            // The declared id takes only the Size picks (flow_actions.js), so this is always one.
+            if (size >= 1)
+                gridSize = size
+        } else if (key === "gridOn" || key === "snapOn" || key === "snapEntOn" || key === "guidesOn") {
+            _win[key] = !!value
+        }
+        keepView()
+        return ""
+    }
 
     function rememberShown(shown) {
         _shown = shown
@@ -253,6 +302,12 @@ ApplicationWindow {
         _place.saveToolRowState("binding-flow-editor", JSON.stringify({
             filter: String(setup.filter || "all"),
             followPresses: !!_editor.followPresses,
+            fadeHighlights: !!_editor.fadeHighlights,
+            gridOn: gridOn,
+            gridSize: gridSize,
+            snapOn: snapOn,
+            snapEntOn: snapEntOn,
+            guidesOn: guidesOn,
             shown: _shown
         }))
     }
@@ -263,6 +318,20 @@ ApplicationWindow {
             _editor.setupFilter(String(kept.filter), "")
         if (kept.followPresses)
             _editor.setFollowPresses(true)
+        // On by default (D-16-LIGHTS-PER-CONTROL): only a kept "off" changes it.
+        if (kept.fadeHighlights === false)
+            _editor.setFadeHighlights(false)
+        // The grid rows: only a kept value changes the defaults (a size of 1 and up).
+        if (kept.gridOn === true || kept.gridOn === false)
+            gridOn = kept.gridOn
+        if (kept.gridSize >= 1)
+            gridSize = Math.round(kept.gridSize)
+        if (kept.snapOn === true || kept.snapOn === false)
+            snapOn = kept.snapOn
+        if (kept.snapEntOn === true || kept.snapEntOn === false)
+            snapEntOn = kept.snapEntOn
+        if (kept.guidesOn === true || kept.guidesOn === false)
+            guidesOn = kept.guidesOn
         if (kept.shown && kept.shown.device) {
             var s = kept.shown
             var r = String((s.control ? _editor.showControl(s.device, s.control, s.mode || "")
@@ -294,10 +363,21 @@ ApplicationWindow {
         target: _editor
         function onOpenSettings(json) {
             var j = _win._parse(json)
-            if (j)
+            if (!j)
+                return
+            // The settings window of several boxes (3.9) has its own form.
+            if (String(j.form || "") === "qml/FlowBoxesSettings.qml")
+                _boxesDialog.openWith(j)
+            else
                 _boxDialog.openWith(j)
         }
-        function onCloseSettings() { _boxDialog.closeNow() }
+        function onCloseSettings() {
+            _boxDialog.closeNow()
+            _boxesDialog.closeNow()
+        }
+        // The box Before you insert "<name>" (16 S194): opened, shown again or closed by Rust.
+        function onOpenInsertBefore(json) { _insertBefore.show(json) }
+        function onCloseInsertBefore() { _insertBefore.hide() }
         // With Follow Presses on, a press shows its control (16 S106): kept as shown.
         function onFound() {
             var f = _win._parse(_editor.foundJson)
@@ -318,9 +398,10 @@ ApplicationWindow {
 
     Component.onCompleted: {
         _actions = Commands.openWindow(_win, _win.windowKey)
-        Commands.defineActions(_actions, FlowActions.list(_win))
+        Commands.defineActions(_actions, FlowActions.list(_win).concat(FlowLibraryActions.list(_win), FlowMakeActions.list(_win), FlowValueActions.list(_win)))
         _panels.restore()
         _restoreView()
+        _tellGrid()
     }
 
     onClosing: (e) => {
@@ -447,6 +528,27 @@ ApplicationWindow {
                     coveredLeft: _setupSide.overlay ? Math.max(0, _setupSide.shownWidth - _setupSide.takenWidth) : 0
                     coveredRight: _librarySide.overlay ? Math.max(0, _librarySide.shownWidth - _librarySide.takenWidth) : 0
                     act: function(id, args) { return _win.act(id, args) }
+                    gridOn: _win.gridOn
+                    gridSize: _win.gridSize
+                    snapOn: _win.snapOn
+                    snapEntOn: _win.snapEntOn
+                    guidesOn: _win.guidesOn
+                    valueOpen: _valueEditor.isOpen ? _valueEditor.boxId + ":" + _valueEditor.key
+                             : _valueList.isOpen ? _valueList.boxId + ":" + _valueList.key : ""
+                }
+                // Edit on the chart (16 S83-S92): one value open in place, over the canvas in its
+                // pixels (valueRect follows scroll and zoom).
+                FlowValueEditor {
+                    id: _valueEditor
+                    parent: _canvas
+                    z: 150
+                    editor: _editor
+                }
+                FlowValueList {
+                    id: _valueList
+                    parent: _canvas
+                    z: 150
+                    editor: _editor
                 }
                 PointHandler {
                     onActiveChanged: {
@@ -492,5 +594,19 @@ ApplicationWindow {
         id: _boxDialog
         parent: _win.contentItem
         z: 200
+    }
+
+    // The settings window of several boxes of one kind (16 S83; 3.9), floating as the box's.
+    FlowBoxesSettings {
+        id: _boxesDialog
+        parent: _win.contentItem
+        z: 200
+        editor: _editor
+    }
+
+    // Before you insert "<name>" (16 S194-S197): modal on the chart.
+    FlowInsertBefore {
+        id: _insertBefore
+        parent: _win.contentItem
     }
 }

@@ -40,6 +40,7 @@ fn mark_of_box(target: &str) -> Value {
     let known = Known {
         facts: None,
         run: FlowRunState::default(),
+        values: Default::default(),
     };
     let chart = build(&model, &known, &View::Everything, "").json;
     let boxes = chart["boxes"].as_array().expect("boxes");

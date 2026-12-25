@@ -17,12 +17,15 @@ no `tools.bindingFlowEditor` window, so every test fails at the open.
 from __future__ import annotations
 
 import time
+from collections.abc import Iterator
 from typing import Any
 
+import pytest
 from behaviour.harness import Program  # pyright: ignore[reportMissingImports]
 
+from . import pack_helpers as ph
 from . import wtools
-from .harness import POLL_S, WAIT_S, Ui
+from .harness import POLL_S, WAIT_S, Ui, idle
 
 _TITLE = "Binding Flow Editor"
 _MODE = "Default"
@@ -33,6 +36,14 @@ _MODE = "Default"
 # one control shown connects after its first binding (wave 2 question 12 a),
 # and the drag would then not be what connects it.
 _EMPTY = {"x": 200, "y": 100}
+
+
+@pytest.fixture(autouse=True)
+def _own_sticks(program: Program) -> Iterator[None]:
+    """The stick folders a test makes go when it ends."""
+    before = set(ph.folders(program))
+    yield
+    ph.restore_seed(program, before)
 
 
 def _title(program: Program) -> str:
@@ -80,10 +91,17 @@ def _binding(program: Program, device: str) -> dict[str, Any]:
 
 def _open(program: Program, ui: Ui, name: str) -> tuple[str, str]:
     """A plugged stick with a binding on Button 1 (one box), shown in the
-    editor; answers (window title, device guid)."""
+    editor; answers (window title, device guid). The stick's input module
+    claims Button 1: the Setup tree, and so the editor's control lookup, lists
+    only the controls a module claims (03 S13)."""
     guid = str(
         program.call("test.plug", name=name, axes=2, buttons=4, hats=0)["device"]
     )
+    ph.write_device(program, name, name, guid, [1])
+    # A stick's claims are read when it is plugged in: plug it in again.
+    program.call("test.unplug", device=guid)
+    program.call("test.plug", name=name, axes=2, buttons=4, hats=0, device=guid)
+    idle(program)
     ui.call(
         "window.open",
         id="tools.bindingFlowEditor",
@@ -155,7 +173,9 @@ def test_a_drag_onto_a_box_connects_it(program: Program, ui: Ui) -> None:
     control = _item(ui, title, f"flowBox:{got['id']}")
     target = _item(ui, title, f"flowBox:{new_box}")
     wtools.drag(
-        ui, title, _out_point(control),
+        ui,
+        title,
+        _out_point(control),
         wtools.inside(ui, title, wtools.centre(target), "flowCanvasView"),
     )
     after = _binding(program, guid)["connections"]
@@ -176,7 +196,9 @@ def test_a_refused_drag_says_why_and_makes_nothing(program: Program, ui: Ui) -> 
     control = _item(ui, title, f"flowBox:{got['id']}")
     target = _item(ui, title, f"flowBox:{axis_box}")
     wtools.drag(
-        ui, title, _out_point(control),
+        ui,
+        title,
+        _out_point(control),
         wtools.inside(ui, title, wtools.centre(target), "flowCanvasView"),
     )
     assert len(_binding(program, guid)["connections"]) == before

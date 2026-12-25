@@ -132,6 +132,9 @@ pub(crate) struct FakePage {
     /// For each `leaves_of`, whether the rows' step ("list.bindings_rows") was running.
     pub(crate) leaves_of_in_rows_step: RefCell<Vec<bool>>,
     pub(crate) scan_in_facts: RefCell<Vec<usize>>,
+    /// What the next Redo leaves for `take_note` (the program's put-back note), and what waits unread.
+    pub(crate) redo_note: Option<String>,
+    pub(crate) note: RefCell<Option<String>>,
 }
 
 impl FakePage {
@@ -214,6 +217,8 @@ impl FakePage {
             leaves_of_calls: std::cell::Cell::new(0),
             leaves_of_in_rows_step: RefCell::new(Vec::new()),
             scan_in_facts: RefCell::new(Vec::new()),
+            redo_note: None,
+            note: RefCell::new(None),
         }
     }
 
@@ -1019,6 +1024,14 @@ impl ProfileAccess for FakePage {
             groups: Vec::new(),
         }
     }
+    /// The first binding's Treat as: the setup's `passed` by "<type>:<id>:<mode>" (a type
+    /// name), else the control's own type.
+    fn passed_type(&self, _guid: &str, kind: InputType, id: i64, mode: &str) -> InputType {
+        self.sc["passed"][format!("{}:{id}:{mode}", kind.name())]
+            .as_str()
+            .and_then(|name| InputType::from_name(name).ok())
+            .unwrap_or(kind)
+    }
     /// The program's facts for a new box, read before the step: the setup's `vjoy_first`.
     fn new_box_env(
         &self,
@@ -1085,7 +1098,13 @@ impl ProfileAccess for FakePage {
         self.play(true)
     }
     fn redo(&mut self) -> Res<Option<UndoOutcome>> {
+        if let Some(note) = self.redo_note.clone() {
+            *self.note.borrow_mut() = Some(note);
+        }
         self.play(false)
+    }
+    fn take_note(&self) -> Option<String> {
+        self.note.borrow_mut().take()
     }
     fn undo_state(&self, shown_in: StepPlace) -> UndoState {
         let list = &self.undo;
@@ -1248,6 +1267,7 @@ pub(crate) fn run_engine_op<P: Page>(
         "redo" => unit(m.redo()),
         "editInFlow" => Ok(json!(m.edit_in_flow(args[0].as_u64().unwrap() as usize))),
         "insertKinds" => Ok(json!(m.insert_kinds(args[0].as_u64().unwrap() as usize))),
+        "rowInput" => Ok(json!(m.row_input(args[0].as_u64().unwrap() as usize))),
         "insertItem" => Ok(json!(
             m.insert_item(args[0].as_u64().unwrap() as usize, &a(1))
         )),

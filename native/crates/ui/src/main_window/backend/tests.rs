@@ -1518,6 +1518,42 @@ fn after_the_queued_answers_a_single_run_shows_its_answer() {
     assert!(!rules.starting());
 }
 
+// ---- the start's recovery dialog: copies kept aside (04 S94; W3's R2) ----
+
+/// R2 (W3's `take_set_aside`, the lead's calls on DISPLAY questions 3 and 4): what a check says
+/// of copies kept aside joins the offer still waiting, so at start the last profile's unreadable
+/// copy doesn't push the Untitled offer out, and a check with nothing to offer keeps the
+/// sentences until the dialog takes them, once. FAILS on ea1c74c7f: each check replaced the
+/// offer waiting (the Untitled offer was lost, and a later check with none dropped the sentence).
+#[test]
+fn copies_kept_aside_join_the_offer_waiting_and_are_taken_once() {
+    let rules = BackendRules::new();
+    let mut host = plain_host();
+    let untitled = json!({"path": "", "name": "Untitled", "savedAt": "2026-12-24T07:00:00"});
+    let first = "A recovery copy couldn't be read and was kept as C:\\r\\a (couldn't be read 2026-12-24 070000).json.";
+    let second = "A recovery copy was kept as C:\\r\\b (kept 2026-12-24 070100).json.";
+    rules.set_recovery_offer(&mut host, Some(untitled.clone()));
+    rules.set_recovery_offer(&mut host, Some(json!({"setAside": [first]})));
+    let mut want = untitled.clone();
+    want["setAside"] = json!([first]);
+    assert_eq!(rules.take_recovery_offer(), Some(want));
+    assert_eq!(rules.take_recovery_offer(), None, "taken once");
+
+    rules.set_recovery_offer(&mut host, Some(json!({"setAside": [first]})));
+    rules.set_recovery_offer(&mut host, None);
+    rules.set_recovery_offer(&mut host, Some(json!({"setAside": [second]})));
+    assert_eq!(
+        rules.take_recovery_offer(),
+        Some(json!({"setAside": [first, second]}))
+    );
+    // An offer of its own replaces the one waiting, as before, and keeps the sentences.
+    rules.set_recovery_offer(&mut host, Some(json!({"setAside": [first]})));
+    rules.set_recovery_offer(&mut host, Some(untitled.clone()));
+    let mut want = untitled.clone();
+    want["setAside"] = json!([first]);
+    assert_eq!(rules.take_recovery_offer(), Some(want));
+}
+
 mod api_save_backend;
 mod commands_run;
 mod run_queue;

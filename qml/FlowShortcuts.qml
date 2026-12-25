@@ -43,12 +43,14 @@ ShortcutsWindow {
         { group: "Mouse", text: "Add to the selection", keys: "Ctrl+click" },
         { group: "Mouse", text: "Select the boxes in an area", keys: "Drag on empty chart" },
         { group: "Mouse", text: "Move boxes", keys: "Drag a box" },
+        { group: "Mouse", text: "Skip snapping", keys: "Ctrl while dragging" },
         { group: "Mouse", text: "Open a box's settings", keys: "Double-click a box" },
         { group: "Mouse", text: "Open Module Setup", keys: "Double-click a Claim gate" },
         { group: "Mouse", text: "Insert, Move Earlier, Move Later, Delete", keys: "Right-click" },
         { group: "Mouse", text: "Place a Plain action", keys: "Drag a row onto the chart" },
-        { group: "Mouse", text: "Zoom at the pointer", keys: "Ctrl+wheel" },
-        { group: "Mouse", text: "Scroll a lane, then the chart", keys: "Wheel" },
-        { group: "Mouse", text: "Scroll across", keys: "Shift+wheel" }
+        { group: "Mouse", text: "Zoom at the pointer", keys: "Wheel" },
+        { group: "Mouse", text: "Scroll up and down", keys: "Ctrl+wheel" },
+        { group: "Mouse", text: "Scroll across", keys: "Shift+wheel" },
+        { group: "Mouse", text: "Pan the chart", keys: "Middle-drag, or Space + left-drag" }
     ]
 }

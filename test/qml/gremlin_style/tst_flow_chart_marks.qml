@@ -43,7 +43,6 @@ TestCase {
                 signal found()
                 function checkConnection(from, point, to) { return "" }
                 function checkInsert(name, onto) { return "" }
-                function laneTitle(mode, shown) { return "Mode " + mode }
                 function insertMenu(box, point) { return "{\"quick\":[],\"groups\":[]}" }
                 function pressFound(device, control) {}
             }
@@ -65,29 +64,28 @@ TestCase {
     function chart() {
         return JSON.stringify({
             layout: layout,
-            size: { w: 1200, h: 300 },
+            bounds: { x: 0, y: 0, w: 1200, h: 300 },
             lanes: [
-                { mode: "Default", title: "Mode Default", active: true, total: 1, top: 0, height: 300,
-                  rest_top: 240,
+                { mode: "Default", title: "Mode Default", active: true, rect: { x: 0, y: 0, w: 1200, h: 300 },
                   bindings: [{ start: "s1", n: 0, placed: false,
                                control: { device: "dev", device_name: "T.16000M", control: "button 3",
                                           label: "Button 3" },
-                               place: { x: 24, y: 40 }, origin: { x: 0, y: 0 },
+                               place: { x: 24, y: 40 },
                                gates: { mode: { text: "active", state: "active" },
                                         claim: { text: "claimed: T.16000M", state: "active" }, pause: false },
                                gate_places: { mode: { x: 224, y: 40 }, claim: { x: 424, y: 40 } } }] }
             ],
             boxes: [
                 { id: "b1", kind: "tempo", name: "Tempo", line: "300 ms", lane: 0, binding: "s1",
-                  place: { x: 624, y: 40 }, origin: { x: 0, y: 0 }, placed: false,
+                  place: { x: 624, y: 40 }, placed: false,
                   keeps_running_while_paused: false,
                   points: [{ name: "short", label: "short", number_shown: true },
                            { name: "long", label: "long", number_shown: false }] },
                 { id: "b2", kind: "map-to-vjoy", name: "Map to vJoy", line: "", lane: 0,
-                  place: { x: 824, y: 40 }, origin: { x: 0, y: 0 }, placed: false,
+                  place: { x: 824, y: 40 }, placed: false,
                   keeps_running_while_paused: false, points: [] },
                 { id: "b3", kind: "map-to-vjoy", name: "Map to vJoy", line: "", lane: 0,
-                  place: { x: 824, y: 140 }, origin: { x: 0, y: 0 }, placed: false,
+                  place: { x: 824, y: 140 }, placed: false,
                   keeps_running_while_paused: false, points: [] }
             ],
             connections: [
@@ -127,9 +125,10 @@ TestCase {
         return null
     }
 
-    // An item's rectangle in the window's content units.
+    // An item's rectangle in chart units (zoom 100%): measured in the chart's own view, not the
+    // window, whose left ruler moves everything 26 to the right.
     function rectOf(item) {
-        var p = item.mapToItem(win.contentItem, 0, 0)
+        var p = item.mapToItem(find("flowCanvasView").contentItem, 0, 0)
         return { x: p.x, y: p.y, w: item.width, h: item.height }
     }
 
@@ -174,5 +173,24 @@ TestCase {
         compare(line.pts[0].x, 424 + layout.box.w)
         compare(line.pts[0].y, 40 + layout.box.h / 2)
         compare(line.pts[line.pts.length - 1].x, 624)
+    }
+
+    // 16 S20, S68 (FIX-LIST 62): a point's name sits clear of every connection line, which leaves
+    // each point level. Fails on the old code: the name was centred on its own point, so the
+    // line ran through the word (the word looked struck through).
+    function test_the_point_names_sit_clear_of_the_lines() {
+        var box = find("flowBox:b1")
+        var lines = ["short", "long"].map(function(n) {
+            var dot = rectOf(find("flowPoint:" + n, box))
+            return dot.y + dot.h / 2
+        });
+        ["short", "long"].forEach(function(n) {
+            var label = find("flowPointLabel:" + n, box)
+            verify(label.visible)
+            var r = rectOf(label)
+            for (var i = 0; i < lines.length; i++)
+                verify(!(r.y < lines[i] + 1 && r.y + r.h > lines[i] - 1),
+                       n + " spans " + r.y + ".." + (r.y + r.h) + ", a line runs at " + lines[i])
+        })
     }
 }
