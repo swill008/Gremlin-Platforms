@@ -1275,3 +1275,51 @@ on C: (a checker made a venv there; deleted at the user's word).
 - 19:40 37 a DONE (wf_2427d373-ac1, 45 min wall): pf9/central-select bb38cfbc4 (central/<id> is one more chart item: click, area, Select All, Align, Distribute, move, Delete splits; 9 ui + core + QML tests failing on a7e14ab94; clippy x4 clean). Part 3 notes: move its FlowLane.qml lines into FlowItems.qml; dim.rs central ids must be central/<id> (CSEL-C 21).
 - 19:43 FINAL MERGE PART 2 DONE (wf_55459e36-481, 43 min wall): pf9/t9final2 2c75fb888 (t9c2 + t9s2 + nbcore + t9spec + spec matched + check fixes; one D-16-NO-BANDS block incl. the grid rows; clippy x4 clean; core 716/0, ui 293/0, app 150/0, window audits 11/0, QML 54/0; library_store + restore_import now green). NEXT: final merge part 3 (FINALM3).
 - 19:43 STARTED final merge part 3 (wf_a13b88aa-9af: FINALM3 Opus + Sonnet check + Sonnet apply, lean) on pf9/t9final3 off 2c75fb888: part 1 fix commit, modefilter, central-select (FlowLane->FlowItems lines, dim central/<id>), originfix cherry-picks, redshortcut, redprofileqml, sharpgate, helpfix, e2e3/e2e4*, gloss, wnfix, negdrop/pausenews if bundled, SPECFIX, QML count guard, fragments applied + README counts; compile + tests in j3.
+
+## 28. HAND-OVER, PC clock ~19:50 (2026-12-24): read this first (supersedes 27's "next")
+
+**Where we are:** all trial 9 coding is written. Final merge parts 1 and 2 are DONE; part 3, the LAST merge, is RUNNING. After it: full suites, then the trial 9 build, the post-build, the user's look at the pictures, words round 3, the installer, and the install on the user's word.
+
+**Branches (shared repo E:/RustBuild/wt/pf-trial2):**
+- pf9/t9final 108c8c970 = part 1 (worktree pf9-t9final).
+- pf9/t9final2 2c75fb888 = part 2 = part 1 + pf9/t9c2 + pf9/t9s2 + box/nobands-core a7e14ab94 + pf9/t9spec (Stage 2 spec merge) + the "match the program" spec wording (worktree pf9-t9final2).
+- pf9/t9final3 = PART 3, being made by workflow wf_a13b88aa-9af (FINALM3 Opus + Sonnet check + Sonnet apply; worktree pf9-t9final3; j3). It takes in:
+  - part 1's fix commit;
+  - box/modefilter 828820c2f;
+  - pf9/central-select bb38cfbc4 (37 a), with 2 known fixes: its FlowLane.qml lines move into FlowItems.qml, and dim.rs must insert central/<id>;
+  - box/originfix as CHERRY-PICKS 01909eaa0, 8c6673032, 6fa8af995, 99bf86099;
+  - box/redshortcut def51b6b7, redprofileqml b34c2f298, sharpgate 61870d0ba, helpfix e3dbab6d8, e2e3 4f9534bb2, e2e4c/e2e4w/e2e4a3, gloss 82500cf15, pf9/wnfix 407284d67;
+  - negdrop and pausenews, if bundled by then;
+  - SPECFIX-T9.md (review/) + the S110 clause;
+  - the QML count guard fix;
+  - the map fragments applied for real + README counts.
+- The box is writing negdrop (a drop above or left of the map's start lands at its point) and pausenews (Pause/Resume news once) off src/pc-t9final2.bundle 0013c4124, at the user's "lets do these while we wait ... have the box do it". If they land after part 3, they go in as one small merge.
+
+**Found by the post-build rehearsal (19:26-19:48, on part 1's deploy) and still to fix before the build passes post-build** (its step 5 runs ALL test/unit; the merges only ran targeted guards):
+- test_flow_names: "tick" in ui flow_editor_window/values.rs:158;
+- test_one_safe_save: action_library/store/move_with.rs:52 writes without the shared save;
+- test_colour_tokens: FlowGrid.qml and FlowGuides.qml use colour literals;
+- test_lock_callouts, test_naming_rule, test_checkbox_words x2, test_writing_guide_text x2 (the DRAFT-next part is fixed by wnfix);
+- test_control_api_reference: stale (regenerate with tools/control_api_reference.py --refresh from the built program);
+- test_program_map_covers_files: part 3 applies the fragments.
+The lead started the full test/unit run on pf9-t9final2 (task bu786tg5d) to list them exactly. Then split the fixes between the PC and the box.
+Rehearsal script notes: postbuild-s1-trial9.sh:56 REPO defaults to pf9-t9final (set WT to the final worktree); line 3 has a stale comment.
+
+**After part 3:**
+- full suites split by build folder, several at once (the user's 56 a; the Elite tests re-run alone only if they error): VM = workspace + ui lines, PC = app + qt_tools + QML;
+- bundle part 3 for the VM;
+- release build: E:/RustBuild/stage1-trial9-build.sh with WT=/e/RustBuild/wt/pf9-t9final3 and TD=E:/RustBuild/j3;
+- control API reference regen + commit, then rebuild;
+- postbuild-s1-trial9.sh (WT set). Its picture steps end NEW-STANDARD: show the user the contact sheets; accept or reject with pictures/piccmp_standard.py and the user's words; picture_gate.sh must then say PASS;
+- words round 3: the user approves review/WORDS-T9c.md (question 58, OPEN);
+- stage1-inst-t9.sh (installer; its gate line says NOT PASSED until the picture gate passes);
+- back up the user's data, install only on the user's explicit word, then their live check: claude/plans/2026-12-24-trial9-prep/TRIAL9-WHAT-TO-CHECK.md (10-group walk, ~3 h estimate).
+
+**The user's rules today (in memory):**
+- Plan with the user first. Their chat is mostly conversation: approved work continues, but new jobs, stops and plan changes need their EXPLICIT word ("stop fucking just acting", ~19:31).
+- Tokens are LOW: critical path only; Sonnet where safe; short messages; the monitors are stopped, so don't re-arm them.
+- Coding and builds are shared PC/box (the box's VM builds the whole program).
+- The picture standard is the program's own accepted screens.
+- Match the program for the found differences (to-do 270); to-do 271 is parked (saving unfinished boxes).
+- The 37 a, 44 b, 45 a, 47, 49 b, 50 a, 51 a, 52 a and 56 a answers are in the questions file (1-58).
+- git rerere is OFF in the shared repo (it replayed wrong resolutions).
