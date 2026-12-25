@@ -112,7 +112,7 @@ function topics() {
                     "Open the <b>View</b> dropdown and choose a name to switch to that view.",
                     "Double-click a control or a device in <b>Setup</b>, or right-click it and choose <b>Open View</b>, to open its view. If it is open already, you switch to it.",
                     "Click the <b>×</b> beside a view to close it. The <b>Overview</b> has none and can't be closed.",
-                    "In the <b>Overview</b>, tick or clear the checkboxes in <b>Setup</b> to choose what the chart shows: devices, groups, controls, <b>Keyboard</b>, the modes and <b>Unbound</b>."
+                    "In the <b>Overview</b>, tick or clear the checkboxes in <b>Setup</b> to choose what the chart shows: devices, groups, controls, <b>Keyboard</b>, the modes and <b>Unbound (N)</b>."
                 ])
                 + _see([
                     "The checkboxes appear only while the <b>Overview</b> is shown. A box that is partly ticked means some of what is under it is ticked.",

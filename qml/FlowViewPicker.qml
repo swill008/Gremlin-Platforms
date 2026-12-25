@@ -98,6 +98,7 @@ RowLayout {
         }
         MouseArea {
             id: _boxArea
+            property string noAction: "Only opens the list of views; each row of it has its own action."
             anchors.fill: parent
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
