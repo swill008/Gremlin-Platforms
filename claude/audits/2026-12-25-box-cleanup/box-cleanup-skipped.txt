@@ -1,0 +1,331 @@
+NOREPO afchk
+SKIP agentmon-review unsent:agentmon-review/src:main@9e9b3350b
+SKIP ag-repro unsent:ag-repro/p1:main@55c46d9e7
+NOREPO aibox-rules.before-T0174
+NOREPO apifix
+SKIP apifix-repo unsent:apifix-repo:tmp/apifix-tests@7ac6fb86b
+OK apply-stack
+NOREPO artifact-check
+OK b13
+SKIP b13chk dirty:b13chk/repo[D  .claude/CLAUDE.md;D  .claude/agents/design-doc-explorer.md;D  .claude/command] unsent:b13chk/repo:comb/stack@e3b6f2143
+NOREPO b40
+NOREPO b43
+OK baseline
+NOREPO batchC-tests
+NOREPO beh5
+OK bgate
+NOREPO bgate-vm
+NOREPO big-three-review
+NOREPO binding-flow-map-work
+NOREPO bnpl
+NOREPO bridge-bare
+NOREPO c1
+OK c1v
+NOREPO cairn-study
+SKIP cdiag unsent:cdiag/d5/repo:d5-p1@a0e6b3596 unsent:cdiag/d3/repo:bf/c-d3b@f46a61bff
+SKIP cfix unsent:cfix/gp/tree:bf/c-gp@e96b8d5c9 unsent:cfix/gp/tree:final@7a86cebfe unsent:cfix/gp/tree:gp2@3e1664139 unsent:cfix/gi/repo:bf/c-gi@4b4fc8ba3 unsent:cfix/f1/repo:f1-proof@ac8db045f dirty:cfix/gh/repo[ M native/crates/app/src/library_owners/tests.rs;?? native/crates/core/tests/gh_] unsent:cfix/gh/repo:work@cea368346 dirty:cfix/f3/read[ M native/crates/app/src/converter_host/tests.rs; M native/crates/app/src/log_fi]
+SKIP cfix-ga dirty:cfix-ga/repo[ M native/crates/actions/src/action_feedback.rs; M native/crates/ui/src/action_e] unsent:cfix-ga/repo:bf/c-ga@fcf78c1f0
+NOREPO chat
+NOREPO claude-usage-probe
+SKIP cline unsent:cline/repo:cline/wording@ccc0cc725
+NOREPO cloud-mcp-backup
+SKIP cmw unsent:cmw/repo:comb/stack@ad4176a19
+OK code-review
+SKIP comb dirty:comb/side[D  .claude/CLAUDE.md;D  .claude/agents/design-doc-explorer.md;D  .claude/command] unsent:comb/side:w1/post-c@a33a3ec88 unsent:comb/t-h9:comb/noh9@52582a7d0 unsent:comb/t-h9:comb/stack@e3b6f2143 unsent:comb/repo:comb/noh9@52582a7d0 unsent:comb/repo:comb/stack@e3b6f2143 unsent:comb/base:comb/noh9@52582a7d0 unsent:comb/base:comb/stack@e3b6f2143 unsent:comb/t-noh9:comb/noh9@52582a7d0 unsent:comb/t-noh9:comb/stack@e3b6f2143
+NOREPO control-api-work
+OK convert
+SKIP cstick unsent:cstick/repo:comb/stack@ad4176a19
+OK ctl
+NOREPO ctlbeh
+NOREPO ctlchk2
+OK d10
+OK dafter
+SKIP ddleft dirty:ddleft/repo[ M native/crates/ui/src/backends/layout_profile.rs; M native/crates/ui/src/bindi]
+SKIP display unsent:display/repo:base@1b2a95abf unsent:display/repo:post-c-display@36b8c534a
+SKIP docs1 unsent:docs1/repo:comb/stack@e3b6f2143
+NOREPO dragtest
+NOREPO dream-feasibility
+NOREPO dream-sort
+NOREPO dream-tools
+NOREPO e2e2chk
+SKIP e2e3 unsent:e2e3/combined:box/e2e3w@f8d4354f6
+NOREPO e2e3chk
+SKIP e2e3c-repo unsent:e2e3c-repo:box/e2e3c@0a2bfac1b
+OK e2e3c-repo2
+SKIP e2e3w-repo unsent:e2e3w-repo:box/e2e3w@c205cfa83
+SKIP e2e3w-repo2 dirty:e2e3w-repo2[?? src/;]
+OK editcore
+OK editdecl
+NOREPO editfu
+NOREPO editfucheck
+OK editshared
+NOREPO epics
+NOREPO extract-study
+SKIP f8b unsent:f8b/repo:ff/59@d5d660238 unsent:f8b/repo:ff/66@a5b769933
+NOREPO f8bchk
+NOREPO fd-probe
+NOREPO file-sizes-work
+OK final-check
+SKIP fix2-on-live dirty:fix2-on-live[ M hooks/clock.ts; M hooks/register.tsx; M tests/agentmon.test.tsx;] unsent:fix2-on-live:main@9383e2370
+SKIP fix56 dirty:fix56/tool[ M native/crates/actions/src/action_feedback/testdata/expected.json; M native/cr]
+NOREPO fix-plans-work
+NOREPO floorplan
+OK flowread
+NOREPO frchk
+OK ftests
+NOREPO fx13
+OK g30
+OK g33
+OK g34
+NOREPO g35
+OK g37
+NOREPO g39
+OK g41
+OK g44
+OK g46
+OK g58
+SKIP gaps unsent:gaps/repo:box/originfix-frames@eae7cfd65 unsent:gaps/repo:box/originfix-wip@b7af9d507
+NOREPO gate-next
+SKIP gatesjob unsent:gatesjob/combo:combo@0c48e992b
+OK gateslayout
+OK gatestext
+SKIP gloss dirty:gloss/repo[?? uv.lock;]
+NOREPO glossary-work
+NOREPO gmchk
+SKIP grid unsent:grid/e2e-repo:grid-e2efix@5199b1211
+NOREPO gridchk2
+NOREPO grok-home-copy
+NOREPO grok-io
+NOREPO grok-main-test
+NOREPO grok-net
+NOREPO grok-test-leftovers
+NOREPO grow-fix2-work
+NOREPO grow-fix-work
+NOREPO growth-triage-work
+SKIP guardfix dirty:guardfix/repo[?? uv.lock;]
+SKIP h9 unsent:h9/w1m:h9/readback@922cda362 unsent:h9/w1m:h9/w1-marks@2b339ffef unsent:h9/repo:h9/readback@922cda362 unsent:h9/repo:h9/w1-marks@2b339ffef unsent:h9/combrepo:comb/stack@cfa9ea5ac unsent:h9/combrepo:h9/onC@763b59346
+NOREPO ha-cloud
+NOREPO hangcheck
+NOREPO header
+SKIP helpfix dirty:helpfix/repo[?? uv.lock;]
+OK helpguide
+NOREPO help-work
+NOREPO hooks-audit
+SKIP j61 unsent:j61/repo:bf/api-orphan@96dcbbfb3 unsent:j61/repo:bf/keep-unplayable@d16e77fea unsent:j61/repo:bf/mode-delete-targets@fb3f595cd unsent:j61/repo:bf/mode-names@d0fd604c7 unsent:j61/repo:bf/mode-names-c@1425ce3b6 unsent:j61/repo:bf/undo-p1@1b2a95abf unsent:j61/repo:bf/undo-r2@97f7af4ae unsent:j61/repo:bf/undo-r3@28593e43e unsent:j61/repo:bf/undo-split@c257c2bef unsent:j61/base:bf/api-orphan@96dcbbfb3 unsent:j61/base:bf/keep-unplayable@d16e77fea unsent:j61/base:bf/mode-delete-targets@fb3f595cd unsent:j61/base:bf/mode-names@d0fd604c7 unsent:j61/base:bf/mode-names-c@1425ce3b6 unsent:j61/base:bf/undo-p1@1b2a95abf unsent:j61/base:bf/undo-r2@97f7af4ae unsent:j61/base:bf/undo-r3@28593e43e unsent:j61/base:bf/undo-split@c257c2bef
+NOREPO j69
+NOREPO keeper
+NOREPO keeperfix
+NOREPO lbtest
+SKIP leadersjob dirty:leadersjob/combo[?? uv.lock;] unsent:leadersjob/combo:combo@9d84d62d3 dirty:leadersjob/l-spec/repo[?? uv.lock;]
+NOREPO lfchk
+OK libwin
+SKIP lightsc unsent:lightsc/asent:comb/stack@e3b6f2143 unsent:lightsc/repo:comb/stack@e3b6f2143 unsent:lightsc/base:comb/stack@e3b6f2143
+NOREPO lintvault
+NOREPO linux-cargo-work
+NOREPO live-board
+NOREPO loan-list
+NOREPO loans
+NOREPO logflake
+NOREPO lot-map-check
+SKIP lot-map-review unsent:lot-map-review/src:main@46d1c1123
+OK lrv-review
+NOREPO map-vs-code-work
+NOREPO maxis
+NOREPO maxis2
+NOREPO mc-dry
+NOREPO menufix
+SKIP merge-queue-review unsent:merge-queue-review/ccm:main@b7a3d068e unsent:merge-queue-review/gt:main@94cc82289 unsent:merge-queue-review/mq:main@f77757479
+NOREPO mockups
+OK modefilter
+NOREPO mol-pc
+NOREPO mppt1-restore
+NOREPO nbchk
+NOREPO nbchk2
+NOREPO nbchk3
+OK nbcore
+NOREPO nbprep
+OK negdrop
+SKIP nextjob dirty:nextjob/n-layout/repo[ M native/crates/ui/src/flow_editor_window/text_sizes.rs;?? native/crates/core/s]
+NOREPO notefix
+SKIP ocp dirty:ocp/wt[ M native/crates/ui/src/action_library_model.rs;] dirty:ocp/repo[D  .claude/CLAUDE.md;D  .claude/agents/design-doc-explorer.md;D  .claude/command]
+SKIP ocpfix dirty:ocpfix/old[ M native/crates/actions/src/map_to_vjoy/tests.rs; M native/crates/ui/src/flow_e] dirty:ocpfix/repo[D  .claude/CLAUDE.md;D  .claude/agents/design-doc-explorer.md;D  .claude/command]
+SKIP ocpt9 dirty:ocpt9/repo[D  .claude/CLAUDE.md;D  .claude/agents/design-doc-explorer.md;D  .claude/command] dirty:ocpt9/wt/w[ M native/crates/core/src/profile_model/mod.rs; M native/crates/ui/src/flow_edit]
+OK oc-src
+NOREPO old
+OK oldlayout
+SKIP p1 dirty:p1/wt-orphan[ M native/crates/core/src/profile_model/tests_undo.rs; M native/crates/core/src/]
+NOREPO p1suite
+NOREPO p2
+NOREPO p2chk
+NOREPO p3chk
+NOREPO pagecheck
+OK panelflake
+OK pausenews
+NOREPO paychecks-preview
+NOREPO paycheck-verify
+NOREPO payoff-preview
+NOREPO paypal-dryrun
+SKIP pcq dirty:pcq/side[D  .claude/CLAUDE.md;D  .claude/agents/design-doc-explorer.md;D  .claude/command] unsent:pcq/side:w1/post-c@a33a3ec88 unsent:pcq/cref-wt:comb/stack@e3b6f2143 dirty:pcq/cref[D  .claude/CLAUDE.md;D  .claude/agents/design-doc-explorer.md;D  .claude/command] unsent:pcq/cref:comb/stack@e3b6f2143
+NOREPO pct
+OK pfe
+OK pff
+OK phaseA-check
+NOREPO phaseC
+NOREPO piccmp
+OK pinfix
+NOREPO pipeflake
+NOREPO plugflake
+SKIP pm28 unsent:pm28/repo:A@068eceb6b unsent:pm28/repo:B@1c0429fc6
+NOREPO pncheck
+SKIP postcrev dirty:postcrev/comb[ M native/crates/core/src/converter/detect.rs; M native/crates/core/src/converte] unsent:postcrev/comb:h9@aab545368 unsent:postcrev/comb:rev/all@9a53b9168 unsent:postcrev/comb:rev/comb@c1819e5d9 unsent:postcrev/comb:rev/all@9a53b9168 unsent:postcrev/comb:w1/post-c@c61573d8f unsent:postcrev/comb:w1land@7f5e8feed unsent:postcrev/comb:w2@8e44f0bbd unsent:postcrev/comb:w3@befcd3a29 dirty:postcrev/repo[D  .claude/CLAUDE.md;D  .claude/agents/design-doc-explorer.md;D  .claude/command] unsent:postcrev/repo:h9@aab545368 unsent:postcrev/repo:rev/all@9a53b9168 unsent:postcrev/repo:rev/comb@c1819e5d9 unsent:postcrev/repo:rev/all@9a53b9168 unsent:postcrev/repo:w1/post-c@c61573d8f unsent:postcrev/repo:w1land@7f5e8feed unsent:postcrev/repo:w2@8e44f0bbd unsent:postcrev/repo:w3@befcd3a29
+OK pp-6ca
+NOREPO pp-b812
+NOREPO pp-b856
+NOREPO pp-b856-x
+NOREPO pp-lintvenv
+NOREPO pp-sc
+NOREPO pp-src
+NOREPO pp-sw
+NOREPO pp-tools
+NOREPO priv-fix2-work
+NOREPO priv-fix-work
+NOREPO priv-scrub-work
+SKIP pvw dirty:pvw/repo[D  .claude/CLAUDE.md;D  .claude/agents/design-doc-explorer.md;D  .claude/command] unsent:pvw/repo:comb/stack@e3b6f2143 unsent:pvw/wtB:comb/stack@e3b6f2143
+NOREPO q1
+NOREPO q1b
+NOREPO q2
+OK q3
+OK q3b
+OK q3c
+SKIP qsb dirty:qsb/ws[ D apps/digest-web/digest_web/__init__.py; D apps/memory/tests/checks/__init__.p] unsent:qsb/ws:main@15a217eb7
+NOREPO qt-lint
+NOREPO qt-tool
+NOREPO qwen4
+OK r32
+OK r41
+NOREPO r41ask
+OK r59
+NOREPO rclick
+NOREPO rea-cfg-backup-20261204T073906
+NOREPO reboot-2026-11-01
+NOREPO regex-audit
+NOREPO relcheck
+NOREPO relflake
+NOREPO re-probe
+SKIP reqcheck unsent:reqcheck/repo:main@5b4e55e51
+NOREPO restart-test
+NOREPO rgb
+NOREPO rmdir-proof.a28r
+NOREPO rowlookup-fix2-work
+NOREPO rowlookup-fix-work
+NOREPO rowlookup-work
+SKIP rust-anything-review dirty:rust-anything-review/repo[ D demo/real-world/json-server-rs/app-cases/http/a030-where.body; D demo/real-wo] unsent:rust-anything-review/repo:main@a17a9e706
+NOREPO rustdesk
+SKIP rv3 unsent:rv3/wt-base:rv3/f8@df12b5dd3 unsent:rv3/wt-base:rv3/trial@980f45af6 unsent:rv3/wt-base:v1/post-c@2ed10b224 unsent:rv3/wt-w3:rv3/f8@df12b5dd3 unsent:rv3/wt-w3:rv3/trial@980f45af6 unsent:rv3/wt-w3:v1/post-c@2ed10b224 unsent:rv3/wt-v2:rv3/f8@df12b5dd3 unsent:rv3/wt-v2:rv3/trial@980f45af6 unsent:rv3/wt-v2:v1/post-c@2ed10b224 unsent:rv3/repo:rv3/f8@df12b5dd3 unsent:rv3/repo:rv3/trial@980f45af6 unsent:rv3/repo:v1/post-c@2ed10b224 unsent:rv3/wt-v1:rv3/f8@df12b5dd3 unsent:rv3/wt-v1:rv3/trial@980f45af6 unsent:rv3/wt-v1:v1/post-c@2ed10b224
+SKIP rv4 dirty:rv4/repo[ M native/crates/core/src/device_pack/tests/damaged.rs; M native/crates/core/src] unsent:rv4/repo:comb/stack@794e62a17
+OK rvs2
+OK rw1pc
+NOREPO s1-review
+NOREPO s2
+OK s2a
+NOREPO s2batch
+NOREPO s2bchk
+OK s2b-core
+SKIP s2beh unsent:s2beh/repo:tmp/ff1@9e38f0fd9 unsent:s2beh/repo:tmp/ff3@86f21ed7d unsent:s2beh/repo:tmp/ff4@b11b9052c
+OK s2c
+SKIP s2d-core unsent:s2d-core/repo:s2/d-core-types@01cc76726 unsent:s2d-core/repo:s2/d-plan@e4b05920e
+NOREPO s2ddrag
+OK s2d-edit
+OK s2downers
+SKIP s2d-plan unsent:s2d-plan/repo:s2/d-core-types@01cc76726 unsent:s2d-plan/repo:s2/d-plan-old-e4b05920e@e4b05920e unsent:s2d-plan/repo:s2/d-plan-pre-reorder@bebcd8ac5
+OK s2e
+OK s2fix
+NOREPO s2plan
+SKIP s2stack unsent:s2stack/repo:comb/stack@ad4176a19 unsent:s2stack/merge:comb/stack@ad4176a19
+NOREPO s3plan
+NOREPO s4a
+NOREPO s4a-app
+NOREPO s4-all
+NOREPO save-fix2-work
+SKIP scout55 dirty:scout55/fixconv[ M native/crates/app/src/library_store/testdata/e2e_in.xml; M native/crates/app/] dirty:scout55/try-B[ M native/crates/core/src/device_pack/testdata/imp1.json; M native/crates/core/s] dirty:scout55/preconv[M  native/crates/app/src/library_store/testdata/e2e_in.xml;M  native/crates/app/] dirty:scout55/try-C[ M native/crates/core/src/binding_edit/tests.rs; M native/crates/core/src/health] dirty:scout55/try-A[ M native/crates/core/src/wiring/context.rs;]
+SKIP seams unsent:seams/merged:main@a5e6b2d89
+NOREPO selene-ctx
+NOREPO selene-tts-watch
+NOREPO selene-ws-backup-20261109-0500
+NOREPO settings-backup
+SKIP sharpgate dirty:sharpgate/repo[?? uv.lock;]
+NOREPO smil-test
+NOREPO specchk
+OK specfix
+NOREPO stream-research
+SKIP swapbk-repo2 dirty:swapbk-repo2/repo[?? uv.lock;]
+NOREPO swp
+NOREPO sw-review
+NOREPO t0112-check
+OK t0114a
+OK t0114a-check
+NOREPO t0214-check
+NOREPO T-0217
+NOREPO T-0265
+SKIP T-0266 dirty:T-0266/apply[ D apps/digest-web/digest_web/__init__.py; M apps/live-board/live_board/masterli] unsent:T-0266/apply:main@796dce6ba
+SKIP T-0268 dirty:T-0268/apply[ D apps/digest-web/digest_web/__init__.py; M apps/live-board/tests/test_e2e.py; ] unsent:T-0268/apply:main@5cfca5000
+SKIP T-0269 dirty:T-0269/apply[ D apps/digest-web/digest_web/__init__.py; D apps/memory/tests/checks/__init__.p] unsent:T-0269/apply:main@6e115dda4
+NOREPO T-0273
+SKIP T-0281-check dirty:T-0281-check[ D apps/digest-web/digest_web/__init__.py; D apps/memory/tests/checks/__init__.p] unsent:T-0281-check:main@7a1d0d7e5
+SKIP T-0282-S12-check dirty:T-0282-S12-check[ M hooks/i18n.ts; M hooks/lang/de.ts; M hooks/lang/es.ts;] unsent:T-0282-S12-check:main@f9d465243
+SKIP T-0282-S1FIX-check dirty:T-0282-S1FIX-check[ M hooks/register.tsx; M tests/debuglog.test.ts; M tests/pane.test.tsx;] unsent:T-0282-S1FIX-check:main@f32ecad86
+NOREPO T-0282-trial
+SKIP T-0284-check dirty:T-0284-check[ M README.md; M docs/guide.md; M hooks/options.ts;] unsent:T-0284-check:main@ddda6218f
+NOREPO T-0313
+NOREPO T-0316
+NOREPO t9dchk
+NOREPO t9list
+NOREPO te-review
+NOREPO termtest
+NOREPO test-coverage-work
+NOREPO test-daily
+NOREPO test-final
+NOREPO test-hooks
+NOREPO test-pre
+NOREPO test-r29
+NOREPO test-r29v
+NOREPO test-r40
+NOREPO test-r41h
+NOREPO test-r41m
+NOREPO test-stage5
+NOREPO test-workers
+NOREPO threads-work
+SKIP tm9 unsent:tm9/wt-base:comb/stack@e3b6f2143 unsent:tm9/wt-base:tm9/s2-prep@23e9592a0 unsent:tm9/repo:comb/stack@e3b6f2143 unsent:tm9/repo:tm9/s2-prep@23e9592a0 unsent:tm9/wt2:comb/stack@e3b6f2143 unsent:tm9/wt2:tm9/s2-prep@23e9592a0
+NOREPO trace-fix3-work
+SKIP undo-review unsent:undo-review/repo:split@8782c32fa dirty:undo-review/probe[ M native/crates/core/src/profile_model/tests_undo/mod.rs; M native/crates/core/] unsent:undo-review/probe:split@8782c32fa
+NOREPO usage-gate
+OK uv-cache
+SKIP v1 unsent:v1/repo:base@1b2a95abf unsent:v1/repo:v1/post-c@93c62ae95
+SKIP v2 unsent:v2/repo:v2/post-c@7c0bf1a28
+SKIP v2e unsent:v2e/repo:comb/stack@e3b6f2143 unsent:v2e/repo:v2/post-c-e@62bdc0d4f
+NOREPO v2echeck
+SKIP v3 unsent:v3/repo:base@1b2a95abf unsent:v3/repo:d3bfix@f46a61bff unsent:v3/repo:post-c-v3@f106eb571
+OK valuedrag
+NOREPO vault
+NOREPO vault-inv
+NOREPO video0655
+NOREPO video0704
+NOREPO video0714
+NOREPO video0726
+OK viewjob
+NOREPO vm
+NOREPO vm-runs
+SKIP w1 unsent:w1/repo:fixbase@f46a61bff unsent:w1/repo:w1/post-c@a33a3ec88 unsent:w1/repo:w1base@1b2a95abf
+SKIP w2 unsent:w2/repo:w2/post-c@8e44f0bbd unsent:w2/repo:w2base@1b2a95abf
+OK w2prep
+SKIP w3 dirty:w3/probe2[ M native/crates/core/src/history_profile/tests.rs;] unsent:w3/probe2:idowner@3c0532fc1 unsent:w3/probe2:w3@0043f268a unsent:w3/probe2:w3base@1b2a95abf unsent:w3/repo:idowner@3c0532fc1 unsent:w3/repo:w3@0043f268a unsent:w3/repo:w3base@1b2a95abf dirty:w3/probe[ M native/crates/core/src/device_pack/tests/mod.rs; M native/crates/core/src/his] unsent:w3/probe:idowner@3c0532fc1 unsent:w3/probe:w3@0043f268a unsent:w3/probe:w3base@1b2a95abf
+OK w3check
+NOREPO w3prep
+NOREPO watch-proto
+NOREPO wchk
+NOREPO wiki-study
+NOREPO wording-work
+OK worker-header-test
+NOREPO workmap-trial
+NOREPO writetrace
+NOREPO xwin-work
