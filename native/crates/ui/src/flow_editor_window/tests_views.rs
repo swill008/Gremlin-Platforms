@@ -228,6 +228,21 @@ fn unchecked_parts_leave_the_overview_and_the_status_bar_says_so() {
     assert_eq!(ed.check("nothing", "on"), "No row nothing.");
 }
 
+/// 16 S66, G-16-VIEW-STATUS-ONE-DEVICE: clearing every device draws nothing, so the bar reads
+/// "Showing: nothing selected" (the old code read "Showing: Overview (0 devices, 2 modes, 0
+/// bindings)").
+#[test]
+fn clearing_every_device_reads_nothing_selected() {
+    let env = fake();
+    let mut ed = editor(&env);
+    assert_eq!(ed.check(&format!("{STICK}/"), "off"), "");
+    assert!(drawn(&ed).is_empty());
+    assert_eq!(
+        parsed(&ed.status_json())["shown"],
+        "Showing: nothing selected"
+    );
+}
+
 #[test]
 fn a_check_on_a_row_expands_to_its_controls() {
     let parts = Parts {

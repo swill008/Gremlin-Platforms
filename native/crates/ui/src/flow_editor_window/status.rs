@@ -54,7 +54,8 @@ fn shown_of(model: &ProfileModel, view: &View, device_name: &str, label: &str) -
     match view {
         View::Overview { hidden } if !view.is_everything() => {
             let (devices, modes, bindings) = super::views::shown_counts(model, hidden);
-            if bindings == 0 && (hidden.unbound || modes == 0) {
+            // Nothing at all is drawn: no binding with Unbound cleared, no mode, or no device (16 S66).
+            if devices.is_empty() || (bindings == 0 && (hidden.unbound || modes == 0)) {
                 return "Showing: nothing selected".to_owned();
             }
             format!(
