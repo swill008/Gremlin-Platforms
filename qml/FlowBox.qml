@@ -110,8 +110,10 @@ Item {
     }
 
     // The words a chip shows (47 a): chart_json's `chip`, else the title.
-    readonly property string chipText: !node ? "" : isBox ? (node.box.chip || title)
-                                      : (node.binding.chip || title)
+    readonly property string chipText: Values.chipWords(node)
+    // A chip's drawn width, chart units: the canvas's (FlowCanvas chipWidthOf(), the one owner, so
+    // the lines end at its edge, LG6); 0 sizes it to its words here (flow_values.js chipWidth()).
+    property real chipWidth: 0
 
     width: layout && node ? Values.widthOf(node, layout) : 0
     height: bodyHeight
@@ -157,7 +159,9 @@ Item {
         // A chip is just wide enough for its words (laid out once, drawn at 1/zoom: a zoom step
         // changes this figure only); it may be wider or narrower than the box (47 a).
         readonly property real chipPad: Math.max(8 / Math.max(0.01, _box.zoom), radius * 0.6)
-        width: _box.chip ? _chipTitle.implicitWidth / Math.max(0.01, _box.zoom) + 2 * chipPad : parent.width
+        width: !_box.chip ? parent.width
+             : _box.chipWidth > 0 ? _box.chipWidth
+             : Values.chipWidth(_chipTitle.implicitWidth, _box.zoom, radius * 0.6)
         height: parent.height
         y: 0
         radius: Math.min(height, layout ? layout.box.h : height) / 2

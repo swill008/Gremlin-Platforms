@@ -152,21 +152,47 @@ TestCase {
         wait(10)
     }
 
-    // The one selected item shows eight handles on its edges and corners (G2); none with two
-    // selected. Fails on the old code: there were no handles (FlowResizeHandles.qml did not exist).
+    // The selected item shows eight handles on its edges and corners (G2). Fails on the old code:
+    // there were no handles (FlowResizeHandles.qml did not exist).
     function test_the_selected_box_shows_eight_handles() {
         selectBox("b1")
-        var hs = find("flowResizeHandles")
+        var hs = find("flowResizeHandles:b1")
         verify(hs !== null)
         verify(hs.visible)
         compare(hs.rect, { x: 424, y: 40, w: 160, h: 56 })
-        var e = find("flowResizeHandle:e")
+        var e = find("flowResizeHandle:e", hs)
         compare(e.x + e.width / 2, 584)
         compare(e.y + e.height / 2, 68)
-        verify(find("flowResizeHandle:nw") !== null)
+        verify(find("flowResizeHandle:nw", hs) !== null)
+    }
+
+    // LG10 (60 a, 61 a): with several items selected each shows its handles, and a drag on one is
+    // one box.resize for the selection (the editor gives the selected items of its type the same
+    // new size). Fails on the old code: two selected showed no handles at all, and the call had no
+    // `selection`.
+    function test_each_selected_item_shows_handles_and_a_drag_resizes_the_selection() {
         win.ed.selectionJson = JSON.stringify({ boxes: ["b1", "b2"], leaders: [], spine: null })
         wait(10)
-        verify(!find("flowResizeHandles").visible)
+        verify(find("flowResizeHandles:b1").visible)
+        verify(find("flowResizeHandles:b2").visible)
+        compare(find("flowResizeHandles:b2").rect, { x: 424, y: 240, w: 240, h: 120 })
+        // b2's east handle (its right edge, the middle of its height).
+        dragPath(664, 300, 704, 300, true)
+        compare(callsOf("box.resize").length, 1)
+        compare(callsOf("box.resize")[0].args, { id: "b2", x: 424, y: 240, w: 280, selection: true, invert: false })
+    }
+
+    // LG8 (58 a): Alt held as the mouse is let go does the opposite of Options › Auto-Adjust Items
+    // While Resizing for that drag: the call says `invert`. Fails on the old code: box.resize had
+    // no `invert` and the release read no key.
+    function test_alt_at_release_inverts_auto_adjust_for_that_drag() {
+        selectBox("b1")
+        dragPath(584, 68, 644, 68, false)
+        mouseRelease(mouse(), 644, 68, Qt.LeftButton, Qt.AltModifier)
+        compare(callsOf("box.resize")[0].args.invert, true)
+        win.calls = []
+        dragPath(584, 68, 624, 68, true)
+        compare(callsOf("box.resize")[0].args.invert, false)
     }
 
     // The pointer over a handle shows the side it changes (2.8): a corner the diagonal, an edge
@@ -194,11 +220,11 @@ TestCase {
         dragPath(584, 68, 644, 80, false)
         compare(win.calls.length, 0)
         verify(find("flowResizeOutline").visible)
-        compare(find("flowResizeHandles").dragRect.w, 220)
+        compare(find("flowResizeHandles:b1").dragRect.w, 220)
         mouseRelease(mouse(), 644, 80)
         compare(callsOf("box.move").length, 0)
         compare(callsOf("box.resize").length, 1)
-        compare(callsOf("box.resize")[0].args, { id: "b1", x: 424, y: 40, w: 220 })
+        compare(callsOf("box.resize")[0].args, { id: "b1", x: 424, y: 40, w: 220, selection: true, invert: false })
     }
 
     // The north-west corner changes both sides and moves the place; the drag stops at the title's
@@ -207,7 +233,7 @@ TestCase {
         selectBox("b1")
         dragPath(424, 40, 580, 90, true)
         var a = callsOf("box.resize")[0].args
-        var min = win.canvas.resizable.min
+        var min = win.canvas.resizables[0].min
         compare(a.w, min.w)
         compare(a.h, 56 > min.h ? min.h : 56)
         compare(a.x, 424 + 160 - min.w)
@@ -230,9 +256,9 @@ TestCase {
     // the old code: no handle.
     function test_a_gate_is_resized_by_its_handles() {
         selectBox("s1/mode")
-        compare(find("flowResizeHandles").rect, { x: 224, y: 40, w: 160, h: 56 })
+        compare(find("flowResizeHandles:s1/mode").rect, { x: 224, y: 40, w: 160, h: 56 })
         dragPath(304, 96, 304, 136, true)
-        compare(callsOf("box.resize")[0].args, { id: "s1/mode", x: 200, y: 0, h: 96 })
+        compare(callsOf("box.resize")[0].args, { id: "s1/mode", x: 200, y: 0, h: 96, selection: true, invert: false })
     }
 
     // A box the person sized is drawn at its size, its points spread evenly along its edge and

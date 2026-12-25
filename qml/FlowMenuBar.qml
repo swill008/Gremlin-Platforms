@@ -455,6 +455,19 @@ ThemedMenuBar {
                 checked = Qt.binding(() => _win.editor.followPresses)
             }
         }
+        // On by default (LG8, 56-59 a): growing an item moves only what it would overlap, in the
+        // drag's direction, as a chain; holding Alt during a drag does the opposite for that drag.
+        // The editor's `autoAdjust`, the program's option.
+        ThemedMenuItem {
+            actionId: "flowEditor.option.autoAdjust"
+            text: "Auto-Adjust Items While Resizing"
+            checkable: true
+            checked: _win.editor.autoAdjust
+            onTriggered: {
+                _win.act("option.autoAdjust", { on: checked }, "menu-item")
+                checked = Qt.binding(() => _win.editor.autoAdjust)
+            }
+        }
         ThemedMenuSeparator {}
         // One submenu per kind of map text, each a list of sizes, today's marked "(default)"
         // (question 71); the chosen one checked.

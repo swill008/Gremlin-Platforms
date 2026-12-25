@@ -79,10 +79,70 @@ function isSized(node) {
     return !!s && !!s.saved
 }
 
-// The item's drawn width, chart units: chart_json's `size.w`, else the layout's box width.
+// The item's drawn width, chart units: below the chip zoom its chip's (the layout's `chip`,
+// withChips(): LG6, the lines end at the chip's edges), else chart_json's `size.w`, else the
+// layout's box width.
 function widthOf(node, layout) {
+    var c = layout.chip ? layout.chip(node) : null
+    if (c)
+        return c.w
     var s = sizeOf(node)
     return s && s.w > 0 ? s.w : layout.box.w
+}
+
+// The item's drawn left edge, chart units: a chip's (a folded gates chip starts at its first
+// gate, withChips()), else its place.
+function leftOf(node, layout) {
+    var c = layout && layout.chip ? layout.chip(node) : null
+    return c ? c.x : node.x
+}
+
+// The padding each side of a chip's words, px on screen (16 S102).
+var CHIP_PAD = 8
+
+// A chip's drawn width below the chip zoom (16 S102, 47 a), chart units: its words, laid out
+// once at 10 px on screen (`textW` px, so 1/zoom of it in chart units), and CHIP_PAD px each
+// side, or `minPad` chart units when more (a box's rounded ends). The one sum FlowBox, FlowGate
+// and the canvas's lines use (LG6).
+function chipWidth(textW, zoom, minPad) {
+    var z = Math.max(0.01, zoom)
+    return textW / z + 2 * Math.max(CHIP_PAD / z, minPad || 0)
+}
+
+// The words a box's or control box's chip shows (47 a): chart_json's `chip`, else its title.
+function chipWords(node) {
+    if (!node)
+        return ""
+    if (node.kind === "box")
+        return node.box.chip || node.box.name || ""
+    var c = node.binding ? node.binding.control : null
+    return (node.binding && node.binding.chip) || (c ? (c.label || c.control || "") : "")
+}
+
+// The words a gate's chip shows (16 S102, 39 a): the folded chip names the path's gates in their
+// order ("Mode · Claim"), a gate's own chip its title ("Mode: <mode>", "Claim", "Pause"). `g` a
+// flow_cull.js gatesOf() entry.
+function gateChipWords(g) {
+    if (!g)
+        return ""
+    if (g.gate === "folded")
+        return (g.names || []).map(function(n) {
+            return n === "claim" ? qsTr("Claim") : n === "pause" ? qsTr("Pause") : qsTr("Mode")
+        }).join(" · ")
+    return g.gate === "mode" ? qsTr("Mode: %1").arg(g.mode || "") : g.gate === "pause" ? qsTr("Pause") : qsTr("Claim")
+}
+
+// The layout the lines are drawn with below the chip zoom (LG6): `layout` with `chip(node)`, the
+// chip's drawn {x, w} or null, so widthOf() and leftOf() give a chip's edges and the lines and
+// the snap targets end there. `layout` itself above the chip zoom (`chipOf` null).
+function withChips(layout, chipOf) {
+    if (!layout || !chipOf)
+        return layout
+    var out = {}
+    for (var k in layout)
+        out[k] = layout[k]
+    out.chip = chipOf
+    return out
 }
 
 // The height a sized item's points spread along (16 S68, 2.8): its drawn height when the person

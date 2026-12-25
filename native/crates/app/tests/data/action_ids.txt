@@ -498,6 +498,7 @@ flowEditor.library.open
 flowEditor.library.rename
 flowEditor.library.select
 flowEditor.library.showInFolder
+flowEditor.option.autoAdjust
 flowEditor.option.followSwitch
 flowEditor.option.leaderDefault
 flowEditor.option.resetLeaderDefaults

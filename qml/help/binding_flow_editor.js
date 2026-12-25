@@ -81,7 +81,7 @@ function topics() {
                     ["<b>Insert</b>", "<b>Action…</b>, <b>Frame</b>"],
                     ["<b>Arrange</b>", "<b>Tidy Everything</b>, <b>Tidy Selection</b>, <b>Reset All Sizes</b>, every Align and Distribute command, <b>Zoom to Selection</b> (Ctrl+2), <b>Zoom to Fit</b> (Ctrl+1)"],
                     ["<b>Leader</b>", "<b>Leader Color…</b>, <b>Weight</b>, <b>Add Straight Spine</b>, <b>Add Curved Spine</b>, <b>This Segment</b>, <b>All Segments</b>, <b>Clear All Spines</b>, <b>Delete Spine</b>, <b>Delete Leader</b>. <b>Detach Output End</b>, <b>Detach Input End</b>, <b>Outline</b>, <b>Arrowheads</b> (<b>Start</b>, <b>End</b>, <b>Swap Heads</b>), <b>Copy Format</b> (Ctrl+Alt+C) and <b>Paste Format</b> (Ctrl+Alt+V). The same rows are in a leader's right-click menu, and <b>Leader Color…</b> opens the <b>Choose Color</b> box"],
-                    ["<b>Options</b>", "<b>Switch the Map to the Control You Move</b> (a checkbox), <b>Text Size</b> and <b>Reset Text Sizes</b>. <b>Text Size</b> holds <b>Box Titles</b>, <b>Box Details</b>, <b>Point Labels</b> and <b>Small Notes</b>. <b>Leader Defaults</b> holds <b>Shape</b>, <b>Weight</b>, <b>Color…</b> (the <b>Choose Color</b> box), <b>Outline</b>, <b>Arrowheads</b> (<b>Start</b>, <b>End</b>) and <b>Reset Leader Defaults</b>"],
+                    ["<b>Options</b>", "<b>Switch the Map to the Control You Move</b> and <b>Auto-Adjust Items While Resizing</b> (checkboxes), <b>Text Size</b> and <b>Reset Text Sizes</b>. <b>Text Size</b> holds <b>Box Titles</b>, <b>Box Details</b>, <b>Point Labels</b> and <b>Small Notes</b>. <b>Leader Defaults</b> holds <b>Shape</b>, <b>Weight</b>, <b>Color…</b> (the <b>Choose Color</b> box), <b>Outline</b>, <b>Arrowheads</b> (<b>Start</b>, <b>End</b>) and <b>Reset Leader Defaults</b>"],
                     ["<b>Help</b>", "<b>Help</b> (F1), which opens this chapter, and <b>Keyboard Shortcuts…</b> (Ctrl+K), which opens the Keyboard Shortcuts window"]
                 ])
                 + _see([
@@ -352,11 +352,13 @@ function topics() {
                     "Click an item. Eight small squares appear on its edges and corners.",
                     "Drag an edge to change one side, or a corner to change both. Dragging the left or top side moves the item too.",
                     "The drag stops where the item's title would no longer fit on one line. A central box also keeps room for each of its points.",
-                    "Press <b>Esc</b> while dragging to cancel the resize."
+                    "Press <b>Esc</b> while dragging to cancel the resize.",
+                    "With several items selected, each shows its squares. Drag one: every selected item of the same type (control boxes, action boxes or central boxes) takes the same new size.",
+                    "While <b>Options › Auto-Adjust Items While Resizing</b> is selected, which it is at first, an item you make bigger moves only what it would overlap out of the way, in the direction you drag. Making it smaller moves nothing back. Hold <b>Alt</b> as you let go to do the opposite for that one drag."
                 ])
                 + _good([
-                    "One drag is one Undo step, for example \"Resize Map to vJoy\".",
-                    "Right-click a box and choose <b>Reset Size</b>, the first row, to put it back to its normal size. With several boxes selected it resets them all.",
+                    "One drag is one Undo step, for example \"Resize Map to vJoy\", with the items it moved out of the way.",
+                    "Right-click a box, a control box, a gate or a central box and choose <b>Reset Size</b>, the first row, to put it back to its normal size. With several items selected it resets them all.",
                     "<b>Arrange › Reset All Sizes</b> puts every item back to its normal size, in one Undo step.",
                     "<b>Tidy Everything</b> and <b>Tidy Selection</b> keep your sizes.",
                     "A size is saved with the box's place. It travels with the binding and makes no History entry.",

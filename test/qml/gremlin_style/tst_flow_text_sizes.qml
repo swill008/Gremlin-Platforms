@@ -106,6 +106,7 @@ TestCase {
             property bool canRedo: false
             property string saveFlowReason: ""
             property bool followPresses: true
+            property bool autoAdjust: true
             property bool fadeHighlights: true
             property string modeFocus: ""
             function defaults() {
@@ -122,6 +123,11 @@ TestCase {
             function setFollowPresses(on) {
                 calls.push(["setFollowPresses", on])
                 followPresses = on
+                return ""
+            }
+            function setAutoAdjust(on) {
+                calls.push(["setAutoAdjust", on])
+                autoAdjust = on
                 return ""
             }
             function resetTextSizes() {
@@ -394,5 +400,27 @@ TestCase {
         verify(details[2].checked && !details[5].checked)
         compare(JSON.parse(win.editor.optionsJson)["flow-editor-text-detail"], 11)
         verify(!follow.checked)
+    }
+
+    // LG8 (56-59 a): Options has "Auto-Adjust Items While Resizing" under Switch the Map, a check
+    // box read from the editor's `autoAdjust` (on by default) that runs
+    // flowEditor.option.autoAdjust. Fails on the old code: there was no such row or action.
+    function test_the_options_menu_has_auto_adjust_items_while_resizing() {
+        win = createTemporaryObject(menuHarness, testCase, { editor: createTemporaryObject(editorComp, testCase) })
+        verify(win !== null)
+        var rows = rowsOf(menu("flowMenuOptions"))
+        var texts = rows.map(function(r) { return r.text })
+        var at = texts.indexOf("Auto-Adjust Items While Resizing")
+        compare(at, texts.indexOf("Switch the Map to the Control You Move") + 1)
+        var auto = rows[at]
+        compare(auto.actionId, "flowEditor.option.autoAdjust")
+        verify(auto.checkable && auto.checked)
+        auto.toggle()
+        auto.triggered()
+        compare(win.calls[0], { id: "option.autoAdjust", args: { on: false } })
+        compare(win.editor.calls[0], ["setAutoAdjust", false])
+        verify(!auto.checked)
+        win.editor.autoAdjust = true
+        verify(auto.checked)
     }
 }

@@ -124,11 +124,13 @@ function canTidySelection(w) {
 // Resize and Reset Size (16 S372-S374): a size the person gave is in the chart as `size.saved`
 // (a binding's gates as `gate_sizes.<gate>.saved`). Reset Size and Reset All Sizes are greyed when
 // nothing named has one; all three are layout and work while the profile is running (16 S93).
-function _sizedId(item, saved) {
-    // A box and a central box have an `id`; a binding entry (a start) has its `start`.
+function _sizedId(item, saved, prefix) {
+    // A box and a central box have an `id` (a central box's item id is "central/<id>", `prefix`);
+    // a binding entry (a start) has its `start`.
     var id = item && typeof item === "object" ? (typeof item.id === "string" ? item.id : item.start) : undefined
     if (typeof id !== "string")
         return
+    id = prefix + id
     if (item.size && item.size.saved)
         saved[id] = true
     var g = item.gate_sizes || {}
@@ -143,7 +145,7 @@ function sizedIds(w) {
     for (var key in c) {
         var list = c[key]
         if (Array.isArray(list))
-            list.forEach(function(item) { _sizedId(item, saved) })
+            list.forEach(function(item) { _sizedId(item, saved, key === "central" ? "central/" : "") })
     }
     return saved
 }
@@ -153,7 +155,7 @@ function hasSizes(w) {
 function canResetSize(w, ids) {
     var saved = sizedIds(w)
     var named = ids.length > 0 ? ids : (_json(String(w.editor.selectionJson || "{}")) || {}).boxes || []
-    return named.some(function(id) { return saved[id] === true || saved["central/" + id] === true })
+    return named.some(function(id) { return saved[id] === true })
 }
 function _idList(text) {
     return String(text === undefined || text === null ? "" : text).split(",")
@@ -377,6 +379,11 @@ function list(w) {
         a("option.followSwitch", "Switch the Map to the Control You Move",
           function(args) { return answer(w.editor.setFollowPresses(_on(args, w.editor.followPresses))) },
           { args: [ onArg ], checked: function() { return w.editor.followPresses } }),
+        // On by default (LG8, 56-59 a): growing an item moves only what it would overlap, in the
+        // drag's direction; shrinking moves nothing back. The editor's `autoAdjust`.
+        a("option.autoAdjust", "Auto-Adjust Items While Resizing",
+          function(args) { return answer(w.editor.setAutoAdjust(_on(args, w.editor.autoAdjust))) },
+          { args: [ onArg ], checked: function() { return w.editor.autoAdjust } }),
         a("option.textSize", "Text Size",
           function(args) {
               var k = Sizes.kind(String(args.kind))
@@ -461,20 +468,25 @@ function list(w) {
         a("tidy.selection", "Tidy Selection", function() { return answer(w.editor.tidySelection()) },
           { enabled: function() { return canTidySelection(w) }, reason: whyTidySelection }),
         // Resizing (16 S372-S374; one drag is one Undo step, a layout step that works while the
-        // profile is running). -1 is a side not given: the other stays as it was.
+        // profile is running). -1 is a side not given: the other stays as it was. `selection`
+        // (LG10, 60 a, 61 a): every selected item of the same type takes the same new size;
+        // `invert` (LG8, 58 a): Alt was held, the opposite of Options › Auto-Adjust Items While
+        // Resizing for this one resize.
         a("box.resize", "Resize a Box",
           function(args) {
               return _withBox(w, args.id, function(id) {
                   var side = function(v) { return v === undefined || v === null ? -1 : Math.round(Number(v)) }
                   return answer(w.editor.resizeItem(id, Math.round(Number(args.x)), Math.round(Number(args.y)),
-                                                    side(args.w), side(args.h)))
+                                                    side(args.w), side(args.h), !!args.selection, !!args.invert))
               })
           },
           { args: [ arg("id", "string", true, "The item's id: a box, a start, a gate as \"<start>/mode\" or \"<start>/claim\", a central box as \"central/<id>\" or a free control box."),
                     arg("x", "number", true, "Its left as drawn on the world plane after the resize."),
                     arg("y", "number", true, "Its top as drawn after the resize."),
                     arg("w", "number", false, "Its width; left out, the width stays as it was."),
-                    arg("h", "number", false, "Its height; left out, the height stays as it was.") ] }),
+                    arg("h", "number", false, "Its height; left out, the height stays as it was."),
+                    arg("selection", "bool", false, "The selected items of its type take the same new size (as a handle drag does); left out, only this item."),
+                    arg("invert", "bool", false, "The opposite of Options › Auto-Adjust Items While Resizing for this resize (Alt held during a drag).") ] }),
         a("box.resetSize", "Reset Size",
           function(args) { return answer(w.editor.resetSizes(String(args.ids || ""))) },
           { args: [ arg("ids", "string", false, "Item ids joined by commas (\"b1,b2\"); left out, the selected boxes.") ],

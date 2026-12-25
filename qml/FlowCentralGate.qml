@@ -146,19 +146,25 @@ Item {
                                            : hovered ? Style.accent : Style.lineStrong
             readonly property color rightInk: said !== "" ? Style.lineStrong : isLit ? Style.okBright
                                             : hovered ? Style.accent : Style.lineStrong
+            // Each point where chart_json puts it (the row's `left` and `right`, from the box's
+            // chart place): the lines start and end there, so a resized box's points, spread
+            // along its new height by the layout, are drawn where its lines meet them (LG7); a
+            // move drag carries them with the box.
+            readonly property real leftX: modelData.left.x - _gate.gate.x
+            readonly property real rightX: modelData.right ? modelData.right.x - _gate.gate.x : _gate.width
             x: 0
-            y: modelData.left.y - _gate.y
+            y: modelData.left.y - _gate.gate.y
             width: _gate.width
             height: 0
 
             Rectangle {
                 objectName: "flowCentralPoint:" + _row.start + ":" + _gate.kind + ":left"
-                x: -4; y: -4; width: 8; height: 8; radius: 4
+                x: _row.leftX - 4; y: -4; width: 8; height: 8; radius: 4
                 color: _row.leftInk
             }
             Rectangle {
                 objectName: "flowCentralPoint:" + _row.start + ":" + _gate.kind + ":right"
-                x: _gate.width - 4; y: -4; width: 8; height: 8; radius: 4
+                x: _row.rightX - 4; y: -4; width: 8; height: 8; radius: 4
                 color: _row.rightInk
             }
             Text {
@@ -186,7 +192,7 @@ Item {
             Text {
                 objectName: "flowCentralNumber:" + _row.start + ":" + _gate.kind + ":right"
                 visible: !_gate.chip
-                x: _gate.width - 8 - implicitWidth
+                x: _row.rightX - 8 - implicitWidth
                 y: -height / 2
                 text: String(_row.modelData.number)
                 color: _row.said !== "" ? Style.fgMuted : _row.hovered ? Style.accent : Style.fgSoft

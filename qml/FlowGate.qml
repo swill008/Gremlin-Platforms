@@ -6,6 +6,7 @@ import QtQuick.Shapes
 import Gremlin.Style
 import "flow_cull.js" as Cull
 import "flow_text.js" as Sizes
+import "flow_values.js" as Values
 
 // One gate on a path (16 S70-S72, S75, S102): read-only and drawn dashed, the
 // Mode gate, then the Claim gate, then (while the profile is paused) the Pause
@@ -44,13 +45,13 @@ Item {
     readonly property bool folded: !!gate && gate.gate === "folded"
     // Drawn as a chip (below 60%): the folded chip, or one gate's own.
     readonly property bool asChip: !!gate && (folded || !!gate.chip)
-    readonly property string title: !gate || folded ? ""
-                                   : gate.gate === "mode" ? qsTr("Mode: %1").arg(gate.mode || "")
-                                   : gate.gate === "pause" ? qsTr("Pause") : qsTr("Claim")
-    // The folded chip names the gates the path has, in their order; a gate's own chip its title.
-    readonly property string shownText: folded ? (gate.names || []).map(function(n) {
-        return n === "claim" ? qsTr("Claim") : n === "pause" ? qsTr("Pause") : qsTr("Mode")
-    }).join(" · ") : asChip ? title : (gate ? gate.text : "")
+    readonly property string title: !gate || folded ? "" : Values.gateChipWords(gate)
+    // The folded chip names the gates the path has, in their order; a gate's own chip its title
+    // (flow_values.js gateChipWords(), the words the canvas sizes the chip by).
+    readonly property string shownText: asChip ? Values.gateChipWords(gate) : (gate ? gate.text : "")
+    // A chip's drawn width, chart units: the canvas's (FlowCanvas gateChipWidthOf(), so the lines
+    // end at its edges, LG6); 0 sizes it to its words here.
+    property real chipWidth: 0
     readonly property bool _muted: !!gate && gate.state === "not active"
     // How far below the row's top FlowItems.qml draws this gate: a chip sits in the
     // middle of the row.
@@ -65,7 +66,7 @@ Item {
 
     // A chip is just wide enough for its words (laid out once at 10 px, drawn at 1/zoom: a zoom
     // step changes this figure only); a gate its drawn width.
-    width: !gate ? 0 : asChip ? _text.implicitWidth / Math.max(0.01, zoom) + 2 * _chipPad : gate.w
+    width: !gate ? 0 : !asChip ? gate.w : chipWidth > 0 ? chipWidth : Values.chipWidth(_text.implicitWidth, zoom, 0)
     // Placed by FlowItems.qml; a chip sits in the middle of the row; a gate is its drawn height.
     height: !layout ? 0 : asChip ? layout.box.h * 0.6 : (gate && gate.h ? gate.h : layout.box.h)
 
