@@ -9,38 +9,28 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 
-use crate::action_library::flow::stick_id;
 use crate::action_library::SavedFlow;
 use crate::action_registry::modes_named;
-use crate::device_pack::plan_lines::{self, LinkPlace};
-use crate::device_pack::{vjoy_number, Facts, NoWorld, OscIdent, PackWorld};
+use crate::device_pack::plan_lines;
+use crate::device_pack::{vjoy_number, NoWorld, OscIdent, PackWorld};
 use crate::event::InputType;
 use crate::library_copy::{output_uses, vjoy_sends, Choices, MissingLogical, OutputUse};
-use crate::pack_refs::{rewrite, RefMoves};
 use crate::profile_model::actions::et_tostring;
 use crate::profile_model::modes::same_mode_name;
-use crate::profile_model::{InputKey, ProfileModel};
-use crate::references::control_word;
+use crate::profile_model::ProfileModel;
 
-use super::plan_facts::{flow_facts, Doc, PlanFacts};
-use super::{InsertAt, InsertChoices, MADE_MODES_GO_UNDER};
+use super::plan_facts::{Doc, PlanFacts};
+use super::InsertChoices;
 
 /// What inserting a flow needs (contract D 3.5).
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct FlowPlan {
-    pub name: String,
-    pub boxes: usize,
-    /// The control it connects to ("Button 4"), "" when nothing is connected (S197).
-    pub control: String,
     /// `library_copy::OutputUse` with `in_use`: the outputs this PC lacks, and the outputs the
     /// profile already sends to (S195).
     pub outputs: Vec<OutputUse>,
     /// The modes a Condition tests that the profile lacks (S196). A Change Mode target the
     /// profile lacks is not listed (08 S149; 05 S93).
     pub tests_modes: Vec<String>,
-    /// The mode a created mode goes under: "Default", or "" (made at the top) when the profile
-    /// has no mode called Default (detail 3.10 e).
-    pub under: String,
     pub missing_logical: Vec<MissingLogical>,
     /// The OSC inputs the boxes name that OSC's file lacks (09 S200).
     pub osc_inputs: Vec<Doc>,
@@ -50,73 +40,26 @@ pub struct FlowPlan {
     /// The targets here under another id, by name: the boxes' id -> the id here (the copy
     /// points the boxes at them, as an import does).
     pub osc_target_moves: BTreeMap<String, String>,
-    /// The targets the flow names and can't bring (no row of its own), by name.
-    pub lost_osc_targets: Vec<String>,
-    /// The other devices the boxes use, by name (the control's own device is not another one,
-    /// nor, on a control, open end 1's stick, which the copy moves to it).
-    pub other_devices: Vec<String>,
-    /// The S132, S137 and S139 lines that apply, worded as Copy's.
-    pub facts: Facts,
     /// The choices the plan was made with.
     pub choices: InsertChoices,
 }
 
-/// 08 S149, 16 S194: the plan for inserting `flow` at `at`, from the flow's boxes only. "In
+/// 08 S149, 16 S194: the plan for inserting `flow`, from the flow's boxes only. "In
 /// use" counts every mode of the profile (D-Q11 b).
 pub fn plan_flow(
     flow: &SavedFlow,
     model: &ProfileModel,
     facts: &PlanFacts,
-    at: &InsertAt,
     choices: &InsertChoices,
 ) -> FlowPlan {
     let blocks: Vec<String> = flow.boxes.iter().map(et_tostring).collect();
-    let key = match at {
-        InsertAt::Control { key } => Some(key),
-        InsertAt::Chart { .. } | InsertAt::Lane { .. } => None,
-    };
-    let control = key.map(control_name).unwrap_or_default();
-    let place = key.map(|key| LinkPlace {
-        mode: key.mode.clone(),
-        kind: key.input_type.name(),
-        number: key.input_id,
-        label: control.clone(),
-    });
     let outputs = outputs_of(flow, &blocks, model, facts, choices);
-    let moved = moved_blocks(&blocks, &outputs);
-    let own_device = key.map(|k| stick_id(&k.device_id));
-    // On a stick's control the copy moves open end 1's stick to the control's (Q3 a, 08 S120):
-    // no other device either. On empty chart, a lane, or a Keyboard, Logical Device, OSC or vJoy
-    // control it keeps its id, so it stays listed (the copy's one rule, `drop_stick`).
-    let moved_stick = model
-        .drop_stick(at)
-        .and(flow.stick.as_deref())
-        .map(stick_id);
     FlowPlan {
-        name: flow.name.clone(),
-        boxes: flow.boxes.len(),
-        control,
         tests_modes: tests_modes(flow, model),
-        under: if model.mode_exists(MADE_MODES_GO_UNDER) {
-            MADE_MODES_GO_UNDER.to_owned()
-        } else {
-            String::new()
-        },
         missing_logical: facts.missing_logical.clone(),
         osc_inputs: facts.osc_missing.clone(),
         osc_targets: facts.osc_targets_new.clone(),
         osc_target_moves: facts.osc_target_moves.clone(),
-        lost_osc_targets: facts.osc_targets_lost.clone(),
-        other_devices: facts
-            .other_devices
-            .iter()
-            .filter(|(id, _)| {
-                let id = Some(stick_id(id));
-                id != own_device && id != moved_stick
-            })
-            .map(|(_, name)| name.clone())
-            .collect(),
-        facts: flow_facts(&moved, facts, place.as_ref()),
         outputs,
         choices: choices.clone(),
     }
@@ -161,16 +104,6 @@ impl FlowPlan {
 /// and the Create that reads them back).
 pub(crate) fn logical_name(kind: &str, number: i64) -> String {
     format!("{} {number}", plan_lines::kind_word(kind))
-}
-
-/// The control by name: "Button 4", "X Axis", "Hat 1" (keys by their number; the
-/// editor may name them better, see [`FlowPlan::control`]).
-fn control_name(key: &InputKey) -> String {
-    control_word(
-        &key.device_id,
-        key.input_type.name(),
-        &key.input_id.to_string(),
-    )
 }
 
 fn is_vjoy(name: &str) -> bool {
@@ -252,27 +185,6 @@ fn outputs_of(
         given.push(output.to.clone());
     }
     uses
-}
-
-/// The boxes with their outputs where the plan puts them, as Copy says what they do there.
-fn moved_blocks(blocks: &[String], outputs: &[OutputUse]) -> Vec<String> {
-    let numbers = |word: &str| -> BTreeMap<i64, i64> {
-        outputs
-            .iter()
-            .filter_map(|o| {
-                let from = o.name.strip_prefix(word)?.trim().parse().ok()?;
-                let to = o.to.strip_prefix(word)?.trim().parse().ok()?;
-                Some((from, to))
-            })
-            .filter(|(from, to)| from != to)
-            .collect()
-    };
-    let moves = RefMoves {
-        vjoys: numbers("vJoy "),
-        xboxes: numbers("Xbox "),
-        ..RefMoves::default()
-    };
-    blocks.iter().map(|block| rewrite(block, &moves)).collect()
 }
 
 /// S196: the modes the flow's Condition boxes test that the profile lacks, each once, in box

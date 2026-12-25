@@ -44,7 +44,6 @@ fn doc(value: Value) -> serde_json::Map<String, Value> {
 /// One missing Logical Device input, OSC input and OSC target, each selected.
 fn plan() -> FlowPlan {
     let mut plan = FlowPlan {
-        name: "Toggle by mode".to_owned(),
         missing_logical: vec![("button".to_owned(), 3, LD_UID.to_owned())],
         osc_inputs: vec![doc(
             json!({"uid": "u1", "type": "button", "id": 1, "label": "/fader/1"}),

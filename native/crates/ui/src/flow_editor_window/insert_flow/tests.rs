@@ -63,11 +63,9 @@ struct World {
     store: Arc<ActionLibrary>,
     vjoys: Vec<i64>,
     missing_logical: Mutex<Vec<MissingLogical>>,
-    /// The OSC inputs OSC's file lacks, the targets a Create would add, and those the flow
-    /// can't bring.
+    /// The OSC inputs OSC's file lacks and the targets a Create would add.
     osc_missing: Mutex<Vec<Doc>>,
     osc_targets_new: Mutex<Vec<Doc>>,
-    osc_targets_lost: Mutex<Vec<String>>,
     /// The choices of every plan `make_outside` was handed.
     choices: Mutex<Vec<InsertChoices>>,
     /// `make_outside` refuses with this.
@@ -90,7 +88,6 @@ impl FlowInsertWorld for World {
             missing_logical: self.missing_logical.lock().unwrap().clone(),
             osc_missing: self.osc_missing.lock().unwrap().clone(),
             osc_targets_new: self.osc_targets_new.lock().unwrap().clone(),
-            osc_targets_lost: self.osc_targets_lost.lock().unwrap().clone(),
             ..PlanFacts::default()
         }
     }
@@ -271,7 +268,6 @@ fn world_with(built_ins: Vec<SavedFlow>) -> Arc<World> {
         missing_logical: Mutex::new(Vec::new()),
         osc_missing: Mutex::new(Vec::new()),
         osc_targets_new: Mutex::new(Vec::new()),
-        osc_targets_lost: Mutex::new(Vec::new()),
         choices: Mutex::new(Vec::new()),
         refuse: Mutex::new(None),
         on_make: Mutex::new(None),
@@ -802,11 +798,6 @@ fn missing_osc_items_go_in_at_once_with_their_create_selected() {
     world.osc_targets_new.lock().unwrap().push(row(
         json!({"id": "t9", "name": "Desk", "host": "127.0.0.1", "port": 9000}),
     ));
-    world
-        .osc_targets_lost
-        .lock()
-        .unwrap()
-        .push("Lost".to_owned());
     let mut ed = insert_editor(&env, &world);
     let before = box_count(&env);
     let answer = parsed(&ed.insert_item("Short / long press", None, "s1"));

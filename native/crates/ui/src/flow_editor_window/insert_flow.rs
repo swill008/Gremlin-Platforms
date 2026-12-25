@@ -190,15 +190,7 @@ impl FlowEditor {
 
     /// The plan again with the planned choices.
     fn replan(&self, planned: &mut Planned) {
-        let plan = self.read(|m| {
-            plan_flow(
-                &planned.flow,
-                m,
-                &planned.facts,
-                &planned.at,
-                &planned.choices,
-            )
-        });
+        let plan = self.read(|m| plan_flow(&planned.flow, m, &planned.facts, &planned.choices));
         if let Some(plan) = plan {
             planned.plan = plan;
         }

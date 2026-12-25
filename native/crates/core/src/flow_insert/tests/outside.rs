@@ -96,7 +96,6 @@ fn plan(osc_address: &str) -> FlowPlan {
     let osc_row = doc(json!({"uid": "u1", "type": "button", "id": 1, "label": osc_address}));
     let target = doc(json!({"id": "t1", "name": "Mixer", "host": "192.168.1.20", "port": 9000}));
     let mut plan = FlowPlan {
-        name: "Toggle by mode".to_owned(),
         missing_logical: vec![("button".to_owned(), 3, LD_UID.to_owned())],
         osc_inputs: vec![osc_row],
         osc_targets: vec![target],
