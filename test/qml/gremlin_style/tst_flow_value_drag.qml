@@ -38,14 +38,14 @@ TestCase {
             function act(id, args) {
                 calls.push({ id: id, args: args })
                 if (id === "select.box")
-                    _ed.selectionJson = JSON.stringify({ boxes: [args.box], connections: [] })
+                    _ed.selectionJson = JSON.stringify({ boxes: [args.box], leaders: [] })
                 return ""
             }
 
             QtObject {
                 id: _ed
                 property string chartJson: ""
-                property string selectionJson: "{\"boxes\":[],\"connections\":[]}"
+                property string selectionJson: "{\"boxes\":[],\"leaders\":[]}"
                 property string lightsJson: ""
                 property string foundJson: ""
                 property string setupJson: ""
@@ -91,7 +91,7 @@ TestCase {
                            { key: "output", label: "Output", editor: "list" }],
                   points: [] }
             ],
-            connections: []
+            leaders: []
         })
     }
 

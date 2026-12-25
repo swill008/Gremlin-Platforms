@@ -33,7 +33,8 @@ Item {
     Rectangle {
         objectName: "flowRefusalTip"
         readonly property var drag: _tips.canvas.drag
-        visible: drag.kind === "connect" && drag.refused !== ""
+        // A drawn line or a dragged end over a target that does not fit (16 S79, L5).
+        visible: (drag.kind === "draw" || drag.kind === "end") && drag.refused !== ""
         // The drag's world point in the view (the canvas's worldToView).
         readonly property var at: _tips.canvas.worldToView(drag.x || 0, drag.y || 0)
         x: _tips.view.x + at.x + 14

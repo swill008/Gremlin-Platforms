@@ -44,7 +44,7 @@ TestCase {
             QtObject {
                 id: _ed
                 property string chartJson: ""
-                property string selectionJson: "{\"boxes\":[],\"connections\":[]}"
+                property string selectionJson: "{\"boxes\":[],\"leaders\":[]}"
                 property string lightsJson: ""
                 property string foundJson: ""
                 property string setupJson: ""
@@ -129,11 +129,11 @@ TestCase {
                 { id: "b3", kind: "map-to-vjoy", name: "Map to vJoy", line: "vJoy 1 · Button 3", mode: 0, binding: "s1",
                   place: { x: 704, y: 120 }, placed: false, keeps_running_while_paused: false, points: [] }
             ],
-            connections: [
-                { id: "c1", from: "s1", point: "", to: "b1", order: 0, loop_back: false },
-                { id: "c2", from: "s2", point: "", to: "b2", order: 0, loop_back: false, dim: true },
-                { id: "c3", from: "b1", point: "out", to: "b3", order: 0, loop_back: false },
-                { id: "c4", from: "b2", point: "out", to: "b3", order: 0, loop_back: false, dim: true }
+            leaders: [
+                { id: "c1", from: { box: "s1", point: "" }, to: { box: "b1" }, loose: false, order: 0, loop_back: false },
+                { id: "c2", from: { box: "s2", point: "" }, to: { box: "b2" }, loose: false, order: 0, loop_back: false, dim: true },
+                { id: "c3", from: { box: "b1", point: "out" }, to: { box: "b3" }, loose: false, order: 0, loop_back: false },
+                { id: "c4", from: { box: "b2", point: "out" }, to: { box: "b3" }, loose: false, order: 0, loop_back: false, dim: true }
             ]
         })
     }
@@ -183,10 +183,10 @@ TestCase {
 
     function test_the_other_modes_items_are_drawn_faint() {
         var faint = ["flowBox:s2", "flowBox:s5", "flowBox:b2", "flowBox:free/dev/button 9", "flowGate:s5/mode",
-                     "flowCentralGate:1:mode:", "flowInheritedChip", "flowConnection:c2", "flowRowLine:s2:0"]
+                     "flowCentralGate:1:mode:", "flowInheritedChip", "flowLeader:c2", "flowRowLine:s2:0"]
         for (var i = 0; i < faint.length; i++)
             fuzzyCompare(drawn(faint[i]).opacity, World.DIM_OPACITY, 1e-6, faint[i])
-        var normal = ["flowBox:s1", "flowBox:b1", "flowGate:s1/mode", "flowConnection:c1", "flowConnection:c3"]
+        var normal = ["flowBox:s1", "flowBox:b1", "flowGate:s1/mode", "flowLeader:c1", "flowLeader:c3"]
         for (var j = 0; j < normal.length; j++)
             compare(drawn(normal[j]).opacity, 1, normal[j])
     }
@@ -194,7 +194,7 @@ TestCase {
     function test_a_box_the_chosen_mode_reaches_stays_normal_and_a_line_from_a_faint_box_is_faint() {
         // b3 is reached from Default's b1 and Combat's b2: Rust leaves it normal (16 S69).
         compare(drawn("flowBox:b3").opacity, 1)
-        fuzzyCompare(drawn("flowConnection:c4").opacity, World.DIM_OPACITY, 1e-6)
+        fuzzyCompare(drawn("flowLeader:c4").opacity, World.DIM_OPACITY, 1e-6)
         // The mode tag and the live words are the box's own children: they fade with it.
         verify(drawn("flowBox:s2").modeTag === "Combat")
     }
@@ -203,12 +203,12 @@ TestCase {
         var c = JSON.parse(dimChart())
         c.modeFocus = ""
         function clear(list) { (list || []).forEach(function(e) { delete e.dim }) }
-        clear(c.bindings); clear(c.boxes); clear(c.central); clear(c.connections)
+        clear(c.bindings); clear(c.boxes); clear(c.central); clear(c.leaders)
         delete c.modes[1].inherited.dim
         win.ed.chartJson = JSON.stringify(c)
         wait(20)
         var names = ["flowBox:s2", "flowBox:b2", "flowGate:s5/mode", "flowCentralGate:1:mode:", "flowInheritedChip",
-                     "flowConnection:c2", "flowConnection:c4", "flowRowLine:s2:0"]
+                     "flowLeader:c2", "flowLeader:c4", "flowRowLine:s2:0"]
         for (var i = 0; i < names.length; i++)
             compare(drawn(names[i]).opacity, 1, names[i])
         compare(win.canvas.hitAt(104, 228).kind, "start")
@@ -257,13 +257,14 @@ TestCase {
     }
 
     function test_a_faint_box_is_no_target_for_a_connection_or_a_drop() {
-        // A connection drag from b1's out point let go over b2 (16 S78): nothing to connect to.
+        // A leader drawn from b1's out point let go over b2 (16 S78): nothing to connect to, the
+        // point over it is empty chart, so the leader keeps a free end (L5).
         var m = mouse()
         mousePress(m, 584, 68)
         for (var i = 1; i <= 4; i++)
             mouseMove(m, 584 - 20 * i, 68 + 40 * i, 0, Qt.LeftButton)
         mouseRelease(m, 504, 228)
-        compare(callsOf("connection.add").length, 0)
+        compare(callsOf("leader.draw").filter(function(c) { return c.args.to_box !== undefined }).length, 0)
         // A library row over s5's control box lands on blank canvas, not onto it (16 S200).
         compare(win.canvas.dropCheck("Map to vJoy", 104, 368).onto, "")
         compare(win.canvas.dropCheck("Map to vJoy", 104, 68).onto, "s1")

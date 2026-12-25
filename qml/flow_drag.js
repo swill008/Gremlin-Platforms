@@ -6,7 +6,7 @@
 .import "flow_hit.js" as Hit
 
 // The Binding Flow Editor's drags as a small state machine (16 S78, S79, S82,
-// S96, S200-S203). Pure: each step takes the state and answers the next one;
+// S96, S200-S203; leaders L1-L5, L12). Pure: each step takes the state and answers the next one;
 // a drag's end answers the declared action to run ({id, args}, R2) or null, so
 // the canvas runs at most one id per drag. Every x, y is a drawn place in chart
 // units (R4). Copied from rig_pointer.js (the move and drag state) and written
@@ -19,34 +19,57 @@ function idle() {
     return { kind: "" }
 }
 
-// A connection drag from an out point. `pending`: the binding the point
-// belongs to when it is a picked control with no binding yet (16 S63), as
-// {device, control, mode}; else null.
-function startConnect(from, point, pending, x, y) {
-    return { kind: "connect", reverse: false, into: "", from: from, point: point, pending: pending,
-             x0: x, y0: y, x: x, y: y, to: "", refused: "" }
+// A leader drawn from an out point (16 S78; L5): a line follows the pointer from the point.
+// `pending`: the binding the point belongs to when it is a picked control with no binding yet
+// (16 S63), as {device, control, mode}; else null.
+function startDraw(from, point, pending, x, y, scale) {
+    return { kind: "draw", reverse: false, into: "", from: from, point: point, pending: pending,
+             x0: x, y0: y, x: x, y: y, to: "", ring: null, refused: "", free: false,
+             started: false, scale: scale || 1 }
 }
 
-// A connection drawn the other way (16 S78): from the way in of box `into`
-// to a box's (or a control's box's) out point; the candidate under the pointer
-// fills `from`, `point` and `pending`.
-function startReverse(into, x, y) {
-    return { kind: "connect", reverse: true, into: into, from: "", point: "", pending: null,
-             x0: x, y0: y, x: x, y: y, to: "", refused: "" }
+// A leader drawn the other way (16 S78): from the way in of box `into` to a box's (or a
+// control's box's) out point; the candidate under the pointer fills `from`, `point` and
+// `pending`.
+function startDrawBack(into, x, y, scale) {
+    return { kind: "draw", reverse: true, into: into, from: "", point: "", pending: null,
+             x0: x, y0: y, x: x, y: y, to: "", ring: null, refused: "", free: false,
+             started: false, scale: scale || 1 }
 }
 
+// An end of leader `leader` dragged by its handle (L2, L5): `end` "output" | "input",
+// `attached` whether it is on a point now, `other` the end that stays ({box, point}, box "" when
+// free). The input end looks for a box's way in, the output end for an out point.
+function startEnd(leader, end, attached, other, x, y, scale) {
+    return { kind: "end", leader: leader, end: end, attached: !!attached, other: other || { box: "", point: "" },
+             reverse: end === "output", into: end === "output" ? (other ? other.box : "") : "",
+             from: end === "input" ? (other ? other.box : "") : "", point: end === "input" && other ? other.point : "",
+             pending: null, x0: x, y0: y, x: x, y: y, to: "", ring: null, refused: "", free: false,
+             started: false, scale: scale || 1 }
+}
+
+// A spine of leader `leader` dragged (L1, L12).
+function startSpine(leader, index, x, y, scale) {
+    return { kind: "spine", leader: leader, index: index, x0: x, y0: y, x: x, y: y,
+             started: false, scale: scale || 1 }
+}
+
+// The pointer at (x, y): the drag has started once it moved START_PX view pixels.
 function pointer(state, x, y) {
     var s = _copy(state)
     s.x = x
     s.y = y
+    if (s.scale !== undefined && (Math.abs(x - s.x0) * s.scale >= START_PX || Math.abs(y - s.y0) * s.scale >= START_PX))
+        s.started = true
     return s
 }
 
-// The other end under `hit` (flow_cull.js hitAt): {to, from, point, pending}
-// with `to` the box to highlight, or null. One way the end is another action
-// box; the other way a box or control's box with an out point, at the point
-// nearest the pointer. `modes` are chart_json's: a picked control's binding
-// goes in its own box's mode.
+// The other end under `hit` (flow_cull.js hitAt, never a leader's) for a draw or an end drag:
+// {to, from, point, pending, ring} with `to` the box to highlight and `ring` the point ringed
+// green (or red when refused), or null. One way the end is another action box's way in (its
+// point or its body); the other way a box or control's box with an out point, at the point
+// nearest the pointer. `modes` are chart_json's: a picked control's binding goes in its own
+// box's mode.
 function candidate(state, hit, layout, modes) {
     var n = hit.node
     if (!n)
@@ -54,7 +77,7 @@ function candidate(state, hit, layout, modes) {
     if (!state.reverse) {
         if (n.kind !== "box" || n.id === state.from)
             return null
-        return { to: n.id, from: state.from, point: state.point, pending: state.pending }
+        return { to: n.id, from: state.from, point: state.point, pending: state.pending, ring: Hit.inPoint(n, layout) }
     }
     if (n.id === state.into)
         return null
@@ -62,22 +85,28 @@ function candidate(state, hit, layout, modes) {
     if (!out)
         return null
     var pending = n.kind === "pending" ? pendingOf(n, modes) : null
-    return { to: n.id, from: pending ? "" : n.id, point: out.name, pending: pending }
+    if (pending && state.kind === "end")
+        return null
+    return { to: n.id, from: pending ? "" : n.id, point: out.name, pending: pending, ring: { x: out.x, y: out.y } }
 }
 
-// What checkConnection is asked for a candidate: [from, point, to], or null
-// (none, or a picked control with no binding yet: nothing to check).
+// What checkConnection is asked for a candidate: [from, point, to], or null (none, a picked
+// control with no binding yet, or an end whose other end is free: nothing to check).
 function checkArgs(state, cand) {
     if (!cand || cand.pending)
         return null
-    return [cand.from, cand.point, state.reverse ? state.into : cand.to]
+    var to = state.reverse ? state.into : cand.to
+    if (!cand.from || !to)
+        return null
+    return [cand.from, cand.point, to]
 }
 
-// Over a candidate (null for none) with the refusal sentence checkConnection
-// answered for it ("" when it fits, 16 S79).
+// Over a candidate (null for none) with the refusal sentence checkConnection answered for it
+// ("" when it fits, 16 S79).
 function over(state, cand, refused) {
     var s = _copy(state)
     s.to = cand ? cand.to : ""
+    s.ring = cand ? cand.ring : null
     s.refused = s.to ? (refused || "") : ""
     if (s.reverse) {
         s.from = cand ? cand.from : ""
@@ -87,18 +116,67 @@ function over(state, cand, refused) {
     return s
 }
 
-// The id a connection drag runs when the mouse is let go: none off a target
-// (16 S78, S200); on a red target `connection.add` all the same, which Rust
-// refuses with the sentence in the status bar and no step (16 S80, R3).
-function finishConnect(state) {
-    if (state.kind !== "connect" || !state.to)
+// Whether the pointer is over empty chart, where a free end can be let go (L2, L5).
+function overEmpty(state, empty) {
+    var s = _copy(state)
+    s.free = !!empty
+    return s
+}
+
+// The one call a draw runs when the mouse is let go (16 S78-S80; L5): on a box's way in (or
+// its out point the other way) `leader.draw` with both ends, and the place it was let go as the
+// let-go end's free place, so a refused fit leaves that end free there (Rust sends the sentence
+// to the status bar, 16 S80); on empty chart `leader.draw` with that end free; elsewhere none. A
+// picked control with no binding yet adds its binding on a box (`binding.add`, 16 S63) and has
+// no free end.
+function finishDraw(state) {
+    if (state.kind !== "draw" || !state.started)
         return null
-    var to = state.reverse ? state.into : state.to
+    var x = Math.round(state.x)
+    var y = Math.round(state.y)
     if (state.pending) {
+        if (!state.to)
+            return null
+        var into = state.reverse ? state.into : state.to
         return { id: "binding.add", args: { device: state.pending.device, control: state.pending.control,
-                                            mode: state.pending.mode, to: to } }
+                                            mode: state.pending.mode, to: into } }
     }
-    return { id: "connection.add", args: { from: state.from, point: state.point, to: to } }
+    if (!state.reverse) {
+        if (state.to)
+            return { id: "leader.draw", args: { from_box: state.from, from_point: state.point, to_box: state.to,
+                                                to_x: x, to_y: y } }
+        return state.free ? { id: "leader.draw", args: { from_box: state.from, from_point: state.point,
+                                                         to_x: x, to_y: y } } : null
+    }
+    if (state.to)
+        return { id: "leader.draw", args: { from_box: state.from, from_point: state.point, to_box: state.into,
+                                            from_x: x, from_y: y } }
+    return state.free ? { id: "leader.draw", args: { to_box: state.into, from_x: x, from_y: y } } : null
+}
+
+// The one call an end drag runs (L2, L5): on a box's way in (or out point) `leader.reconnect`
+// with the place let go, so a refused fit leaves the end free there; on empty chart
+// `leader.moveEnd` (an attached end is detached there); elsewhere, or a click, none.
+function finishEnd(state) {
+    if (state.kind !== "end" || !state.started)
+        return null
+    var x = Math.round(state.x)
+    var y = Math.round(state.y)
+    if (state.to) {
+        var args = { id: state.leader, end: state.end, box: state.to, x: x, y: y }
+        if (state.end === "output")
+            args.point = state.point
+        return { id: "leader.reconnect", args: args }
+    }
+    return state.free ? { id: "leader.moveEnd", args: { id: state.leader, end: state.end, x: x, y: y } } : null
+}
+
+// The one call a spine drag runs: `leader.spine.move` where it was let go (snapped by the canvas).
+function finishSpine(state) {
+    if (state.kind !== "spine" || !state.started)
+        return null
+    return { id: "leader.spine.move", args: { id: state.leader, index: state.index,
+                                              x: Math.round(state.x), y: Math.round(state.y) } }
 }
 
 // A move of `ids` (the selection, or the grabbed box alone) by the box
@@ -149,10 +227,7 @@ function startBand(x, y, add, scale) {
 }
 
 function bandTo(state, x, y) {
-    var s = pointer(state, x, y)
-    if (Math.abs(x - s.x0) * s.scale >= START_PX || Math.abs(y - s.y0) * s.scale >= START_PX)
-        s.started = true
-    return s
+    return pointer(state, x, y)
 }
 
 // A band that never grew is a click on empty chart: select nothing (unless
@@ -238,22 +313,32 @@ function handsOver(state, selected, outside) {
     return state.kind === "move" && state.started && selected > 0 && !!outside
 }
 
-// What a left press on `hit` (flow_cull.js hitAt) starts: {drag, call}, the
+// What a left press on `hit` (flow_leaders.js hitOver) starts: {drag, call}, the
 // call a select the press runs at once (or null). A press on a point draws a
-// connection (greyed while the profile runs, 16 S92); on a box or a control's
+// leader (greyed while the profile runs, 16 S92); on a box or a control's
 // box it selects it (unless Ctrl is held: that waits for the release) and
-// moves it with the selection; on a connection it selects it; on empty chart
-// it starts a band. `modes` are chart_json's.
+// moves it with the selection; on a leader it selects it, on a spine selects
+// the spine and drags it, on an end handle drags the end (an attached end not
+// while running: that removes a connection, 16 S92, S93); on empty chart it
+// starts a band. `modes` are chart_json's.
 function press(hit, running, selection, modes, add, wx, wy, scale) {
     if (hit.kind === "point") {
         if (running)
             return { drag: idle(), call: null }
         var n = hit.node
         var pending = n.kind === "pending" ? pendingOf(n, modes) : null
-        return { drag: startConnect(pending ? "" : n.id, hit.point, pending, wx, wy), call: null }
+        return { drag: startDraw(pending ? "" : n.id, hit.point, pending, wx, wy, scale), call: null }
     }
     if (hit.kind === "inpoint")
-        return { drag: running ? idle() : startReverse(hit.node.id, wx, wy), call: null }
+        return { drag: running ? idle() : startDrawBack(hit.node.id, wx, wy, scale), call: null }
+    if (hit.kind === "leaderEnd")
+        return { drag: running && hit.attached ? idle() : startEnd(hit.leader, hit.end, hit.attached, hit.other, wx, wy, scale),
+                 call: null }
+    if (hit.kind === "spine")
+        return { drag: startSpine(hit.leader, hit.index, wx, wy, scale),
+                 call: { id: "select.leader", args: { id: hit.leader, spine: hit.index } } }
+    if (hit.kind === "leader")
+        return { drag: idle(), call: { id: "select.leader", args: { id: hit.leader } } }
     var free = hit.kind === "pending" && !!hit.node.binding.free
     if (hit.kind === "box" || hit.kind === "start" || hit.kind === "gate" || hit.kind === "chip" || free) {
         // A gate and a mode's inherited chip are selected and moved as a box is
@@ -263,8 +348,6 @@ function press(hit, running, selection, modes, add, wx, wy, scale) {
         return _pressItem(id, { id: id, x: item.x, y: item.y, origin: item.origin }, selection, add,
                           wx, wy, scale)
     }
-    if (hit.kind === "connection")
-        return { drag: idle(), call: { id: "select.connection", args: { connection: hit.connection } } }
     // A Mode or Claim central box is selected and moved as a box is (16 S72,
     // question 37 a): its item id is "central/<id>", its drawn place a world
     // point. A Pause central box follows its Claim box and takes no press.
@@ -283,8 +366,12 @@ function press(hit, running, selection, modes, add, wx, wy, scale) {
 // box) to the selection, in a selection of several it selects the item alone.
 // `top`, `bottom`: a band's corners as drawn places.
 function release(state, add, selected, top, bottom) {
-    if (state.kind === "connect")
-        return finishConnect(state)
+    if (state.kind === "draw")
+        return finishDraw(state)
+    if (state.kind === "end")
+        return finishEnd(state)
+    if (state.kind === "spine")
+        return finishSpine(state)
     if (state.kind === "move") {
         if (state.started)
             return finishMove(state)
@@ -312,7 +399,15 @@ function doubleClick(hit) {
 // A path's own Mode or Claim gate offers Make a Central Box, a Mode or Claim
 // central box (or a point on it) Split into Gates (16 S70); a Pause gate, the
 // Pause central box (it follows its Claim box) and the folded chip have none.
+// A leader (its line, a spine or an end handle; contract Addendum A): {kind:
+// "leader", leader, segment?, spine?, x, y}, x, y the world point clicked.
 function menuContext(hit) {
+    if (hit.kind === "leader")
+        return { kind: "leader", leader: hit.leader, segment: hit.segment, x: hit.x, y: hit.y }
+    if (hit.kind === "spine")
+        return { kind: "leader", leader: hit.leader, spine: hit.index, x: hit.x, y: hit.y }
+    if (hit.kind === "leaderEnd")
+        return { kind: "leader", leader: hit.leader, x: hit.x, y: hit.y }
     if (hit.kind === "gate" && (hit.gate.gate === "mode" || hit.gate.gate === "claim"))
         return { kind: "gate", gate: hit.gate }
     if ((hit.kind === "central" || hit.kind === "centralPoint")
@@ -324,8 +419,6 @@ function menuContext(hit) {
         return { kind: hit.kind, node: hit.node }
     if (hit.kind === "inpoint")
         return { kind: "box", node: hit.node }
-    if (hit.kind === "connection")
-        return { kind: "connection", connection: hit.connection }
     if (hit.kind === "chart")
         return { kind: "chart", x: hit.x, y: hit.y }
     return null

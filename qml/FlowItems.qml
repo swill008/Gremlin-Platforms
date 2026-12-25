@@ -9,7 +9,7 @@ import "flow_world.js" as World
 // Every item of the Binding Flow Editor's chart, on one blank world plane with
 // no mode bands (16 S69, S74, S338; D-16-NO-BANDS): one layer at the world's
 // origin that draws each binding's control box, gates and boxes, the gates
-// drawn once, each child mode's inherited chip and the connections at their
+// drawn once, each child mode's inherited chip and the leaders at their
 // world points; an item can be moved anywhere. A control box names its mode
 // with a tag when the profile has two or more modes (FlowModeTag.qml). Only
 // what the canvas culled is made (16 S103): `made` is flow_cull.js visible()'s
@@ -65,24 +65,29 @@ Item {
         }
     }
 
+    // The leaders (L1-L5, L15): each drawn where its boxes are drawn now, so a box a drag moves
+    // takes its leaders with it (the canvas's lineOf(), flow_leaders.js).
     Repeater {
-        model: _items.made.connections
-        delegate: FlowConnection {
+        model: _items.made.leaders
+        delegate: FlowLeader {
             required property var modelData
-            connectionId: modelData.id
-            layout: _items.layout
+            line: _items.canvas.lineOf(modelData)
+            visible: line !== null
             opacity: World.opacityOf(modelData.dim)
+            layout: _items.layout
+            zoom: _items.canvas.zoom
             // A loop's uprights keep clear of the live words (flow_cull.js).
-            pts: modelData.c.loop_back
-                 ? Cull.loopClearOf(modelData.pts, _items.canvas.wordRects, _items.made, _items.layout)
-                 : modelData.pts
-            loopBack: !!modelData.c.loop_back
-            selected: _items.canvas.isConnectionSelected(modelData.id)
-            lit: _items.canvas.connectionLight(modelData.id).lit
-            value: _items.canvas.connectionLight(modelData.id).value
-            number: _items.canvas.numberOf(modelData.c)
-            pointLabel: _items.canvas.pointLabelOf(modelData.c)
-            shown: Cull.meets(_items.window, Cull.lineBounds(modelData.pts))
+            pts: !line ? []
+                 : line.loopBack ? Cull.loopClearOf(line.pts, _items.canvas.wordRects, _items.made, _items.layout)
+                 : line.pts
+            selected: _items.canvas.isLeaderSelected(modelData.id)
+            spine: _items.canvas.selectedSpine(modelData.id)
+            hover: _items.canvas.hoverLeader === modelData.id
+            lit: !loose && _items.canvas.connectionLight(modelData.id).lit
+            value: loose ? "" : _items.canvas.connectionLight(modelData.id).value
+            number: _items.canvas.numberOf(modelData)
+            pointLabel: _items.canvas.pointLabelOf(modelData)
+            shown: pts.length > 1 && Cull.meets(_items.window, Cull.lineBounds(pts))
             chip: _items.chips
         }
     }
@@ -186,7 +191,8 @@ Item {
             // A control box, a free or pending one, or a box (D-16-MODE-DIM).
             opacity: World.opacityOf(modelData.dim)
             layout: _items.layout
-            connections: _items.made.connections
+            // The drawn leaders: a point's name keeps off the line leaving it (G6).
+            connections: _items.canvas.leaderLines
             chip: _items.chips
             paused: _items.canvas.paused
             // FRAMES hook (pf9/frames, 16 S342): the canvas's movedPlace, so a frame's drag

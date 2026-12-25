@@ -5,7 +5,7 @@ import QtQuick
 import QtQuick.Controls
 
 import Gremlin.Style
-import "flow_cull.js" as Cull
+import "flow_leaders.js" as Leaders
 import "flow_hit.js" as Hit
 
 // How it flows (16 S163, S165, S166; contract B 3.4, B-Q2 a): a flow's boxes and connections
@@ -94,7 +94,7 @@ Item {
             var c = connections[i]
             var from = _boxById(c.from), to = _boxById(c.to)
             if (from && to)
-                out.push({ c: c, pts: Cull.pathOf(c, from, to, layout) })
+                out.push({ c: c, pts: Leaders.pathOf(c, from, to, layout) })
         }
         return out
     }

@@ -128,7 +128,7 @@ TestCase {
         var boxes = {}
         for (var i = 0; i < ids.length; i++)
             boxes[ids[i]] = true
-        return { boxIds: ids, boxes: boxes, connectionIds: [], connections: {} }
+        return { boxIds: ids, boxes: boxes, leaderIds: [], leaders: {}, spine: null }
     }
 
     function test_a_central_box_is_selected_and_moved_like_a_box() {
@@ -192,7 +192,7 @@ TestCase {
 
     function test_delete_of_central_boxes_alone_runs_while_the_profile_runs() {
         function win(running, boxes) {
-            return { editor: { running: running, selectionJson: JSON.stringify({ boxes: boxes, connections: [] }) } }
+            return { editor: { running: running, selectionJson: JSON.stringify({ boxes: boxes, leaders: [] }) } }
         }
         verify(FlowActions.canDelete(win(true, ["central/j1"])))
         verify(FlowActions.canDelete(win(true, ["central/j1", "central/j2"])))

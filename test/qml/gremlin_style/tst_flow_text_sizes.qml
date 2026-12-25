@@ -48,7 +48,7 @@ TestCase {
                 { id: "b2", kind: "map-to-vjoy", name: "Map to vJoy", line: "vJoy 2 · X Axis", mode: 0,
                   place: { x: 624, y: 60 }, placed: true, keeps_running_while_paused: false, points: [] }
             ],
-            connections: []
+            leaders: []
         })
     }
 
@@ -65,7 +65,7 @@ TestCase {
             QtObject {
                 id: _ed
                 property string chartJson: ""
-                property string selectionJson: "{\"boxes\":[],\"connections\":[]}"
+                property string selectionJson: "{\"boxes\":[],\"leaders\":[]}"
                 property string lightsJson: ""
                 property string foundJson: ""
                 property string setupJson: ""
