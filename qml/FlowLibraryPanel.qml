@@ -532,7 +532,7 @@ Item {
                     color: _row.isHeading ? Style.fgMuted : Style.fg
                 }
                 // A greyed row still shows its card and can be picked to read (16 S92); only its
-                // drag stops (S94). The drag starts at the handle (S202).
+                // drag stops (S94). The drag starts anywhere on the row (S202).
                 LibraryItemRow {
                     id: _item
                     anchors.fill: parent

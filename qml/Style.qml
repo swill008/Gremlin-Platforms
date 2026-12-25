@@ -244,6 +244,16 @@ Item {
     readonly property int menuBarW: dp(3)
     readonly property int menuIndent: dp(22)
 
+    // The Action Library window's details (16 S152, S162): the text and the How it flows
+    // diagram are 1.3 times the program's small sizes (gripe G5, question 63). One factor, so
+    // the name, the headings, the text and the diagram's notes stay in proportion.
+    readonly property real libraryDetailsScale: 1.3
+    readonly property int libraryDetailsText: dp(12 * libraryDetailsScale)
+    readonly property int libraryDetailsHeading: dp(13 * libraryDetailsScale)
+    readonly property int libraryDetailsName: dp(18 * libraryDetailsScale)
+    // The extra room above the list and above a section that follows the diagram (gripe G5).
+    readonly property int libraryDetailsGap: dp(20)
+
     // Various shared dimensions.
     property int tooltipMaxWidth: dp(500)
     property int tooltipDelayMs: 500

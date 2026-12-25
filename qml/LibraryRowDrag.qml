@@ -26,7 +26,7 @@ Item {
     property var row: null
     // What the drag shows: the row as drawn.
     property Item picture: null
-    // The handle's drag is under way (its MouseArea's drag.active).
+    // The row's drag is under way (its MouseArea's drag.active).
     property bool active: false
 
     readonly property var payload: LibraryDrag.payload(row)
@@ -43,13 +43,13 @@ Item {
     Drag.mimeData: LibraryDrag.mime(row)
     Drag.hotSpot.x: Style.dp(12)
     Drag.hotSpot.y: height / 2
-    // A system drag leaves the item where the handle moved it: back to the row.
+    // A system drag leaves the item where the drag moved it: back to the row.
     Drag.onDragFinished: {
         x = 0
         y = 0
     }
 
-    // The picture, before the drag starts (a press on the handle).
+    // The picture, before the drag starts (a press on the row).
     function grab() {
         if (!picture)
             return

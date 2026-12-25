@@ -327,10 +327,15 @@ def test_the_library_drag_is_a_system_drag_with_the_item_payload() -> None:
     assert "Drag.keys: [LibraryDrag.MIME]" in drag
     js = _code(_text("library_drag.js"))
     assert 'var MIME = "application/x-gremlin-library-item"' in js
-    # The one row of the window and the panel (contract B 2.1) owns the drag, from its handle.
+    # The one row of the window and the panel (contract B 2.1) owns the drag, from anywhere on the row (S202).
     item = _code(_text("LibraryItemRow.qml"))
     row = next(b for b in _blocks(item, "LibraryRowDrag") if "id: _rowDrag" in b)
-    assert "active: _handleArea.drag.active" in row and "row: _row.dragRow" in row
+    assert "active: _area.drag.active" in row and "row: _row.dragRow" in row
+    # G1.2 (question 67 a): no separate handle area; the row's one MouseArea fills the row and
+    # carries the drag target, so a press anywhere on the row can start the drag.
+    assert "_handleArea" not in item and "anchors.fill: _handle" not in item
+    area = next(b for b in _blocks(item, "MouseArea") if "id: _area" in b)
+    assert "anchors.fill: parent" in area and "drag.target:" in area
     panel = _code(_text("FlowLibraryPanel.qml"))
     assert "dragRow: _row.modelData.source" in next(_blocks(panel, "LibraryItemRow"))
     for name, src in (("FlowLibraryPanel.qml", panel), ("LibraryItemRow.qml", item)):

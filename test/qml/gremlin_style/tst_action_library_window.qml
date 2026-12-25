@@ -9,6 +9,7 @@
 // panel and the main window. Before this there was no window.
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Layouts
 import QtTest
 import "../../../qml"
 import "../../../qml/action_library_actions.js" as LibraryActions
@@ -161,7 +162,7 @@ TestCase {
     function test_a_long_name_is_cut_and_shown_in_full_on_hover() {
         var win = open()
         var l = JSON.parse(list)
-        var long = "A very long name for a flow that keeps on going, and going, well past the end of the row"
+        var long = "A very long name for a flow that keeps on going, and going, well past the end of the row, and then on and on through a second whole line of words, still going, never once stopping for breath, until it is far past any width"
         l.groups[2].rows[1].name = long
         win.library.listJson = JSON.stringify(l)
         waitForRendering(win.contentItem)
@@ -266,6 +267,104 @@ TestCase {
         keyClick(Qt.Key_X)
         field.editingFinished()
         compare(called(win, "describe"), ["describe file:Toggle.gflow Toggles.x"])
+    }
+
+    // The window's top-left corner of an item, in the window's content item.
+    function at(win, item) {
+        return item.mapToItem(win.contentItem, 0, 0)
+    }
+
+    // G5 (picture G5-proposed-C2, questions 63 and 64 c): the details and How it flows on the
+    // left, the list on the right at its own width. Find and Import Flow… share the right
+    // column's first row, just under the title bar; Show and Level share one row; Fits is under
+    // them at the column's full width; the list starts 20 (scaled) further down. On the old
+    // code the list was on the left, Import Flow… had a band of its own above everything, and
+    // Show and Level were on two rows.
+    function test_the_details_are_left_of_the_list_and_the_filters_are_compact() {
+        var win = open()
+        var details = named(win.contentItem, "actionLibraryDetails")
+        var column = named(win.contentItem, "actionLibraryListColumn")
+        var list = named(win.contentItem, "actionLibraryList")
+        var find = named(win.contentItem, "actionLibraryFind")
+        var imp = named(win.contentItem, "actionLibraryImport")
+        var show = named(win.contentItem, "actionLibraryShow:all")
+        var level = named(win.contentItem, "actionLibraryLevel:any")
+        var fits = named(win.contentItem, "actionLibraryFits")
+        verify(at(win, details).x + details.width <= at(win, column).x, "details left of the list")
+        verify(column.width < win.width / 2 + 100, "the list keeps its own width")
+        verify(Math.abs((at(win, find).y + find.height / 2) - (at(win, imp).y + imp.height / 2)) < 2,
+               "Find and Import Flow… are one row")
+        verify(at(win, find).x + find.width <= at(win, imp).x, "Import Flow… at the right of Find")
+        verify(at(win, find).y < Style.dp(20), "no empty band above Find")
+        verify(Math.abs((at(win, show).y + show.height / 2) - (at(win, level).y + level.height / 2)) < 2,
+               "Show and Level are one row")
+        verify(at(win, level).x > at(win, show).x + show.width, "Level at the right of Show")
+        verify(at(win, fits).y >= at(win, show).y + show.height, "Fits under Show and Level")
+        verify(fits.width > column.width * 0.7, "Fits is at the column's full width")
+        verify(at(win, list).y >= at(win, fits).y + fits.height + Style.libraryDetailsGap,
+               "20 (scaled) more room above the list")
+    }
+
+    // G5: the details' text and the diagram are 1.3 times the old size, from Style's tokens, and
+    // the diagram fills the details' width in its own shape; the section after the diagram has
+    // 20 (scaled) more room above it. On the old code the text was 12 and 13 and the diagram
+    // was never drawn larger than its own units.
+    function test_the_details_text_and_the_diagram_are_larger() {
+        var win = open()
+        compare(Style.libraryDetailsText, Style.dp(12 * 1.3))
+        compare(named(win.contentItem, "actionLibraryName").font.pixelSize, Style.libraryDetailsName)
+        compare(named(win.contentItem, "actionLibrarySectionText").font.pixelSize, Style.libraryDetailsText)
+        compare(named(win.contentItem, "actionLibrarySectionTitle").font.pixelSize, Style.libraryDetailsHeading)
+        var charts = all(win.contentItem, "actionLibraryFlowChart").filter(function(c) { return c.visible && c.width > 0 })
+        compare(charts.length, 1, "one visible chart, in the How it flows section")
+        var chart = charts[0]
+        verify(chart.fillWidth)
+        var drawing = named(chart, "libraryFlowChartDrawing")
+        verify(Math.abs(drawing.width - chart.width) < 2 || drawing.width >= chart.size.w * 2.9,
+               "the drawing fills the chart's width")
+        verify(drawing.width > Style.dp(300), "not a thin strip")
+    }
+
+    function test_the_section_after_the_diagram_has_more_room_above_it() {
+        var win = open()
+        win.library.detailsJson = JSON.stringify(Object.assign(JSON.parse(details), {
+            sections: [{ title: "How it flows", chart: true }, { title: "Settings you'll want to change",
+                                                                   text: "The threshold." }] }))
+        waitForRendering(win.contentItem)
+        var sections = all(win.contentItem, "actionLibrarySection")
+        compare(sections.length, 2)
+        compare(sections[0].Layout.topMargin, 0)
+        compare(sections[1].Layout.topMargin, Style.libraryDetailsGap)
+    }
+
+    // G1.2 (question 67 a): the whole row starts the drag, not only the dots; a click still
+    // selects. A press on the NAME is caught by the row's one MouseArea (the drag target is the
+    // row's LibraryRowDrag), and a press and release without a move is a click. On the old code
+    // the drag area covered the dots only, so a press on the name was a plain click area.
+    function test_a_press_on_the_row_name_starts_the_drag_and_a_click_selects() {
+        var win = open()
+        var row = rowItem(win, "Hold to repeat a key")
+        verify(row !== null)
+        var name = findChild(row, "libraryItemName")
+        var p = name.mapToItem(row, name.width / 2, name.height / 2)
+        verify(p.x > row.width * 0.1, "the press is on the name, away from the dots")
+        compare(row.area.width, row.width, "the area covers the whole row")
+        var clicks = []
+        row.clicked.connect(function() { clicks.push("clicked") })
+        mousePress(row, p.x, p.y)
+        verify(row.area.pressed, "the press on the name is the drag area's")
+        verify(row.area.drag.target !== null, "a left press carries the drag target")
+        compare(row.area.drag.target.objectName, "libraryRowDrag")
+        mouseRelease(row, p.x, p.y)
+        mousePress(row, p.x, p.y, Qt.RightButton)
+        compare(row.area.drag.target, null, "a right press starts no drag")
+        mouseRelease(row, p.x, p.y, Qt.RightButton)
+        clicks = []
+        mousePress(row, p.x, p.y)
+        mouseRelease(row, p.x, p.y)
+        compare(clicks, ["clicked"], "a click still selects")
+        row.canDrag = false
+        compare(row.area.drag.target, null, "a greyed row starts no drag")
     }
 
     function test_import_flow_with_a_path_imports_through_c_s_file_boxes() {

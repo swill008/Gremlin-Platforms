@@ -15,7 +15,9 @@ import "flow_hit.js" as Hit
 // words "open end" and its number badge; a box with a note has its number badge; the notes are
 // the numbered list beside the chart. The chart is the details' `chart` JSON (every place in
 // chart units, laid out by the editor's one layout rule in Rust); it is scaled down to the width
-// it is given, never up. `plainBox` (a Plain action, S166) draws only that box with its points.
+// it is given, never up, unless `fillWidth` is set: then it is scaled to fill that width in its
+// own shape (the Action Library window's details, 16 S163; up to three times, so a one-box flow
+// is not drawn huge). `plainBox` (a Plain action, S166) draws only that box with its points.
 Item {
     id: _chart
     objectName: "libraryFlowChart"
@@ -24,6 +26,10 @@ Item {
     property var chart: null
     // The details' `plainBox` ({name, points}) or null: the box alone, no chart (S166).
     property var plainBox: null
+    // True scales the drawing up as well as down, to fill the width (the details' How it flows).
+    property bool fillWidth: false
+    // The size of the notes' text.
+    property int textPx: Style.dp(12)
 
     readonly property var shown: chart ? chart : _ofPlainBox(plainBox)
     readonly property var layout: shown && shown.layout ? shown.layout : { box: { w: 160, h: 56 } }
@@ -32,8 +38,8 @@ Item {
     readonly property var connections: shown ? (shown.connections || []) : []
     readonly property var openEnds: shown ? (shown.openEnds || []) : []
     readonly property var notes: shown ? (shown.notes || []) : []
-    // Never drawn larger than the chart's own units.
-    readonly property real fit: size.w > 0 ? Math.min(1, width / size.w) : 1
+    // Never drawn larger than the chart's own units, unless it fills the width.
+    readonly property real fit: size.w > 0 ? Math.min(fillWidth ? 3 : 1, width / size.w) : 1
 
     implicitHeight: _flow.implicitHeight
     implicitWidth: size.w
@@ -224,7 +230,7 @@ Item {
                         text: String(modelData.text)
                         wrapMode: Text.Wrap
                         width: Math.min(implicitWidth, Math.max(Style.dp(120), _chart.width - Style.dp(40)))
-                        font.pixelSize: Style.dp(12)
+                        font.pixelSize: _chart.textPx
                         color: Style.fg
                     }
                 }
