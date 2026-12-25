@@ -90,6 +90,9 @@ Item {
     // it still shows the chart (_clampPan).
     property real panX: 0
     property real panY: 0
+    // A pan drag or a wheel/scroll pan has finished: the window tells the editor the pan (keepPan), so
+    // Save writes it with the view (V-QML; no timer).
+    signal panEnded()
     onPanXChanged: _recull(false)
     onPanYChanged: _recull(false)
     // The wheel's smooth zoom (the Device Mapping Editor's wheelBase at its default speed,
@@ -988,6 +991,7 @@ Item {
             var z = layout.zoom
             _wheelWant = Math.max(z.min / 100, Math.min(z.max / 100, from * Math.pow(wheelBase, dy)))
             _zoomTo(Zoom.clamp(_wheelWant * 100, layout), wheel.x, wheel.y)
+            panEnded()
             return
         }
         var steps = -(wheel.angleDelta.y || wheel.angleDelta.x) / 120
@@ -997,6 +1001,7 @@ Item {
         else
             panY -= by
         _clampPan()
+        panEnded()
     }
 
     Keys.onPressed: function(event) {
@@ -1293,8 +1298,8 @@ Item {
             _canvas.panX = grabX + mouse.x - startX
             _canvas.panY = grabY + mouse.y - startY
         }
-        onReleased: _canvas._clampPan()
-        onCanceled: _canvas._clampPan()
+        onReleased: { _canvas._clampPan(); _canvas.panEnded() }
+        onCanceled: { _canvas._clampPan(); _canvas.panEnded() }
     }
 
     // A drag is taken whole where it enters (16 S202, S204): the point it enters on lights only

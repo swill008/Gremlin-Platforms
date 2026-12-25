@@ -15,6 +15,7 @@ import "flow_actions.js" as FlowActions
 import "flow_library_actions.js" as FlowLibraryActions
 import "flow_make_actions.js" as FlowMakeActions
 import "flow_value_actions.js" as FlowValueActions
+import "flow_view_actions.js" as ViewActions
 import "flow_view_memory.js" as ViewMemory
 
 // The Binding Flow Editor (16 S54-S66, S83-S86, S92, S94; 01 S57, S261): one window for the
@@ -26,8 +27,9 @@ import "flow_view_memory.js" as ViewMemory
 // action of flow_actions.js through act(id, args) (R2). A box's settings open in a floating,
 // non-modal dialog inside the window (FlowBoxSettings, 05 S194). The window keeps its size
 // and place (ToolWindowMemory), and the Setup filter, Fade Highlights, Show Only a Mode, the
-// grid rows and the control it showed (WindowPlacement's tool row `binding-flow-editor`,
-// flow_view_memory.js), so it opens again as it was left.
+// grid rows (WindowPlacement's tool row `binding-flow-editor`,
+// flow_view_memory.js), so it opens again as it was left; the views (the one shown, each one's zoom, pan
+// and selection, the Overview's ticks) are the profile's (16 S55), the pan applied from `viewsJson`.
 //
 // SHELL's MainWindows.openBindingFlowEditor and HEALTH call showControl / showEverything; the
 // main window's Load, New, Recent and Quit call guardSettings (05 S26). Run just runs: it
@@ -99,14 +101,14 @@ ApplicationWindow {
 
     // ---- the window's members (addendum 2.2) -----------------------------------------------
 
-    // Shows one control (16 S142): "" or the object {error, code} (not_found, bad_args);
-    // raises the window and, once the chart is made again, scrolls its boxes into view.
+    // Shows one control (16 S142; opens or switches to its view, 59): "" or the object {error, code}
+    // (not_found, bad_args); raises the window and, once the chart is made again, scrolls its boxes
+    // into view.
     function showControl(device, control, mode) {
         _raise()
         var r = _parse(_editor.showControl(String(device), String(control), String(mode || "")))
         if (r !== null && typeof r === "object")
             return r
-        rememberShown({ device: String(device), control: String(control), mode: String(mode || "") })
         Qt.callLater(_bringShownIntoView)
         return ""
     }
@@ -120,6 +122,8 @@ ApplicationWindow {
                 ids.push(id)
         }
         _canvas.bringIntoView(ids)
+        // The pan it came to is the view's (the window tells the editor, as after a pan drag).
+        _editor.keepPan(Math.round(_canvas.panX), Math.round(_canvas.panY))
     }
 
     // Raises the window as it was left (16 S141): nothing in it changes.
@@ -250,10 +254,8 @@ ApplicationWindow {
         return act("box.add", { kind: tag }, "menu-item")
     }
 
-    // ---- the window memory: filter, Fade Highlights, Show Only a Mode, the control shown ----
+    // ---- the window memory: filter, Fade Highlights, Show Only a Mode, the grid ----
     // (16 S55, S141; D-16-MODE-DIM)
-
-    property var _shown: null
 
     // View › Grid, Snap to Grid and Snap to Entities (16 S59, D-16-NO-BANDS): the Flow Editor's
     // own, program-wide (answer 16 a), kept with the view as Fade Highlights is; the defaults are
@@ -279,29 +281,13 @@ ApplicationWindow {
         return ""
     }
 
-    function rememberShown(shown) {
-        _shown = shown
-        keepView()
-    }
-
-    // A Setup pick: a control row "<device>/<control>" is shown alone, a device row
-    // "<device>/" shows that device's controls (kept with control ""); a mode or output row
-    // only selects (16 S62, S63).
-    function rememberPick(row) {
-        if (row.indexOf("mode/") === 0 || row.indexOf("output/") === 0)
-            return
-        var at = row.indexOf("/")
-        if (at > 0)
-            rememberShown({ device: row.substring(0, at), control: row.substring(at + 1), mode: "" })
-    }
-
     // What is kept and how it is put back, Show Only a Mode with it: flow_view_memory.js.
     function keepView() {
-        _place.saveToolRowState("binding-flow-editor", JSON.stringify(ViewMemory.kept(_editor, _shown, _win)))
+        _place.saveToolRowState("binding-flow-editor", JSON.stringify(ViewMemory.kept(_editor, _win)))
     }
 
     function _restoreView() {
-        _shown = ViewMemory.restore(_editor, _parse(_place.toolRowState("binding-flow-editor")), _win)
+        ViewMemory.restore(_editor, _parse(_place.toolRowState("binding-flow-editor")), _win)
     }
 
     // A press at this window point is on the chart: not on a side panel or the box dialog.
@@ -323,6 +309,26 @@ ApplicationWindow {
         requestActivate()
     }
 
+    // The views (16 S55, S62; 89 a-99 a): the pan of the view shown is applied only when `serial`
+    // changes (a switch, an open, a close or a load), never on the editor's other changes; a pan
+    // that ends is told to the editor (keepPan) so Save writes it.
+    readonly property var viewsData: _parse(_editor.viewsJson) || ({})
+    property int _panSerial: -1
+    onViewsDataChanged: _applyPan()
+    function _applyPan() {
+        var p = ViewActions.panFor(viewsData, _panSerial)
+        if (!p)
+            return
+        _panSerial = p.serial
+        _canvas.panX = p.x
+        _canvas.panY = p.y
+    }
+
+    Connections {
+        target: _canvas
+        function onPanEnded() { _editor.keepPan(Math.round(_canvas.panX), Math.round(_canvas.panY)) }
+    }
+
     Connections {
         target: _editor
         function onOpenSettings(json) {
@@ -339,12 +345,6 @@ ApplicationWindow {
             _boxDialog.closeNow()
             _boxesDialog.closeNow()
         }
-        // A moved control the map switched to (16 S106, `switched`) is kept as shown.
-        function onFound() {
-            var f = _win._parse(_editor.foundJson)
-            if (f && f.switched)
-                _win.rememberShown({ device: String(f.device), control: String(f.control), mode: "" })
-        }
     }
 
     // ---- the action list (13 S118-S127, S161) ------------------------------------------------
@@ -359,6 +359,7 @@ ApplicationWindow {
         Commands.defineActions(_actions, FlowActions.list(_win).concat(FlowLibraryActions.list(_win), FlowMakeActions.list(_win), FlowValueActions.list(_win)))
         _panels.restore()
         _restoreView()
+        _applyPan()
         _tellGrid()
     }
 

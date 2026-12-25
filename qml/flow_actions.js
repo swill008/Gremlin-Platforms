@@ -11,6 +11,7 @@
 .import "flow_layout_actions.js" as LayoutActions
 .import "flow_unbound_actions.js" as UnboundActions
 .import "flow_clipboard_actions.js" as ClipboardActions
+.import "flow_view_actions.js" as ViewActions
 
 // The Binding Flow Editor's declared actions (13 S161, S168-S177; 16 S61): one list, written
 // once, that the window declares under its key `flowEditor` when it opens. Every menu row,
@@ -307,13 +308,7 @@ function list(w) {
           { args: [ arg("device", "string", true, "The device's GUID."),
                     arg("control", "string", true, "The control: \"<input type> <id>\" (\"button 3\") or its shown name."),
                     arg("mode", "string", false, "The mode; left out, the mode shown.") ] }),
-        a("show.everything", "Show Everything",
-          function() {
-              var r = answer(w.editor.showEverything())
-              if (r === undefined)
-                  w.rememberShown(null)
-              return r
-          }),
+        a("show.everything", "Show Everything", function() { return answer(w.editor.showEverything()) }),
         // View › Show Only a Mode (D-16-MODE-DIM): the other modes' items faint, nothing hidden and
         // nothing in the profile changed; kept with the view like Fade Highlights. Show Everything
         // leaves it as it is. A mode the profile lacks is Rust's not_found.
@@ -335,10 +330,7 @@ function list(w) {
             checked: function() { return String(w.editor.modeFocus || "") === "" } }),
         a("setup.select", "Pick in Setup",
           function(args) {
-              var r = answer(w.editor.setupSelect(String(args.row)))
-              if (r === undefined)
-                  w.rememberPick(String(args.row))
-              return r
+              return answer(w.editor.setupSelect(String(args.row)))
           },
           { args: [ arg("row", "string", true, "The Setup row's id: \"<device>/<control>\", \"<device>/\", \"mode/<name>\" or \"output/<name>\".") ] }),
         a("setup.filter", "Filter Setup",
@@ -638,4 +630,6 @@ function list(w) {
         // LG17 (78 a, 79 a): the right-click rows' Cut, Copy, Paste Here, formats, settings, picks
         // (flow_clipboard_actions.js).
         .concat(ClipboardActions.actions(w, arg, edit, answer))
+        // VIEWS (89 a-99 a): Open View, Switch View, Close View and Tick in the Overview (flow_view_actions.js).
+        .concat(ViewActions.actions(w, arg, answer))
 }

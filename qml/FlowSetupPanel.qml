@@ -10,6 +10,10 @@
 // holding its row open and the tree scrolls to it, with a green edge. A lit control's row lights
 // green with its path (16 S107, S112, D-16-LIGHTS-PER-CONTROL; when it goes out is the canvas's
 // FlowLive's, `litControls`).
+// The View dropdown at the top (FlowViewPicker.qml) lists the views; while the Overview is shown
+// (setupJson `overview`) each device, group, control, the Logical Device, Modes and Unbound row has
+// a tick box from its `tick` ("on", "off", "some") that runs overview.tick; a double-click on a
+// device or control row runs view.open (89 a-99 a).
 // Part of WindowBindingFlowEditor.qml (_setupPanel); names it uses are the window's.
 
 import QtQuick
@@ -53,6 +57,28 @@ Item {
         return null
     }
 
+    // The Overview is shown: its rows carry ticks (setupJson `overview`).
+    readonly property bool overview: data_.overview === true
+
+    // A row's tick state as the tree uses it: "on", "off", "some", or "" for no tick box (not the
+    // Overview, or a row with none).
+    function _tickOf(state) {
+        return overview && (state === "on" || state === "off" || state === "some") ? state : ""
+    }
+
+    // A click on a tick box: on unless it is all on; the Overview's rows only (overview.tick).
+    function tickRow(item) {
+        _win.act("overview.tick", { row: item.tickId, on: item.tick !== "on" })
+    }
+
+    // Double-click: that device's or control's view (view.open).
+    function openView(item) {
+        if (item.kind === "device")
+            _win.act("view.open", { device: item.device })
+        else if (item.kind === "control" && item.control)
+            _win.act("view.open", { device: item.device, control: item.control })
+    }
+
     function _isFolded(key, holdsPicked) {
         if (String(data_.find || "").length || filter === "notBound")
             return false
@@ -78,7 +104,8 @@ Item {
             var dFolded = _isFolded(String(dev.id), dHolds)
             out.push({ kind: "device", id: String(dev.id), text: String(dev.name), depth: 0,
                        key: String(dev.id), folded: dFolded, muted: dev.plugged === false,
-                       device: String(dev.id).replace(/\/$/, "") })
+                       device: String(dev.id).replace(/\/$/, ""),
+                       tick: _tickOf(dev.tick), tickId: String(dev.id) })
             if (dFolded)
                 continue
             var groups = dev.groups || []
@@ -88,14 +115,16 @@ Item {
                 var gHolds = rows.some(function(r) { return r.id === selected })
                 var gFolded = _isFolded(gKey, gHolds)
                 out.push({ kind: "group", id: "", text: String(groups[g].title), depth: 1, key: gKey,
-                           folded: gFolded, controls: rows.map(function(r) { return String(r.id) }) })
+                           folded: gFolded, controls: rows.map(function(r) { return String(r.id) }),
+                           tick: _tickOf(groups[g].tick), tickId: String(groups[g].id || gKey) })
                 if (gFolded)
                     continue
                 for (var r = 0; r < rows.length; r++)
                     out.push({ kind: "control", id: String(rows[r].id), text: String(rows[r].label), depth: 2,
                                bound: !!rows[r].bound,
                                device: rows[r].control !== undefined ? String(rows[r].device) : "",
-                               control: rows[r].control !== undefined ? String(rows[r].control) : "" })
+                               control: rows[r].control !== undefined ? String(rows[r].control) : "",
+                               tick: _tickOf(rows[r].tick), tickId: String(rows[r].id) })
             }
         }
         var lists = [["Modes", data_.modes || [], "label"], ["Outputs", data_.outputs || [], "name"]]
@@ -104,12 +133,15 @@ Item {
                 continue
             var hKey = "#" + lists[l][0]
             var hFolded = _isFolded(hKey, lists[l][1].some(function(m) { return m.id === selected }))
-            out.push({ kind: "heading", id: "", text: lists[l][0], depth: 0, key: hKey, folded: hFolded })
+            out.push({ kind: "heading", id: "", text: lists[l][0], depth: 0, key: hKey, folded: hFolded,
+                       tick: lists[l][0] === "Modes" ? _tickOf(data_.modesTick) : "",
+                       tickId: lists[l][0] === "Modes" ? "modes" : "" })
             if (hFolded)
                 continue
             for (var m = 0; m < lists[l][1].length; m++) {
                 var item = lists[l][1][m]
-                out.push({ kind: "row", id: String(item.id), text: String(item[lists[l][2]] || item.name), depth: 1 })
+                out.push({ kind: "row", id: String(item.id), text: String(item[lists[l][2]] || item.name), depth: 1,
+                           tick: _tickOf(item.tick), tickId: String(item.id) })
             }
         }
         // The Unbound group (16 S62; 64 a, 70 a): drawn last, each mode its rows of items no
@@ -119,14 +151,16 @@ Item {
             var uKey = "#Unbound"
             var uHolds = unbound.modes.some(function(m) { return (m.rows || []).some(function(r) { return r.id === selected }) })
             var uFolded = _isFolded(uKey, uHolds)
-            out.push({ kind: "heading", id: "", text: String(unbound.title), depth: 0, key: uKey, folded: uFolded })
+            out.push({ kind: "heading", id: "", text: String(unbound.title), depth: 0, key: uKey, folded: uFolded,
+                       tick: _tickOf(unbound.tick), tickId: "unbound" })
             if (!uFolded) {
                 for (var m = 0; m < unbound.modes.length; m++) {
                     var um = unbound.modes[m]
                     var umKey = uKey + "#" + String(um.mode)
                     var umHolds = (um.rows || []).some(function(r) { return r.id === selected })
                     var umFolded = _isFolded(umKey, umHolds)
-                    out.push({ kind: "group", id: "", text: String(um.title), depth: 1, key: umKey, folded: umFolded })
+                    out.push({ kind: "group", id: "", text: String(um.title), depth: 1, key: umKey, folded: umFolded,
+                               tick: _tickOf(um.tick), tickId: String(um.id || "") })
                     if (umFolded)
                         continue
                     for (var u = 0; u < um.rows.length; u++)
@@ -214,6 +248,11 @@ Item {
         anchors.margins: Style.dp(8)
         spacing: Style.dp(6)
 
+        FlowViewPicker {
+            Layout.fillWidth: true
+            win: _win
+        }
+
         TextField {
             id: _find
             objectName: "flowSetupFind"
@@ -294,9 +333,38 @@ Item {
                         onClicked: _setup.toggleFold(_row.modelData.key, _row.modelData.folded)
                     }
                 }
+                // The Overview's tick box (picture V3): on, off or some of its controls.
+                Rectangle {
+                    id: _tick
+                    objectName: "flowSetupTick:" + _row.modelData.tickId
+                    readonly property string tickState: _row.modelData.tick || ""
+                    visible: tickState.length > 0
+                    z: 2
+                    x: _arrow.x + Style.dp(16)
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: Style.dp(14)
+                    height: Style.dp(14)
+                    radius: Style.dp(2)
+                    color: tickState === "off" ? Style.clear : Style.accent
+                    border.width: Style.dp(1)
+                    border.color: tickState === "off" ? Style.fgMuted : Style.accent
+                    Label {
+                        anchors.centerIn: parent
+                        text: _tick.tickState === "on" ? "\u2713" : (_tick.tickState === "some" ? "\u2212" : "")
+                        font.pixelSize: Style.dp(11)
+                        color: Style.onColor
+                    }
+                    MouseArea {
+                        property string actionId: "flowEditor.overview.tick"
+                        anchors.fill: parent
+                        anchors.margins: -Style.dp(3)
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: _setup.tickRow(_row.modelData)
+                    }
+                }
                 Label {
                     objectName: "flowSetupRow"
-                    x: _arrow.x + Style.dp(16)
+                    x: _arrow.x + Style.dp(16) + (_tick.visible ? Style.dp(20) : 0)
                     width: parent.width - x - Style.dp(6)
                     anchors.verticalCenter: parent.verticalCenter
                     text: _row.modelData.text
@@ -360,6 +428,7 @@ Item {
                             _payload.snapOff = (mouse.modifiers & Qt.ControlModifier) !== 0
                     }
                     cursorShape: _row.modelData.id.length ? Qt.PointingHandCursor : Qt.ArrowCursor
+                    onDoubleClicked: _setup.openView(_row.modelData)
                     onClicked: {
                         if (_row.modelData.kind === "unbound")
                             _win.act("unbound.show", { id: _row.modelData.id })
