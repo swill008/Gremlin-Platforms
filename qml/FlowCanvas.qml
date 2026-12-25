@@ -72,6 +72,11 @@ Item {
     // loop's moved uprights), so nothing is cut at its right edge
     // (16 S105, S109), and at least the view.
     readonly property real chartWidth: _widthAt(zoom)
+    // The area that takes clicks, in the view's pixels: the whole view, and as far as the chart
+    // scrolls (16 S338). The chart's mouse area and Insert › Frame's drawing (16 S341) cover it;
+    // the world itself ends at the lowest item (stackHeight), so it is no measure of that.
+    readonly property real clickWidth: Math.max(_view.width, _view.contentWidth)
+    readonly property real clickHeight: Math.max(_view.height, _view.contentHeight)
 
     // State the gestures assign is kept in plain properties that are never
     // bound (`_set*`; a binding there would be overwritten by the first
@@ -725,8 +730,8 @@ Item {
         ScrollBar.horizontal: ScrollBar {}
 
         Rectangle {
-            width: Math.max(_view.width, _view.contentWidth)
-            height: Math.max(_view.height, _view.contentHeight)
+            width: _canvas.clickWidth
+            height: _canvas.clickHeight
             color: Style.bgWell
         }
 
@@ -734,8 +739,8 @@ Item {
             id: _mouse
             objectName: "flowCanvasMouse"
             property string noAction: "Each gesture on the chart runs its own declared flowEditor action through act()."
-            width: Math.max(_view.width, _view.contentWidth)
-            height: Math.max(_view.height, _view.contentHeight)
+            width: _canvas.clickWidth
+            height: _canvas.clickHeight
             acceptedButtons: Qt.LeftButton | Qt.RightButton
             hoverEnabled: true
             onPressed: function(mouse) {
@@ -794,6 +799,8 @@ Item {
                 selectedIds: Frames.selectedOf(_canvas.editor ? _canvas.editor.selectionJson : "")
                 zoom: _canvas.zoom
                 minSize: _canvas.layout.box
+                areaWidth: _canvas.clickWidth / _canvas.zoom
+                areaHeight: _canvas.clickHeight / _canvas.zoom
             }
 
             // Every item, at its world point (FlowItems.qml), over the frames.

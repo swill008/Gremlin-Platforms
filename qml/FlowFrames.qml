@@ -26,6 +26,11 @@ Item {
     property var minSize: ({ w: 160, h: 56 })
     // Insert › Frame was chosen: the next drag on the chart draws a frame (Esc drops it).
     property bool drawing: false
+    // Where that drag may start, chart units: the canvas's whole area that takes clicks
+    // (FlowCanvas.qml clickWidth, clickHeight; 16 S338), which reaches past this layer (the world
+    // ends at the lowest item).
+    property real areaWidth: 0
+    property real areaHeight: 0
     // The frame whose label is being typed ("" for none).
     property string renaming: ""
 
@@ -171,12 +176,14 @@ Item {
         }
     }
 
-    // Insert › Frame: the drag that draws the new frame, over the whole chart until it is let go.
+    // Insert › Frame: the drag that draws the new frame, over the whole chart until it is let go
+    // (below the lowest item too, and on an empty chart).
     MouseArea {
         id: _draw
         objectName: "flowFrameDraw"
         property string noAction: "Draws the new frame; letting go runs flowEditor.frame.add."
-        anchors.fill: parent
+        width: Math.max(_layer.width, _layer.areaWidth)
+        height: Math.max(_layer.height, _layer.areaHeight)
         visible: _layer.drawing
         enabled: _layer.drawing
         preventStealing: true

@@ -7,10 +7,11 @@
 // under every box, gate and connection, with its label on a tab at its top left; selected, it
 // shows eight handles; a double-click on the label starts its rename and Enter runs
 // flowEditor.frame.rename; Ctrl+drag on the tab runs one frame.move with `alone`; Insert ›
-// Frame's drag runs frame.add; while a frame is dragged every item it carries is drawn moved
-// (the boxes too, not only the gates); Delete takes a selection of frames alone while the
-// profile is running. Any QML warning fails the case. Every case fails on the old code:
-// FlowFrames.qml and FlowFrame.qml did not exist and the canvas drew no frame.
+// Frame's drag runs frame.add, from anywhere on the view (below the lowest item too); while a
+// frame is dragged every item it carries is drawn moved (the boxes too, not only the gates);
+// Delete takes a selection of frames alone while the profile is running. Any
+// QML warning fails the case. Every case fails on the old code: FlowFrames.qml and FlowFrame.qml
+// did not exist and the canvas drew no frame (each later case names its own old fault).
 import QtQuick
 import QtQuick.Controls
 import QtTest
@@ -263,6 +264,32 @@ TestCase {
         verify(adds[0].args.width >= 200 && adds[0].args.height >= 150)
         verify(!draw.visible, "one frame per Insert › Frame")
         compare(find("flowFrames").renaming, "f9")
+    }
+
+    // 16 S341 with S338 (the whole visible area takes clicks): Insert › Frame's drag may start
+    // below the lowest item, where the world (it ends at the chart's bounds) does not reach; it
+    // draws the frame there, not a selection band. Old code: the drawing filled the world only,
+    // so the press went to the chart's own mouse area, which started a selection band, ran no
+    // frame.add and left the drawing armed.
+    function test_insert_frame_draws_below_the_lowest_item() {
+        win.ed.chartJson = carriedChart()
+        var world = find("flowCanvasWorld")
+        var view = find("flowCanvasView")
+        tryCompare(world, "height", 300)
+        win.canvas.startFrame()
+        var draw = find("flowFrameDraw")
+        tryVerify(function() { return draw.visible })
+        var at = { x: 100, y: view.height - 120 }
+        var p = view.mapToItem(world, at.x, at.y)
+        verify(p.y > world.height + 50, "the press is well below the lowest item")
+        mouseDrag(view, at.x, at.y, 200, 80)
+        var adds = callsOf("frame.add")
+        compare(adds.length, 1)
+        verify(Math.abs(adds[0].args.x - p.x) <= 1 && Math.abs(adds[0].args.y - p.y) <= 1)
+        verify(adds[0].args.width >= 200 && adds[0].args.height >= 80)
+        verify(!draw.visible, "one frame per Insert › Frame")
+        compare(find("flowFrames").renaming, "f9")
+        verify(!find("flowBand").visible, "no selection band")
     }
 
     // 16 S342 (the approved picture: dragging the frame carries the boxes): while a frame is
