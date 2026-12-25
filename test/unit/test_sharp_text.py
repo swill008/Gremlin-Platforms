@@ -37,6 +37,8 @@ _MAP_TEXT = {
 # last gate went (fc68b8b95: the Pause gate is a gate of its own, 16 S75).
 # FlowFrame.qml's two are a labelled frame's label and the field it is typed
 # in (D-16-FRAMES); a text field counts as a Text here.
+# FlowCentralGate.qml's six are the title, state and count lines and a row's
+# left number, words and right number (16 S335; it had none until sharpgate).
 _CHART_TEXT = {
     "FlowBox.qml": 9,
     "FlowConnection.qml": 4,
@@ -44,6 +46,7 @@ _CHART_TEXT = {
     "FlowInheritedChip.qml": 2,
     "FlowModeTag.qml": 1,
     "FlowFrame.qml": 2,
+    "FlowCentralGate.qml": 6,
 }
 
 
