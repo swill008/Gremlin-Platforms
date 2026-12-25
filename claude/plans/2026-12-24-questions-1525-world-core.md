@@ -165,3 +165,4 @@ ANSWERED (~15:33 PC clock): "approved as recommended" = 4 a, 5 a, 18 a, 19 a. Bu
     (~19:26 the user: "let them finish" -> the build rehearsal resumed (wf_17eea42e-506) and the box's CHECKLIST restarted.)
 58. (19:22) Words round 3: claude/plans/2026-12-24-trial9-prep/WORDS-T9c.md (rows 27-98: Show Only a Mode, the Help fixes, 41 What's New lines; 37 a placeholder): a) (rec) approve as written / b) say which to change. OPEN.
     ANSWERED ~20:00: "a" = 58 a (words round 3, claude/plans/2026-12-24-trial9-prep/WORDS-T9c.md, approved as written; the glossary rows go on box/gloss).
+59. (~20:24) The drop fix (box/negdrop b4f5f290f) into trial 9? a) (rec) merge + test + warm rebuild before the post-build (15-20 min) / b) next build. ANSWERED ~20:27: "approved as recommended" = 59 a.
