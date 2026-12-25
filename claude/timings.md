@@ -3654,3 +3654,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-24 | lead: full suites pf9/t9s (staging) | full suites | 12-15 min | 11 min + QML | 18:21-18:33 |
 | 2026-12-24 | lead: release + behaviour pf9/t9s (j3b) | release build + behaviour | 6-17 min | ~7 min (behaviour 2m55s) | 18:27-18:34 |
 | 2026-12-24 | TRACE11 (Opus) + check (Sonnet): 4 picture differences classified | read-only scout + check | 7-16 min | 9 min wall (trace 4, check 2) | 18:26-18:35 |
+| 2026-12-24 | PRE-C (Opus) + PRE-S (Sonnet) pre-merges + 2 Sonnet checks | merge + QML/compile + tests | 15-30 min | 13 min wall (PRE-C 7, PRE-S 12) | 18:42-18:55 |
