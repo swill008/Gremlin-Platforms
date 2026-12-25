@@ -120,10 +120,10 @@ section 2); the code follows them.
 - **The View pass:** Dry Run works in any view; injecting on a control the view hides is impossible, since its boxes aren't drawn. Double-click in Setup (S229) still presses a hidden control.
 - **The logic checker:** a hint mark shows beside the lit path (S275). Amber now means Dry Run, so the checker's "Check this" mark must not be amber (the 125 knock-on).
 
-## 9. Logic checker (the other half of Stage 3): discussion open, parked with Dry Run
+## 9. Logic checker (the other half of Stage 3): DECIDED, parked with Dry Run
 
 The spec is 16 S257-S276 (20 statements; none built; Health's "Used twice" rule exists). The
-open questions as last asked (2026-12-25), each with the recommendation a):
+questions, all decided a) on 2026-12-25 (the user: "approved as recommended. save this as well for the token reset. update the living documetns for it too."):
 - 119 a: keep 4 hints (a Condition with nothing on false; a timing box fed by two controls; two controls on one output = Health's Used twice, one shared rule; one press reaching a box by two paths).
 - 120 a: add "doesn't work" marks for a loose leader and a loop with no Wait box. Health keeps listing them too, from one shared rule. This changes S268. The user asked how the checker relates to Health; the answer: neither writes to the other, and the spec only keeps them from disagreeing.
 - 121 a: Ignore This Hint / Stop Ignoring This Hint in the box's normal right-click (the one owner), not a separate menu on the mark.
@@ -134,4 +134,4 @@ open questions as last asked (2026-12-25), each with the recommendation a):
 - 127 a: Options › Hints › with a checkable row per kind.
 - 128 a: "Hints" counts the whole profile, plus "(1 hidden by this view)"; jumping to a hidden hint opens it in the Overview with its part checked back on.
 
-Its build follows Dry Run's.
+Its build follows Dry Run's (or goes first, being smaller: the user's choice at pick-up). Size (rough guess, no timing row): about a third of Dry Run; it reads the profile's connections only (no second engine) and builds on Health's existing Used twice rule; one pass like 2026-12-25's leaders/gates passes, about 30 min writing + 15-20 min build and install. Pick-up: pictures first (the marks: grey ! and red ✕; the Hints group in Setup; the right-click rows with Ignore and the fixes; Options › Hints ›), then spec changes (S257-S276: drop hint 4, add the two doesn't-work hints and S268's change, Ignore in the box's menu, the Hints group, Options › Hints, views, the fixes), contract, writers, one build.

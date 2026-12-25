@@ -1527,3 +1527,4 @@ PARKED: DRY RUN, design settled + pictures approved: claude/plans/2026-12-25-dry
 DECIDED TODAY (after section 39): 105 a re-scoped + 106 a (Rename/Save, accepted), 107 a audit (only Stage 3 unbuilt), 115 a tags, 116 a Unbound (N) counts rows, 117 a box writes Rename+Save, Dry Run 108-118 / 123 b / 129 b / 130-133 a, 135 a park.
 OPEN: words round (MERGE6 menu words/messages/Undo names, "Unbound item", Help "Unbound items and layouts", spec drafts, "Save Selection as Flow…"?, Ctrl+X/C/V?, View pass words incl. "Overview" vs the Device Library tab, the box's drop note sentence, the Rename/Save sentences when the box reports); to-dos 273-277, 279.
 USAGE: 96% at 14:23; everything done by 99% (user). Lean: one agent per job, no extras.
+- 14:32 Logic checker decided 119-122 + 124-128 a and parked with Dry Run (to-do 279; design file section 9; LG22). Size answered: about a third of Dry Run (rough guess). The user asked what tidying up remains.
