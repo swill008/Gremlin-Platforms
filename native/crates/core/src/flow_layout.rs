@@ -152,6 +152,9 @@ pub struct Laid {
     /// The central boxes the person placed that the layout kept off ([`LayoutInput::central`]):
     /// [`Laid::next_row`] counts them before the gates drawn once are gathered.
     pub joined: Vec<(Place, Size)>,
+    /// The boxes moved right to make room for a box the program added to their row (16 S99,
+    /// L16), each with its new place: the first layout keeps them (`ProfileModel::keep_room`).
+    pub room: Vec<(BoxId, Place)>,
 }
 
 /// One mode of the chart (16 S69, S73, S74): its name and, for a child mode, the bindings of its

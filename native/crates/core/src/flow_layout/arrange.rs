@@ -38,6 +38,8 @@ use crate::flow::{self, BoxId, Gate, Item, Place};
 /// A saved place is kept within this many chart units of the origin, so a damaged file's
 /// number can't overflow the sums below.
 const FAR: i32 = 1_000_000;
+/// How far right a box added to a drawn chain looks for a free spot on its row (L16).
+const FAR_COLUMNS: i32 = 4_096;
 
 /// Where the blocks whose control box has no place start their rows.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -71,6 +73,7 @@ pub(super) fn place(
         },
         order: Vec::new(),
         taken: Taken::of(input, &chips),
+        room: from == Start::BelowAll,
     };
     for mode in modes {
         // The mode's free control boxes (16 S63), each at its place.
@@ -186,6 +189,9 @@ struct Sheet {
     order: Vec<BoxId>,
     /// What covers the world plane and how low it reaches.
     taken: Taken,
+    /// The first layout (16 S99, L16): a box added to a drawn chain joins its row
+    /// ([`Sheet::join`]). Tidy lays its blocks out as today.
+    room: bool,
 }
 
 impl Sheet {
@@ -199,8 +205,29 @@ impl Sheet {
         mode: usize,
         origin: Place,
     ) -> Option<i32> {
-        let saved_of = |id: &str| input.placed.get(id).map(|place| near(*place));
+        // The boxes moved right to make room for one laid out here (L16) are drawn there.
+        let mut moved: HashMap<String, Place> = HashMap::new();
+        let saved_of = |moved: &HashMap<String, Place>, id: &str| {
+            moved
+                .get(id)
+                .copied()
+                .or_else(|| input.placed.get(id).map(|place| near(*place)))
+        };
         let step = row_step(input, block);
+        let row_col = |saved: Place| {
+            (
+                (saved.y - origin.y + step / 2).div_euclid(step),
+                (saved.x - origin.x + COLUMN / 2).div_euclid(COLUMN),
+            )
+        };
+        // The rows the block's drawn boxes use, for a new way out of one of them (L16).
+        let placed_rows = block
+            .visits
+            .iter()
+            .filter_map(|v| saved_of(&moved, &v.id))
+            .map(|saved| row_col(saved).0 + 1)
+            .max()
+            .unwrap_or(0);
         // Each member's row and last column; the last column used on each row.
         let mut at: HashMap<&str, (i32, i32)> = HashMap::new();
         let mut row_end: HashMap<i32, i32> = HashMap::new();
@@ -208,13 +235,64 @@ impl Sheet {
         let mut bottom: Option<i32> = None;
         for visit in &block.visits {
             let width = span(visit.is_start);
-            let (row, col, drawn) = match saved_of(visit.id.as_str()) {
-                Some(saved) => (
-                    (saved.y - origin.y + step / 2).div_euclid(step),
-                    (saved.x - origin.x + COLUMN / 2).div_euclid(COLUMN),
-                    saved,
-                ),
-                None => {
+            // A box the program added to a chain that is drawn (its parent has a place): it
+            // joins the parent's row (L16).
+            let joins = (self.room && !visit.is_start)
+                .then_some(visit.parent.as_deref())
+                .flatten()
+                .filter(|parent| saved_of(&moved, parent).is_some())
+                .and_then(|parent| at.get(parent).copied());
+            let (row, col, drawn) = match (saved_of(&moved, visit.id.as_str()), joins) {
+                (Some(saved), _) => {
+                    let (row, col) = row_col(saved);
+                    (row, col, saved)
+                }
+                (None, Some((parent_row, parent_end))) => {
+                    let first_way = row_end.get(&parent_row) == Some(&parent_end);
+                    let row = if first_way {
+                        parent_row
+                    } else {
+                        next_row.max(placed_rows)
+                    };
+                    let col = parent_end + 1;
+                    let after: Vec<(String, Place)> = if first_way {
+                        block
+                            .visits
+                            .iter()
+                            .filter(|v| !v.is_start && !at.contains_key(v.id.as_str()))
+                            .filter(|v| v.id != visit.id)
+                            .filter_map(|v| saved_of(&moved, &v.id).map(|p| (v.id.clone(), p)))
+                            .filter(|(_, p)| {
+                                let (r, c) = row_col(*p);
+                                r == row && c >= col
+                            })
+                            .collect()
+                    } else {
+                        Vec::new()
+                    };
+                    let (col, make_room) =
+                        self.join(input, &after, cells_of(origin, row, col, 1, step), col);
+                    for (id, from) in after.iter().filter(|_| make_room) {
+                        let to = Place {
+                            x: from.x.saturating_add(COLUMN),
+                            y: from.y,
+                        };
+                        self.taken.drawn(box_rect(to, 1, height_of(input, id)));
+                        self.laid.room.push((id.clone(), to));
+                        moved.insert(id.clone(), to);
+                    }
+                    let drawn = Place {
+                        x: origin.x.saturating_add(col.saturating_mul(COLUMN)),
+                        y: origin.y.saturating_add(row.saturating_mul(step)),
+                    };
+                    self.taken.add(cells_of(origin, row, col, 1, step));
+                    next_row = next_row.max(row + 1);
+                    let low = drawn.y.saturating_add(height_of(input, &visit.id));
+                    self.taken.reach(low);
+                    bottom = Some(bottom.map_or(low, |b| b.max(low)));
+                    (row, col, drawn)
+                }
+                (None, None) => {
                     let col = if visit.is_start {
                         0
                     } else {
@@ -264,6 +342,33 @@ impl Sheet {
             self.put(input, &visit.id, visit.is_start, drawn, mode, block);
         }
         bottom
+    }
+
+    /// The column a box the program added to a drawn chain joins at (L16), and whether the
+    /// boxes `after` it in that row move right one column to make room: `col`, the spot right
+    /// after the box it comes from, when nothing or only those boxes are there; else the next
+    /// free spot to the right on the same row. Never a row below everything.
+    fn join(
+        &self,
+        input: &LayoutInput,
+        after: &[(String, Place)],
+        cell: Rect,
+        col: i32,
+    ) -> (i32, bool) {
+        let theirs: Vec<Rect> = after
+            .iter()
+            .map(|(id, place)| box_rect(*place, 1, height_of(input, id)))
+            .collect();
+        if !self.taken.covers_except(cell, &theirs) {
+            return (col, self.taken.covers(cell));
+        }
+        let mut col = col;
+        let mut cell = cell;
+        while self.taken.covers(cell) && col < FAR_COLUMNS {
+            col += 1;
+            cell.x = cell.x.saturating_add(COLUMN);
+        }
+        (col, false)
     }
 
     fn put(
@@ -326,7 +431,7 @@ pub(super) fn height_of(input: &LayoutInput, id: &str) -> i32 {
 }
 
 /// A rectangle on the world plane.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) struct Rect {
     pub(super) x: i32,
     pub(super) y: i32,
@@ -439,10 +544,15 @@ impl Taken {
     }
 
     fn covers(&self, rect: Rect) -> bool {
+        self.covers_except(rect, &[])
+    }
+
+    /// [`Taken::covers`], leaving out the items drawn at exactly `except`.
+    fn covers_except(&self, rect: Rect, except: &[Rect]) -> bool {
         rect.rows().any(|row| {
             self.by_row
                 .get(&row)
-                .is_some_and(|rects| rects.iter().any(|r| r.meets(&rect)))
+                .is_some_and(|rects| rects.iter().any(|r| r.meets(&rect) && !except.contains(r)))
         })
     }
 }

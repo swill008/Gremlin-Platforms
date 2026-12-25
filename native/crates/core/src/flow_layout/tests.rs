@@ -911,3 +911,104 @@ fn five_hundred_placed_bindings_lay_out_within_the_proposed_figure() {
         );
     }
 }
+
+/// Two bindings laid out once: Button 1's s1 → a → c, Button 2's s2 → x below it; with `n`
+/// added to Button 1 by `chain` (its boxes), every other item keeps its first place.
+fn added_to_a_drawn_chain(chain: &[String]) -> (Laid, Laid) {
+    let before = Chart::new(profile(
+        &[
+            button(1, "Default", &[("s1", &["a"])]),
+            button(2, "Default", &[("s2", &["x"])]),
+        ],
+        &[
+            node("a", "smart-toggle", &[("out", "c")]),
+            node("c", "map-to-vjoy", &[]),
+            node("x", "map-to-vjoy", &[]),
+        ],
+        "<mode>Default</mode>",
+    ));
+    let first = before.laid();
+    let mut after = Chart::new(profile(
+        &[
+            button(1, "Default", &[("s1", &["a"])]),
+            button(2, "Default", &[("s2", &["x"])]),
+        ],
+        &[chain.to_vec(), vec![node("x", "map-to-vjoy", &[])]].concat(),
+        "<mode>Default</mode>",
+    ));
+    after.placed = first_places(&first);
+    let laid = after.laid();
+    (first, laid)
+}
+
+/// L16 a (2026-12-25, the user: "it shoudl have just been put into the row sequence
+/// instead."): a box inserted between two drawn boxes lands in their row at the spot it joins,
+/// and the boxes after it in that row move right one column; never below everything. Old code:
+/// the new box went to the first free row below every drawn item.
+#[test]
+fn an_inserted_box_joins_its_chains_row_and_the_boxes_after_it_move_right() {
+    let (first, laid) = added_to_a_drawn_chain(&[
+        node("a", "smart-toggle", &[("out", "n")]),
+        node("n", "smart-toggle", &[("out", "c")]),
+        node("c", "map-to-vjoy", &[]),
+    ]);
+    let (a, c) = (at(&first, "a"), at(&first, "c"));
+    assert_eq!(
+        at(&laid, "n"),
+        place(a.x + COLUMN, a.y),
+        "n joins a's row after a"
+    );
+    assert_eq!(
+        at(&laid, "c"),
+        place(c.x + COLUMN, c.y),
+        "c moved right to make room"
+    );
+    assert_eq!(laid.room, vec![("c".to_owned(), place(c.x + COLUMN, c.y))]);
+    assert_eq!(at(&laid, "x"), at(&first, "x"), "the other binding stays");
+}
+
+/// L16 a: a box added after the last box of a drawn chain lands right of it; nothing moves.
+#[test]
+fn a_box_added_after_the_last_box_lands_right_of_it() {
+    let (first, laid) = added_to_a_drawn_chain(&[
+        node("a", "smart-toggle", &[("out", "c")]),
+        node("c", "smart-toggle", &[("out", "n")]),
+        node("n", "map-to-vjoy", &[]),
+    ]);
+    let c = at(&first, "c");
+    assert_eq!(at(&laid, "n"), place(c.x + COLUMN, c.y));
+    assert!(laid.room.is_empty());
+}
+
+/// L16 a: when something else is in the way of the spot a box joins at, it takes the next free
+/// spot to the right on that row, not a row below everything.
+#[test]
+fn a_box_added_where_something_is_in_the_way_takes_the_next_free_spot_right() {
+    let before = Chart::new(profile(
+        &[button(1, "Default", &[("s1", &["a"])])],
+        &[node("a", "map-to-vjoy", &[])],
+        "<mode>Default</mode>",
+    ));
+    let first = before.laid();
+    let a = at(&first, "a");
+    let mut after = Chart::new(profile(
+        &[
+            button(1, "Default", &[("s1", &["a"])]),
+            button(2, "Default", &[("s2", &["x"])]),
+        ],
+        &[
+            node("a", "smart-toggle", &[("out", "n")]),
+            node("n", "map-to-vjoy", &[]),
+            node("x", "map-to-vjoy", &[]),
+        ],
+        "<mode>Default</mode>",
+    ));
+    after.placed = first_places(&first);
+    // Button 2's box was put by hand right after a.
+    after
+        .placed
+        .insert("x".to_owned(), place(a.x + COLUMN, a.y));
+    let laid = after.laid();
+    assert_eq!(at(&laid, "n"), place(a.x + 2 * COLUMN, a.y));
+    assert!(laid.room.is_empty(), "x is not n's chain: it doesn't move");
+}

@@ -40,6 +40,33 @@ impl ProfileModel {
         }
     }
 
+    /// Keeps the places of the boxes the first layout moved right to make room for a box the
+    /// program added to their row (16 S99, L16; `Laid::room`): a box with a saved place gets the
+    /// new one, a box laid out before gets it as its first place. A profile with no unsaved
+    /// change stays so, as with [`ProfileModel::keep_first_places`].
+    pub fn keep_room(&mut self, places: &[(String, crate::flow::Place)]) {
+        if places.is_empty() {
+            return;
+        }
+        let clean = self.saved_snapshot.is_some() && !self.looks_unsaved();
+        for (id, place) in places {
+            let saved = self
+                .box_index(id)
+                .map(|index| &mut self.doc.library[index])
+                .filter(|element| crate::flow::place_of(element).is_some());
+            match saved {
+                Some(element) => crate::flow::set_place(element, Some(*place)),
+                None => {
+                    self.first_places.insert(id.clone(), *place);
+                }
+            }
+        }
+        if clean {
+            let text = self.xml_text();
+            self.set_saved(text);
+        }
+    }
+
     /// The document as it is saved: an OSC input's uid worked out from its type and number
     /// (`InputItem.to_xml`) and the first places of items with no place of their own (16 S99:
     /// boxes, starts and inherited chips, a chip's with its lane) are applied on a copy.

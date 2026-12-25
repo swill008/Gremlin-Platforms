@@ -420,6 +420,8 @@ impl FlowEditor {
                 // Laid out once (16 S99): what was drawn for the first time stays there, kept by
                 // the profile's model whether or not this window stays open.
                 m.keep_first_places(&chart.fresh);
+                // L16: the boxes a box the program added pushed right in its row stay there.
+                m.keep_room(&chart.laid.room);
                 // 16 S97, S324: what comes from another profile lands below the boxes as drawn.
                 m.keep_drawn_heights(&chart.heights);
                 chart
