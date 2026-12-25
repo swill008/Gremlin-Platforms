@@ -11,8 +11,8 @@ arrowheads) and its spines wherever its `<connect>` travels: Device Pack export 
 import (and Restore Import), Save as Flow (and inserting that flow again, where the
 spines shift with the boxes), the Library's Swap backup (Make Active of it), and
 History (Restore). A loose (free-ended) leader travels only with the whole profile
-(file, Swap backup, History snapshot, Restore) and NOT in a Device Pack or a saved
-flow, like frames.
+(file, History snapshot, Restore) and NOT in a Device Pack, a saved flow or the Swap
+backup, like frames; a Swap moves it with its binding (D-16-LEADERS-SWAP-BACKUP).
 
 The program in test mode on a test copy, driven only through the control API and the
 declared ids; the files the program writes (the .gmap, the .gflow, the profile) are
@@ -411,12 +411,14 @@ def test_make_active_of_the_swap_backup_keeps_the_look_and_spines(
         need(program, "test.unplug", device=other)
 
 
-def test_a_swap_backup_with_a_loose_leader_gives_it_back_with_the_profile(
+def test_a_swap_keeps_a_loose_leader_on_its_binding_and_the_swap_backup_brings_none_back(
     ui: Ui, program: Program, tmp_path: Path
 ) -> None:
-    """Contract 2.2 (a loose leader travels with the whole profile, Swap backup
-    included): the loose leader drawn before a Swap is there after Make Active of
-    the backup, with its free end where it was."""
+    """16 S366, D-16-LEADERS-SWAP-BACKUP (user, 2026-12-25, question 32 a: "the loose
+    leader moves with X Axis to the new stick, still attached. The Swap backup saves
+    only the real setup"): after a Swap the loose leader drawn from a binding is still
+    attached to it, on the other stick; Make Active of the Swap backup brings the
+    stick's bindings back and no loose leader with them."""
     path = tmp_path / "Swap Loose.xml"
     _load(program, path, SWAP_PROFILE)
     plugged = need(
@@ -426,6 +428,7 @@ def test_a_swap_backup_with_a_loose_leader_gives_it_back_with_the_profile(
     try:
         starts = {
             "a1": _add(program, STICK_ID, 1, 1),
+            "a2": _add(program, STICK_ID, 2, 2),
             "b1": _add(program, other, 1, 3),
         }
         need(program, "profile.save")
@@ -440,11 +443,29 @@ def test_a_swap_backup_with_a_loose_leader_gives_it_back_with_the_profile(
             known = known_autosaves(program)
             swap_with_other(ui, program)
             backup = swap_backup_key(program, known)
-            lh.wait_until("the Swap", lambda: free not in leaders(ui))
-            make_active_autosave(ui, program, backup)
-            lh.wait_until("the backup", lambda: free in leaders(ui))
+            lh.wait_until("the Swap", lambda: _buttons_of(program) == [1])
+            ui.act(title, "flowEditor.show.everything")
+            assert starts["a1"] in _start_ids(program, other)
             got = leader(ui, free)
-            assert (looks_of(got), got["to"]) == want and got["loose"] is True
+            assert got["loose"] is True and got["from"].get("box") == starts["a1"], got
+            assert (looks_of(got), got["to"]) == want
+
+            make_active_autosave(ui, program, backup)
+            lh.wait_until("the backup", lambda: _buttons_of(program) == [1, 2])
+            ui.act(title, "flowEditor.show.everything")
+            mine = set(_start_ids(program, STICK_ID))
+            on_stick = [
+                x
+                for x in leaders(ui).values()
+                if x.get("loose") and x["from"].get("box") in mine
+            ]
+            assert on_stick == [], on_stick
     finally:
         need(program, "run.stop")
         need(program, "test.unplug", device=other)
+
+
+def _start_ids(program: Program, device: str) -> list[str]:
+    """The ids of a device's bindings (its starts, 16 S70)."""
+    rows = need(program, "bindings.list", device=device)["bindings"]
+    return [str(r["id"]) for r in rows]

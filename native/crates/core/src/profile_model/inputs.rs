@@ -133,7 +133,8 @@ impl ProfileModel {
 
     /// Removes these inputs of a device with their starts, as
     /// [`remove_start`](Self::remove_start) removes one: the boxes only their starts reach go
-    /// with them, and a box another start reaches stays (the one removal rule, 04 S71).
+    /// with them, and a box another start reaches stays (the one removal rule, 04 S71). A loose
+    /// leader on one of those starts goes too (16 D-16-LEADERS-SWAP-BACKUP).
     pub fn drop_inputs(&mut self, device_id: &str, doomed: &[InputKey]) {
         let device_id = normalize_uuid(device_id);
         let graph = self.flow_graph();
@@ -151,6 +152,9 @@ impl ProfileModel {
         }
         let starts: HashSet<String> = Self::start_ids(&removed).into_iter().collect();
         let boxes = self.owned_boxes(&graph, &starts, None);
+        self.doc
+            .leaders
+            .retain(|l| !starts.iter().any(|s| l.touches(s)));
         self.remove_boxes(&boxes);
         self.note_edit();
         self.sync();

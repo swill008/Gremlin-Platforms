@@ -345,6 +345,29 @@ fn deleting_a_box_takes_the_loose_leaders_on_it() {
 }
 
 #[test]
+fn dropping_an_input_takes_the_loose_leaders_on_its_starts() {
+    // User 2026-12-25 (question 32 a, D-16-LEADERS-SWAP-BACKUP): a start that goes with its input
+    // (a Library Make Active, a Device Pack import, a mode removed) takes its loose leaders, as
+    // remove_start does; one on a start that stays is kept. Fails on the old code: drop_inputs left
+    // the leader on a start the profile no longer has.
+    let mut m = model();
+    for from in ["s-btn", "s-axis"] {
+        m.draw_leader(
+            point(from, OUT),
+            InEnd::Free(AT),
+            LeaderLook::default(),
+            End::Input,
+            AT,
+        )
+        .unwrap();
+    }
+    let button = InputKey::new(STICK, InputType::JoystickButton, 1, "Default");
+    m.drop_inputs(STICK, &[button]);
+    assert_eq!(m.loose_leaders().len(), 1);
+    assert_eq!(m.loose_leaders()[0].out, point("s-axis", OUT));
+}
+
+#[test]
 fn a_loose_leader_from_a_start_is_saved_and_the_run_never_follows_it() {
     // L6: a free-ended leader carries nothing: the graph the Run builds from has no connection.
     let mut m = model();
