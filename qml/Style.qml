@@ -111,6 +111,8 @@ Item {
     // photos are dark), white text on see-through black.
     readonly property color photoButton: "#99000000"
     readonly property color photoButtonHover: "#CC000000"
+    // The Binding Flow Editor's move guide lines: the same green in both themes.
+    readonly property color moveGuide: "#22C55E"
     readonly property color onLight: "#111111"
     // Help search highlights, as a browser's find: the same in both themes.
     readonly property color findMatch: "#FDE68A"

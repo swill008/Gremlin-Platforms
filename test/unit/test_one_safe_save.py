@@ -66,6 +66,7 @@ ALLOWED: dict[str, str] = {
     "native/crates/core/src/config/loading.rs": (
         "keeps a damaged settings file aside as a .bad copy (a rename)"
     ),
+    "native/crates/core/src/action_library/store/move_with.rs": _MOVE,
     "native/crates/core/src/library/move_to.rs": _MOVE,
     "native/crates/core/src/module_folders.rs": _MOVE,
     "native/crates/core/src/module_pictures.rs": _MOVE,

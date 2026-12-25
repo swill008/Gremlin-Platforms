@@ -365,7 +365,7 @@ fn control(form: &str, name: &str) -> String {
         .unwrap_or_else(|| panic!("no control named {name} in its form"));
     let rest = &form[at..];
     let end = rest.find("onValueModified").unwrap_or(rest.len().min(900));
-    rest[..end].split_whitespace().collect::<Vec<_>>().join(" ")
+    gremlin_core::naming::clean(&rest[..end])
 }
 
 /// The number set by `name` as `name: 5` or `item.name = 5` (a word boundary before the name).

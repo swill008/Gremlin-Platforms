@@ -62,6 +62,7 @@ impl ActionLibrary {
         state.folder = new_folder.to_path_buf();
         let changed = self.rescan(state);
         if changed {
+            // LOCK-OK: rescan takes the guard by value and drops it before it returns (store.rs rescan), so no lock is held here
             (self.changed)();
         }
         Ok(moved)
@@ -76,6 +77,7 @@ impl ActionLibrary {
         }
         state.folder = moved.old;
         if self.rescan(state) {
+            // LOCK-OK: rescan takes the guard by value and drops it before it returns (store.rs rescan), so no lock is held here
             (self.changed)();
         }
     }
