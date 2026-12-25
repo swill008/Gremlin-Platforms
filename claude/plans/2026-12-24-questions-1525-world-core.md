@@ -150,3 +150,5 @@ ANSWERED (~15:33 PC clock): "approved as recommended" = 4 a, 5 a, 18 a, 19 a. Bu
 49. (replaces 46) Use in Flow Editor in the Action Library window: a) (rec) add it in trial 9 / b) take it out of the window's spec (docked panel + drag keep it). OPEN.
 50. A later build differing from the standard: a) (rec) the install pauses, side-by-sides to the user, accepted shots become the standard, rejected go on the fix list; live areas masked / b) any difference stops the install, standard updated only on the user's word. OPEN.
     47 still OPEN.
+51. (18:36 PC clock) 16 S99's "laid out once, when first shown": nbcore's B1 fix gives every item the full layout places a first place, also items a one-control view doesn't show, so adding a binding there can't move hidden items. Effect: showing one control writes places for every unplaced item at the next save (never marks the profile changed; History/diff skip places).
+    a) (rec) accept: S99 gains "an item gets its first place when any view first lays it out, shown or not" + its own test / b) revert to "when first shown" and find another way (more work). OPEN.
