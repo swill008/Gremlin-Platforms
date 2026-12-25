@@ -320,8 +320,7 @@ ApplicationWindow {
         if (!p)
             return
         _panSerial = p.serial
-        _canvas.panX = p.x
-        _canvas.panY = p.y
+        _canvas.placeView(p.x, p.y, p.zoom)
     }
 
     Connections {

@@ -68,9 +68,9 @@ mod tests_library;
 #[cfg(test)]
 mod tests_mode_focus;
 #[cfg(test)]
-mod tests_setup_claims;
+mod tests_setup_checks; // V-SETUP: the Overview's checkboxes in the Setup tree
 #[cfg(test)]
-mod tests_setup_ticks; // V-SETUP: the Overview's checkboxes in the Setup tree
+mod tests_setup_claims;
 #[cfg(test)]
 mod tests_sizes;
 #[cfg(test)]
@@ -130,7 +130,7 @@ pub const ZOOM_PERCENT: (i32, i32) = (10, 400);
 /// An edit with no open profile.
 pub const NO_PROFILE: &str = "No profile is open.";
 
-/// What the chart shows (16 S63; LG18): the Overview's ticked parts (`views.rs`), a device's
+/// What the chart shows (16 S63; LG18): the Overview's checked parts (`views.rs`), a device's
 /// controls (`control` "", a device view) or one control (a control view).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum View {
@@ -325,7 +325,7 @@ fn wall_ms(at: SystemTime) -> u64 {
 
 impl FlowEditor {
     /// A window opened as it was left: the profile's current view (16 S141), the Overview with
-    /// everything ticked the first time.
+    /// everything checked the first time.
     pub fn new(env: Arc<dyn FlowEditorEnv>) -> Self {
         let text_sizes = text_sizes::saved(&*env);
         let leader_defaults = leader_defaults::saved(&*env);
@@ -529,8 +529,8 @@ impl FlowEditor {
     pub fn setup_json(&self) -> String {
         let source = self.env.setup_source();
         let known = self.known();
-        let ticks = self.overview_ticks();
-        self.read(|m| setup::setup_json(&self.setup, &source, m, known.facts(), ticks))
+        let checks = self.overview_checks();
+        self.read(|m| setup::setup_json(&self.setup, &source, m, known.facts(), checks))
             .map_or_else(|| "{}".to_owned(), |v| v.to_string())
     }
 
@@ -1379,11 +1379,11 @@ impl FlowEditor {
         String::new()
     }
 
-    /// Whether the chart shows `control` of `device`: the Overview when it is ticked, that
+    /// Whether the chart shows `control` of `device`: the Overview when it is checked, that
     /// control, or all of that device's controls.
     fn shows(&self, device: &str, control: &str) -> bool {
         match &self.view {
-            View::Overview { hidden } => views::ticked(hidden, device, control, ""),
+            View::Overview { hidden } => views::checked(hidden, device, control, ""),
             View::Control {
                 device: d,
                 control: c,

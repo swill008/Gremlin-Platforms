@@ -177,7 +177,7 @@ impl FlowEditor {
     }
 
     /// What the chart is made with besides the profile: unbound items (the Overview's Unbound
-    /// tick, else Show Unbound Items) and the Default Layout (65 a, 69 a; contract 2.4).
+    /// check, else Show Unbound Items) and the Default Layout (65 a, 69 a; contract 2.4).
     pub fn view_options(&self) -> ViewOptions {
         ViewOptions {
             unbound: match &self.view {

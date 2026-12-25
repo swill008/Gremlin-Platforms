@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The views (16 S55, S59, S62, S63, S102; LG18 89 a-99 a; the View contract 2.4): the
-//! Overview, the first view of the Setup panel's View dropdown, which shows the ticked parts of
+//! Overview, the first view of the Setup panel's View dropdown, which shows the checked parts of
 //! the profile, and the control and device views opened from the Setup tree, each with its own
 //! zoom, pan and selection.
 //!
@@ -43,7 +43,7 @@ pub(super) struct Live {
 }
 
 impl View {
-    /// The Overview with everything ticked.
+    /// The Overview with everything checked.
     pub fn everything() -> View {
         View::Overview {
             hidden: Hidden::default(),
@@ -133,8 +133,8 @@ fn row_kind(row: &str) -> Option<ViewKind> {
     })
 }
 
-/// Whether the Overview's ticks show a control (`device` normalized) in `mode` ("" for any).
-pub(super) fn ticked(hidden: &Hidden, device: &str, control: &str, mode: &str) -> bool {
+/// Whether the Overview's checks show a control (`device` normalized) in `mode` ("" for any).
+pub(super) fn checked(hidden: &Hidden, device: &str, control: &str, mode: &str) -> bool {
     !hidden.devices.iter().any(|d| normalize_uuid(d) == device)
         && !hidden
             .controls
@@ -155,7 +155,7 @@ fn group_word(kind: InputType) -> &'static str {
     }
 }
 
-/// What a tick's row expands to: every device of the tree with its controls (all of them,
+/// What a check's row expands to: every device of the tree with its controls (all of them,
 /// whatever Find and the filter show) and the profile's modes.
 #[derive(Debug, Default)]
 pub(super) struct Parts {
@@ -222,9 +222,9 @@ fn set_controls(h: &mut Hidden, device: &str, all: &[String], these: &[String], 
     }
 }
 
-/// The Overview's ticks after `row` was ticked `on` (None toggles: a row that is on turns off,
+/// The Overview's checks after `row` was checked `on` (None toggles: a row that is on turns off,
 /// one off or partly on turns on); None when there is no such row (rows as contract 2.6).
-pub(super) fn tick_rows(
+pub(super) fn check_rows(
     hidden: &Hidden,
     row: &str,
     on: Option<bool>,
@@ -497,27 +497,27 @@ impl FlowEditor {
     /// A checkbox of the Overview (S62, 95 a; rows as contract 2.6): `state` "on", "off", or ""
     /// to toggle. It changes the Overview from any view; the map is drawn again when the
     /// Overview is shown.
-    pub fn tick(&mut self, row: &str, state: &str) -> String {
+    pub fn check(&mut self, row: &str, state: &str) -> String {
         let on = match state {
             "on" => Some(true),
             "off" => Some(false),
             "" => None,
-            _ => return self.refuse(format!("No tick state {state}.")),
+            _ => return self.refuse(format!("No checkbox state {state}.")),
         };
         self.keep_view();
         let source = self.env.setup_source();
         let known = self.known();
-        let ticked = self.change_views(|views, m| {
+        let checked = self.change_views(|views, m| {
             let first = views.list.first_mut()?;
             let ViewKind::Overview(hidden) = &first.kind else {
                 return None;
             };
             let parts = Parts::of(&source, m, known.facts());
-            let hidden = tick_rows(hidden, row, on, &parts)?;
+            let hidden = check_rows(hidden, row, on, &parts)?;
             first.kind = ViewKind::Overview(hidden.clone());
             Some((hidden, views.current == 0))
         });
-        match ticked {
+        match checked {
             None => self.refuse(NO_PROFILE.to_owned()),
             Some(None) => self.refuse(no_row(row)),
             Some(Some((hidden, shown))) => {
@@ -617,7 +617,7 @@ impl FlowEditor {
         }
     }
 
-    /// View › Show Everything (16 S63, 98 a): the Overview with everything ticked; the other
+    /// View › Show Everything (16 S63, 98 a): the Overview with everything checked; the other
     /// views stay open.
     pub fn show_everything(&mut self) -> String {
         self.keep_view();
@@ -698,7 +698,7 @@ impl FlowEditor {
     }
 
     /// The Overview's hidden parts while it is shown, for the Setup tree's checkboxes.
-    pub(super) fn overview_ticks(&self) -> Option<&Hidden> {
+    pub(super) fn overview_checks(&self) -> Option<&Hidden> {
         match &self.view {
             View::Overview { hidden } => Some(hidden),
             View::Control { .. } => None,
@@ -725,7 +725,7 @@ fn view_names(m: &ProfileModel, facts: &dyn Facts, kind: &ViewKind) -> (String, 
     }
 }
 
-/// What the Overview's ticks show: the devices of the bindings shown, the modes shown and the
+/// What the Overview's checks show: the devices of the bindings shown, the modes shown and the
 /// bindings shown (the status bar, 16 S66).
 pub(super) fn shown_counts(
     model: &ProfileModel,
@@ -736,7 +736,7 @@ pub(super) fn shown_counts(
         .starts()
         .iter()
         .filter(|s| {
-            ticked(
+            checked(
                 hidden,
                 &normalize_uuid(&s.device),
                 &start_control(s),

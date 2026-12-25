@@ -630,6 +630,6 @@ function list(w) {
         // LG17 (78 a, 79 a): the right-click rows' Cut, Copy, Paste Here, formats, settings, picks
         // (flow_clipboard_actions.js).
         .concat(ClipboardActions.actions(w, arg, edit, answer))
-        // VIEWS (89 a-99 a): Open View, Switch View, Close View and Tick in the Overview (flow_view_actions.js).
+        // VIEWS (89 a-99 a): Open View, Switch View, Close View and Select or Clear in the Overview (flow_view_actions.js).
         .concat(ViewActions.actions(w, arg, answer))
 }

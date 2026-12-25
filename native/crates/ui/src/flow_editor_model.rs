@@ -52,8 +52,9 @@ pub mod qobject {
         // Leaders (to-do 272 L13): Copy Format holds a format, so Paste Format is offered.
         #[qproperty(bool, leader_format_held, READ = get_leader_format_held, NOTIFY = changed)]
         #[qproperty(QString, clipboard_json, READ = get_clipboard_json, NOTIFY = changed)]
-        // The View dropdown (LG18; `flow_editor_window/views.rs`).
-        #[qproperty(QString, views_json, READ = get_views_json, NOTIFY = changed)]
+        // The View dropdown (LG18; `flow_editor_window/views.rs`). It holds the shown view's
+        // zoom, so a zoom step (which sends only `view_changed`) tells it too.
+        #[qproperty(QString, views_json, READ = get_views_json, NOTIFY = view_changed)]
         type FlowEditor = super::FlowEditorRust;
 
         fn get_title(self: &FlowEditor) -> QString;
@@ -124,7 +125,7 @@ pub mod qobject {
         #[qinvokable]
         fn close_view(self: Pin<&mut FlowEditor>, view: &QString) -> QString;
         #[qinvokable]
-        fn tick(self: Pin<&mut FlowEditor>, row: &QString, state: &QString) -> QString;
+        fn check(self: Pin<&mut FlowEditor>, row: &QString, state: &QString) -> QString;
         #[qinvokable]
         fn keep_pan(self: Pin<&mut FlowEditor>, x: i32, y: i32);
         #[qinvokable]

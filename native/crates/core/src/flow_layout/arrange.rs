@@ -846,7 +846,7 @@ fn start_rect(input: &LayoutInput, start: &str, at: Place) -> Rect {
 
 /// The free control boxes of `mode` the view shows (16 S63, D-16-FREE-CONTROL), by id, with
 /// their saved places, in id order: the views of everything and of their control (or of their
-/// device) draw them, and the Overview while their device, control and mode are ticked; a row's
+/// device) draw them, and the Overview while their device, control and mode are checked; a row's
 /// hover picture doesn't.
 fn free_in(input: &LayoutInput, mode: &str) -> Vec<(String, Place)> {
     let mut out: Vec<(String, Place)> = input

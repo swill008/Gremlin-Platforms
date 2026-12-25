@@ -30,6 +30,9 @@ RowLayout {
         }
     }
     readonly property var views: data_.views || []
+    // The editor's viewsJson as this item's text: what window.read gives for the view list (the
+    // current view, its zoom and pan, the open views and the serial; 13 S42, 16 S391).
+    readonly property string text: _picker.win ? String(_picker.win.editor.viewsJson || "") : ""
     // The names the dropdown holds, in its order (what a reader of the window sees).
     readonly property var names: views.map(function(v) { return String(v.name) })
     readonly property string current: String(data_.current || "overview")
@@ -78,9 +81,9 @@ RowLayout {
             objectName: "flowViewCurrent"
             anchors.left: parent.left
             anchors.leftMargin: Style.dp(8)
-            anchors.right: _chevron.left
-            anchors.rightMargin: Style.dp(4)
             anchors.verticalCenter: parent.verticalCenter
+            // Up to the chevron, 4 apart: a long name is cut there.
+            width: Math.min(implicitWidth, _chevron.x - Style.dp(12))
             text: _picker.currentName
             elide: Text.ElideRight
             font.pixelSize: Style.dp(12)
@@ -153,9 +156,10 @@ RowLayout {
                                 objectName: "flowViewName"
                                 anchors.left: parent.left
                                 anchors.leftMargin: Style.dp(26)
-                                anchors.right: _x.visible ? _x.left : parent.right
-                                anchors.rightMargin: Style.dp(4)
                                 anchors.verticalCenter: parent.verticalCenter
+                                // Up to the x (or the row's end), 4 apart: a long name is cut there.
+                                width: Math.min(implicitWidth,
+                                                (_x.visible ? _x.x : parent.width) - Style.dp(30))
                                 text: String(_entry.modelData.name)
                                 elide: Text.ElideRight
                                 font.pixelSize: Style.dp(12)

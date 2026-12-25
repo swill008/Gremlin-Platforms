@@ -281,7 +281,7 @@ pub struct Profile {
     /// `<frames>`, written only when there is one); a leader with both ends on points is a
     /// `<connect>`.
     pub leaders: Vec<crate::flow::LooseLeader>,
-    /// The Binding Flow Editor's views (16 S55, D-16-VIEWS): the Overview's ticks, the views
+    /// The Binding Flow Editor's views (16 S55, D-16-VIEWS): the Overview's checks, the views
     /// opened and the one shown (`<views>` after `<leaders>`, written only when not the default).
     /// A model keeps them outside its document (`ProfileModel::views`), so the text it compares
     /// never holds them; a file read and written outside a model keeps them.

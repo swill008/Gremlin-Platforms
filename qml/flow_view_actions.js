@@ -3,11 +3,12 @@
 
 .pragma library
 .import Gremlin.Menus 1.0 as Menus
+.import "row_lookup.js" as RowLookup
 
 // The Binding Flow Editor's view actions (16 S62, S63, S55; the user, 2026-12-25, 89 a-99 a;
-// 13 S169): `flowEditor.view.open`, `view.switch`, `view.close` and `overview.tick`, written
+// 13 S169): `flowEditor.view.open`, `view.switch`, `view.close` and `overview.check`, written
 // once; flow_actions.js list() puts them in the window's one list (13 S161). Which views are
-// open, what each keeps (zoom, pan, selection) and what the Overview ticks hide are Rust's
+// open, what each keeps (zoom, pan, selection) and what the Overview checks hide are Rust's
 // (flow_editor_window/views.rs); each run only calls the editor by the contract's name and
 // answers with what it gives (R3: "" is done, a sentence is a refusal). The calls that leave a
 // view carry the canvas's pan so the view keeps it. Looking: all four work while the profile
@@ -36,19 +37,13 @@ function views(w) {
     return _json(w.editor.viewsJson) || { current: "overview", views: [] }
 }
 
-function _same(a, b) {
-    return String(a).trim().toLowerCase() === String(b).trim().toLowerCase()
-}
-
-// The device the Setup tree lists by id or shown name (any case): its row {id, name, groups}, or
-// null.
+// The devices the Setup tree lists by id or shown name (any case; RowLookup's rule: an id
+// first, else the names): their rows {id, name, groups}.
 function _device(setup, name) {
     var devices = (setup.devices || []).concat(setup.logical ? [setup.logical] : [])
-    var bare = String(name).replace(/\/$/, "")
-    var found = devices.filter(function(d) {
-        return _same(String(d.id).replace(/\/$/, ""), bare) || _same(d.name, name)
-    })
-    return found.length ? found : []
+    return RowLookup.all(devices, String(name).replace(/\/$/, ""),
+                         function(d) { return String(d.id).replace(/\/$/, "") },
+                         function(d) { return d.name })
 }
 
 // The row a view.open names, "<device id>/" or "<device id>/<control text>", worked out from the
@@ -70,15 +65,15 @@ function rowFor(w, device, control) {
     var rows = []
     ;(d.groups || []).forEach(function(g) { rows = rows.concat(g.rows || []) })
     var text = String(control).trim()
-    var byText = rows.filter(function(r) { return r.control !== undefined && _same(r.control, text) })
-    if (byText.length === 1)
-        return id + String(byText[0].control)
-    var byName = rows.filter(function(r) { return r.control !== undefined && _same(r.label, text) })
-    if (byName.length === 1)
-        return id + String(byName[0].control)
-    if (byName.length > 1)
-        throw Menus.Commands.fail("bad_args", byName.length + " controls on " + d.name + " are called " + text + ": "
-                                  + byName.map(function(r) { return r.control }).join(", ") + ".")
+    // The control by its text ("button 3") first, else by its shown name (RowLookup's rule).
+    var found = RowLookup.all(rows.filter(function(r) { return r.control !== undefined }), text,
+                              function(r) { return String(r.control) },
+                              function(r) { return r.label })
+    if (found.length === 1)
+        return id + String(found[0].control)
+    if (found.length > 1)
+        throw Menus.Commands.fail("bad_args", found.length + " controls on " + d.name + " are called " + text + ": "
+                                  + found.map(function(r) { return r.control }).join(", ") + ".")
     // Keys and the Logical Device's controls are not all listed: Rust's open_view checks them.
     if (/^[a-z]+ \d+$/i.test(text))
         return id + text.toLowerCase()
@@ -110,22 +105,22 @@ function actions(w, arg, answer) {
         a("view.close", "Close View",
           function(args) { return answer(w.editor.closeView(String(args.view))) },
           { args: [ arg("view", "string", true, "An open view's id; the Overview can't be closed.") ] }),
-        a("overview.tick", "Tick in the Overview",
+        a("overview.check", "Select or Clear in the Overview",
           function(args) {
               var state = args.on === undefined || args.on === null ? "" : (args.on ? "on" : "off")
-              return answer(w.editor.tick(String(args.row), state))
+              return answer(w.editor.check(String(args.row), state))
           },
-          { args: [ arg("row", "string", true, "A Setup row's tick id: \"<device>/\", \"<device>#<Axes|Buttons|Hats>\", \"<device>/<control>\", \"mode/<name>\", \"modes\", \"unbound\" or \"unbound-mode/<mode>\"."),
+          { args: [ arg("row", "string", true, "A Setup row's checkbox id: \"<device>/\", \"<device>#<Axes|Buttons|Hats>\", \"<device>/<control>\", \"mode/<name>\", \"modes\", \"unbound\" or \"unbound-mode/<mode>\"."),
                     arg("on", "bool", false, "On or off; left out, it flips.") ] })
     ]
 }
 
 // The pan the window applies for `viewsJson`'s data, or null: only when `serial` is not the one
-// last applied (`seen`; a switch, an open, a close or a load), never on the editor's other changes.
-// -> {serial, x, y}
+// last applied (`seen`; a switch, an open, a close or a load), never on the editor's other changes,
+// with the zoom the view is shown at. -> {serial, x, y, zoom}
 function panFor(data, seen) {
     var s = data ? data.serial : undefined
     if (typeof s !== "number" || s === seen)
         return null
-    return { serial: s, x: Number(data.panX) || 0, y: Number(data.panY) || 0 }
+    return { serial: s, x: Number(data.panX) || 0, y: Number(data.panY) || 0, zoom: Number(data.zoom) || 100 }
 }

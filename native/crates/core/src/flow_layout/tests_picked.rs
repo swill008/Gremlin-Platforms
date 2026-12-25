@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Overview with parts unticked (`Shown::Picked`; 16 S62, S63; the View pass, 2026-12-25,
-//! 89 a-99 a): the view of everything less the unticked devices, controls and modes, with
-//! Unbound and each of its mode groups by their own ticks. Old code had no `Shown::Picked` (the
+//! The Overview with parts unchecked (`Shown::Picked`; 16 S62, S63; the View pass, 2026-12-25,
+//! 89 a-99 a): the view of everything less the unchecked devices, controls and modes, with
+//! Unbound and each of its mode groups by their own checks. Old code had no `Shown::Picked` (the
 //! views were everything, one control or device, and a hover picture), so no view could leave a
 //! device, a control or a mode out of the whole map: every test here fails to build on it, and
-//! the behaviour each one pins (what an unticked part leaves out) did not exist.
+//! the behaviour each one pins (what an unchecked part leaves out) did not exist.
 
 use std::collections::HashMap;
 
@@ -128,10 +128,10 @@ fn strings(of: &[&str]) -> Vec<String> {
     of.iter().map(|text| (*text).to_owned()).collect()
 }
 
-/// 95 a: nothing unticked (Unbound ticked) draws what the view of everything draws, every item
+/// 95 a: nothing unchecked (Unbound checked) draws what the view of everything draws, every item
 /// where the view of everything puts it.
 #[test]
-fn the_overview_with_nothing_unticked_draws_the_view_of_everything() {
+fn the_overview_with_nothing_unchecked_draws_the_view_of_everything() {
     let chart = Chart::new();
     let everything = lay_out(&chart.input(Shown::Everything, true));
     let picked = chart.picked(Picked::default(), true);
@@ -142,10 +142,10 @@ fn the_overview_with_nothing_unticked_draws_the_view_of_everything() {
     assert_eq!(picked.modes, everything.modes);
 }
 
-/// An unticked device leaves out its bindings, the boxes they reach, its free control boxes and
+/// An unchecked device leaves out its bindings, the boxes they reach, its free control boxes and
 /// the inherited chip's names of its bindings; its device id may be spelled another way.
 #[test]
-fn an_unticked_device_leaves_its_bindings_boxes_and_free_boxes_out() {
+fn an_unchecked_device_leaves_its_bindings_boxes_and_free_boxes_out() {
     let chart = Chart::new();
     let laid = chart.picked(
         Picked {
@@ -163,9 +163,9 @@ fn an_unticked_device_leaves_its_bindings_boxes_and_free_boxes_out() {
     assert_eq!(names, ["s1"]);
 }
 
-/// An unticked control leaves out that control only (its device's other controls stay).
+/// An unchecked control leaves out that control only (its device's other controls stay).
 #[test]
-fn an_unticked_control_leaves_only_that_control_out() {
+fn an_unchecked_control_leaves_only_that_control_out() {
     let chart = Chart::new();
     let laid = chart.picked(
         Picked {
@@ -177,11 +177,11 @@ fn an_unticked_control_leaves_only_that_control_out() {
     assert_eq!(ids(&laid), ["c", "s2", "s3", "theirs"]);
 }
 
-/// 96 a: an unticked mode is hidden in the Overview: its bindings, the boxes they reach, its
+/// 96 a: an unchecked mode is hidden in the Overview: its bindings, the boxes they reach, its
 /// unbound items and its inherited chip; the mode keeps its place in the list (members index
 /// it) and the other modes draw as before.
 #[test]
-fn an_unticked_mode_leaves_its_bindings_unbound_items_and_chip_out() {
+fn an_unchecked_mode_leaves_its_bindings_unbound_items_and_chip_out() {
     let chart = Chart::new();
     let everything = lay_out(&chart.input(Shown::Everything, true));
     let combat_of = |laid: &Laid| laid.modes.iter().find(|m| m.mode == "Combat").cloned();
@@ -195,7 +195,7 @@ fn an_unticked_mode_leaves_its_bindings_unbound_items_and_chip_out() {
     );
     let shown = ids(&laid);
     for gone in ["s3", "c", "lone"] {
-        assert!(!shown.contains(&gone), "{gone} is in the unticked mode");
+        assert!(!shown.contains(&gone), "{gone} is in the unchecked mode");
     }
     for kept in ["s1", "a", "s2", "theirs", "head", "tail", "w1", "w2"] {
         assert_eq!(laid.places.get(kept), everything.places.get(kept), "{kept}");
@@ -205,19 +205,19 @@ fn an_unticked_mode_leaves_its_bindings_unbound_items_and_chip_out() {
     assert!(combat.inherited.is_empty() && combat.inherited_place.is_none());
 }
 
-/// A free control box and the unbound boxes are unbound items: with Unbound unticked the
+/// A free control box and the unbound boxes are unbound items: with Unbound unchecked the
 /// Overview leaves them all out (the bindings stay).
 #[test]
-fn an_unticked_unbound_leaves_every_unbound_item_out() {
+fn an_unchecked_unbound_leaves_every_unbound_item_out() {
     let laid = Chart::new().picked(Picked::default(), false);
     assert_eq!(ids(&laid), ["a", "c", "s1", "s2", "s3", "theirs"]);
     assert!(laid.free.is_empty());
 }
 
-/// Each mode group of Unbound by its own tick: a group of boxes goes by the mode Setup lists it
+/// Each mode group of Unbound by its own check: a group of boxes goes by the mode Setup lists it
 /// under (its head's lane, else the first mode), a free control box by its own mode.
 #[test]
-fn an_unticked_mode_group_of_unbound_leaves_that_modes_unbound_items_out() {
+fn an_unchecked_mode_group_of_unbound_leaves_that_modes_unbound_items_out() {
     let chart = Chart::new();
     let no_combat = chart.picked(
         Picked {
@@ -247,10 +247,10 @@ fn an_unticked_mode_group_of_unbound_leaves_that_modes_unbound_items_out() {
     assert!(no_default.free.is_empty(), "the free box is in Default");
 }
 
-/// Tidy Everything in the Overview with parts unticked lays out the shown items only and starts
-/// where they are drawn (the Control branch): an unticked binding keeps its place.
+/// Tidy Everything in the Overview with parts unchecked lays out the shown items only and starts
+/// where they are drawn (the Control branch): an unchecked binding keeps its place.
 #[test]
-fn tidy_in_the_overview_with_parts_unticked_leaves_the_hidden_items_alone() {
+fn tidy_in_the_overview_with_parts_unchecked_leaves_the_hidden_items_alone() {
     let chart = Chart::new();
     let input = chart.input(
         Shown::Picked(Picked {

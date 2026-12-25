@@ -112,15 +112,15 @@ function topics() {
                     "Open the <b>View</b> dropdown and choose a name to switch to that view.",
                     "Double-click a control or a device in <b>Setup</b>, or right-click it and choose <b>Open View</b>, to open its view. If it is open already, you switch to it.",
                     "Click the <b>×</b> beside a view to close it. The <b>Overview</b> has none and can't be closed.",
-                    "In the <b>Overview</b>, tick or clear the checkboxes in <b>Setup</b> to choose what the chart shows: devices, groups, controls, <b>Keyboard</b>, the modes and <b>Unbound (N)</b>."
+                    "In the <b>Overview</b>, select or clear the checkboxes in <b>Setup</b> to choose what the chart shows: devices, groups, controls, <b>Keyboard</b>, the modes and <b>Unbound (N)</b>."
                 ])
                 + _see([
-                    "The checkboxes appear only while the <b>Overview</b> is shown. A box that is partly ticked means some of what is under it is ticked.",
-                    "With something cleared, the status bar says \"Showing: Overview (2 devices, 1 mode, 31 bindings)\"; with nothing ticked, \"Showing: nothing ticked\"."
+                    "The checkboxes appear only while the <b>Overview</b> is shown. A checkbox that is partly selected means some of what is under it is selected.",
+                    "With something cleared, the status bar says \"Showing: Overview (2 devices, 1 mode, 31 bindings)\"; with nothing selected, \"Showing: nothing selected\"."
                 ])
                 + _good([
-                    "A new device, control or mode arrives ticked.",
-                    "Changing a view, a tick, the zoom or the pan does not mark the profile as changed. Views are written the next time you save.",
+                    "A new device, control or mode arrives selected.",
+                    "Changing a view, a checkbox, the zoom or the pan does not mark the profile as changed. Views are written the next time you save.",
                     "<b>Options › Switch the Map to the Control You Move</b> opens the moved control's view at the end of the list."
                 ])
         },
@@ -128,13 +128,13 @@ function topics() {
             id: "binding-flow-editor-setup",
             section: window_,
             title: "Pick a control in the Setup panel",
-            body: "<p>The <b>Setup</b> panel lists every device with its controls, the Logical Device, the modes and the outputs. Click a control to select it and bring it into view; double-click it to open a view of its paths. See " + _link("binding-flow-editor-views", "Views and the Overview") + ".</p>"
+            body: "<p>The <b>Setup</b> panel lists every device with its controls, the Logical Device, the modes and the outputs. Click a control to select it and bring it into view; double-click it to open a view of its paths. See " + _link("views", "Views and the Overview") + ".</p>"
                 + _how([
                     "Type in <b>Find a control…</b> to narrow the tree. The <b>Keyboard</b> entry lists the keys that have bindings; <b>No actions</b> lists no keys.",
                     "Choose <b>All</b>, <b>Bound</b> or <b>No actions</b> to show every control, the ones with a binding, or the ones with none.",
                     "Click a control. It is selected and its boxes are brought into view when the view draws them; what is shown does not change.",
                     "Double-click it, or right-click it and choose <b>Open View</b>, to open a view of its paths. <b>View › Show Only the Picked Control</b> does the same.",
-                    "Choose <b>View › Show Everything</b> to go back to the <b>Overview</b> with everything ticked.",
+                    "Choose <b>View › Show Everything</b> to go back to the <b>Overview</b> with everything selected.",
                     "Scroll to the end of the tree for <b>Unbound (N)</b>. It lists every item no binding reaches, by mode. Click a row to find the item on the chart, or right-click it for <b>Show on Map</b>, <b>Delete</b>, <b>Layout ›</b> and <b>Reset Layout</b>."
                 ])
                 + _good([

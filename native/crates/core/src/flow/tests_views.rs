@@ -70,7 +70,7 @@ fn views_round_trip_through_their_section() {
     );
 }
 
-/// 16 S55: the default (the Overview alone, everything ticked, no pan, no selection) writes no
+/// 16 S55: the default (the Overview alone, everything checked, no pan, no selection) writes no
 /// section, and no section reads as the default.
 #[test]
 fn the_default_writes_nothing_and_no_section_reads_as_the_default() {

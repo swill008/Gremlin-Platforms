@@ -3,7 +3,7 @@
 //! The status bar's words (16 S57, S63, S66, S106, S112; 3.14): left to right the zoom ("View
 //! 100%"), what is shown ("Showing: T.16000M (4 controls)", "Showing: everything (3 devices, 2
 //! modes, 80 bindings)", "Showing: Overview (2 devices, 1 mode, 31 bindings)" when parts are
-//! unticked, "Showing: nothing ticked"), the mode ("Mode Default"), then the last change ("Last
+//! unchecked, "Showing: nothing selected"), the mode ("Mode Default"), then the last change ("Last
 //! change: <name>") or, while the profile is running, the last event; "Editing: <action> (OK is
 //! one Undo step)" while a settings dialog is open; and the menu bar's **Running** /
 //! **Stopped**.
@@ -55,7 +55,7 @@ fn shown_of(model: &ProfileModel, view: &View, device_name: &str, label: &str) -
         View::Overview { hidden } if !view.is_everything() => {
             let (devices, modes, bindings) = super::views::shown_counts(model, hidden);
             if bindings == 0 && (hidden.unbound || modes == 0) {
-                return "Showing: nothing ticked".to_owned();
+                return "Showing: nothing selected".to_owned();
             }
             format!(
                 "Showing: Overview ({}, {}, {})",

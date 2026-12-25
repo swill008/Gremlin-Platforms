@@ -123,9 +123,9 @@ pub(super) fn plan(input: &LayoutInput, modes: &[ShownMode]) -> Plan {
     // mode isn't shown): the heads (nothing leads into them) first, each with what it reaches, then
     // the rest (a loop with no way in). With it off nothing is added: only the control's paths and
     // the boxes its bindings keep (`<lane binding>`). The one rule of unbound is `unbound.rs`.
-    // The Overview with parts unticked (the View pass, 2026-12-25) draws them the same way while
-    // its Unbound tick is on, but only the groups (`unbound::groups`) whose mode, the one Setup's
-    // Unbound group lists them under (`unbound::mode_of`), is ticked both as a mode and as a
+    // The Overview with parts unchecked (the View pass, 2026-12-25) draws them the same way while
+    // its Unbound check is on, but only the groups (`unbound::groups`) whose mode, the one Setup's
+    // Unbound group lists them under (`unbound::mode_of`), is checked both as a mode and as a
     // group of Unbound.
     let unbound: Vec<BoxId> = match &input.shown {
         Shown::Control { .. } if input.unbound => unbound::unbound_boxes(graph),
@@ -134,7 +134,7 @@ pub(super) fn plan(input: &LayoutInput, modes: &[ShownMode]) -> Plan {
                 boxes: unbound::unbound_boxes(graph),
                 free: Vec::new(),
             };
-            let ticked: HashSet<BoxId> = unbound::groups(graph, &found)
+            let checked: HashSet<BoxId> = unbound::groups(graph, &found)
                 .into_iter()
                 .filter(|group| {
                     let mode = unbound::mode_of(input, &group[0]);
@@ -149,7 +149,7 @@ pub(super) fn plan(input: &LayoutInput, modes: &[ShownMode]) -> Plan {
             found
                 .boxes
                 .into_iter()
-                .filter(|id| ticked.contains(id))
+                .filter(|id| checked.contains(id))
                 .collect()
         }
         _ => Vec::new(),

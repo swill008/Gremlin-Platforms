@@ -516,7 +516,7 @@ flowEditor.option.resetLeaderDefaults
 flowEditor.option.resetTextSizes
 flowEditor.option.showUnbound
 flowEditor.option.textSize
-flowEditor.overview.tick
+flowEditor.overview.check
 flowEditor.panel.fold
 flowEditor.panel.pin
 flowEditor.panel.reset

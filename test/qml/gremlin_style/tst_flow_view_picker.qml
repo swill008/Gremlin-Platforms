@@ -2,11 +2,11 @@
 //
 // The Binding Flow Editor's views (16 S55, S62, S63; the user, 2026-12-25, 89 a-99 a; contract
 // 2.4, 2.6, 2.7): the View dropdown at the top of Setup (FlowViewPicker.qml: Overview first, a
-// divider, the views opened, × on each closable one), the Overview's tick boxes in the tree
-// (setupJson `tick`), a double-click on a device or control row and the row menu's Open View
+// divider, the views opened, × on each closable one), the Overview's check boxes in the tree
+// (setupJson `check`), a double-click on a device or control row and the row menu's Open View
 // (view.open), the four declared ids of flow_view_actions.js, the pan rule (applied only when
 // `serial` changes) and FlowCanvas's panEnded. Over a stand-in editor with the contract's names
-// (switchView, openView, closeView, tick, keepPan, viewsJson) and JSON; no Rust. Any QML warning
+// (switchView, openView, closeView, check, keepPan, viewsJson) and JSON; no Rust. Any QML warning
 // fails the case. Fails on the old code: none of these existed.
 import QtQuick
 import QtQuick.Controls
@@ -35,18 +35,18 @@ TestCase {
                                 panX: 0, panY: 0, views: list })
     }
 
-    // One stick with two buttons; `overview` puts ticks on (the Overview is shown).
+    // One stick with two buttons; `overview` puts checks on (the Overview is shown).
     function setup(overview) {
         function t(s) { return overview ? s : undefined }
         return JSON.stringify({
-            filter: "all", find: "", selected: "", overview: overview, modesTick: t("on"),
-            devices: [{ id: uuid + "/", name: "Stick", plugged: true, tick: t("some"),
-                        groups: [{ title: "Buttons (2)", id: uuid + "#Buttons", tick: t("some"), rows: [
+            filter: "all", find: "", selected: "", overview: overview, modesCheck: t("on"),
+            devices: [{ id: uuid + "/", name: "Stick", plugged: true, check: t("some"),
+                        groups: [{ title: "Buttons (2)", id: uuid + "#Buttons", check: t("some"), rows: [
                             { id: uuid + "/button 1", device: uuid, control: "button 1", label: "Button 1",
-                              bound: true, kind: "button", index: 1, tick: t("on") },
+                              bound: true, kind: "button", index: 1, check: t("on") },
                             { id: uuid + "/button 2", device: uuid, control: "button 2", label: "Button 2",
-                              bound: true, kind: "button", index: 2, tick: t("off") } ] }] }],
-            modes: [{ id: "mode/Default", name: "Default", label: "Mode Default", tick: t("on") }],
+                              bound: true, kind: "button", index: 2, check: t("off") } ] }] }],
+            modes: [{ id: "mode/Default", name: "Default", label: "Mode Default", check: t("on") }],
             outputs: [{ id: "output/vjoy1", name: "vJoy 1" }]
         })
     }
@@ -77,7 +77,7 @@ TestCase {
                 function switchView(view, x, y) { made.push(["switchView", view, x, y]); return answer }
                 function openView(row, x, y) { made.push(["openView", row, x, y]); return answer }
                 function closeView(view) { made.push(["closeView", view]); return answer }
-                function tick(row, state) { made.push(["tick", row, state]); return answer }
+                function check(row, state) { made.push(["check", row, state]); return answer }
                 function keepPan(x, y) { made.push(["keepPan", x, y]) }
             }
             function act(id, args) {
@@ -161,7 +161,7 @@ TestCase {
 
     function tree() { return findChild(win.contentItem, "flowSetupTree") }
     function row(id) { return findChild(tree(), "flowSetupItem:" + id) }
-    function tickOf(id) { return findChild(tree(), "flowSetupTick:" + id) }
+    function checkOf(id) { return findChild(tree(), "flowSetupCheck:" + id) }
     function picker() { return findChild(win.contentItem, "flowViews") }
 
     function unfold() {
@@ -213,33 +213,33 @@ TestCase {
         compare(win.calls[0].id, "view.close")
     }
 
-    // 95 a, picture V3: tick boxes only while the Overview is shown, tri-state, none on outputs.
-    function test_ticks_show_in_the_overview_only_with_their_state() {
+    // 95 a, picture V3: check boxes only while the Overview is shown, tri-state, none on outputs.
+    function test_checks_show_in_the_overview_only_with_their_state() {
         unfold()
-        compare(tickOf(uuid + "/").tickState, "some")
-        compare(tickOf(uuid + "#Buttons").tickState, "some")
-        compare(tickOf(uuid + "/button 1").tickState, "on")
-        compare(tickOf(uuid + "/button 2").tickState, "off")
-        compare(tickOf("mode/Default"), null, "Modes is folded: its rows are not drawn")
+        compare(checkOf(uuid + "/").checkState, "some")
+        compare(checkOf(uuid + "#Buttons").checkState, "some")
+        compare(checkOf(uuid + "/button 1").checkState, "on")
+        compare(checkOf(uuid + "/button 2").checkState, "off")
+        compare(checkOf("mode/Default"), null, "Modes is folded: its rows are not drawn")
         win.panel.toggleFold("#Modes", true)
-        tryVerify(function() { return tickOf("mode/Default") !== null })
-        compare(tickOf("mode/Default").tickState, "on")
-        verify(tickOf(uuid + "/button 1").visible)
+        tryVerify(function() { return checkOf("mode/Default") !== null })
+        compare(checkOf("mode/Default").checkState, "on")
+        verify(checkOf(uuid + "/button 1").visible)
         win.editor.setupJson = setup(false)
-        tryVerify(function() { return !tickOf(uuid + "/button 1").visible })
-        verify(!tickOf(uuid + "/").visible)
+        tryVerify(function() { return !checkOf(uuid + "/button 1").visible })
+        verify(!checkOf(uuid + "/").visible)
     }
 
-    // 95 a: a click on a tick box runs overview.tick for its row: off to on, on to off, and
+    // 95 a: a click on a check box runs overview.check for its row: off to on, on to off, and
     // some to on.
-    function test_a_tick_click_runs_overview_tick() {
+    function test_a_check_click_runs_overview_check() {
         unfold()
-        mouseClick(tickOf(uuid + "/button 2"))
-        mouseClick(tickOf(uuid + "/button 1"))
-        mouseClick(tickOf(uuid + "#Buttons"))
-        compare(win.editor.made, [["tick", uuid + "/button 2", "on"], ["tick", uuid + "/button 1", "off"],
-                                  ["tick", uuid + "#Buttons", "on"]])
-        compare(win.calls[0].id, "overview.tick")
+        mouseClick(checkOf(uuid + "/button 2"))
+        mouseClick(checkOf(uuid + "/button 1"))
+        mouseClick(checkOf(uuid + "#Buttons"))
+        compare(win.editor.made, [["check", uuid + "/button 2", "on"], ["check", uuid + "/button 1", "off"],
+                                  ["check", uuid + "#Buttons", "on"]])
+        compare(win.calls[0].id, "overview.check")
     }
 
     // 93 a: a double-click on a control row or a device row opens its view with the canvas's pan.
@@ -279,18 +279,18 @@ TestCase {
         var list = ViewActions.actions(win, arg, FlowActions.answer)
         function by(id) { return list.filter(function(a) { return a.id === "flowEditor." + id })[0] }
         compare(list.map(function(a) { return a.text }),
-                ["Open View", "Switch View", "Close View", "Tick in the Overview"])
+                ["Open View", "Switch View", "Close View", "Select or Clear in the Overview"])
         compare(by("view.open").run({ device: "stick", control: "BUTTON 1" }), undefined)
         compare(by("view.open").run({ device: uuid }), undefined)
         compare(win.editor.made, [["openView", uuid + "/button 1", 12, -8], ["openView", uuid + "/", 12, -8]])
         win.editor.made = []
         compare(by("view.switch").run({ view: "overview" }), undefined)
         compare(by("view.close").run({ view: uuid + "/" }), undefined)
-        by("overview.tick").run({ row: "modes" })
-        by("overview.tick").run({ row: "unbound", on: true })
-        by("overview.tick").run({ row: "unbound", on: false })
+        by("overview.check").run({ row: "modes" })
+        by("overview.check").run({ row: "unbound", on: true })
+        by("overview.check").run({ row: "unbound", on: false })
         compare(win.editor.made, [["switchView", "overview", 12, -8], ["closeView", uuid + "/"],
-                                  ["tick", "modes", ""], ["tick", "unbound", "on"], ["tick", "unbound", "off"]])
+                                  ["check", "modes", ""], ["check", "unbound", "on"], ["check", "unbound", "off"]])
         var miss = null
         try { by("view.open").run({ device: "Nothing" }) } catch (e) { miss = e }
         verify(miss !== null, "not_found")
@@ -298,12 +298,13 @@ TestCase {
         verify(by("view.close").run({ view: "overview" }) !== undefined, "a refusal is the run's answer")
     }
 
-    // 99 a (contract 2.4): the window applies panX/panY only when `serial` changes.
+    // 99 a (contract 2.4): the window applies panX/panY only when `serial` changes, with the zoom
+    // the view is shown at (so the canvas keeps that pan when the zoom comes back).
     function test_the_pan_is_applied_only_when_the_serial_changes() {
-        var d = { serial: 3, panX: -40, panY: 12 }
-        compare(ViewActions.panFor(d, -1), { serial: 3, x: -40, y: 12 })
+        var d = { serial: 3, panX: -40, panY: 12, zoom: 150 }
+        compare(ViewActions.panFor(d, -1), { serial: 3, x: -40, y: 12, zoom: 150 })
         compare(ViewActions.panFor(d, 3), null)
-        compare(ViewActions.panFor({ serial: 4, panX: 5, panY: 6 }, 3), { serial: 4, x: 5, y: 6 })
+        compare(ViewActions.panFor({ serial: 4, panX: 5, panY: 6 }, 3), { serial: 4, x: 5, y: 6, zoom: 100 })
         compare(ViewActions.panFor(null, -1), null)
         compare(ViewActions.panFor({}, -1), null)
     }

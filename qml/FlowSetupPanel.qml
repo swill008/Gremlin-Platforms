@@ -12,7 +12,7 @@
 // FlowLive's, `litControls`).
 // The View dropdown at the top (FlowViewPicker.qml) lists the views; while the Overview is shown
 // (setupJson `overview`) each device, group, control, the Logical Device, Modes and Unbound row has
-// a tick box from its `tick` ("on", "off", "some") that runs overview.tick; a double-click on a
+// a check box from its `check` ("on", "off", "some") that runs overview.check; a double-click on a
 // device or control row runs view.open (89 a-99 a).
 // Part of WindowBindingFlowEditor.qml (_setupPanel); names it uses are the window's.
 
@@ -57,18 +57,18 @@ Item {
         return null
     }
 
-    // The Overview is shown: its rows carry ticks (setupJson `overview`).
+    // The Overview is shown: its rows carry checks (setupJson `overview`).
     readonly property bool overview: data_.overview === true
 
-    // A row's tick state as the tree uses it: "on", "off", "some", or "" for no tick box (not the
+    // A row's check state as the tree uses it: "on", "off", "some", or "" for no check box (not the
     // Overview, or a row with none).
-    function _tickOf(state) {
+    function _checkOf(state) {
         return overview && (state === "on" || state === "off" || state === "some") ? state : ""
     }
 
-    // A click on a tick box: on unless it is all on; the Overview's rows only (overview.tick).
-    function tickRow(item) {
-        _win.act("overview.tick", { row: item.tickId, on: item.tick !== "on" })
+    // A click on a check box: on unless it is all on; the Overview's rows only (overview.check).
+    function checkRow(item) {
+        _win.act("overview.check", { row: item.checkId, on: item.check !== "on" })
     }
 
     // Double-click: that device's or control's view (view.open).
@@ -105,7 +105,7 @@ Item {
             out.push({ kind: "device", id: String(dev.id), text: String(dev.name), depth: 0,
                        key: String(dev.id), folded: dFolded, muted: dev.plugged === false,
                        device: String(dev.id).replace(/\/$/, ""),
-                       tick: _tickOf(dev.tick), tickId: String(dev.id) })
+                       check: _checkOf(dev.check), checkId: String(dev.id) })
             if (dFolded)
                 continue
             var groups = dev.groups || []
@@ -116,7 +116,7 @@ Item {
                 var gFolded = _isFolded(gKey, gHolds)
                 out.push({ kind: "group", id: "", text: String(groups[g].title), depth: 1, key: gKey,
                            folded: gFolded, controls: rows.map(function(r) { return String(r.id) }),
-                           tick: _tickOf(groups[g].tick), tickId: String(groups[g].id || gKey) })
+                           check: _checkOf(groups[g].check), checkId: String(groups[g].id || gKey) })
                 if (gFolded)
                     continue
                 for (var r = 0; r < rows.length; r++)
@@ -124,7 +124,7 @@ Item {
                                bound: !!rows[r].bound,
                                device: rows[r].control !== undefined ? String(rows[r].device) : "",
                                control: rows[r].control !== undefined ? String(rows[r].control) : "",
-                               tick: _tickOf(rows[r].tick), tickId: String(rows[r].id) })
+                               check: _checkOf(rows[r].check), checkId: String(rows[r].id) })
             }
         }
         var lists = [["Modes", data_.modes || [], "label"], ["Outputs", data_.outputs || [], "name"]]
@@ -134,14 +134,14 @@ Item {
             var hKey = "#" + lists[l][0]
             var hFolded = _isFolded(hKey, lists[l][1].some(function(m) { return m.id === selected }))
             out.push({ kind: "heading", id: "", text: lists[l][0], depth: 0, key: hKey, folded: hFolded,
-                       tick: lists[l][0] === "Modes" ? _tickOf(data_.modesTick) : "",
-                       tickId: lists[l][0] === "Modes" ? "modes" : "" })
+                       check: lists[l][0] === "Modes" ? _checkOf(data_.modesCheck) : "",
+                       checkId: lists[l][0] === "Modes" ? "modes" : "" })
             if (hFolded)
                 continue
             for (var m = 0; m < lists[l][1].length; m++) {
                 var item = lists[l][1][m]
                 out.push({ kind: "row", id: String(item.id), text: String(item[lists[l][2]] || item.name), depth: 1,
-                           tick: _tickOf(item.tick), tickId: String(item.id) })
+                           check: _checkOf(item.check), checkId: String(item.id) })
             }
         }
         // The Unbound group (16 S62; 64 a, 70 a): drawn last, each mode its rows of items no
@@ -152,7 +152,7 @@ Item {
             var uHolds = unbound.modes.some(function(m) { return (m.rows || []).some(function(r) { return r.id === selected }) })
             var uFolded = _isFolded(uKey, uHolds)
             out.push({ kind: "heading", id: "", text: String(unbound.title), depth: 0, key: uKey, folded: uFolded,
-                       tick: _tickOf(unbound.tick), tickId: "unbound" })
+                       check: _checkOf(unbound.check), checkId: "unbound" })
             if (!uFolded) {
                 for (var m = 0; m < unbound.modes.length; m++) {
                     var um = unbound.modes[m]
@@ -160,7 +160,7 @@ Item {
                     var umHolds = (um.rows || []).some(function(r) { return r.id === selected })
                     var umFolded = _isFolded(umKey, umHolds)
                     out.push({ kind: "group", id: "", text: String(um.title), depth: 1, key: umKey, folded: umFolded,
-                               tick: _tickOf(um.tick), tickId: String(um.id || "") })
+                               check: _checkOf(um.check), checkId: String(um.id || "") })
                     if (umFolded)
                         continue
                     for (var u = 0; u < um.rows.length; u++)
@@ -333,38 +333,38 @@ Item {
                         onClicked: _setup.toggleFold(_row.modelData.key, _row.modelData.folded)
                     }
                 }
-                // The Overview's tick box (picture V3): on, off or some of its controls.
+                // The Overview's check box (picture V3): on, off or some of its controls.
                 Rectangle {
-                    id: _tick
-                    objectName: "flowSetupTick:" + _row.modelData.tickId
-                    readonly property string tickState: _row.modelData.tick || ""
-                    visible: tickState.length > 0
+                    id: _check
+                    objectName: "flowSetupCheck:" + _row.modelData.checkId
+                    readonly property string checkState: _row.modelData.check || ""
+                    visible: checkState.length > 0
                     z: 2
                     x: _arrow.x + Style.dp(16)
                     anchors.verticalCenter: parent.verticalCenter
                     width: Style.dp(14)
                     height: Style.dp(14)
                     radius: Style.dp(2)
-                    color: tickState === "off" ? Style.clear : Style.accent
+                    color: checkState === "off" ? Style.clear : Style.accent
                     border.width: Style.dp(1)
-                    border.color: tickState === "off" ? Style.fgMuted : Style.accent
+                    border.color: checkState === "off" ? Style.fgMuted : Style.accent
                     Label {
                         anchors.centerIn: parent
-                        text: _tick.tickState === "on" ? "\u2713" : (_tick.tickState === "some" ? "\u2212" : "")
+                        text: _check.checkState === "on" ? "\u2713" : (_check.checkState === "some" ? "\u2212" : "")
                         font.pixelSize: Style.dp(11)
                         color: Style.onColor
                     }
                     MouseArea {
-                        property string actionId: "flowEditor.overview.tick"
+                        property string actionId: "flowEditor.overview.check"
                         anchors.fill: parent
                         anchors.margins: -Style.dp(3)
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: _setup.tickRow(_row.modelData)
+                        onClicked: _setup.checkRow(_row.modelData)
                     }
                 }
                 Label {
                     objectName: "flowSetupRow"
-                    x: _arrow.x + Style.dp(16) + (_tick.visible ? Style.dp(20) : 0)
+                    x: _arrow.x + Style.dp(16) + (_check.visible ? Style.dp(20) : 0)
                     width: parent.width - x - Style.dp(6)
                     anchors.verticalCenter: parent.verticalCenter
                     text: _row.modelData.text

@@ -272,6 +272,10 @@ Item {
     }
 
     function _showView() {
+        if (_keepPlace) {
+            _keepPlace = false
+            return
+        }
         bringIntoView(Cull.firstBindings(chart))
     }
 
@@ -337,6 +341,20 @@ Item {
 
     // The pan that keeps the world point under view point (vx, vy) there after a zoom from
     // `was` to the zoom now (Zoom.around), then kept by _clampPan.
+    // A view's kept place (16 S102, S391): its pan, for the zoom it is shown at. The zoom step that
+    // comes with a switch then keeps this pan: onZoomChanged pans around the middle only from the
+    // zoom the view was placed for, which is this one.
+    // A view placed somewhere (a kept pan, not a new view's (0, 0)) is not then moved to bring
+    // its first bindings into view: that is for a new view (2.3), and the shown words change with
+    // every switch.
+    function placeView(x, y, percent) {
+        _zoomWas = Math.max(0.01, percent / 100)
+        panX = x
+        panY = y
+        _keepPlace = x !== 0 || y !== 0
+    }
+    property bool _keepPlace: false
+
     function _panAround(was, vx, vy) {
         var p = Zoom.around(was, zoom, panX, panY, vx, vy)
         panX = p.x

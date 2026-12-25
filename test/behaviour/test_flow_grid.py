@@ -301,14 +301,17 @@ def without_places(data: bytes) -> bytes:
     """The profile text with every `<place>` removed, at any depth, in a compact form
     with no layout white space: the program's own rule for comparing profiles
     with places left out (core `flow::places::strip_places` /
-    `strip_places_text`; History, diff and Compare skip places, 16 S97, S98). The
+    `strip_places_text`; History, diff and Compare skip places, 16 S97, S98), and the
+    profile's `<views>` section, which the rule leaves out too: the editor's views are
+    written at the next Save and are no part of the profile (16 S391, D-16-VIEWS; the
+    row way in this test opens a control view, so the file then holds one). The
     world plane writes each item's first layout place at the next save ("laid out
     once, it stays there", 16 S99), which is not a grid setting."""
     root = ElementTree.fromstring(data)
 
     def strip(element: ElementTree.Element) -> None:
         for child in list(element):
-            if child.tag == "place":
+            if child.tag == "place" or (element is root and child.tag == "views"):
                 element.remove(child)
             else:
                 strip(child)

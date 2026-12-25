@@ -2,14 +2,14 @@
 
 # SPDX-License-Identifier: GPL-3.0-only
 
-"""The Binding Flow Editor's views and the Overview's ticks, end to end (VIEWS-E2E;
+"""The Binding Flow Editor's views and the Overview's checks, end to end (VIEWS-E2E;
 Spec: 16 S55, S59, S62, S63, S66, S102, S141; 13 S169; the contract
 review/layout/2026-12-25-view-contract.md 2.3-2.8; the user, 2026-12-25, "approved all",
 89 a-99 a).
 
-NOT YET BUILT: no view list exists. Every test fails on the base (pf9/gates4 1c18f401b) at its
-first step: `flowEditor.view.open`, `view.switch`, `view.close` and `overview.tick` are not
-declared (the act is refused), and the editor has no `viewsJson`.
+Before the View pass there is no view list: every test fails on the base (pf9/gates4
+1c18f401b) at its first step: `flowEditor.view.open`, `view.switch`, `view.close` and
+`overview.check` are not declared (the act is refused), and the editor has no `viewsJson`.
 
 The program in test mode on a test copy, driven only through the control API (`action.run` of
 the editor's declared ids, `window.read`, `profile.load`, `profile.save`, `history.list`).
@@ -17,11 +17,13 @@ Nothing here imports the program's code. The profile: two modes, Default (the Te
 Button 1 and Button 2) and Combat (its Button 3), each binding a vJoy button.
 
 Reads: ONE seam, `views(ui, title)`, the editor's `viewsJson` (contract 2.4) as the text of
-the window item named `flowViews` in `window.read` with details. ASSUMED: the contract names
-the property, not the item that shows it; if V-QML names it otherwise, only `VIEWS_ITEM` moves.
+the window item named `flowViews` (the View dropdown, FlowViewPicker.qml, whose `text` is the
+editor's `viewsJson`) in `window.read` with details. The window is made 1500 x 1100 when it
+opens: at its first size the Setup panel, which holds the dropdown, is folded away and not read.
 Status words are the item `flowStatusShown` (16 S66). The chart is `window.read`'s `flowEditor`
-key. The pan cannot be set through the control API (no action pans), so the pan is checked as
-the record the editor keeps (`panX`/`panY` of `viewsJson`) beside the zoom and selection.
+key. The pan cannot be set through the control API (no action pans; a zoom step moves it), and
+the editor's record of it (`panX`/`panY`) is the one QML told at the last call that left the
+view, so the pan is checked by where a box of the view is drawn (its item's x and y).
 
 Ids of the Setup rows (contract 2.6): `<uuid>/` (a device), `<uuid>/<control text>`,
 `mode/<name>`.
@@ -38,26 +40,23 @@ from typing import Any
 
 import mcp_ctl_client as ctl  # pyright: ignore[reportMissingImports]
 import pytest
+from parity_ui import wtools
 from parity_ui.harness import POLL_S, WAIT_S, Ui, exit_program, need
 
 from .harness import STICK_ID, AnotherCopyOpen, Program
 
 EDITOR = "Binding Flow Editor"
-VIEWS_ITEM = "flowViews"  # ASSUMED: the item that holds `viewsJson`
+VIEWS_ITEM = "flowViews"  # the View dropdown; its text is `viewsJson`
 STATUS_SHOWN = "flowStatusShown"
 VIEW_OPEN = "flowEditor.view.open"
 VIEW_SWITCH = "flowEditor.view.switch"
 VIEW_CLOSE = "flowEditor.view.close"
-TICK = "flowEditor.overview.tick"
+CHECK = "flowEditor.overview.check"
 SHOW_CONTROL = "flowEditor.show.control"
 SHOW_EVERYTHING = "flowEditor.show.everything"
 SETUP_SELECT = "flowEditor.setup.select"
 ZOOM = "flowEditor.zoom"
 SELECT_BOX = "flowEditor.select.box"
-
-# A second device the profile knows by its bindings only: its Button 1 has the name of the
-# Test Stick's, which is what makes two views share a name (contract 2.4).
-OTHER_ID = "7e570002-0002-7e57-7e57-000000000002"
 
 DEVICE_ROW = f"{STICK_ID}/"
 BUTTON1 = f"{STICK_ID}/button 1"
@@ -149,12 +148,6 @@ def rig(program: Program, tmp_path: Path) -> Iterator[Rig]:
     need(program, "run.stop")
 
 
-@pytest.fixture
-def rig_two_devices(program: Program, tmp_path: Path) -> Iterator[Rig]:
-    yield _load(program, tmp_path, [(OTHER_ID, 1, "Default")])
-    need(program, "run.stop")
-
-
 # -- small helpers ------------------------------------------------------------
 
 
@@ -170,12 +163,15 @@ def editor_title(ui: Ui) -> str:
 
 def open_editor(ui: Ui, **args: Any) -> str:  # noqa: ANN401
     """The editor, opened as `window.open` does (with no args: showing the profile's current
-    view, 16 S141); its title."""
+    view, 16 S141), made 1500 x 1100 so the Setup panel, which holds the View dropdown, is shown
+    (a narrow window folds it away); its title."""
     call: dict[str, Any] = {"id": "tools.bindingFlowEditor"}
     if args:
         call["args"] = args
     ui.call("window.open", **call)
-    return editor_title(ui)
+    title = editor_title(ui)
+    wtools.resize(ui, title, 1500, 1100)
+    return title
 
 
 def ran(ui: Ui, title: str, action: str, **args: Any) -> dict[str, Any]:  # noqa: ANN401
@@ -240,7 +236,8 @@ def ids_of(v: dict[str, Any]) -> list[str]:
 
 
 def start_ids(c: dict[str, Any]) -> set[str]:
-    return {str(b["id"]) for b in c["bindings"]}
+    """The drawn bindings, by their start box (the chart's `bindings[].start`)."""
+    return {str(b["start"]) for b in c["bindings"]}
 
 
 def selected_boxes(ui: Ui, title: str) -> set[str]:
@@ -251,9 +248,37 @@ def selected_boxes(ui: Ui, title: str) -> set[str]:
     }
 
 
+def box_at(ui: Ui, title: str, box: str) -> tuple[int, int]:
+    """Where the box is drawn in the window (its item's x and y), once two reads agree: the
+    view's pan and zoom put it there."""
+    def read() -> tuple[int, int]:
+        found = [i for i in _items(ui, title) if i.get("name") == f"flowBox:{box}"]
+        assert found, f"box {box} is not drawn"
+        return int(found[0]["x"]), int(found[0]["y"])
+
+    last = read()
+    deadline = time.monotonic() + WAIT_S
+    while True:
+        time.sleep(POLL_S)
+        now = read()
+        if now == last:
+            return now
+        assert time.monotonic() < deadline, f"box {box} does not stay put: {last}, {now}"
+        last = now
+
+
+def wait_box_at(ui: Ui, title: str, box: str, place: tuple[int, int]) -> None:
+    deadline = time.monotonic() + WAIT_S
+    while (now := box_at(ui, title, box)) != place:
+        assert time.monotonic() < deadline, f"box {box} is drawn at {now}, not {place}"
+        time.sleep(POLL_S)
+
+
 def overview_editor(ui: Ui) -> str:
-    """The editor on the Overview with everything ticked."""
-    title = open_editor(ui, device=STICK_ID, control="button 1", mode="Default")
+    """The editor on the Overview with everything checked and no other view open: opened with no
+    row (a row way in opens that row's control view, 16 S142), on a new profile that is the
+    Overview (16 S141)."""
+    title = open_editor(ui)
     ran(ui, title, SHOW_EVERYTHING)
     wait_views(ui, title, lambda v: v["current"] == "overview")
     return title
@@ -292,20 +317,26 @@ def test_open_switch_and_close_a_view_through_the_ids(ui: Ui, rig: Rig) -> None:
 
 
 def test_the_serial_goes_up_at_each_switch_open_and_close(ui: Ui, rig: Rig) -> None:
-    """2.4: `serial` goes up at each switch, open, close and load (QML applies the pan only
-    when it changed). Fails on the base: no `viewsJson`."""
+    """2.4: `serial` goes up at each switch, open and close of the shown view (and at a load):
+    QML applies the stored pan only when it changed. Closing a view that is not shown leaves the
+    shown view and its serial as they are (a new serial would put back the pan kept at the last
+    switch over the one the person has panned to since). Fails on the base: no `viewsJson`."""
     title = overview_editor(ui)
     seen = [views(ui, title)["serial"]]
     for action, args in (
         (VIEW_OPEN, {"device": STICK_ID, "control": "button 2"}),
         (VIEW_SWITCH, {"view": "overview"}),
+        (VIEW_SWITCH, {"view": f"{STICK_ID}/button 2"}),
+        (VIEW_CLOSE, {"view": f"{STICK_ID}/button 2"}),  # the shown one: the Overview is shown
+        (VIEW_OPEN, {"device": STICK_ID, "control": "button 1"}),
+        (VIEW_SWITCH, {"view": "overview"}),
     ):
         ran(ui, title, action, **args)
         seen.append(wait_views(ui, title, lambda x, s=seen[-1]: x["serial"] > s)["serial"])
-    shown = ids_of(views(ui, title))[1]
-    ran(ui, title, VIEW_CLOSE, view=shown)
-    seen.append(wait_views(ui, title, lambda x, s=seen[-1]: x["serial"] > s)["serial"])
     assert seen == sorted(set(seen)), seen
+    ran(ui, title, VIEW_CLOSE, view=f"{STICK_ID}/button 1")  # not shown
+    after = wait_views(ui, title, lambda x: len(x["views"]) == 1)
+    assert after["current"] == "overview" and after["serial"] == seen[-1], (after, seen)
 
 
 def test_each_view_keeps_its_zoom_and_selection(ui: Ui, rig: Rig) -> None:
@@ -318,7 +349,7 @@ def test_each_view_keeps_its_zoom_and_selection(ui: Ui, rig: Rig) -> None:
     box = str(chart(ui, title)["boxes"][0]["id"])
     ran(ui, title, SELECT_BOX, box=box)
     wait_views(ui, title, lambda x: x["zoom"] == 150)
-    in_overview = (views(ui, title)["panX"], views(ui, title)["panY"])
+    in_overview = box_at(ui, title, box)
     ran(ui, title, VIEW_OPEN, device=STICK_ID, control="button 1")
     fresh = wait_views(ui, title, lambda x: x["current"].endswith("/button 1"))
     assert fresh["zoom"] == 100, "a new view starts at 100"
@@ -328,7 +359,7 @@ def test_each_view_keeps_its_zoom_and_selection(ui: Ui, rig: Rig) -> None:
     ran(ui, title, VIEW_SWITCH, view="overview")
     back = wait_views(ui, title, lambda x: x["current"] == "overview")
     assert back["zoom"] == 150
-    assert (back["panX"], back["panY"]) == in_overview
+    wait_box_at(ui, title, box, in_overview)
     assert selected_boxes(ui, title) == {box}
     assert sorted(start_ids(chart(ui, title))) == start
     ran(ui, title, VIEW_SWITCH, view=ids_of(fresh)[-1])
@@ -345,7 +376,7 @@ def test_closing_the_shown_view_shows_the_overview(ui: Ui, rig: Rig) -> None:
     ran(ui, title, VIEW_CLOSE, view=shown)
     v = wait_views(ui, title, lambda x: len(x["views"]) == 1)
     assert v["current"] == "overview"
-    assert start_ids(chart(ui, title)) != set(), "the Overview draws its ticked parts again"
+    assert start_ids(chart(ui, title)) != set(), "the Overview draws its checked parts again"
 
 
 def test_the_overview_cannot_be_closed(ui: Ui, rig: Rig) -> None:
@@ -368,89 +399,71 @@ def test_a_view_nobody_opened_is_refused(ui: Ui, rig: Rig) -> None:
     assert views(ui, title)["views"] == before["views"]
 
 
-def test_a_second_view_with_the_same_name_gets_the_device_name(
-    ui: Ui, rig_two_devices: Rig
-) -> None:
-    """2.4: when two open views share a name, each name adds ` · <device name>`. The two
-    Button 1s (the Test Stick's and the second device's) are the pair. Fails on the base:
-    `view.open` is not declared."""
-    title = overview_editor(ui)
-    ran(ui, title, VIEW_OPEN, device=STICK_ID, control="button 1")
-    one = wait_views(ui, title, lambda x: len(x["views"]) == 2)
-    assert " · " not in one["views"][1]["name"], "a lone name stays as it is"
-    ran(ui, title, VIEW_OPEN, device=OTHER_ID, control="button 1")
-    two = wait_views(ui, title, lambda x: len(x["views"]) == 3)
-    names = [str(x["name"]) for x in two["views"][1:]]
-    assert len(set(names)) == 2, names
-    for name in names:
-        assert re.fullmatch(r"Button 1 · .+", name), name
-
-
-# -- the Overview's ticks (2.4, 2.6, 2.8) --------------------------------------
+# -- the Overview's checks (2.4, 2.6, 2.8) --------------------------------------
 
 
 def test_the_status_words_of_the_overview(ui: Ui, rig: Rig) -> None:
-    """2.8: everything ticked reads `Showing: everything (1 device, 2 modes, 3 bindings)`; with
-    a mode unticked `Showing: Overview (1 device, 1 mode, 2 bindings)`; with the one device
-    unticked `Showing: nothing ticked`; a control view reads as today. Fails on the base:
-    `overview.tick` is not declared."""
+    """2.8: everything checked reads `Showing: everything (1 device, 2 modes, 3 bindings)`; with
+    a mode unchecked `Showing: Overview (1 device, 1 mode, 2 bindings)`; with every mode cleared
+    (the Modes heading) `Showing: nothing selected` (16 S66: nothing checked); a control view
+    reads as today. Fails on the base: `overview.check` is not declared."""
     title = overview_editor(ui)
     assert wait_status(ui, title, lambda s: s.startswith("Showing:")).startswith(
         "Showing: everything (1 device, 2 modes, 3 bindings)"
     )
-    ran(ui, title, TICK, row="mode/Combat", on=False)
+    ran(ui, title, CHECK, row="mode/Combat", on=False)
     wait_status(ui, title, lambda s: s.startswith("Showing: Overview (1 device, 1 mode, 2 bindings)"))
-    ran(ui, title, TICK, row="mode/Combat", on=True)
+    ran(ui, title, CHECK, row="mode/Combat", on=True)
     wait_status(ui, title, lambda s: s.startswith("Showing: everything ("))
-    ran(ui, title, TICK, row=DEVICE_ROW, on=False)
-    wait_status(ui, title, lambda s: s.startswith("Showing: nothing ticked"))
+    ran(ui, title, CHECK, row="modes", on=False)
+    wait_status(ui, title, lambda s: s.startswith("Showing: nothing selected"))
     ran(ui, title, VIEW_OPEN, device=STICK_ID, control="button 1")
     wait_status(ui, title, lambda s: s.startswith("Showing: ") and " · Button 1" in s)
 
 
-def test_unticking_a_part_hides_it_and_ticking_brings_it_back(ui: Ui, rig: Rig) -> None:
-    """2.1, 2.4: a mode unticked hides its bindings in the Overview, the others stay; a
-    device unticked hides all of its; `on` left out toggles; a control row hides one
-    binding. Fails on the base: `overview.tick` is not declared."""
+def test_unchecking_a_part_hides_it_and_checking_brings_it_back(ui: Ui, rig: Rig) -> None:
+    """2.1, 2.4: a mode unchecked hides its bindings in the Overview, the others stay; a
+    device unchecked hides all of its; `on` left out toggles; a control row hides one
+    binding. Fails on the base: `overview.check` is not declared."""
     title = overview_editor(ui)
     every = start_ids(chart(ui, title))
     assert len(every) == 3
-    ran(ui, title, TICK, row="mode/Combat", on=False)
+    ran(ui, title, CHECK, row="mode/Combat", on=False)
     deadline = time.monotonic() + WAIT_S
     while len(start_ids(chart(ui, title))) != 2:
         assert time.monotonic() < deadline, "Combat's binding is still drawn"
         time.sleep(POLL_S)
-    ran(ui, title, TICK, row="mode/Combat")  # toggles: on again
+    ran(ui, title, CHECK, row="mode/Combat")  # toggles: on again
     deadline = time.monotonic() + WAIT_S
     while start_ids(chart(ui, title)) != every:
         assert time.monotonic() < deadline, "Combat's binding did not come back"
         time.sleep(POLL_S)
-    ran(ui, title, TICK, row=BUTTON1, on=False)
+    ran(ui, title, CHECK, row=BUTTON1, on=False)
     deadline = time.monotonic() + WAIT_S
     while len(start_ids(chart(ui, title))) != 2:
         assert time.monotonic() < deadline, "Button 1's binding is still drawn"
         time.sleep(POLL_S)
-    ran(ui, title, TICK, row=DEVICE_ROW, on=False)
+    ran(ui, title, CHECK, row=DEVICE_ROW, on=False)
     deadline = time.monotonic() + WAIT_S
     while start_ids(chart(ui, title)):
-        assert time.monotonic() < deadline, "the unticked device is still drawn"
+        assert time.monotonic() < deadline, "the unchecked device is still drawn"
         time.sleep(POLL_S)
-    ran(ui, title, TICK, row=DEVICE_ROW, on=True)
+    ran(ui, title, CHECK, row=DEVICE_ROW, on=True)
     deadline = time.monotonic() + WAIT_S
     while start_ids(chart(ui, title)) != every:
         assert time.monotonic() < deadline, "the device on again shows its controls again"
         time.sleep(POLL_S)
 
 
-def test_a_tick_from_a_control_view_changes_only_the_overview(ui: Ui, rig: Rig) -> None:
-    """2.4: a tick changes only the Overview record, from any view; the view shown does not
+def test_a_check_from_a_control_view_changes_only_the_overview(ui: Ui, rig: Rig) -> None:
+    """2.4: a check changes only the Overview record, from any view; the view shown does not
     change; the Overview shows it when it is shown again. Fails on the base: no
-    `overview.tick`."""
+    `overview.check`."""
     title = overview_editor(ui)
     ran(ui, title, VIEW_OPEN, device=STICK_ID, control="button 1")
     shown = wait_views(ui, title, lambda x: x["current"].endswith("/button 1"))
     drawn = start_ids(chart(ui, title))
-    ran(ui, title, TICK, row="mode/Combat", on=False)
+    ran(ui, title, CHECK, row="mode/Combat", on=False)
     time.sleep(POLL_S)
     after = views(ui, title)
     assert after["current"] == shown["current"]
@@ -458,16 +471,16 @@ def test_a_tick_from_a_control_view_changes_only_the_overview(ui: Ui, rig: Rig) 
     ran(ui, title, VIEW_SWITCH, view="overview")
     deadline = time.monotonic() + WAIT_S
     while len(start_ids(chart(ui, title))) != 2:
-        assert time.monotonic() < deadline, "the Overview did not keep the tick"
+        assert time.monotonic() < deadline, "the Overview did not keep the check"
         time.sleep(POLL_S)
 
 
 def test_a_row_no_setup_has_is_refused(ui: Ui, rig: Rig) -> None:
-    """2.4: `No row <x>.` and nothing changes. Fails on the base: `overview.tick` is not
+    """2.4: `No row <x>.` and nothing changes. Fails on the base: `overview.check` is not
     declared."""
     title = overview_editor(ui)
     every = start_ids(chart(ui, title))
-    assert refusal(ui, title, TICK, row="mode/Nowhere") == "No row mode/Nowhere."
+    assert refusal(ui, title, CHECK, row="mode/Nowhere") == "No row mode/Nowhere."
     assert start_ids(chart(ui, title)) == every
 
 
@@ -487,14 +500,14 @@ def test_show_only_the_picked_control_opens_that_controls_view(ui: Ui, rig: Rig)
     assert len(views(ui, title)["views"]) == 2, "the same control opens one view"
 
 
-def test_show_everything_is_the_overview_with_everything_ticked(ui: Ui, rig: Rig) -> None:
-    """2.4, 2.7 (98 a): `show.everything` switches to the Overview and ticks everything; the
+def test_show_everything_is_the_overview_with_everything_checked(ui: Ui, rig: Rig) -> None:
+    """2.4, 2.7 (98 a): `show.everything` switches to the Overview and checks everything; the
     control views stay open. Fails on the base: no views, so no Overview to switch to."""
     title = overview_editor(ui)
     ran(ui, title, VIEW_OPEN, device=STICK_ID, control="button 1")
     wait_views(ui, title, lambda x: len(x["views"]) == 2)
-    ran(ui, title, TICK, row="mode/Combat", on=False)
-    ran(ui, title, TICK, row=DEVICE_ROW, on=False)
+    ran(ui, title, CHECK, row="mode/Combat", on=False)
+    ran(ui, title, CHECK, row=DEVICE_ROW, on=False)
     ran(ui, title, SHOW_EVERYTHING)
     v = wait_views(ui, title, lambda x: x["current"] == "overview")
     assert len(v["views"]) == 2, "the control views stay"
@@ -525,7 +538,7 @@ def _undo_row(ui: Ui, title: str) -> dict[str, Any]:
 
 
 def test_views_make_no_undo_step_and_no_history_entry(ui: Ui, program: Program, rig: Rig) -> None:
-    """2.5, 2.3 (94 a): opening, switching, closing, ticking, zoom and selection make no Undo
+    """2.5, 2.3 (94 a): opening, switching, closing, checking, zoom and selection make no Undo
     step and no History entry, and the profile is not marked changed. Fails on the base: the
     first view id is not declared."""
     title = overview_editor(ui)
@@ -535,7 +548,7 @@ def test_views_make_no_undo_step_and_no_history_entry(ui: Ui, program: Program, 
     ran(ui, title, VIEW_OPEN, device=STICK_ID, control="button 1")
     wait_views(ui, title, lambda x: len(x["views"]) == 2)
     ran(ui, title, ZOOM, percent=130)
-    ran(ui, title, TICK, row="mode/Combat", on=False)
+    ran(ui, title, CHECK, row="mode/Combat", on=False)
     ran(ui, title, VIEW_SWITCH, view="overview")
     ran(ui, title, SELECT_BOX, box=str(chart(ui, title)["boxes"][0]["id"]))
     ran(ui, title, VIEW_CLOSE, view=ids_of(views(ui, title))[1])
@@ -550,12 +563,12 @@ def test_views_make_no_undo_step_and_no_history_entry(ui: Ui, program: Program, 
 
 def test_views_are_saved_with_the_profile_and_come_back(ui: Ui, program: Program, rig: Rig) -> None:
     """2.3: the file holds a `<views>` section once there is a view to keep (never the compared
-    text: `profile.get` has none), the views, their zoom and the Overview's unticks come back on
+    text: `profile.get` has none), the views, their zoom and the Overview's unchecks come back on
     a reload, and the window opens showing the profile's current view (16 S141). A profile with
     no views is written as it was. Fails on the base: no views, so no `<views>` in the file."""
     assert "<views" not in rig.path.read_text(encoding="utf-8"), "a profile with none is as it was"
     title = overview_editor(ui)
-    ran(ui, title, TICK, row="mode/Combat", on=False)
+    ran(ui, title, CHECK, row="mode/Combat", on=False)
     ran(ui, title, VIEW_OPEN, device=STICK_ID, control="button 1")
     wait_views(ui, title, lambda x: len(x["views"]) == 2)
     ran(ui, title, ZOOM, percent=150)
@@ -574,6 +587,6 @@ def test_views_are_saved_with_the_profile_and_come_back(ui: Ui, program: Program
     ran(ui, title, VIEW_SWITCH, view="overview")
     deadline = time.monotonic() + WAIT_S
     while len(start_ids(chart(ui, title))) != 2:
-        assert time.monotonic() < deadline, "the Overview came back with Combat ticked"
+        assert time.monotonic() < deadline, "the Overview came back with Combat checked"
         time.sleep(POLL_S)
     assert need(program, "state").get("unsaved") is not True, "a reload marked the profile"

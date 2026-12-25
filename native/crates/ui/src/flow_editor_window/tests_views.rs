@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The View dropdown (LG18 89 a-99 a; the View contract 2.4): the Overview and its ticks, the
+//! The View dropdown (LG18 89 a-99 a; the View contract 2.4): the Overview and its checks, the
 //! control and device views, each keeping its zoom, pan and selection in the profile's model
 //! without marking it changed, a Setup click that only selects, and another profile's views.
 //! Each runs the editor's real rules over the profile's real model. Old code: there was no
-//! Overview, no view list and no `open_view`/`switch_view`/`close_view`/`tick`/`views_json`, a
+//! Overview, no view list and no `open_view`/`switch_view`/`close_view`/`check`/`views_json`, a
 //! Setup click switched the map, and nothing was kept per view, so every test here fails on it.
 
 use std::collections::HashSet;
@@ -15,7 +15,7 @@ use gremlin_core::profile_model::{LoadContext, ProfileModel};
 use serde_json::Value;
 
 use super::tests::{editor, fake, parsed, PROFILE, STICK};
-use super::views::{tick_rows, Parts};
+use super::views::{check_rows, Parts};
 use super::{FlowEditor, View};
 
 fn views(ed: &FlowEditor) -> Value {
@@ -107,18 +107,43 @@ fn each_view_keeps_its_own_zoom_pan_and_selection() {
 }
 
 #[test]
-fn views_ticks_zoom_and_pan_never_mark_the_profile_changed_or_make_an_undo_step() {
+fn views_checks_zoom_and_pan_never_mark_the_profile_changed_or_make_an_undo_step() {
     let env = fake();
     let mut ed = editor(&env);
     assert_eq!(ed.open_view(&format!("{STICK}/"), (0, 0)), "");
     ed.set_zoom(300);
     ed.keep_pan((40, 50));
-    assert_eq!(ed.tick(&button(2), "off"), "");
+    assert_eq!(ed.check(&button(2), "off"), "");
     assert_eq!(ed.switch_view("overview", (1, 1)), "");
     assert!(!env.with_model(ProfileModel::has_unsaved_changes));
     assert!(!env.with_model(ProfileModel::looks_unsaved));
     assert!(!ed.can_undo());
     assert!(!env.with_model(|m| m.views().is_default()));
+}
+
+/// View contract 2.4: when two open views share a name, each adds " · <device name>"; a lone
+/// name stays as it is. Here, not end to end: test mode has one stick, and Setup lists only the
+/// controls an input module claims (03 S13), so the control API can't name a second device's
+/// control. Old code: no `open_view` and no `views_json`.
+#[test]
+fn two_open_views_with_one_name_each_add_their_device_name() {
+    let env = fake();
+    let mut ed = editor(&env);
+    assert_eq!(ed.open_view(&button(1), (0, 0)), "");
+    let lone = views(&ed)["views"][1]["name"].as_str().unwrap().to_owned();
+    assert!(!lone.contains(" · "), "a lone name stays as it is: {lone}");
+    let other = "7e570002-0002-7e57-7e57-000000000002";
+    assert_eq!(ed.open_view(&format!("{other}/button 1"), (0, 0)), "");
+    let v = views(&ed);
+    let names: Vec<String> = v["views"].as_array().unwrap()[1..]
+        .iter()
+        .map(|x| x["name"].as_str().unwrap().to_owned())
+        .collect();
+    assert_eq!(names.len(), 2, "{names:?}");
+    assert_ne!(names[0], names[1], "{names:?}");
+    for name in &names {
+        assert!(name.starts_with(&format!("{lone} · ")), "{name}");
+    }
 }
 
 #[test]
@@ -159,10 +184,10 @@ fn a_setup_click_selects_and_finds_the_control_without_switching_the_map() {
 }
 
 #[test]
-fn show_control_opens_its_view_and_show_everything_ticks_everything_and_keeps_the_views() {
+fn show_control_opens_its_view_and_show_everything_checks_everything_and_keeps_the_views() {
     let env = fake();
     let mut ed = editor(&env);
-    assert_eq!(ed.tick(&format!("{STICK}/"), "off"), "");
+    assert_eq!(ed.check(&format!("{STICK}/"), "off"), "");
     assert!(!ed.view().is_everything());
     assert_eq!(ed.show_control(STICK, "button 1", ""), "");
     assert!(matches!(ed.view(), View::Control { control, .. } if control == "button 1"));
@@ -173,11 +198,11 @@ fn show_control_opens_its_view_and_show_everything_ticks_everything_and_keeps_th
 }
 
 #[test]
-fn unticked_parts_leave_the_overview_and_the_status_bar_says_so() {
+fn unchecked_parts_leave_the_overview_and_the_status_bar_says_so() {
     let env = fake();
     let mut ed = editor(&env);
     assert!(drawn(&ed).contains("s1"));
-    assert_eq!(ed.tick(&button(1), "off"), "");
+    assert_eq!(ed.check(&button(1), "off"), "");
     assert_eq!(
         hidden(&ed).controls,
         [(STICK.to_owned(), "button 1".to_owned())]
@@ -188,23 +213,23 @@ fn unticked_parts_leave_the_overview_and_the_status_bar_says_so() {
         parsed(&ed.status_json())["shown"],
         "Showing: Overview (1 device, 2 modes, 2 bindings)"
     );
-    // A tick from a control view changes the Overview only.
+    // A check from a control view changes the Overview only.
     assert_eq!(ed.open_view(&button(2), (0, 0)), "");
-    assert_eq!(ed.tick("modes", "off"), "");
+    assert_eq!(ed.check("modes", "off"), "");
     assert!(matches!(ed.view(), View::Control { .. }));
     assert_eq!(ed.switch_view("overview", (0, 0)), "");
     assert_eq!(hidden(&ed).modes, ["Default", "Combat"]);
     assert_eq!(
         parsed(&ed.status_json())["shown"],
-        "Showing: nothing ticked"
+        "Showing: nothing selected"
     );
-    assert_eq!(ed.tick("modes", ""), "");
+    assert_eq!(ed.check("modes", ""), "");
     assert!(hidden(&ed).modes.is_empty());
-    assert_eq!(ed.tick("nothing", "on"), "No row nothing.");
+    assert_eq!(ed.check("nothing", "on"), "No row nothing.");
 }
 
 #[test]
-fn a_tick_on_a_row_expands_to_its_controls() {
+fn a_check_on_a_row_expands_to_its_controls() {
     let parts = Parts {
         devices: vec![(
             STICK.to_owned(),
@@ -218,12 +243,12 @@ fn a_tick_on_a_row_expands_to_its_controls() {
     };
     let none = Hidden::default();
     // A group off hides every control in it, whatever Find shows.
-    let h = tick_rows(&none, &format!("{STICK}#Buttons"), Some(false), &parts).unwrap();
+    let h = check_rows(&none, &format!("{STICK}#Buttons"), Some(false), &parts).unwrap();
     assert_eq!(h.controls.len(), 2);
     // A control on in a hidden device shows the device with only that control.
-    let off = tick_rows(&none, &format!("{STICK}/"), None, &parts).unwrap();
+    let off = check_rows(&none, &format!("{STICK}/"), None, &parts).unwrap();
     assert_eq!(off.devices, [STICK]);
-    let one = tick_rows(&off, &button(2), Some(true), &parts).unwrap();
+    let one = check_rows(&off, &button(2), Some(true), &parts).unwrap();
     assert!(one.devices.is_empty());
     let mut rest = one.controls.clone();
     rest.sort();
@@ -234,15 +259,15 @@ fn a_tick_on_a_row_expands_to_its_controls() {
             (STICK.to_owned(), "button 1".to_owned())
         ]
     );
-    // A partly ticked device toggles on.
-    let on = tick_rows(&one, &format!("{STICK}/"), None, &parts).unwrap();
+    // A partly checked device toggles on.
+    let on = check_rows(&one, &format!("{STICK}/"), None, &parts).unwrap();
     assert_eq!(on, none);
-    let unbound = tick_rows(&none, "unbound", None, &parts).unwrap();
+    let unbound = check_rows(&none, "unbound", None, &parts).unwrap();
     assert!(unbound.unbound);
-    let group = tick_rows(&none, "unbound-mode/Combat", Some(false), &parts).unwrap();
+    let group = check_rows(&none, "unbound-mode/Combat", Some(false), &parts).unwrap();
     assert_eq!(group.unbound_modes, ["Combat"]);
-    assert!(tick_rows(&none, "mode/Nowhere", None, &parts).is_none());
-    assert!(tick_rows(&none, &button(9), None, &parts).is_none());
+    assert!(check_rows(&none, "mode/Nowhere", None, &parts).is_none());
+    assert!(check_rows(&none, &button(9), None, &parts).is_none());
 }
 
 #[test]
@@ -281,7 +306,7 @@ fn switch_the_map_opens_the_moved_controls_view_at_the_end_of_the_dropdown() {
     let mut ed = editor(&env);
     assert_eq!(ed.open_view(&format!("{STICK}/"), (0, 0)), "");
     assert_eq!(ed.switch_view("overview", (0, 0)), "");
-    assert_eq!(ed.tick(&button(2), "off"), "");
+    assert_eq!(ed.check(&button(2), "off"), "");
     ed.press_found(STICK, "button 2");
     assert_eq!(parsed(&ed.found_json())["switched"], true);
     assert_eq!(

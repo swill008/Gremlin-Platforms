@@ -23,7 +23,7 @@ pub(super) struct ShownMode {
 
 /// The modes `input.shown` walks, in Manage Modes' order (16 S69): every mode, in every view
 /// (each view is the view of everything with the rest left out, `keep_shown`), but the Overview
-/// with parts unticked ([`Shown::Picked`]) walks the view of everything's modes less the unticked
+/// with parts unchecked ([`Shown::Picked`]) walks the view of everything's modes less the unchecked
 /// ones. A mode a shown binding lives in that the mode list doesn't name comes after the listed
 /// ones, as does, in the view of everything and the Overview, the `<lane mode>` of a lane box (a
 /// box with a `<lane>`, reached by a connection or not). Each mode's bindings are grouped by device, the devices in the order of
@@ -50,7 +50,7 @@ pub(super) fn shown_modes(input: &LayoutInput) -> Vec<ShownMode> {
         add_mode(&mut modes, &mode.name);
     }
     let overview = matches!(input.shown, Shown::Everything | Shown::Picked(_));
-    // The Overview's modes are the view of everything's: a mode whose bindings are all unticked
+    // The Overview's modes are the view of everything's: a mode whose bindings are all unchecked
     // is still walked (its unbound items may be shown).
     let moded: &[StartRef] = if overview {
         input.graph.starts()
@@ -96,8 +96,8 @@ pub(super) fn shows(shown: &Shown, start: &StartRef) -> bool {
     }
 }
 
-/// True when the Overview with parts unticked draws this control's items in `mode` (the View
-/// pass, 2026-12-25): its device, the control and the mode are all ticked. Devices are compared
+/// True when the Overview with parts unchecked draws this control's items in `mode` (the View
+/// pass, 2026-12-25): its device, the control and the mode are all checked. Devices are compared
 /// with `normalize_uuid`; `control` is as the `BindingId` writes it.
 pub(super) fn picked_shows(picked: &Picked, device: &str, control: &str, mode: &str) -> bool {
     let device = normalize_uuid(device);
@@ -112,7 +112,7 @@ pub(super) fn picked_shows(picked: &Picked, device: &str, control: &str, mode: &
         && !picked.modes.iter().any(|hidden| hidden == mode)
 }
 
-/// True when the view leaves `mode` out whole: an unticked mode of the Overview.
+/// True when the view leaves `mode` out whole: an unchecked mode of the Overview.
 pub(super) fn hides_mode(shown: &Shown, mode: &str) -> bool {
     matches!(shown, Shown::Picked(picked) if picked.modes.iter().any(|hidden| hidden == mode))
 }

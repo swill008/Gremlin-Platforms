@@ -80,9 +80,9 @@ pub fn groups(graph: &FlowGraph, unbound: &Unbound) -> Vec<Vec<BoxId>> {
 
 /// Whether the view keeps the free control box of this control in `mode`: the view of one
 /// control with Show Unbound Items on keeps every one, else the view's own rule (the control it
-/// shows). The Overview with parts unticked keeps it only while its device, control and mode are
-/// ticked and so are Unbound and Unbound's group of its mode (the View pass, 2026-12-25): a free
-/// control box is an unbound item, so both ticks govern it.
+/// shows). The Overview with parts unchecked keeps it only while its device, control and mode are
+/// checked and so are Unbound and Unbound's group of its mode (the View pass, 2026-12-25): a free
+/// control box is an unbound item, so both checks govern it.
 pub(super) fn keeps_free(
     input: &LayoutInput,
     device: &str,

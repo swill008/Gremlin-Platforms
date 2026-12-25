@@ -2,7 +2,7 @@
 
 //! The bodies of the View dropdown's invokables (LG18 89 a-99 a; the View contract 2.4): the
 //! looking calls Show Only the Picked Control, Show Everything and a Setup row's click, and
-//! switching, opening, closing and ticking views. Each calls one rule of `flow_editor_window`
+//! switching, opening, closing and checking views. Each calls one rule of `flow_editor_window`
 //! (`views.rs`); every text is made there.
 
 use std::pin::Pin;
@@ -51,9 +51,9 @@ impl qobject::FlowEditor {
         self.step(|r| r.close_view(&view))
     }
 
-    pub(super) fn tick(self: Pin<&mut Self>, row: &QString, state: &QString) -> QString {
+    pub(super) fn check(self: Pin<&mut Self>, row: &QString, state: &QString) -> QString {
         let (row, state) = (row.to_string(), state.to_string());
-        self.step(|r| r.tick(&row, &state))
+        self.step(|r| r.check(&row, &state))
     }
 
     /// A pan end tells no signal: the pan is QML's, and a `changed` would make the window read

@@ -126,8 +126,8 @@ NEXT_IDS = {
 }
 
 # The views (LG18, the user 2026-12-25, "approved all", 89 a-99 a; the view contract 2.7; 13 S169):
-# open, switch to and close a view, and tick a part of the Overview (qml/flow_view_actions.js).
-VIEW_IDS = {"flowEditor." + i for i in "view.open view.switch view.close overview.tick".split()}
+# open, switch to and close a view, and check a part of the Overview (qml/flow_view_actions.js).
+VIEW_IDS = {"flowEditor." + i for i in "view.open view.switch view.close overview.check".split()}
 
 # The right-click rows (LG17, the user 2026-12-25, answers 78 a, 79 a; 13 S194): Cut, Copy, Paste
 # Here, a box's Copy and Paste Format and Copy and Paste Settings, Select Same Kind, Show in Setup,
@@ -583,7 +583,7 @@ def test_the_view_actions_are_joined_to_the_one_action_list() -> None:
     for gone in ("rememberShown", "rememberPick"):
         assert gone not in actions, f"flow_actions.js: {gone} is gone, the views keep the control"
     view = _code(_text("flow_view_actions.js"))
-    for call in ("openView", "switchView", "closeView", "tick"):
+    for call in ("openView", "switchView", "closeView", "check"):
         assert f"w.editor.{call}(" in view, call
     declared = re.findall(r'\ba\("([A-Za-z.]+)"', view)
     assert sorted(declared) == sorted(i.removeprefix("flowEditor.") for i in VIEW_IDS), declared
@@ -592,7 +592,7 @@ def test_the_view_actions_are_joined_to_the_one_action_list() -> None:
     open_run = open_run[: open_run.index('a("view.switch"') if 'a("view.switch"' in open_run else None]
     assert 'arg("device", "string", true' in open_run and 'arg("control", "string", false' in open_run
     assert "Open View" in view and "Switch View" in view and "Close View" in view
-    assert "Tick in the Overview" in view
+    assert "Select or Clear in the Overview" in view
     assert 'arg("row", "string", true' in view and 'arg("on", "bool", false' in view
     for window in (_code(_text("WindowBindingFlowEditor.qml")), _code(_text("FlowSetupPanel.qml"))):
         assert "rememberShown" not in window and "rememberPick" not in window

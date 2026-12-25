@@ -268,7 +268,7 @@ fn hidden_device(hidden: &Hidden, guid: &str) -> bool {
     hidden.devices.iter().any(|d| normalize_uuid(d) == guid)
 }
 
-/// Whether the Overview shows a control: its device and the control itself are both ticked.
+/// Whether the Overview shows a control: its device and the control itself are both checked.
 fn control_on(hidden: &Hidden, guid: &str, control: &str) -> bool {
     let guid = normalize_uuid(guid);
     !hidden_device(hidden, &guid)
@@ -278,7 +278,7 @@ fn control_on(hidden: &Hidden, guid: &str, control: &str) -> bool {
             .any(|(d, c)| normalize_uuid(d) == guid && c == control)
 }
 
-/// A tri-state tick from the number of ticked parts among `total` (nothing to tick: on).
+/// A tri-state check from the number of checked parts among `total` (nothing to check: on).
 fn tri(on: usize, total: usize) -> &'static str {
     if total == 0 || on == total {
         "on"
@@ -289,8 +289,8 @@ fn tri(on: usize, total: usize) -> &'static str {
     }
 }
 
-/// A device's tick, worked out from all its controls (16 S62; view contract 2.6).
-fn device_tick(hidden: &Hidden, guid: &str, controls: &[SetupControl]) -> &'static str {
+/// A device's check, worked out from all its controls (16 S62; view contract 2.6).
+fn device_check(hidden: &Hidden, guid: &str, controls: &[SetupControl]) -> &'static str {
     if hidden_device(hidden, guid) {
         return "off";
     }
@@ -307,9 +307,9 @@ fn device_tick(hidden: &Hidden, guid: &str, controls: &[SetupControl]) -> &'stat
     tri(on, controls.len())
 }
 
-/// The Unbound group's ticks (view contract 2.6): each mode group gets `"id":
-/// "unbound-mode/<mode>"` and a tick, the group a tri-state tick.
-fn unbound_ticks(unbound: &mut Value, hidden: &Hidden) {
+/// The Unbound group's checks (view contract 2.6): each mode group gets `"id":
+/// "unbound-mode/<mode>"` and a check, the group a tri-state check.
+fn unbound_checks(unbound: &mut Value, hidden: &Hidden) {
     let mut on = 0;
     let modes = unbound["modes"]
         .as_array_mut()
@@ -322,11 +322,11 @@ fn unbound_ticks(unbound: &mut Value, hidden: &Hidden) {
             let shown = !hidden.unbound && !hidden.unbound_modes.contains(&name);
             on += usize::from(shown);
             m["id"] = json!(format!("unbound-mode/{name}"));
-            m["tick"] = json!(if shown { "on" } else { "off" });
+            m["check"] = json!(if shown { "on" } else { "off" });
             m
         })
         .collect();
-    unbound["tick"] = json!(if hidden.unbound {
+    unbound["check"] = json!(if hidden.unbound {
         "off"
     } else {
         tri(on, modes.len())
@@ -342,7 +342,7 @@ fn groups(
     controls: &[SetupControl],
     keyboard: bool,
     bound: &HashSet<(String, String)>,
-    ticks: Option<&Hidden>,
+    checks: Option<&Hidden>,
 ) -> Vec<Value> {
     let mut rows: Vec<(usize, &'static str, Value)> = Vec::new();
     for c in controls {
@@ -383,12 +383,12 @@ fn groups(
             .collect();
         at += group.len();
         let mut one = json!({"title": format!("{title} ({})", group.len())});
-        if let Some(hidden) = ticks {
+        if let Some(hidden) = checks {
             for row in &mut group {
                 let on = control_on(hidden, guid, row["control"].as_str().unwrap_or_default());
-                row["tick"] = json!(if on { "on" } else { "off" });
+                row["check"] = json!(if on { "on" } else { "off" });
             }
-            // The group's tick is worked out from all its controls, not only the listed ones.
+            // The group's check is worked out from all its controls, not only the listed ones.
             let all: Vec<bool> = controls
                 .iter()
                 .filter(|c| group_of(c.input_type).1 == title)
@@ -401,7 +401,7 @@ fn groups(
                 })
                 .collect();
             one["id"] = json!(format!("{guid}#{title}"));
-            one["tick"] = json!(if hidden_device(hidden, guid) {
+            one["check"] = json!(if hidden_device(hidden, guid) {
                 "off"
             } else {
                 tri(all.iter().filter(|on| **on).count(), all.len())
@@ -419,7 +419,7 @@ pub fn setup_json(
     source: &SetupSource,
     model: &ProfileModel,
     facts: &dyn UsageFacts,
-    ticks: Option<&Hidden>,
+    checks: Option<&Hidden>,
 ) -> Value {
     let profile = model.document();
     let bound = bound_controls(profile);
@@ -433,7 +433,7 @@ pub fn setup_json(
                 &d.controls,
                 d.keyboard,
                 &bound,
-                ticks,
+                checks,
             );
             (!groups.is_empty()).then(|| {
                 let mut device = json!({
@@ -443,8 +443,8 @@ pub fn setup_json(
                     "plugged": d.plugged,
                     "groups": groups,
                 });
-                if let Some(hidden) = ticks {
-                    device["tick"] = json!(device_tick(hidden, &d.guid, &d.controls));
+                if let Some(hidden) = checks {
+                    device["check"] = json!(device_check(hidden, &d.guid, &d.controls));
                 }
                 device
             })
@@ -461,11 +461,11 @@ pub fn setup_json(
             &source.logical,
             false,
             &bound,
-            ticks,
+            checks,
         ),
     });
-    if let Some(hidden) = ticks {
-        logical["tick"] = json!(device_tick(hidden, UUID_LOGICAL_DEVICE, &source.logical));
+    if let Some(hidden) = checks {
+        logical["check"] = json!(device_check(hidden, UUID_LOGICAL_DEVICE, &source.logical));
     }
     let modes: Vec<Value> = model
         .mode_list()
@@ -477,9 +477,9 @@ pub fn setup_json(
                 "name": m.name,
                 "label": mode_heading(model, &m.name),
             });
-            if let Some(hidden) = ticks {
+            if let Some(hidden) = checks {
                 let on = !hidden.modes.contains(&m.name);
-                row["tick"] = json!(if on { "on" } else { "off" });
+                row["check"] = json!(if on { "on" } else { "off" });
             }
             row
         })
@@ -498,22 +498,22 @@ pub fn setup_json(
         "logical": logical,
         "modes": modes,
         "outputs": outputs,
-        "overview": ticks.is_some(),
+        "overview": checks.is_some(),
     });
-    if let Some(hidden) = ticks {
-        // The Modes heading's tick: from all the profile's modes, not only those Find lists.
+    if let Some(hidden) = checks {
+        // The Modes heading's check: from all the profile's modes, not only those Find lists.
         let all = model.mode_list();
         let on = all
             .iter()
             .filter(|m| !hidden.modes.contains(&m.name))
             .count();
-        tree["modesTick"] = json!(tri(on, all.len()));
+        tree["modesCheck"] = json!(tri(on, all.len()));
     }
     // The Unbound group (64 a, 70 a): drawn last, after Outputs; left out when nothing is unbound.
     if let Some(unbound) = super::unbound::group_json(model, facts, &state.find) {
         let mut unbound = unbound;
-        if let Some(hidden) = ticks {
-            unbound_ticks(&mut unbound, hidden);
+        if let Some(hidden) = checks {
+            unbound_checks(&mut unbound, hidden);
         }
         tree["unbound"] = unbound;
     }

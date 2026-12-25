@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The Binding Flow Editor's views (16 S55, D-16-VIEWS, View pass 89 a-99 a): the Overview, with
-//! the parts the person unticked, and the control and device views opened from Setup, each
+//! the parts the person unchecked, and the control and device views opened from Setup, each
 //! keeping its own zoom, pan and selected boxes, and which one is shown. They are saved in the
 //! profile in their own section, `<views current>`, written only when they are not the default
 //! (a profile with none is written as it was). Views are never part of what is compared
@@ -24,8 +24,8 @@ const OVERVIEW: &str = "overview";
 const DEVICE: &str = "device";
 const CONTROL: &str = "control";
 
-/// What the Overview hides: the parts the person unticked in Setup (95 a: a part the list
-/// doesn't name is shown, so a new one arrives ticked).
+/// What the Overview hides: the parts the person unchecked in Setup (95 a: a part the list
+/// doesn't name is shown, so a new one arrives checked).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Hidden {
     /// Device ids, as the profile spells them.
@@ -34,9 +34,9 @@ pub struct Hidden {
     pub controls: Vec<(String, String)>,
     /// Mode names.
     pub modes: Vec<String>,
-    /// The Unbound group unticked.
+    /// The Unbound group unchecked.
     pub unbound: bool,
-    /// Unbound's mode groups unticked, by mode name.
+    /// Unbound's mode groups unchecked, by mode name.
     pub unbound_modes: Vec<String>,
 }
 
@@ -100,7 +100,7 @@ pub struct Views {
 }
 
 impl Default for Views {
-    /// The Overview with everything ticked, shown at zoom [`ZOOM`] with no pan.
+    /// The Overview with everything checked, shown at zoom [`ZOOM`] with no pan.
     fn default() -> Self {
         Self {
             list: vec![ViewRecord::new(ViewKind::Overview(Hidden::default()))],
@@ -110,7 +110,7 @@ impl Default for Views {
 }
 
 impl Views {
-    /// Nothing to save: the Overview alone, with everything ticked, no pan, no selection.
+    /// Nothing to save: the Overview alone, with everything checked, no pan, no selection.
     pub fn is_default(&self) -> bool {
         *self == Self::default()
     }
