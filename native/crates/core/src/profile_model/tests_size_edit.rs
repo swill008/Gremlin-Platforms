@@ -116,7 +116,14 @@ fn a_sized_gate_moved_back_home_keeps_its_place() {
         crate::flow_layout::BOX.w,
     );
     step(&mut m, "Resize Mode gate", |m| {
-        m.resize_item("s1/mode", AT, SavedSize { w: None, h: Some(90) })
+        m.resize_item(
+            "s1/mode",
+            AT,
+            SavedSize {
+                w: None,
+                h: Some(90),
+            },
+        )
     })
     .unwrap();
     m.move_boxes(&[("s1/mode", home)]).unwrap();
@@ -124,7 +131,10 @@ fn a_sized_gate_moved_back_home_keeps_its_place() {
     assert_eq!(binding.gate_places.mode, Some(home));
     assert_eq!(binding.gate_sizes.mode.h, Some(90));
     m.move_boxes(&[("s1/claim", AT)]).unwrap();
-    let claim_home = crate::flow_layout::gate_home_of(&m.document().inputs[0].bindings[0], crate::flow::Gate::Claim);
+    let claim_home = crate::flow_layout::gate_home_of(
+        &m.document().inputs[0].bindings[0],
+        crate::flow::Gate::Claim,
+    );
     m.move_boxes(&[("s1/claim", claim_home)]).unwrap();
     assert_eq!(m.document().inputs[0].bindings[0].gate_places.claim, None);
 }

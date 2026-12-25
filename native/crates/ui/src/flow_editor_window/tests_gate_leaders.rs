@@ -179,7 +179,10 @@ fn a_gate_leader_is_deleted_and_drawn_again() {
 #[test]
 fn a_path_with_no_claim_gate_draws_no_leader_into_one() {
     let xbox = PROFILE
-        .replace(r#"<connect id="c1" to="t1"/>"#, r#"<connect id="c1" to="xb1"/>"#)
+        .replace(
+            r#"<connect id="c1" to="t1"/>"#,
+            r#"<connect id="c1" to="xb1"/>"#,
+        )
         .replace(
             "<library>",
             r#"<library>
