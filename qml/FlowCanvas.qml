@@ -105,6 +105,8 @@ Item {
     property bool _ready: false
     property var _pressHit: null
     property bool _pressAdd: false
+    // The value a press landed on, opened on release only when no drag happened (16 S83, 45 a).
+    property var _pressValue: null
     property var _dropTarget: null
     property var _dropAt: null
 
@@ -429,10 +431,9 @@ Item {
         var p = FlowDrag.press(hit, !!(editor && editor.running), selection, chart.modes, add, wx, wy, zoom)
         _setDrag = p.drag
         _runCall(p.call)
-        // A press on a value while stopped edits it in place, after the select (16 S83).
-        var v = add || !editor || editor.running ? null : valueHit(hit, wx, wy)
-        if (v)
-            run("box.value.edit", { box: v.box, value: v.key })
+        // A press on a value while stopped edits it in place, after the select, when it ends as a
+        // click (16 S83; the user, question 45 a: a press that turns into a drag only moves the box).
+        _pressValue = add || !editor || editor.running ? null : valueHit(hit, wx, wy)
     }
 
     function dragTo(wx, wy) {
@@ -469,6 +470,11 @@ Item {
         var item = !_pressHit ? null : _pressHit.node || _pressHit.gate || _pressHit.chip || null
         var pressed = item ? item.id : ""
         _runCall(FlowDrag.release(d, pressed, _pressAdd, selection.boxIds.length, top, bottom))
+        // A click on a value (no move past the drag threshold, FlowDrag START_PX) opens it in place.
+        var v = _pressValue
+        _pressValue = null
+        if (v && d.kind === "move" && !d.started)
+            run("box.value.edit", { box: v.box, value: v.key })
     }
 
     // Esc during a drag drops it: no call, no line left (16 S78).
@@ -482,7 +488,7 @@ Item {
     function doubleAt(wx, wy) {
         _setDrag = FlowDrag.idle()
         var hit = hitAt(wx, wy)
-        // A double-click on a value edits it in place (the press did); away from the values it
+        // A double-click on a value edits it in place (its first click did); away from the values it
         // opens the settings window (16 S83).
         if (valueHit(hit, wx, wy))
             return
