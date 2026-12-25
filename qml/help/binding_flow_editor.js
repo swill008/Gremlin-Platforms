@@ -75,10 +75,10 @@ function topics() {
             title: "Menus, keys and the status bar",
             body: "<p>The Binding Flow Editor has the Device Mapping Editor's frame. It has a menu bar, side panels, a chart with rulers and a status bar. Each menu row has a declared action, so an agent can do what you do.</p>"
                 + _table(["Menu", "What it holds"], [
-                    ["<b>File</b>", "<b>Close</b> (Ctrl+W)"],
+                    ["<b>File</b>", "<b>Save as Flow…</b> (grayed until you select a box); <b>Close</b> (Ctrl+W)"],
                     ["<b>Edit</b>", "<b>Undo</b> (Ctrl+Z) and <b>Redo</b> (Ctrl+Y), each with the change's name; <b>Select All</b> (Ctrl+A); <b>Duplicate</b> (Ctrl+D); <b>Delete</b> (Delete)"],
                     ["<b>View</b>", "<b>Zoom In</b> (Ctrl+=), <b>Zoom Out</b> (Ctrl+-), <b>Reset View</b> (Ctrl+0). <b>Show Everything</b>, <b>Show Only the Picked Control</b>, <b>Show Only a Mode</b>, <b>Follow Presses</b>, <b>Fade Highlights</b>. <b>Setup</b> (F6), <b>Action Library</b> (F7), <b>Reset Panels</b>"],
-                    ["<b>Insert</b>", "<b>Action…</b>"],
+                    ["<b>Insert</b>", "<b>Action…</b>, <b>Frame</b>"],
                     ["<b>Arrange</b>", "<b>Tidy Everything</b>, <b>Tidy Selection</b>, every Align and Distribute command, <b>Zoom to Selection</b> (Ctrl+2), <b>Zoom to Fit</b> (Ctrl+1)"],
                     ["<b>Help</b>", "<b>Help</b> (F1), which opens this chapter, and <b>Keyboard Shortcuts…</b> (Ctrl+K), which opens the Keyboard Shortcuts window"]
                 ])
@@ -92,7 +92,7 @@ function topics() {
                     "<b>Follow Presses</b> is a checkbox, clear at first. See " + _link("live", "Watch a press") + ".",
                     "<b>Show Only a Mode</b> opens a list of the modes. See " + _link("show-mode", "Show only one mode") + ".",
                     "<b>Fade Highlights</b> is a checkbox, selected at first. Clear it to keep each control's lights on until that control's next event.",
-                    "<b>Insert</b> is grayed while the profile is running.",
+                    "<b>Insert › Action…</b> is grayed while the profile is running.",
                     "The two side panels can be pinned and folded, and you can drag their inner edge to resize them. In a narrow window they give way to the chart."
                 ]),
             related: ["binding-flow-editor-about", "binding-flow-editor-undo", "binding-flow-editor-live"]
@@ -190,7 +190,7 @@ function topics() {
             title: "Change a box's settings",
             body: "<p>Each action has its own settings form. You open it from the box. The form holds only the action's own settings, because what used to be its lists are now the box's connection points.</p>"
                 + _how([
-                    "Double-click the box, or select it and press <b>Enter</b>. The form opens, titled with the action, the device, the control and the mode, for example \"Tempo · T.16000M · Button 3 · Mode Default\".",
+                    "Double-click the box away from its values, or select it and press <b>Enter</b>. The form opens, titled with the action, the device, the control and the mode, for example \"Tempo · T.16000M · Button 3 · Mode Default\".",
                     "Change the settings. Above them, <b>Label</b> names the box, and <b>Activate on press</b> and <b>Activate on release</b> choose when it runs.",
                     "Choose <b>OK</b> to apply the settings as one Undo step, or <b>Cancel</b> to change nothing."
                 ])
@@ -205,7 +205,9 @@ function topics() {
                     "Moving a box never makes <b>OK</b> fail, because a box's place isn't part of its settings.",
                     "If the same input is changed in another window, the chart follows. Then <b>OK</b> is refused with \"This input was changed while its action editor was open.\"",
                     "If the mode is deleted while the form is open, it closes with a notice that names the mode.",
-                    "A form stays on the mode it was opened for when the mode on the bar changes."
+                    "A form stays on the mode it was opened for when the mode on the bar changes.",
+                    "To change one value on the box's second line, click it. It opens there on the box. With one box selected, <b>F2</b> opens its first value.",
+                    "A press that turns into a drag only moves the box, and no value opens."
                 ]),
             related: ["binding-flow-editor-connections", "binding-flow-editor-control-box", "device-bindings-actions-choose-action"]
         },
@@ -213,9 +215,9 @@ function topics() {
             id: "binding-flow-editor-control-box",
             section: build,
             title: "The control box: Treat as, Note and order",
-            body: "<p>The first box of every path is the control's own box. Double-click it to set <b>Treat as</b>, the control's virtual button settings and its <b>Note</b>.</p>"
+            body: "<p>The first box of every path is the control's own box. Double-click it away from its values to set <b>Treat as</b>, the control's virtual button settings and its <b>Note</b>.</p>"
                 + _how([
-                    "Double-click the control box.",
+                    "Double-click the control box away from its values.",
                     "Set <b>Treat as</b> for an axis or a hat, or write a <b>Note</b>.",
                     "To change the order of a control's bindings in the mode, right-click the control box and choose <b>Move Earlier</b> or <b>Move Later</b>."
                 ])
@@ -380,7 +382,7 @@ function topics() {
             body: "<p>While the profile is running, the Binding Flow Editor is for looking. You can't change what the profile does, but you can move boxes and tidy them.</p>"
                 + _see([
                     "You can pick a control, filter, scroll, zoom, select, press a control to find it, and open a box's settings to read them.",
-                    "Drawing, deleting, dropping, <b>OK</b> in a settings form and <b>Insert</b> are grayed out or do nothing.",
+                    "Drawing connections, deleting, dropping, <b>OK</b> in a settings form and <b>Insert › Action…</b> are grayed out or do nothing.",
                     "The Action Library rows in the docked panel are grayed. The running note reads \"The profile is running.\""
                 ])
                 + _good([
@@ -416,6 +418,7 @@ function topics() {
                 + "<h4>Find a control by pressing it</h4>"
                 + "<p>With the editor open, press a control on a device, whether or not the profile is running.</p><p>The editor selects it in <b>Setup</b> and scrolls the tree to it, with a green edge round its row. It brings its path into view in every mode that has one, and outlines it in green. It finds joystick buttons, axes and hats only, not keys or the Logical Device.</p>"
                 + _good([
+                    "If its paths don't fit the view, the editor zooms out until they all show, and stays there.",
                     "It switches what is shown to that control only while <b>View › Follow Presses</b> is selected. It is clear at first.",
                     "With it clear, pressing a control that isn't shown names it in the status bar. It finds it only when everything is shown."
                 ]),
@@ -443,17 +446,24 @@ function topics() {
             id: "binding-flow-editor-library-panel",
             section: watch,
             title: "The Action Library panel",
-            body: "<p>The panel on the right of the editor lists the actions you can add. Drag one onto the chart, or onto a control's box, to add it.</p>"
+            body: "<p>The panel on the right of the editor lists the actions and flows of the Action Library. To add one, drag its row onto the chart or onto a control's box. Or select the row and press <b>Enter</b>, or right-click it and choose <b>Use in Flow Editor</b>.</p>"
                 + _see([
+                    "<b>Open Library</b> at the top.",
                     "A box <b>Find an action or a flow…</b>. Type in it and the list narrows as you type.",
+                    "The <b>Show</b> and <b>Level</b> rows under the find box.",
                     "One line, <b>Fits</b>, that follows the control you picked. It reads \"Fits: &lt;control&gt; (a button / an axis / a hat)\", or \"Fits: any control\" when several controls are shown or none is picked.",
-                    "The group <b>Plain actions (n)</b>, with every action your Add Action Menu in Options offers, in its order."
+                    "Four groups with their counts: <b>Plain actions</b>, <b>Built-in flows</b>, <b>Mine</b> and <b>Imported</b>. <b>Plain actions</b> holds every action your Add Action Menu in Options offers, in its order."
                 ])
                 + _good([
                     "Click the <b>Fits</b> line to switch the filter off, and click it again to follow the picked control.",
                     "Options › Actions › Add Action Menu keeps ordering and hiding the actions here, in the <b>Insert</b> menus and in the row menu's <b>Insert</b>.",
                     "The panel can be pinned and folded like the Device Mapping Editor's panels, and it remembers its width.",
-                    "While the profile is running, the rows are grayed."
+                    "While the profile is running, the rows are grayed.",
+                    "Inserting a flow asks first only when it needs a choice. Then the box <b>Before you insert \"&lt;name&gt;\"</b> opens.",
+                    "It opens for a vJoy device this PC doesn't have. It also opens for an output another action of the profile already sends to: the same vJoy button, axis or hat, in any mode.",
+                    "It opens too for a mode the flow tests that the profile doesn't have. The same goes for a Logical Device input, OSC input or OSC target the profile doesn't have. Otherwise the flow goes in at once.",
+                    "For a vJoy, choose where its actions go in <b>Send them to</b>. This PC's vJoys that neither the profile nor the flow uses come first.",
+                    "Inserting only adds, and one Undo takes the whole insert back. A plain action never opens the box."
                 ]),
             related: ["options-profile-add-action-menu", "device-bindings-actions-right-click", "binding-flow-editor-connections"]
         },
