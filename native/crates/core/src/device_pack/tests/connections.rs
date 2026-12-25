@@ -532,15 +532,16 @@ fn restore_import_takes_the_starts_boxes_and_connections_back() {
 /// 16 S63, S97 (D-16-FREE-CONTROL; the lead, 2026-12-24: "Free control boxes travel with Device
 /// Library configurations and Device Packs"): a free control box of the stick travels with its
 /// wires: export writes it in its mode with its place, an import puts it on the stick it imports
-/// onto at its place (no binding is made for it), and Restore Import takes it away again. Fails
-/// on the old code: the wires had no free control boxes, so the import made none.
+/// onto at its place (no binding is made for it), and Restore Import takes it away again. Its
+/// size travels with its place (gates pass 31 a). Fails on the old code: the wires had no free
+/// control boxes, so the import made none; on a9e14cddf the wires had no `w`.
 #[test]
 fn a_free_control_box_travels_with_its_device() {
     let source = flow_xml(FLOW).replace(
         "</inputs>",
         &format!(
             "<place device=\"{LEFT_ID}\" input-type=\"button\" input-id=\"3\" mode=\"Default\" \
-             x=\"700\" y=\"64\"/></inputs>"
+             x=\"700\" y=\"64\" w=\"300\"/></inputs>"
         ),
     );
     let model = model_of(&source);
@@ -548,7 +549,7 @@ fn a_free_control_box_travels_with_its_device() {
     let wires = collect_wires(&model, LEFT_ID, None, &Env::new());
     assert_eq!(
         wires["modes"][0]["free"],
-        serde_json::json!([{"inputType": "button", "inputId": "3", "x": 700, "y": 64}]),
+        serde_json::json!([{"inputType": "button", "inputId": "3", "x": 700, "y": 64, "w": 300}]),
         "{wires}"
     );
     let members = gmap_members(
@@ -605,6 +606,13 @@ fn a_free_control_box_travels_with_its_device() {
         crate::flow::Place {
             x: 700 + MAP_LEFT,
             y: 64 + TOP - 60
+        }
+    );
+    assert_eq!(
+        free[0].size,
+        crate::flow::SavedSize {
+            w: Some(300),
+            h: None
         }
     );
     assert!(

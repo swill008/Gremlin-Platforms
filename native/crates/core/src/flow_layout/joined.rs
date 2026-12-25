@@ -11,19 +11,20 @@
 //! ```xml
 //! <flow-layout>
 //!     <central-box id="..." mode="Default" gate="mode" x="200" y="-14"/>
-//!     <central-box id="..." mode="Default" gate="claim" device="<guid>" x="400" y="-14"/>
+//!     <central-box id="..." mode="Default" gate="claim" device="<guid>" x="400" y="-14" h="160"/>
 //! </flow-layout>
 //! ```
 //!
 //! It names the gate, not its paths, so a path added later that passes the same gate in that
 //! mode is drawn into it. `x`, `y` is the box's top left as a plain point on the chart's one
 //! world plane (D-16-WORLD-CANVAS), the same in every view: it is drawn there as it is, like
-//! every saved place. An entry this chart can't read (another gate, no device on a Claim box) is
+//! every saved place. `w` and `h`, each only when given, are the size the person gave it by
+//! dragging its handles (gates pass 31 a). An entry this chart can't read (another gate, no device on a Claim box) is
 //! kept as read and drawn as nothing; one whose `x`, `y` can't be read is placed by the gates'
 //! own rules.
 
 use super::GateKind;
-use crate::flow::Place;
+use crate::flow::{Place, SavedSize, MIN_SIZE};
 use crate::profile_model::normalize_uuid;
 use crate::profile_xml::{Element, Node, Profile, FLOW_LAYOUT};
 
@@ -43,6 +44,8 @@ pub struct Joined {
     pub device: Option<String>,
     /// Its top left as a world point; None: placed by the gates' rules.
     pub place: Option<Place>,
+    /// The size the person gave it; automatic by default.
+    pub size: SavedSize,
 }
 
 /// The joined gates of `profile`, in the file's order.
@@ -80,6 +83,10 @@ fn read_one(element: &Element) -> Option<Joined> {
         kind,
         device: if kind == GateKind::Mode { None } else { device },
         place,
+        size: SavedSize {
+            w: number("w").map(|w| w.max(MIN_SIZE.w)),
+            h: number("h").map(|h| h.max(MIN_SIZE.h)),
+        },
     })
 }
 
@@ -103,7 +110,20 @@ fn element_of(joined: &Joined) -> Element {
         element.set_attribute("x", &place.x.to_string());
         element.set_attribute("y", &place.y.to_string());
     }
+    write_size(&mut element, joined.size);
     element
+}
+
+/// `w` and `h` on a `<central-box>`, each only when given.
+fn write_size(element: &mut Element, size: SavedSize) {
+    element
+        .attributes
+        .retain(|(name, _)| name != "w" && name != "h");
+    for (name, side) in [("w", size.w), ("h", size.h)] {
+        if let Some(side) = side {
+            element.set_attribute(name, &side.to_string());
+        }
+    }
 }
 
 /// Adds `joined` at the end of `<flow-layout>` (made when there is none).
@@ -145,6 +165,24 @@ pub fn set_joined_place(profile: &mut Profile, id: &str, place: Place) -> bool {
                     e.set_attribute("y", &y);
                     changed = true;
                 }
+            }
+        }
+    }
+    changed
+}
+
+/// Gives the joined gate `id` the size `size` (automatic sides drop their attribute); false when
+/// there is none or it already has it.
+pub fn set_joined_size(profile: &mut Profile, id: &str, size: SavedSize) -> bool {
+    let Some(layout) = profile.flow_layout.as_mut() else {
+        return false;
+    };
+    let mut changed = false;
+    for node in &mut layout.children {
+        if let Node::Element(e) = node {
+            if is_box(e, id) && read_one(e).is_some_and(|j| j.size != size) {
+                write_size(e, size);
+                changed = true;
             }
         }
     }

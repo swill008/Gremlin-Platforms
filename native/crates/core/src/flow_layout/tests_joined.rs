@@ -13,6 +13,7 @@ use super::tests_central::{
     at, bottom, chart_of, gates, numbers, of, only, place, rows_of, starts, Chart, DEV, OTHER,
 };
 use super::*;
+use crate::flow::SavedSize;
 use crate::profile_xml::{read, write};
 
 fn mode_gate(mode: &str, place: Option<Place>) -> Joined {
@@ -22,6 +23,7 @@ fn mode_gate(mode: &str, place: Option<Place>) -> Joined {
         kind: GateKind::Mode,
         device: None,
         place,
+        size: SavedSize::default(),
     }
 }
 
@@ -32,6 +34,7 @@ fn claim_gate(mode: &str, device: &str, place: Option<Place>) -> Joined {
         kind: GateKind::Claim,
         device: Some(device.to_owned()),
         place,
+        size: SavedSize::default(),
     }
 }
 
@@ -224,6 +227,7 @@ fn the_flow_layout_element_holds_the_joined_gates() {
                 kind: GateKind::Mode,
                 device: None,
                 place: Some(place(200, -14)),
+                size: SavedSize::default(),
             },
             Joined {
                 id: "j2".into(),
@@ -231,6 +235,7 @@ fn the_flow_layout_element_holds_the_joined_gates() {
                 kind: GateKind::Claim,
                 device: Some(DEV.into()),
                 place: Some(place(400, 6)),
+                size: SavedSize::default(),
             },
             mode_gate("Default", None).with_id("j4"),
         ],
@@ -311,4 +316,43 @@ fn a_saved_box_is_drawn_at_the_same_place_in_every_view() {
             assert_eq!(mode.place, world, "Combat first {combat_first}, {view:?}");
         }
     }
+}
+
+/// Gates pass 31 a (16 S96): a central box's size is `w` and/or `h` on its `<central-box>`,
+/// each only when given; a move keeps it and setting it again changes nothing. Fails on
+/// a9e14cddf: `Joined` had no `size` and there was no `set_joined_size`.
+#[test]
+fn a_central_box_keeps_its_size_on_its_element() {
+    let mut profile = read(
+        r#"<profile version="17"><inputs/><library/><modes><mode>Default</mode></modes></profile>"#,
+    )
+    .unwrap();
+    joined::add_joined(&mut profile, &mode_gate("Default", Some(place(1, 2))));
+    let size = SavedSize {
+        w: None,
+        h: Some(160),
+    };
+    assert!(joined::set_joined_size(&mut profile, "m-Default", size));
+    assert!(!joined::set_joined_size(&mut profile, "m-Default", size));
+    assert!(!joined::set_joined_size(&mut profile, "nobody", size));
+    assert!(joined::set_joined_place(
+        &mut profile,
+        "m-Default",
+        place(5, 6)
+    ));
+    let text = write(&profile);
+    assert!(
+        text.contains(
+            r#"<central-box id="m-Default" mode="Default" gate="mode" x="5" y="6" h="160"/>"#
+        ),
+        "{text}"
+    );
+    let back = joined::joined_of(&read(&text).unwrap());
+    assert_eq!(back[0].size, size);
+    assert!(joined::set_joined_size(
+        &mut profile,
+        "m-Default",
+        SavedSize::default()
+    ));
+    assert!(!write(&profile).contains("h=\"160\""));
 }

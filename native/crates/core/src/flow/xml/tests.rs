@@ -444,3 +444,136 @@ fn the_duplicate_id_owner_gives_the_later_holder_a_fresh_id_and_keeps_both() {
     let again = fresh_duplicate_ids(&mut starts, &mut boxes);
     assert_eq!((again, fresh_ids_line(0, &[])), (FreshIds::default(), None));
 }
+
+/// Gates pass 31 a (16 S96): a box's size rides on its own `<place>` as `w` and/or `h`, each
+/// only when given; moving the box keeps it (`set_place` rebuilt `<place>` and dropped them);
+/// a size with no place is refused; removing the place drops the size. Fails on a9e14cddf:
+/// there was no `size_of` or `set_size`, and `set_place` wrote `x` and `y` only.
+#[test]
+fn a_box_size_rides_on_its_place_and_a_move_keeps_it() {
+    let mut action =
+        element(r#"<action id="b1" type="test-box"><connect id="c1" to="b2"/></action>"#);
+    assert!(
+        !set_size(
+            &mut action,
+            SavedSize {
+                w: Some(240),
+                h: None
+            }
+        ),
+        "no place, no size"
+    );
+    assert!(set_size(&mut action, SavedSize::default()));
+    set_place(&mut action, Some(Place { x: 420, y: 160 }));
+    assert!(set_size(
+        &mut action,
+        SavedSize {
+            w: Some(240),
+            h: None
+        }
+    ));
+    assert_eq!(
+        action.child("place").unwrap().attributes,
+        [("x", "420"), ("y", "160"), ("w", "240")].map(|(n, v)| (n.to_owned(), v.to_owned()))
+    );
+    set_place(&mut action, Some(Place { x: 500, y: 0 }));
+    assert_eq!(
+        size_of(&action),
+        SavedSize {
+            w: Some(240),
+            h: None
+        },
+        "the move keeps it"
+    );
+    assert_eq!(place_of(&action), Some(Place { x: 500, y: 0 }));
+    assert_eq!(tags(&action), ["place", "connect"]);
+    assert!(set_size(
+        &mut action,
+        SavedSize {
+            w: None,
+            h: Some(96)
+        }
+    ));
+    assert_eq!(
+        size_of(&action),
+        SavedSize {
+            w: None,
+            h: Some(96)
+        },
+        "each side its own"
+    );
+    set_place(&mut action, None);
+    assert_eq!(
+        size_of(&action),
+        SavedSize::default(),
+        "dropped with its place"
+    );
+    // Read: a side that isn't a number is automatic; one below the floor is the floor.
+    let odd =
+        element(r#"<action id="b1" type="test-box"><place x="0" y="0" w="x" h="3"/></action>"#);
+    assert_eq!(
+        size_of(&odd),
+        SavedSize {
+            w: None,
+            h: Some(MIN_SIZE.h)
+        }
+    );
+}
+
+/// Gates pass 31 a: a gate's size rides on its `<place gate>`; setting the gate places again
+/// (a move) keeps it, and a start's own size is not a gate's. Fails on a9e14cddf: there was no
+/// `gate_sizes_of` or `set_gate_sizes`, and `set_gate_places` rebuilt each `<place gate>`.
+#[test]
+fn a_gate_size_rides_on_its_gate_place_and_a_move_keeps_it() {
+    let mut start = element(
+        r#"<binding id="s1"><place x="0" y="0" w="200"/><connect id="c1" to="b1"/></binding>"#,
+    );
+    let mut places = GatePlaces {
+        claim: Some(Place { x: 400, y: 0 }),
+        ..GatePlaces::default()
+    };
+    set_gate_places(&mut start, places);
+    let sizes = GateSizes {
+        claim: SavedSize {
+            w: None,
+            h: Some(96),
+        },
+        ..GateSizes::default()
+    };
+    set_gate_sizes(&mut start, sizes);
+    let claim = start.elements().nth(1).unwrap();
+    assert_eq!(claim.attribute("gate"), Some("claim"));
+    assert_eq!(claim.attribute("h"), Some("96"));
+    places.claim = Some(Place { x: 440, y: 8 });
+    set_gate_places(&mut start, places);
+    assert_eq!(gate_sizes_of(&start), sizes, "the move keeps it");
+    assert_eq!(gate_places_of(&start), places);
+    assert_eq!(
+        size_of(&start),
+        SavedSize {
+            w: Some(200),
+            h: None
+        }
+    );
+    assert_eq!(tags(&start), ["place", "place", "connect"]);
+}
+
+/// Gates pass 31 a (16 S63): a free control box's size is on its layout entry, read back as
+/// written. Fails on a9e14cddf: `FreeControl` had no `size`.
+#[test]
+fn a_free_control_box_keeps_its_size() {
+    let free = FreeControl {
+        device_id: "d".to_owned(),
+        input_type: "button".to_owned(),
+        input_id: "9".to_owned(),
+        mode: "Default".to_owned(),
+        place: Place { x: 700, y: 64 },
+        size: SavedSize {
+            w: Some(300),
+            h: Some(80),
+        },
+    };
+    let node = free_control_element(&free);
+    assert_eq!(node.attribute("w"), Some("300"));
+    assert_eq!(free_control_of(&node), Some(free));
+}

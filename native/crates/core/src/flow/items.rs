@@ -15,7 +15,7 @@
 //! Pause gate drawn while the profile is paused (16 S75) is part of the last gate and moves with
 //! it; a Pause central box follows its Claim box and is no item.
 
-use super::{FreeControl, Place};
+use super::{FreeControl, Place, SavedSize};
 
 /// A binding's gates (16 S70, S71).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -72,6 +72,29 @@ impl GatePlaces {
     }
 }
 
+/// The sizes the person gave a start's gates (gates pass 31 a), each on its `<place gate>`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, serde::Serialize)]
+pub struct GateSizes {
+    pub mode: SavedSize,
+    pub claim: SavedSize,
+}
+
+impl GateSizes {
+    pub fn get(&self, gate: Gate) -> SavedSize {
+        match gate {
+            Gate::Mode => self.mode,
+            Gate::Claim => self.claim,
+        }
+    }
+
+    pub fn set(&mut self, gate: Gate, size: SavedSize) {
+        match gate {
+            Gate::Mode => self.mode = size,
+            Gate::Claim => self.claim = size,
+        }
+    }
+}
+
 /// What a chart item's id names.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Item<'a> {
@@ -101,6 +124,8 @@ pub enum Item<'a> {
 const CHIP: &str = "inherited/";
 const FREE: &str = "free/";
 const CENTRAL: &str = "central/";
+/// A gate leader's id after its start's: `<start>/into-mode`, `<start>/into-claim`.
+const INTO: &str = "into-";
 
 /// The id of a free control box.
 pub fn free_id(free: &FreeControl) -> String {
@@ -116,6 +141,23 @@ pub fn free_id(free: &FreeControl) -> String {
 /// The id of a start's gate.
 pub fn gate_id(start: &str, gate: Gate) -> String {
     format!("{start}/{}", gate.name())
+}
+
+/// The id of the leader into a start's gate (gates pass 35 a): from the control into its Mode
+/// gate (`<start>/into-mode`), or from the Mode gate into its Claim gate (`<start>/into-claim`).
+pub fn gate_leader_id(start: &str, gate: Gate) -> String {
+    format!("{start}/{INTO}{}", gate.name())
+}
+
+/// The start and gate a gate leader's id names; None for any other id, a chip's, a central
+/// box's or a free control box's among them (a start's id never holds a `/`).
+pub fn gate_leader_of(id: &str) -> Option<(&str, Gate)> {
+    if !matches!(item_of(id), Item::Box(_)) {
+        return None;
+    }
+    let (start, name) = id.rsplit_once('/')?;
+    let gate = Gate::named(name.strip_prefix(INTO)?)?;
+    (!start.is_empty() && !start.contains('/')).then_some((start, gate))
 }
 
 /// The id of a mode lane's inherited chip.
@@ -159,8 +201,9 @@ pub fn item_of(id: &str) -> Item<'_> {
     Item::Box(id)
 }
 
-/// True for a gate or a chip: an item that can be selected and moved but not deleted,
-/// duplicated, edited or given connections (16 S72). A free control box is not: it can be
+/// True for a gate or a chip: an item that can be selected and moved but can't be deleted,
+/// duplicated or edited (16 S72); a gate's leaders are its own (gates pass 35 a). A free control
+/// box is not: it can be
 /// deleted, and its first connection makes it a binding. Nor is a central box: Delete splits it
 /// back into gates, as Split into Gates does (question 37 a).
 pub fn is_drawn_only(id: &str) -> bool {
@@ -182,5 +225,33 @@ mod tests {
         assert!(!is_drawn_only("central/jm"));
         assert_eq!(item_of("central/"), Item::Box("central/"));
         assert!(is_drawn_only("s1/mode"));
+    }
+
+    /// 16 S367, S368 (gates pass 35 a): a gate leader's id names its start and gate both ways,
+    /// and no other item's id is one; a gate leader is no chart item of its own. Fails on
+    /// a9e14cddf: there is no `gate_leader_id` or `gate_leader_of`.
+    #[test]
+    fn a_gate_leader_id_names_its_start_and_gate() {
+        assert_eq!(gate_leader_id("s1", Gate::Mode), "s1/into-mode");
+        assert_eq!(gate_leader_id("s1", Gate::Claim), "s1/into-claim");
+        for gate in Gate::ALL {
+            assert_eq!(
+                gate_leader_of(&gate_leader_id("s1", gate)),
+                Some(("s1", gate))
+            );
+        }
+        for other in [
+            "s1",
+            "s1/mode",
+            "s1/into-pause",
+            "/into-mode",
+            "central/into-mode",
+            "free/d/button/1/into-mode",
+            "inherited/into-mode",
+        ] {
+            assert_eq!(gate_leader_of(other), None, "{other}");
+        }
+        assert_eq!(item_of("s1/into-mode"), Item::Box("s1/into-mode"));
+        assert!(!is_drawn_only("s1/into-claim"));
     }
 }

@@ -208,8 +208,9 @@ pub struct Mode {
 }
 
 /// One binding start of an input (`<binding>`): the control's box (16 S70, S85; 04 S69). Its
-/// place among its input's starts, from 1, is its `BindingId.n`.
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// place among its input's starts, from 1, is its `BindingId.n`. The default is for filling a
+/// literal's layout parts (no place, whole gate leaders); its id and Treat as are always given.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Binding {
     pub id: String,
     /// Treat as.
@@ -223,6 +224,13 @@ pub struct Binding {
     pub place: Option<crate::flow::Place>,
     /// Its Mode and Claim gates' places, each from `place` (`<place gate>`, D-16-MOVE-ANY).
     pub gate_places: crate::flow::GatePlaces,
+    /// The size the person gave its control box (`w`, `h` on its `<place>`, gates pass 31 a).
+    pub size: crate::flow::SavedSize,
+    /// The sizes the person gave its gates (on their `<place gate>`).
+    pub gate_sizes: crate::flow::GateSizes,
+    /// The leaders into its Mode and Claim gates (`<gate-leader>`, gates pass 35 a): while one
+    /// is not whole the binding is cut and the Run follows nothing from it.
+    pub gate_leaders: crate::flow::GateLeaders,
     /// Its connections, from its one point `out`, in order; `from` is `id`.
     pub connections: Vec<crate::flow::BoxConnection>,
 }

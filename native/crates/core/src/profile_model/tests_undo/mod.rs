@@ -84,6 +84,9 @@ fn a_start(id: &str, to: &[&str]) -> Binding {
         plugin_command: None,
         place: None,
         gate_places: crate::flow::GatePlaces::default(),
+        size: crate::flow::SavedSize::default(),
+        gate_sizes: crate::flow::GateSizes::default(),
+        gate_leaders: crate::flow::GateLeaders::default(),
         connections,
     }
 }

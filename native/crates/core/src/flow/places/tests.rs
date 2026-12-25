@@ -87,3 +87,46 @@ fn a_look_outside_a_connect_is_not_layout() {
     let text = r#"<action id="a" type="x"><look keep="yes"/></action>"#;
     assert!(strip_places_text(text).contains("<look"));
 }
+
+/// Gates pass 35 a (16 S97): of a `<gate-leader>` only its cut is compared. A cut, a rejoin or
+/// another kind of cut differs; its look, a spine, a moved free end, a styled whole leader and
+/// a size do not. Fails on a9e14cddf: `strip_places` kept every `<gate-leader>` whole, so a
+/// look or a moved free end made a History entry.
+#[test]
+fn only_a_gate_leaders_cut_is_compared() {
+    let start = |inner: &str| {
+        format!(
+            r#"<profile><inputs><input><binding id="s1"><behavior>button</behavior><place x="1" y="2"/>{inner}<connect id="c0" to="a"/></binding></input></inputs></profile>"#
+        )
+    };
+    let whole = start("");
+    let cut = start(r#"<gate-leader into="claim" cut="input" in-x="610" in-y="350"/>"#);
+    let moved = start(
+        r##"<gate-leader into="claim" cut="input" in-x="9" in-y="9"><look color="#ff0000"/></gate-leader>"##,
+    );
+    let both =
+        start(r#"<gate-leader into="claim" cut="both" out-x="1" out-y="1" in-x="9" in-y="9"/>"#);
+    let mode = start(r#"<gate-leader into="mode" cut="input" in-x="610" in-y="350"/>"#);
+    let styled = start(
+        r##"<gate-leader into="mode"><look weight="20"><spine x="4" y="9" shape="curved"/></look></gate-leader>"##,
+    );
+    let sized = whole.replace(
+        r#"<place x="1" y="2"/>"#,
+        r#"<place x="1" y="2" w="240" h="96"/>"#,
+    );
+    let text = strip_places_text;
+    assert_ne!(text(&whole), text(&cut), "a cut differs");
+    assert_eq!(
+        text(&cut),
+        text(&moved),
+        "a moved free end or a look doesn't"
+    );
+    assert_ne!(text(&cut), text(&both), "another kind of cut differs");
+    assert_ne!(text(&cut), text(&mode), "the other gate's cut differs");
+    assert_eq!(
+        text(&whole),
+        text(&styled),
+        "a styled whole leader is no difference"
+    );
+    assert_eq!(text(&whole), text(&sized), "a size is no difference");
+}

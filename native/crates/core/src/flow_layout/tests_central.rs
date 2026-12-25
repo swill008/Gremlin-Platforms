@@ -112,6 +112,7 @@ pub(super) fn every_gate(profile: &Profile) -> Vec<Joined> {
             kind: GateKind::Mode,
             device: None,
             place: None,
+            size: crate::flow::SavedSize::default(),
         });
         let mut devices: Vec<String> = Vec::new();
         for input in profile.inputs.iter().filter(|i| i.mode == mode.name) {
@@ -127,6 +128,7 @@ pub(super) fn every_gate(profile: &Profile) -> Vec<Joined> {
                 kind: GateKind::Claim,
                 device: Some(device),
                 place: None,
+                size: crate::flow::SavedSize::default(),
             });
         }
     }

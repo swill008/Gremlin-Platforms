@@ -64,6 +64,7 @@ impl ProfileModel {
                 kind,
                 device,
                 place: Some(place),
+                size: crate::flow::SavedSize::default(),
             },
         );
         self.note_edit();

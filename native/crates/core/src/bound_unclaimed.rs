@@ -203,6 +203,9 @@ mod tests {
                 note: String::new(),
                 place: None,
                 gate_places: crate::flow::GatePlaces::default(),
+                size: crate::flow::SavedSize::default(),
+                gate_sizes: crate::flow::GateSizes::default(),
+                gate_leaders: crate::flow::GateLeaders::default(),
                 plugin_command: None,
                 connections: vec![BoxConnection {
                     id: format!("connect-{mode}-{id}"),

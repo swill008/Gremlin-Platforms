@@ -110,6 +110,9 @@ fn start(id: &str, to: &[(&str, &str)]) -> Binding {
         plugin_command: None,
         place: None,
         gate_places: flow::GatePlaces::default(),
+        size: flow::SavedSize::default(),
+        gate_sizes: flow::GateSizes::default(),
+        gate_leaders: flow::GateLeaders::default(),
         connections: to
             .iter()
             .zip(1u32..)
