@@ -2352,6 +2352,14 @@
  },
  {
   "args": {
+   "confirm": {
+    "choices": null,
+    "help": "true: write it although the file this profile was read from had characters that couldn't be read and were replaced, so the written file holds a placeholder there (04 S110); without it the call is refused with that question. One confirmed save clears it. program.exit/restart and qml.debug.start with save: true are refused the same way; run profile.save {confirm: true} first.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   },
    "overwrite": {
     "choices": null,
     "help": "Replace a file that is there.",
@@ -2378,7 +2386,7 @@
    }
   },
   "name": "profile.export",
-  "summary": "Writes a copy of the open profile to a file {path, overwrite?, without_unfinished?}; busy, naming them, while the profile has unfinished boxes the copy would leave out, unless without_unfinished; the open profile, its unsaved state and History stay as they are. Never into the program's own folder, the Gremlin Platforms folder or onto the open profile's own file."
+  "summary": "Writes a copy of the open profile to a file {path, overwrite?, without_unfinished?}; busy, naming them, while the profile has unfinished boxes the copy would leave out, unless without_unfinished; refused with the replaced-characters question unless confirm: true when the open profile was read from a file with replaced characters (04 S110); the open profile, its unsaved state and History stay as they are. Never into the program's own folder, the Gremlin Platforms folder or onto the open profile's own file."
  },
  {
   "args": {
@@ -2448,6 +2456,14 @@
  },
  {
   "args": {
+   "confirm": {
+    "choices": null,
+    "help": "true: write it although the file this profile was read from had characters that couldn't be read and were replaced, so the written file holds a placeholder there (04 S110); without it the call is refused with that question. One confirmed save clears it. program.exit/restart and qml.debug.start with save: true are refused the same way; run profile.save {confirm: true} first.",
+    "max": null,
+    "min": null,
+    "required": false,
+    "type": "bool"
+   },
    "wait": {
     "choices": null,
     "help": "true: answer once the program has settled after the call (wait.idle).",
@@ -2466,7 +2482,7 @@
    }
   },
   "name": "profile.save",
-  "summary": "Saves the open profile to its file {without_unfinished?}; busy, naming them, while the profile has unfinished boxes (the save would leave them out), unless without_unfinished. The answer lists what was left out (left_out)."
+  "summary": "Saves the open profile to its file {without_unfinished?, confirm?}; busy, naming them, while the profile has unfinished boxes (the save would leave them out), unless without_unfinished. The answer lists what was left out (left_out). A profile read from a file with replaced characters is refused with the question until confirm: true (04 S110)."
  },
  {
   "args": {
