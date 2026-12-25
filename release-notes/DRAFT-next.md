@@ -82,27 +82,27 @@ DRAFT, not approved: lines for the next release (the version is not decided yet;
 
 - **One blank map for the Binding Flow Editor.** The chart is now one map that you can move around freely, like the Device Mapping Editor's. There are no mode bands any more. Boxes, gates, chips and frames can sit anywhere, and the program remembers each place. The first layout puts items in straight rows from the top left. A new item with no place goes on the next free row below the lowest item, from the left edge. [CHECK: no-bands change]
 
-- **See each box's mode.** When a profile has more than one mode, each control box shows a small tag that reads just the mode's name, for example "Combat". [CHECK: no-bands change]
+- **See each box's mode.** When a profile has more than one mode, each control box shows a small tag that reads the mode's name, for example "Combat". [CHECK: no-bands change]
 
-- **Grid, snap and guides.** The Binding Flow Editor has a copy of the Device Mapping Editor's alignment tools. **View › Grid › Show Grid** (Ctrl+') with a **Size** list (1 to 400, 8 at first), **Snap to Grid** (Ctrl+Shift+') and **Snap to Entities** (Ctrl+Shift+;) are on at first. Hold Ctrl while dragging to turn snapping off for that drag (listed in Help › Keyboard Shortcuts…). Drag a ruler guide out of a ruler to line boxes up. **Show Guides** (Ctrl+;) and **Clear Guides** are in the View menu. The grid settings are program-wide. Guides are saved with the profile's layout, and each add, move or delete of a guide is one Undo step ("Add Guide", "Move Guide", "Delete Guide"); **Clear Guides** is one step. New items land on the grid, and a guide edit works while the profile is running. The control API actions for the grid read **Tell the Grid Settings**, **Add a Guide**, **Move a Guide**, **Delete a Guide** and **Grid Size**. [CHECK: grid, snap, guides]
+- **Grid, snap and guides.** The Binding Flow Editor has a copy of the Device Mapping Editor's alignment tools. **View › Grid › Show Grid** (Ctrl+') has a **Size** list (1 to 400, 8 at first). **Snap to Grid** (Ctrl+Shift+') and **Snap to Entities** (Ctrl+Shift+;) are on at first. Hold Ctrl while dragging to turn snapping off for that drag (listed in Help › Keyboard Shortcuts…). Drag a ruler guide out of a ruler to line boxes up. **Show Guides** (Ctrl+;) and **Clear Guides** are in the View menu. The grid settings are program-wide. Guides are saved with the profile's layout. Each add, move or delete of a guide is one Undo step ("Add Guide", "Move Guide", "Delete Guide"), and **Clear Guides** is one step. New items land on the grid, and a guide edit works while the profile is running. The control API actions for the grid read **Tell the Grid Settings**, **Add a Guide**, **Move a Guide**, **Delete a Guide** and **Grid Size**. [CHECK: grid, snap, guides]
 
-- **Labelled frames.** **Insert › Frame** lets you draw a labelled rectangle on the map to group boxes, for example "Throttle". Select a frame to see its resize handles. Dragging a frame carries every box fully inside it. Ctrl+drag moves the frame alone. Double-click the label to rename it. Nothing is forced into a frame, and Tidy never moves a frame. Each add, move, resize, rename and delete is one Undo step, and **Insert › Frame** works while the profile is running. Frames are saved with the profile's layout. [CHECK: frames]
+- **Labelled frames.** **Insert › Frame** lets you draw a labelled rectangle on the map to group boxes, for example "Throttle". Select a frame to see its resize handles. Dragging a frame carries every box fully inside it. Ctrl+drag moves the frame alone. Select the label twice quickly to rename it. Nothing is forced into a frame, and Tidy never moves a frame. Each add, move, resize, rename and delete is one Undo step, and **Insert › Frame** works while the profile is running. Frames are saved with the profile's layout. [CHECK: frames]
 
-- **Show Only a Mode.** **View › Show Only a Mode** dims every other mode: those boxes stay visible but dimmed and can't be clicked or selected. The first row, **All Modes**, shows everything again. Frames always stay normal, and a frame drag carries only the normal boxes. While a mode is chosen the status bar adds " · Combat only, other modes dimmed" (with that mode's name). The choice is kept for every profile and is not saved in the profile. [CHECK: Show Only a Mode]
+- **Show Only a Mode.** **View › Show Only a Mode** dims every other mode: those boxes stay visible but dimmed and can't be selected. The first row, **All Modes**, shows everything again. Frames always stay normal, and a frame drag carries only the normal boxes. While a mode is chosen the status bar adds " · Combat only, other modes dimmed" (with that mode's name). The choice is kept for every profile and is not saved in the profile. [CHECK: Show Only a Mode]
 
-- **Gates and chips are boxes too.** Mode gates, Claim gates, Pause gates and inherited chips can be selected and moved like boxes, each move is one Undo step, and the place is saved. They can't be deleted or given connections. Double-clicking a Claim gate opens Module Setup for that device.
+- **Gates and chips are boxes too.** Mode gates, Claim gates, Pause gates and inherited chips can be selected and moved like boxes. Each move is one Undo step, and the place is saved. They can't be deleted or given connections. Selecting a Claim gate twice quickly opens Module Setup for that device.
 
-- **Make a Central Box.** Right-click a Mode or Claim gate and choose **Make a Central Box** to join every path that passes the same gate into one dashed box with numbered points. Right-click the central box and choose **Split into Gates** to put them back. A central box can be selected and moved like any box, and Delete splits it back into gates. Nothing combines on its own. While the profile is paused, a joined Claim box gets a Pause central box right after it.
+- **Make a Central Box.** Press the right mouse button on a Mode or Claim gate and choose **Make a Central Box**. It joins every path that passes the same gate into one dashed box with numbered points. Press the right mouse button on the central box and choose **Split into Gates** to put them back. A central box can be selected and moved like any box, and Delete splits it back into gates. Nothing combines on its own. While the profile is paused, a joined Claim box gets a Pause central box right after it.
 
-- **Free control boxes.** Drop a control from the Setup tree on an empty part of the map and it becomes a control box where you dropped it, with no connection. It belongs to the mode shown in the status bar, is saved in the layout, and becomes a binding in that mode when you make its first connection, in one Undo step. [CHECK: free control box]
+- **Free control boxes.** Drop a control from the Setup tree on an empty part of the map. It becomes a control box where you dropped it, with no connection. It belongs to the mode shown in the status bar and is saved in the layout. It becomes a binding in that mode when you make its first connection, in one Undo step. [CHECK: free control box]
 
 - **Move any box and keep it.** Everything on the map can be moved and the place is stored. **Arrange › Tidy Everything** and **Tidy Selection** lay items in rows only when you choose them. Adding, connecting or deleting other boxes never moves an item. Tidy Selection starts from the selection's own top left, and Tidy leaves one empty row between modes.
 
 - **Items from another profile keep their shape.** A Device Pack or Device Library configuration brought in lands as one block on the first free rows below everything. Restore and a whole-profile import keep their places, and so does a Swap's automatic backup of the same profile when you Make it Active. [CHECK: Swap backup, answer 36]
 
-- **The Action Library.** Ready-made actions and saved **flows** (groups of boxes with open ends) are listed in a window and docked beside the chart, in four groups: **Built-in**, **Mine**, **Imported** and **Plain actions**. A flow is one `.gflow` file in the Action Library folder, named from the flow's name. **Save as Flow…** keeps the selected boxes. **Export Flow…** and **Import Flow…** share a flow as a file, and you can drop a `.gflow` file from File Explorer. **Rename…**, **Edit Description…** and **Show in Folder** are on a flow's menu. Nine starter flows come with the program. [CHECK: Stage 2 merge; confirm the starter flows' names against the built program]
+- **The Action Library.** Ready-made actions and saved **flows** (groups of boxes with open ends) are listed in a window docked beside the chart. There are four groups: **Built-in**, **Mine**, **Imported** and **Plain actions**. A flow is one `.gflow` file in the Action Library folder, named from the flow's name. **Save as Flow…** keeps the selected boxes. **Export Flow…** and **Import Flow…** share a flow as a file, and you can drop a `.gflow` file from File Explorer. **Rename…**, **Edit Description…** and **Show in Folder** are on a flow's menu. Nine starter flows come with the program. [CHECK: Stage 2 merge; confirm the starter flows' names against the built program]
 
-- **Insert a flow.** Drag a row from the Action Library onto the chart, onto a binding page's row, or between windows, or use Insert. A **Before you insert** box lists what the flow needs (modes, outputs and other devices) and what is already in use, and one Undo takes back everything an insert made, including modes and Logical Device or OSC inputs it added. Missing things show red on the chart after an insert. [CHECK: Stage 2 merge]
+- **Insert a flow.** Drag a row from the Action Library onto the chart, onto a binding page's row, or between windows, or use Insert. A **Before you insert** box lists what the flow needs (modes, outputs and other devices) and what is already in use. One Undo takes back everything an insert made, including any modes and Logical Device or OSC inputs it added. Missing things show red on the chart after an insert. [CHECK: Stage 2 merge]
 
 ### 🔧 Improvements
 
@@ -176,9 +176,9 @@ DRAFT, not approved: lines for the next release (the version is not decided yet;
 
 - **One rule for "this axis moved".** The Binding Flow Editor, Listen and the Device Bindings page use the same rule, Significance (moved more than a third of its travel). Module Setup's own press setting is not changed.
 
-- **The wheel zooms.** In the Binding Flow Editor the plain mouse wheel zooms at the pointer, as in the Device Mapping Editor. Shift+wheel scrolls across and Ctrl+wheel scrolls up and down. Help › Keyboard Shortcuts… and Help say so. The Flow Editor's chart pans with middle-drag or Space + left-drag, and the whole visible area takes clicks, menus and box select.
+- **The wheel zooms.** In the Binding Flow Editor the plain mouse wheel zooms at the pointer, as in the Device Mapping Editor. Shift+wheel scrolls across and Ctrl+wheel scrolls up and down. Help › Keyboard Shortcuts… and Help say so. The Flow Editor's chart pans with middle-drag or Space + left-drag, and the whole visible area takes mouse presses, menus and box select.
 
-- **A press far away zooms to show it.** When the pressed control's paths are far apart, the chart zooms out just enough to show them all and stays there. If they already fit, nothing zooms.
+- **A press far away zooms to show it.** When the pressed control's paths are far apart, the chart zooms out enough to show them all and stays there. If they already fit, nothing zooms.
 
 - **The Update your files window fits its content.** Its height follows what it shows.
 
@@ -190,7 +190,7 @@ DRAFT, not approved: lines for the next release (the version is not decided yet;
 
 - **Move Earlier and Move Later at the ends.** On a control box and on a connection the rows stay in the menu, grayed, with the reason as a tip: "It is already the first binding." or "It is already the last binding."
 
-- **Control calls take more values.** A new argument type, `value`, lets `box.value.set` and `boxes.set` take numbers, on/off values and objects. `outputs.held` also answers vJoy buttons held, by device. `window.read` on the Binding Flow Editor answers a `flowEditor` key with the chart's data. `profile.save` refuses a profile with unfinished boxes and names them (`without_unfinished` saves without them), and `program.exit` with `save: true` asks first (`without_unfinished` or `discard`). [CHECK: s2beh and flowread; the save and exit calls apply at post-C 8]
+- **Control calls take more values.** A new argument type, `value`, lets `box.value.set` and `boxes.set` take numbers, on/off values and objects. The call `outputs.held` also answers vJoy buttons held, by device. The call `window.read` on the Binding Flow Editor answers a `flowEditor` key with the chart's data. The call `profile.save` refuses a profile with unfinished boxes and names them. The option `without_unfinished` saves without them. The call `program.exit` with `save: true` asks first (`without_unfinished` or `discard`). [CHECK: s2beh and flowread; the save and exit calls apply at post-C 8]
 
 - **Loop warning text.** A loop without a Wait box is explained in Health, the control call and the Why panel with the same two sentences.
 
@@ -222,13 +222,13 @@ DRAFT, not approved: lines for the next release (the version is not decided yet;
 
 - **A mode band is no longer a thing.** There is no mode band, title strip or lane scroll. A binding's items sit on the map, and its mode shows on its control box. The Flow Editor's `chart` data now lists `modes` instead of `lanes`.
 
-- **A box's place is a point on the map.** Control calls that take a place now take a map point, including negative ones. A gate's place is still measured from its control box. [CHECK: 13 S125 wording]
+- **A box's place is a point on the map.** Control calls that take a place now take a map point, including negative ones. A gate's place is still measured from its control box. [CHECK: place wording]
 
 - **A Smart Toggle holds its own output.** When two controls feed one Smart Toggle, either control's release lets go of the output.
 
 - **A Tempo reached twice by one press.** Every resetting press now holds until its own release, so the long press can't be left set. [CHECK: F57B, reasoned only, confirm at the build]
 
-- **Tempo, Double Tap and Axis Delta send lights.** A later send made by a timer (a Tempo's pulse release or long press, a single tap, an Axis Delta pulse release) now lights as part of the tap's path.
+- **Tempo, Double Tap and Axis Delta send lights.** A later send made by a timer now lights as part of the tap's path. That covers a Tempo's pulse release or long press, a single tap, and an Axis Delta pulse release.
 
 ### 🗑️ Removed
 
