@@ -246,7 +246,7 @@ Removes one connection {id}; the boxes it joined stay, also one nothing reaches 
 
 ### bindings.get
 
-One binding {id} (its start's id): its row, its boxes {id, kind, name, properties, place?} and its connections {id, from {box, point}, to {box}, order}.
+One binding {id} (its start's id): its row, its boxes {id, kind, name, properties, place?}, its connections {id, from {box, point}, to {box}, order} and gate_leaders {mode, claim}: "whole" or "detached" (claim null: no Claim gate).
 
 - MCP tool: `gremlin_bindings_get`
 - Example: `gremlin-ctl call bindings.get '{"id": "..."}'`
@@ -1682,7 +1682,7 @@ What differs between two profile files {a, b}, field by field: each difference h
 
 ### profile.export
 
-Writes a copy of the open profile to a file {path, overwrite?, without_unfinished?}; busy, naming them, while the profile has unfinished boxes the copy would leave out, unless without_unfinished; refused with the replaced-characters question unless confirm: true when the open profile was read from a file with replaced characters (04 S110); the open profile, its unsaved state and History stay as they are. Never into the program's own folder, the Gremlin Platforms folder or onto the open profile's own file.
+Writes a copy of the open profile to a file {path, overwrite?, confirm?}, as a Save writes it (unfinished boxes kept as they are); refused with the replaced-characters question unless confirm: true when the open profile was read from a file with replaced characters (04 S110); the open profile, its unsaved state and History stay as they are. Never into the program's own folder, the Gremlin Platforms folder or onto the open profile's own file.
 
 - MCP tool: `gremlin_profile_export`
 - Example: `gremlin-ctl call profile.export '{"path": "..."}'`
@@ -1758,7 +1758,7 @@ Opens a profile file {path}.
 
 ### profile.save
 
-Saves the open profile to its file {without_unfinished?, confirm?}; busy, naming them, while the profile has unfinished boxes (the save would leave them out), unless without_unfinished. The answer lists what was left out (left_out). A profile read from a file with replaced characters is refused with the question until confirm: true (04 S110).
+Saves the open profile to its file as it is, unfinished boxes included {confirm?}. A profile read from a file with replaced characters is refused with the question until confirm: true (04 S110).
 
 - MCP tool: `gremlin_profile_save`
 - Example: `gremlin-ctl call profile.save`
@@ -1827,7 +1827,7 @@ Writes a memory dump of the running program into the diagnostics folder and answ
 
 ### program.exit
 
-Ends the program the ordinary way (the profile stops running, the Device Helper closes, the window's place is saved) after answering; busy, naming them, while the profile or a window has unsaved changes, unless discard {save?, discard?, without_unfinished?}; save is busy, naming them, while the profile has unfinished boxes, unless without_unfinished. In api.batch only as the last call.
+Ends the program the ordinary way (the profile stops running, the Device Helper closes, the window's place is saved) after answering; busy, naming them, while the profile or a window has unsaved changes, unless discard {save?, discard?}; save saves the profile as it is, unfinished boxes included. In api.batch only as the last call.
 
 - MCP tool: `gremlin_program_exit`
 - Example: `gremlin-ctl call program.exit`
@@ -1878,7 +1878,7 @@ Tells a busy program from a dead API {timeout_s?}: the main thread and the input
 
 ### program.restart
 
-Ends the program and starts it again, as program.exit {save?, discard?, without_unfinished?, qt_env?}; refused in test mode.
+Ends the program and starts it again, as program.exit {save?, discard?, qt_env?}; refused in test mode.
 
 - MCP tool: `gremlin_program_restart`
 - Example: `gremlin-ctl call program.restart`
@@ -1929,7 +1929,7 @@ No arguments.
 
 ### qml.debug.start
 
-Restarts the program with the QML debug server on {services?, transport?, save?, discard?, without_unfinished?, confirm}: services all (the default) or a comma list of debugger, inspector, profiler, native, preview, messages, eventreplay; transport tcp (the default: 127.0.0.1 at a port picked at start), local:<name> or native. The same checks for unsaved work as program.restart; refused in test mode and without confirm: true. With now: true it starts the server in this running copy instead (13 S157): only in a copy started with --qml-debug-ready, still with confirm: true, allowed in a test copy, tcp on 127.0.0.1 only, and it takes none of save, discard or without_unfinished (bad_args); it answers as qml.debug.status, plus cannot_see_earlier: the started sets that cannot see what was made before the start.
+Restarts the program with the QML debug server on {services?, transport?, save?, discard?, confirm}: services all (the default) or a comma list of debugger, inspector, profiler, native, preview, messages, eventreplay; transport tcp (the default: 127.0.0.1 at a port picked at start), local:<name> or native. The same checks for unsaved work as program.restart; refused in test mode and without confirm: true. With now: true it starts the server in this running copy instead (13 S157): only in a copy started with --qml-debug-ready, still with confirm: true, allowed in a test copy, tcp on 127.0.0.1 only, and it takes neither save nor discard (bad_args); it answers as qml.debug.status, plus cannot_see_earlier: the started sets that cannot see what was made before the start.
 
 - MCP tool: `gremlin_qml_debug_start`
 - Example: `gremlin-ctl call qml.debug.start`

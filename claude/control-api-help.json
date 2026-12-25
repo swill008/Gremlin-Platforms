@@ -299,7 +299,7 @@
    }
   },
   "name": "bindings.get",
-  "summary": "One binding {id} (its start's id): its row, its boxes {id, kind, name, properties, place?} and its connections {id, from {box, point}, to {box}, order}."
+  "summary": "One binding {id} (its start's id): its row, its boxes {id, kind, name, properties, place?}, its connections {id, from {box, point}, to {box}, order} and gate_leaders {mode, claim}: \"whole\" or \"detached\" (claim null: no Claim gate)."
  },
  {
   "args": {
@@ -2379,7 +2379,7 @@
    }
   },
   "name": "profile.export",
-  "summary": "Writes a copy of the open profile to a file {path, overwrite?, without_unfinished?}; busy, naming them, while the profile has unfinished boxes the copy would leave out, unless without_unfinished; refused with the replaced-characters question unless confirm: true when the open profile was read from a file with replaced characters (04 S110); the open profile, its unsaved state and History stay as they are. Never into the program's own folder, the Gremlin Platforms folder or onto the open profile's own file."
+  "summary": "Writes a copy of the open profile to a file {path, overwrite?, confirm?}, as a Save writes it (unfinished boxes kept as they are); refused with the replaced-characters question unless confirm: true when the open profile was read from a file with replaced characters (04 S110); the open profile, its unsaved state and History stay as they are. Never into the program's own folder, the Gremlin Platforms folder or onto the open profile's own file."
  },
  {
   "args": {
@@ -2459,7 +2459,7 @@
    }
   },
   "name": "profile.save",
-  "summary": "Saves the open profile to its file {without_unfinished?, confirm?}; busy, naming them, while the profile has unfinished boxes (the save would leave them out), unless without_unfinished. The answer lists what was left out (left_out). A profile read from a file with replaced characters is refused with the question until confirm: true (04 S110)."
+  "summary": "Saves the open profile to its file as it is, unfinished boxes included {confirm?}. A profile read from a file with replaced characters is refused with the question until confirm: true (04 S110)."
  },
  {
   "args": {
@@ -2514,7 +2514,7 @@
    }
   },
   "name": "program.exit",
-  "summary": "Ends the program the ordinary way (the profile stops running, the Device Helper closes, the window's place is saved) after answering; busy, naming them, while the profile or a window has unsaved changes, unless discard {save?, discard?, without_unfinished?}; save is busy, naming them, while the profile has unfinished boxes, unless without_unfinished. In api.batch only as the last call."
+  "summary": "Ends the program the ordinary way (the profile stops running, the Device Helper closes, the window's place is saved) after answering; busy, naming them, while the profile or a window has unsaved changes, unless discard {save?, discard?}; save saves the profile as it is, unfinished boxes included. In api.batch only as the last call."
  },
  {
   "args": {},
@@ -2563,7 +2563,7 @@
    }
   },
   "name": "program.restart",
-  "summary": "Ends the program and starts it again, as program.exit {save?, discard?, without_unfinished?, qt_env?}; refused in test mode."
+  "summary": "Ends the program and starts it again, as program.exit {save?, discard?, qt_env?}; refused in test mode."
  },
  {
   "args": {},
@@ -2627,7 +2627,7 @@
    }
   },
   "name": "qml.debug.start",
-  "summary": "Restarts the program with the QML debug server on {services?, transport?, save?, discard?, without_unfinished?, confirm}: services all (the default) or a comma list of debugger, inspector, profiler, native, preview, messages, eventreplay; transport tcp (the default: 127.0.0.1 at a port picked at start), local:<name> or native. The same checks for unsaved work as program.restart; refused in test mode and without confirm: true. With now: true it starts the server in this running copy instead (13 S157): only in a copy started with --qml-debug-ready, still with confirm: true, allowed in a test copy, tcp on 127.0.0.1 only, and it takes none of save, discard or without_unfinished (bad_args); it answers as qml.debug.status, plus cannot_see_earlier: the started sets that cannot see what was made before the start."
+  "summary": "Restarts the program with the QML debug server on {services?, transport?, save?, discard?, confirm}: services all (the default) or a comma list of debugger, inspector, profiler, native, preview, messages, eventreplay; transport tcp (the default: 127.0.0.1 at a port picked at start), local:<name> or native. The same checks for unsaved work as program.restart; refused in test mode and without confirm: true. With now: true it starts the server in this running copy instead (13 S157): only in a copy started with --qml-debug-ready, still with confirm: true, allowed in a test copy, tcp on 127.0.0.1 only, and it takes neither save nor discard (bad_args); it answers as qml.debug.status, plus cannot_see_earlier: the started sets that cannot see what was made before the start."
  },
  {
   "args": {},
