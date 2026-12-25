@@ -1407,3 +1407,4 @@ FOR THE USER IN THE MORNING:
 3. The user's own test of the installed program (TRIAL9-WHAT-TO-CHECK.md walk + the gripe fixes).
 Usage at 23:45: 89% weekly (2x holiday); resets 25 Dec ~23:00 local. Lean mode: one agent at a time, scripts for builds/tests.
 Branches kept (worktrees on E:): pf9-t9gripe (installed), pf9-g* writer worktrees (merged; remove once the user is happy).
+- 05:02 (2026-12-25) LEADERS + SAVE-WITH-BREAKS PASS (to-dos 271 + 272; the user: "approved. lets build that."): SAVE (Opus, cargo in j3b) writing to-do 271 on pf9/breaks (from pf9/t9gripe f8ced518a); the box drawing leaders pictures L1-L4 (review/leaders). Next: the user approves the pictures -> the leaders writer (one agent at a time; Opus) on top of pf9/breaks -> one spec check -> build (scripts) -> install on the user's word. Usage 89%.
