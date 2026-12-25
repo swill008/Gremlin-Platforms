@@ -946,7 +946,10 @@ fn a_binding_shows_the_warnings_of_its_action_sequence() {
     .expect("crafted profile loads");
     let port = FakePort::new(Some(model));
     // Case 7, "all four" (Map to Mouse, Map to vJoy, Response Curve, Dual Axis Deadzone), on
-    // input 7; case 1 is empty.
+    // input 7; case 1 is empty. Converted to connections (bd9d1c65a), the curve and the
+    // deadzone are on one path and the Mouse and vJoy boxes have nothing after them, so the
+    // answer is the deadzone message alone, as the saved answer (case 7's axis results) says;
+    // the "after it" warnings are core's own tests (a_curve_after_the_vjoy_box_warns).
     let at = |n: i64, i: usize| BindingAt {
         item: ItemRef::Input(InputKey::new(STICK, InputType::JoystickAxis, n, "Default")),
         root: crafted["cases"][i]["root"]
@@ -961,24 +964,24 @@ fn a_binding_shows_the_warnings_of_its_action_sequence() {
         .collect();
     assert_eq!(
         seen,
-        [
-            (
-                1,
-                "Applying deadzones both in \"Response Curve\" and \"Dual Axis Deadzone\" \
-                 actions may lead to unexpected results."
-            ),
-            (
-                2,
-                "Actions are executed sequentially, the Map to Mouse action will not be \
-                 affected by actions after it."
-            ),
-            (
-                2,
-                "Actions are executed sequentially, the Map to vJoy action will not be \
-                 affected by actions after it."
-            ),
-        ]
+        [(
+            1,
+            "Applying deadzones both in \"Response Curve\" and \"Dual Axis Deadzone\" \
+             actions may lead to unexpected results."
+        )]
     );
+    let saved: Vec<(i64, &str)> = crafted["cases"][6]["results"]["JoystickAxis"]
+        .as_array()
+        .expect("case 7's axis answer")
+        .iter()
+        .map(|w| {
+            (
+                w[0].as_i64().expect("kind"),
+                w[1].as_str().expect("message"),
+            )
+        })
+        .collect();
+    assert_eq!(seen, saved, "the saved answer of case 7");
     assert!(ItemBinding::new(at(1, 0), Some(0))
         .user_feedback(&port)
         .is_empty());
