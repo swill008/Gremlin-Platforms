@@ -85,6 +85,10 @@ pub trait Seam {
     fn read_menu(&self, window: usize, name: &str) -> Option<Value>;
     /// The QML file the window's root was made from ("WindowHistory.qml"), None when unknown.
     fn window_source(&self, window: usize) -> Option<String>;
+    /// The Binding Flow Editor's chart JSON text (13 S42): the `chartJson` property of the
+    /// window's one `FlowEditor` object (the string the canvas draws from, not a copy); None
+    /// when the window has no such object.
+    fn flow_chart_json(&self, window: usize) -> Option<String>;
     /// Test mode: from now on a running QML animation is finished before each item walk.
     fn animations_off(&self, off: bool);
 }

@@ -174,11 +174,13 @@ def test_one_window_opens_again_and_raises_it(ui: Ui, folder: Path) -> None:
 
 
 def test_a_file_put_there_by_hand_shows_after_focus(ui: Ui, folder: Path) -> None:
-    """16 S170: the window reads the folder again when it gets focus (here: opened again). Fails before this
-    batch: no window."""
+    """16 S170: the window reads the folder again when it gets focus (here: the focus goes to the Health
+    window, as it would to the file browser, and comes back when the Library is opened again; opening a
+    window that already has the focus gives it none). Fails before this batch: no window."""
     title = open_library(ui)
     flow_file(folder, "Hand placed")
-    open_library(ui)
+    ui.call("window.open", id="tools.health")
+    assert open_library(ui) == title
     shows(ui, title, "Hand placed")
 
 
@@ -271,7 +273,9 @@ def test_rename_describe_duplicate_and_delete(ui: Ui, folder: Path) -> None:
     asked = ui.act(LIBRARY, "actionLibrary.delete", row="Calm toggle (copy)")
     assert asked.get("ran") is True and "Delete Calm toggle (copy)?" in str(asked.get("asked")), asked
     assert len(list(folder.glob("*.gflow"))) == 2, "nothing is deleted before the answer"
-    ui.act(LIBRARY, "actionLibrary.delete", row="Calm toggle (copy)", confirm=True)
+    # 13 S123: the question the call opened is answered with the box's own action; a second
+    # delete with `confirm` would leave this question open over a row that is gone.
+    assert ui.act(LIBRARY, "message.yes").get("ran") is True
     gone(ui, title, "Calm toggle (copy)")
     assert len(list(folder.glob("*.gflow"))) == 1
 

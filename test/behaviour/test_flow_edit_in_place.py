@@ -34,7 +34,7 @@ import pytest
 from parity_ui.harness import POLL_S, WAIT_S, Ui, exit_program, need, texts
 
 from .harness import PROFILES, STICK_ID, AnotherCopyOpen, Program
-from .osc_support import OSC_ID, module_doc
+from .osc_support import OSC_ID, module_doc, wait_until
 
 EDITOR = "Binding Flow Editor"
 RUNNING = "The profile is running."
@@ -196,19 +196,38 @@ def open_editor_with_binding(ui: Ui, program: Program, control: str) -> str:
 
 
 @pytest.fixture
+def claims_eight_buttons(program: Program) -> Iterator[None]:
+    """vJoy 1's module claims only Buttons 1-8 (its test-mode file claims every button), so the
+    vJoy driver's list holds outputs it doesn't claim; read at the next `profile.load` (the
+    `profile` fixture's). Put back after the test: the program is the module's."""
+    home = Path(need(program, "test.paths")["home"])
+    path = home / ctl.USER_DATA_FOLDER / "modules" / "vJoy 1" / "module.json"
+    kept = path.read_text(encoding="utf-8")
+    doc = json.loads(kept)
+    doc["claim"]["buttons"] = list(range(1, 9))
+    path.write_text(json.dumps(doc, indent=2), encoding="utf-8")
+    try:
+        yield
+    finally:
+        path.write_text(kept, encoding="utf-8")
+
+
+@pytest.fixture
 def start(ui: Ui, program: Program, profile: Path) -> str:
     return open_editor_with_binding(ui, program, f"button {_free_button(program)}")
 
 
 @pytest.fixture
 def osc_boxes(ui: Ui, start: str) -> list[str]:
-    """Three Send OSC boxes in a row behind the start, each sending to Mixer (the mock-ups'
-    profile: one target shared by three boxes)."""
-    boxes = [new_box(ui, "send-osc")]
-    for _ in range(2):
-        boxes.append(new_box(ui, "send-osc", after={"box": boxes[-1], "point": "out"}))
-    for box in boxes:
+    """Three Send OSC boxes side by side behind the start, each sending to Mixer (the mock-ups'
+    profile: one target shared by three boxes). Each is connected from the start's `out`: an
+    output box has no point of its own to chain the next from (16 S48). Each gets an address
+    of its own, so none is unfinished: a save leaves unfinished boxes out of the file and the
+    open profile (04 S11)."""
+    boxes = [new_box(ui, "send-osc", after={"box": start, "point": "out"}) for _ in range(3)]
+    for n, box in enumerate(boxes, start=1):
         assert set_value(ui, box, "target", MIXER)["ran"] is True
+        assert set_value(ui, box, "address", f"/mixer/{n}")["ran"] is True
     return boxes
 
 
@@ -231,8 +250,9 @@ def test_a_send_osc_box_shows_its_values_as_lines(ui: Ui, osc_boxes: list[str]) 
     assert run(ui, "box.value.cancel")["ran"] is True
     assert shown(ui, box, "target_address") == f"{MIXER_HOST}:{MIXER_PORT}"
     # A key the box lacks is bad_args and lists its keys (13 S170's form).
-    bad = run(ui, "box.value.edit", box=box, value="no-such-value")
-    assert bad.get("ran") is not True and "address" in json.dumps(bad), bad
+    with pytest.raises(ctl.CallError) as bad:
+        run(ui, "box.value.edit", box=box, value="no-such-value")
+    assert bad.value.code == "bad_args" and "address" in str(bad.value), str(bad.value)
 
 
 def test_a_set_is_one_undo_step_and_redo_puts_it_back(
@@ -272,21 +292,22 @@ def test_a_shared_address_changes_every_box_and_saves_in_one_write(
     ui: Ui, program: Program, osc_boxes: list[str], osc_file: Path
 ) -> None:
     """16 S325, 09 S47: the Mixer target's address changed from one box shows on all three; the
-    title shows *; the module file is untouched until `profile.save`, which writes it in one
-    write (one new History entry for the save); then Undo shows * again and puts the three
-    back. Fails today: no `box.value.set`, and the box has no shared value."""
+    change is unsaved (`state`'s `unsaved`: no title carries a * mark, 16 S54, 01 S57); the
+    module file is untouched until `profile.save`, which writes it in one write (one new History
+    entry for the save); then Undo makes it unsaved again and puts the three back. Fails today:
+    no `box.value.set`, and the box has no shared value."""
     first, second, third = osc_boxes
     assert osc_file.exists(), osc_file
     mtime = osc_file.stat().st_mtime_ns
     assert shown(ui, first, "target_address") == f"{MIXER_HOST}:{MIXER_PORT}"
-    need(program, "profile.save")  # a clean start: * shows only for the edit below
-    assert "*" not in editor_title(ui)
+    need(program, "profile.save")  # a clean start: unsaved only by the edit below
+    assert need(program, "state")["unsaved"] is False
     entries = len(need(program, "history.list")["entries"])
 
     assert set_value(ui, first, "target_address", "192.168.1.30:9100")["ran"] is True
     for box in osc_boxes:
         assert shown(ui, box, "target_address") == "192.168.1.30:9100", box
-    assert "*" in editor_title(ui)
+    assert need(program, "state")["unsaved"] is True
     stored = json.loads(osc_file.read_text(encoding="utf-8"))["targets"]
     assert osc_file.stat().st_mtime_ns == mtime and stored[0]["host"] == MIXER_HOST, "not yet"
 
@@ -298,7 +319,7 @@ def test_a_shared_address_changes_every_box_and_saves_in_one_write(
     assert len(need(program, "history.list")["entries"]) == entries + 1, "one entry for the save"
 
     assert run(ui, "undo")["ran"] is True
-    assert "*" in editor_title(ui), "Undo of a saved shared edit shows * again"
+    assert need(program, "state")["unsaved"] is True, "Undo of a saved shared edit is unsaved again"
     assert shown(ui, third, "target_address") == f"{MIXER_HOST}:{MIXER_PORT}"
     assert shown(ui, second, "target_address") == f"{MIXER_HOST}:{MIXER_PORT}"
 
@@ -307,15 +328,27 @@ def test_a_shared_address_changes_every_box_and_saves_in_one_write(
 
 
 def test_the_vjoy_output_list_holds_used_and_not_claimed_rows(
-    ui: Ui, program: Program, start: str
+    ui: Ui, program: Program, claims_eight_buttons: None, start: str
 ) -> None:
     """16 S326, S263-S264: Map to vJoy's Output list shows an output another control sends to as
     `used` (chooseable, with the record's tooltip) and an output the module doesn't claim as
     `notClaimed` (a set to it is refused with that tooltip and changes nothing); a set to the
     used one works; Health's Used twice names the same output. Fails today: no
     `box.value.choices`, no states."""
-    first = new_box(ui, "map-to-vjoy")
-    second = new_box(ui, "map-to-vjoy", after={"box": first, "point": "out"})
+    first = new_box(ui, "map-to-vjoy", after={"box": start, "point": "out"})
+    # "Used" is another control sending to the output (contract 3.6), and an output box has no
+    # point to chain from (16 S48): the second box is on a second free button's binding.
+    other = run(
+        ui,
+        "binding.add",
+        device=STICK_ID,
+        control=f"button {_free_button(program)}",
+        mode=str(need(program, "state")["mode"]),
+    )
+    assert other.get("ran") is True, other
+    other_start = str(other["result"]["binding"])
+    assert other_start != start
+    second = new_box(ui, "map-to-vjoy", after={"box": other_start, "point": "out"})
     rows = choices(ui, first, "output")
     normal = next(r for r in rows if r["state"] == "normal" and not r["ticked"])
     assert run(ui, "box.value.set", box=first, value="output", to=normal["value"])["ran"] is True
@@ -324,6 +357,12 @@ def test_the_vjoy_output_list_holds_used_and_not_claimed_rows(
     assert used["state"] == "used" and "used by" in str(used["note"]), used
     assert "may overwrite each other" in str(used["tip"]), used
     assert set_value(ui, second, "output", used["value"])["ran"] is True
+    # Health reads the open profile through the search index, which follows a change a moment
+    # later (about 0.5 s here): wait, bounded, until its Used twice has a row (`health.list` is
+    # no call wait.until may poll).
+    assert wait_until(lambda: need(program, "health.list", check="usedTwice")["count"] > 0), (
+        "Health's Used twice found nothing"
+    )
     flagged = json.dumps(need(program, "health.list", check="usedTwice"))
     assert str(normal["text"]) in flagged, f"Health's Used twice doesn't name {normal['text']}"
     # A row the module doesn't claim is refused with its tooltip (the glossary's words).
@@ -375,7 +414,7 @@ def test_with_the_profile_running_every_set_is_refused(
         want = {"ran": False, "reason": RUNNING}
         assert set_value(ui, box, "address", "/x") == want
         assert run(ui, "box.value.edit", box=box, value="address") == want
-        assert run(ui, "boxes.edit", boxes=osc_boxes[:2]) == want
+        assert run(ui, "boxes.edit", boxes=",".join(osc_boxes[:2])) == want
         assert run(ui, "box.value.choices", box=box, value="target")["ran"] is True
     finally:
         need(program, "run.stop")
@@ -392,15 +431,15 @@ def test_edit_settings_of_three_boxes_is_one_undo_step(
     drafts; `boxes.set` changes the window's copy only; `box.ok` writes all three as ONE step;
     one Undo takes all three back; Cancel writes nothing. Fails today: no `boxes.edit`."""
     before = [shown(ui, b, "address") for b in osc_boxes]
-    opened = run(ui, "boxes.edit", boxes=osc_boxes)
+    opened = run(ui, "boxes.edit", boxes=",".join(osc_boxes))
     assert opened["ran"] is True, opened
-    assert opened["result"]["form"] == "FlowBoxesSettings.qml", opened
+    assert opened["result"]["form"] == "qml/FlowBoxesSettings.qml", opened
     assert run(ui, "boxes.set", value="address", to="/bus/1")["ran"] is True
     assert [shown(ui, b, "address") for b in osc_boxes] == before, "nothing applied before OK"
     assert run(ui, "box.cancel")["ran"] is True
     assert [shown(ui, b, "address") for b in osc_boxes] == before, "Cancel writes nothing"
 
-    assert run(ui, "boxes.edit", boxes=osc_boxes)["ran"] is True
+    assert run(ui, "boxes.edit", boxes=",".join(osc_boxes))["ran"] is True
     assert run(ui, "boxes.set", value="address", to="/bus/1")["ran"] is True
     assert run(ui, "box.ok")["ran"] is True
     assert [shown(ui, b, "address") for b in osc_boxes] == ["/bus/1"] * 3

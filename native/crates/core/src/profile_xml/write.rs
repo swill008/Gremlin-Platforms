@@ -53,6 +53,12 @@ pub fn write_filtered(profile: &Profile, keep: &dyn Fn(&Element) -> bool) -> Str
             .children
             .push(Node::Element(free_control_element(free)));
     }
+    // GRID hook (D-16-NO-BANDS): the ruler guides, after the free control boxes.
+    inputs.children.extend(
+        crate::flow::grid::guide_elements(&profile.guides)
+            .into_iter()
+            .map(Node::Element),
+    );
     let mut library = Element::new("library");
     library.children.extend(
         profile

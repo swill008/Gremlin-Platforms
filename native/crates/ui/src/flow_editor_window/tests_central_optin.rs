@@ -17,6 +17,8 @@ use gremlin_core::flow_layout::joined::joined_of;
 use serde_json::{json, Value};
 use std::sync::atomic::Ordering;
 
+use crate::backends::flow_editor::{LiveNews, Stamp};
+
 use super::tests_central::{
     binding, bindings, chart_of, editor, env_with, gates, lane, only, place, row_starts, Path, SIX,
     STICK, THROTTLE,
@@ -247,12 +249,19 @@ fn a_moved_central_box_is_saved_as_a_world_point_and_drawn_there() {
 /// is): the editor opened on one control (Show Only the Picked Control, as `window.open` with a
 /// control does) draws that control's one path, and a joined gate is drawn once only while two
 /// or more of its paths are drawn, so the path keeps its own gates; Show Everything draws the
-/// joined boxes.
+/// joined boxes. The view is set as Show Only the Picked Control leaves it (`View::Control`),
+/// not through `show_control`: that looks the control up in the Setup tree, which lists only
+/// the controls an input module claims (03 S13), and this is a test of the chart, not of the
+/// tree (this fixture's program side has no input modules).
 #[test]
 fn one_controls_view_draws_its_own_gates_and_everything_the_central_box() {
     let env = env_with(&eight(), "Default", &mode_only());
     let mut ed = editor(&env);
-    assert_eq!(ed.show_control(STICK, "button 1", "Default"), "");
+    ed.view = super::View::Control {
+        device: STICK.to_owned(),
+        control: "button 1".to_owned(),
+    };
+    ed.refresh();
     let one = lane(&chart_of(&ed), "Default").clone();
     assert!(one.get("central").is_none(), "{one}");
     assert_eq!(bindings(&one).len(), 1, "{one}");
@@ -260,4 +269,123 @@ fn one_controls_view_draws_its_own_gates_and_everything_the_central_box() {
     assert_eq!(ed.show_everything(), "");
     let all = lane(&chart_of(&ed), "Default").clone();
     assert_eq!(row_starts(only(&all, "mode")).len(), 8, "{all}");
+}
+
+/// The chart the window reads after a Pause with no press shows the Pause box: the rules make
+/// the chart again for the new run state (`with_chart`). A guard: it passes on ad38974aa too,
+/// where the fault was that nothing told the window to read again (next test).
+#[test]
+fn the_chart_read_after_a_pause_with_no_press_shows_the_pause_box() {
+    let env = env_with(&SIX, "Default", &stick_claim());
+    let ed = editor(&env);
+    env.running.store(true, Ordering::SeqCst);
+    assert!(gates(lane(&chart_of(&ed), "Default"), "pause").is_empty());
+    env.paused.store(true, Ordering::SeqCst);
+    let paused = lane(&chart_of(&ed), "Default").clone();
+    assert_eq!(row_starts(only(&paused, "pause")).len(), 6, "{paused}");
+}
+
+/// 16 S75 (the lead: the chart must show Pause and Resume during a Run at once, not at the next
+/// press): a Pause or a Resume the chart wasn't made for tells the window to read it again
+/// (`live` answers true, the model's `changed`), and the chart then has the Pause box, or no
+/// longer has it; news that changes nothing asks for no read. Fails on ad38974aa: there was no
+/// `LiveNews::RunState`, and nothing told an open window of a Pause until a press came.
+#[test]
+fn a_pause_and_a_resume_during_a_run_redraw_the_chart_with_no_press() {
+    let env = env_with(&SIX, "Default", &stick_claim());
+    let mut ed = editor(&env);
+    env.running.store(true, Ordering::SeqCst);
+    assert!(gates(lane(&chart_of(&ed), "Default"), "pause").is_empty());
+    assert!(
+        !ed.live(LiveNews::RunState, stamp()),
+        "nothing changed: no read"
+    );
+    env.paused.store(true, Ordering::SeqCst);
+    assert!(
+        ed.live(LiveNews::RunState, stamp()),
+        "the Pause asks for a read"
+    );
+    let paused = lane(&chart_of(&ed), "Default").clone();
+    assert_eq!(row_starts(only(&paused, "pause")).len(), 6, "{paused}");
+    env.paused.store(false, Ordering::SeqCst);
+    assert!(
+        ed.live(LiveNews::RunState, stamp()),
+        "the Resume asks for a read"
+    );
+    assert!(gates(lane(&chart_of(&ed), "Default"), "pause").is_empty());
+}
+
+/// A record's time for the news this file sends (the chart's gates ignore it).
+fn stamp() -> Stamp {
+    Stamp {
+        monotonic: std::time::Duration::ZERO,
+        wall: std::time::SystemTime::UNIX_EPOCH,
+    }
+}
+
+/// The lead (2026-12-24): "box.move still accepts a hidden joined path gate's id. Refuse it
+/// ("That gate is part of a central box.")": a path's Mode gate joined into a drawn central box
+/// has no item of its own, so moving it by its id is refused with that sentence and changes
+/// nothing (no step); the same path's Claim gate, not joined, still moves. Fails on 22d5692b0,
+/// where the move was taken.
+#[test]
+fn a_joined_path_gate_is_not_moved_by_its_id() {
+    let env = env_with(&eight(), "Default", &mode_only());
+    let mut ed = editor(&env);
+    let before = env.model.lock().unwrap().document().clone();
+    let undo = ed.undo_text();
+    assert_eq!(
+        ed.move_box("s1/mode", 230, 20),
+        "That gate is part of a central box."
+    );
+    assert_eq!(
+        *env.model.lock().unwrap().document(),
+        before,
+        "nothing changed"
+    );
+    assert_eq!(ed.undo_text(), undo, "no step");
+    assert_eq!(
+        ed.move_box("s1/claim", 430, 20),
+        "",
+        "a gate not joined still moves"
+    );
+}
+
+/// The check's case: in one control's view (Show Only the Picked Control) the central box isn't
+/// drawn, so the path's Mode gate is its own there and moves by its id; the refusal reads the
+/// chart's drawn central boxes, not the profile's joined gates. The view is set as Show Only the
+/// Picked Control leaves it (the Setup tree lists only claimed controls, 03 S13).
+#[test]
+fn in_one_controls_view_a_joined_gate_is_the_paths_own_and_moves() {
+    let env = env_with(&eight(), "Default", &mode_only());
+    let mut ed = editor(&env);
+    ed.view = super::View::Control {
+        device: STICK.to_owned(),
+        control: "button 1".to_owned(),
+    };
+    ed.refresh();
+    let one = lane(&chart_of(&ed), "Default").clone();
+    assert!(one.get("central").is_none(), "{one}");
+    assert_eq!(ed.move_box("s1/mode", 230, 20), "");
+    assert_eq!(ed.undo_text(), "Undo Move Mode gate");
+}
+
+/// Guard (the lead: "a joined gate gets no per-path item"): with the Mode gate joined, no path
+/// of the lane has a Mode gate item of its own in the chart JSON (no `gate_places.mode`) or
+/// among the chart's drawn items, while each keeps its own Claim gate item.
+#[test]
+fn a_joined_gate_has_no_per_path_item() {
+    let env = env_with(&eight(), "Default", &mode_only());
+    let ed = editor(&env);
+    let default = lane(&chart_of(&ed), "Default").clone();
+    for b in bindings(&default) {
+        assert_eq!(kinds(b, "gate_places"), ["claim"], "{b}");
+    }
+    let items = ed
+        .with_chart(|c| {
+            let mode = ["s1", "s2", "t1"].map(|s| c.drawn.contains(&format!("{s}/mode")));
+            (mode, c.drawn.contains("s1/claim"))
+        })
+        .unwrap();
+    assert_eq!(items, ([false; 3], true), "the drawn items");
 }

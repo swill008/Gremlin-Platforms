@@ -428,7 +428,9 @@ pub(super) fn read_plain_call(
             Value::Object(row)
         })
         .collect();
-    done(json!({"title": win.title, "items": rows}), None)
+    let mut result = json!({"title": win.title, "items": rows});
+    super::input_calls::add_flow_chart(seam, &win, &mut result)?;
+    done(result, None)
 }
 
 pub(super) fn clipboard_call(seam: &dyn Seam, args: &Value) -> Result<Done, CallError> {

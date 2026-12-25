@@ -342,6 +342,7 @@ fn the_unplugged_sticks_of_a_profile_are_found() {
         lane_places: std::collections::BTreeMap::new(),
         free_controls: Vec::new(),
         frames: Vec::new(),
+        guides: Default::default(),
         scripts: Element::new("scripts"),
         devices: Vec::new(),
         flow_layout: None,

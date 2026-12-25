@@ -32,6 +32,9 @@ _MAP_TEXT = {
 # File -> how many Text items it draws inside the scaled chart (16 S335,
 # D-16-SHARP-TEXT). FlowModeTag.qml's is the mode tag a control box and an
 # inherited chip carry (D-16-NO-BANDS); the band title is gone with the bands.
+# FlowBox.qml's ninth is a value part's text (flowValue:<key>, edit on the
+# chart, 16 S83); FlowGate.qml has three since the small Pause chip under the
+# last gate went (fc68b8b95: the Pause gate is a gate of its own, 16 S75).
 _CHART_TEXT = {
     "FlowBox.qml": 9,
     "FlowConnection.qml": 4,

@@ -203,13 +203,14 @@ TestCase {
         return win.calls.filter(function(c) { return c.id === id })
     }
 
-    // 16 S341: the frames are the world's first child, so every box, gate and connection is
-    // drawn over them; the frame sits at its world rectangle with its label on a tab that sits
-    // on its top edge at the left.
+    // 16 S341: the frames are the world's second child, over the grid (its first, the
+    // background) and under every box, gate and connection; the frame sits at its world
+    // rectangle with its label on a tab that sits on its top edge at the left.
     function test_a_frame_draws_behind_the_boxes_with_its_label_tab() {
         var world = find("flowCanvasWorld")
         verify(world !== null)
-        compare(world.children[0].objectName, "flowFrames")
+        compare(world.children[0].objectName, "flowGrid")
+        compare(world.children[1].objectName, "flowFrames")
         var frame = find("flowFrame", world)
         verify(frame !== null)
         compare(frame.x, 100)

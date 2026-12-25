@@ -75,13 +75,14 @@ Item {
     }
 
     // The key of a flow row named by its shown name or its key (13 S124; several rows of one
-    // name: bad_args, S210); a Plain action is no flow (B16).
+    // name: bad_args, S210); a Plain action is no flow (B16). The panel's allRows() are the
+    // editor's own rows (library_json), which name their kind ("flow" or "plain").
     function keyOf(item) {
         var panel = _window ? _window.libraryPanel : null
         var rows = panel && typeof panel.allRows === "function" ? panel.allRows() : []
         var hit = Commands.matchRow(rows, String(item), function(r) { return String(r.name) },
                                     function(r) { return String(r.key) })
-        if (!hit.flow)
+        if (hit.kind !== "flow")
             throw Commands.fail("bad_args", "Only a flow can be exported.")
         return String(hit.key)
     }

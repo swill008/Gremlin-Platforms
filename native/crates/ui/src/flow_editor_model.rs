@@ -182,6 +182,17 @@ pub mod qobject {
         fn tidy_everything(self: Pin<&mut FlowEditor>) -> QString;
         #[qinvokable]
         fn tidy_selection(self: Pin<&mut FlowEditor>) -> QString;
+        // GRID hook (D-16-NO-BANDS, 16 S339, S340): the ruler guides and Snap to Grid.
+        #[qinvokable]
+        fn guide_add(self: Pin<&mut FlowEditor>, axis: &QString, at: i32) -> QString;
+        #[qinvokable]
+        fn guide_move(self: Pin<&mut FlowEditor>, axis: &QString, index: i32, at: i32) -> QString;
+        #[qinvokable]
+        fn guide_remove(self: Pin<&mut FlowEditor>, axis: &QString, index: i32) -> QString;
+        #[qinvokable]
+        fn guides_clear(self: Pin<&mut FlowEditor>) -> QString;
+        #[qinvokable]
+        fn set_snap_grid(self: Pin<&mut FlowEditor>, size: i32) -> QString;
         #[qinvokable]
         fn align(self: Pin<&mut FlowEditor>, how: &QString) -> QString;
         #[qinvokable]
@@ -847,6 +858,30 @@ impl qobject::FlowEditor {
 
     fn tidy_selection(self: Pin<&mut Self>) -> QString {
         self.step(Rules::tidy_selection)
+    }
+
+    // GRID hook (D-16-NO-BANDS): the ruler guides (16 S339) and Snap to Grid (16 S340).
+    fn guide_add(self: Pin<&mut Self>, axis: &QString, at: i32) -> QString {
+        let axis = axis.to_string();
+        self.step(|r| r.guide_add(&axis, at))
+    }
+
+    fn guide_move(self: Pin<&mut Self>, axis: &QString, index: i32, at: i32) -> QString {
+        let axis = axis.to_string();
+        self.step(|r| r.guide_move(&axis, index, at))
+    }
+
+    fn guide_remove(self: Pin<&mut Self>, axis: &QString, index: i32) -> QString {
+        let axis = axis.to_string();
+        self.step(|r| r.guide_remove(&axis, index))
+    }
+
+    fn guides_clear(self: Pin<&mut Self>) -> QString {
+        self.step(Rules::guides_clear)
+    }
+
+    fn set_snap_grid(self: Pin<&mut Self>, size: i32) -> QString {
+        self.step(|r| r.set_snap_grid(size))
     }
 
     fn align(self: Pin<&mut Self>, how: &QString) -> QString {

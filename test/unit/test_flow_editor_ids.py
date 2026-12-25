@@ -69,6 +69,16 @@ STAGE1_IDS = {
         "frame.add frame.select frame.move frame.resize frame.rename frame.delete"
     ).split()
 }
+# D-16-NO-BANDS (the user, 2026-12-24: "lets add them all", grid questions 20-22 "approved as
+# recommended"): View › Grid, Snap to Grid, Snap to Entities, Show Guides, Clear Guides (16 S59)
+# and the ruler guides' gestures (16 S339; 13 S169, S171).
+GRID_IDS = {
+    "flowEditor." + i
+    for i in (
+        "grid.show grid.size snap.grid snap.entities guides.show guides.clear "
+        "guide.add guide.move guide.remove grid.snap"
+    ).split()
+}
 # Stage 2's insert ids (contract D 4; 13 S172, S177): declared with the library insert.
 INSERT_IDS = {
     "flowEditor." + i
@@ -117,6 +127,12 @@ MENUS: dict[str, list[tuple[str, str | None, str]]] = {
         ("flowEditor.show.control", "Show Only the Picked Control", ""),
         ("flowEditor.followPresses", "Follow Presses", ""),
         ("flowEditor.fadeHighlights", "Fade Highlights", ""),
+        ("flowEditor.guides.show", "Show Guides", "Ctrl+;"),
+        ("flowEditor.guides.clear", "Clear Guides", ""),
+        ("flowEditor.grid.show", "Show Grid", "Ctrl+'"),
+        ("flowEditor.grid.size", None, ""),
+        ("flowEditor.snap.grid", "Snap to Grid", "Ctrl+Shift+'"),
+        ("flowEditor.snap.entities", "Snap to Entities", "Ctrl+Shift+;"),
         ("flowEditor.panel.fold", "Setup", "F6"),
         ("flowEditor.panel.fold", "Action Library", "F7"),
         ("flowEditor.panel.reset", "Reset Panels", ""),
@@ -192,7 +208,7 @@ def _declared() -> list[str]:
 
 def test_the_actions_are_the_stage_1_ids_once_each() -> None:
     declared = _declared()
-    wanted = STAGE1_IDS | INSERT_IDS | LIBRARY_IDS | MAKE_IDS | VALUE_IDS | CENTRAL_IDS
+    wanted = STAGE1_IDS | INSERT_IDS | LIBRARY_IDS | MAKE_IDS | VALUE_IDS | CENTRAL_IDS | GRID_IDS
     assert len(declared) == len(set(declared)), [i for i in declared if declared.count(i) > 1]
     assert set(declared) == wanted, (
         f"missing: {sorted(wanted - set(declared))}, not in 3.11 or contract D 4: "
@@ -319,3 +335,42 @@ def test_the_shortcuts_window_is_found_by_its_key() -> None:
     commands = (QML.parent / "theme" / "Gremlin" / "Menus" / "commands.js").read_text(encoding="utf-8")
     names = next(_blocks(_code(commands), "function _names(w)"))
     assert "out.push(_fold(w.key))" in names, "action.list and action.run match a window's key"
+
+
+def test_the_window_keeps_the_grid_rows_and_tells_rust_the_snap_grid() -> None:
+    """D-16-NO-BANDS (16 S59, S340; 13 S169): View's grid rows and Show Guides are the window's
+    own, program-wide, kept with the view and the Device Mapping Editor's defaults (all on, Size
+    8); the window sends `flowEditor.grid.snap {on, size}` when it opens and at every change of
+    Snap to Grid or the Size, so new items land on the grid. Fails on the old code: no grid."""
+    window = _code(_text("WindowBindingFlowEditor.qml"))
+    for line in ("property bool gridOn: true", "property int gridSize: 8", "property bool snapOn: true",
+                 "property bool snapEntOn: true", "property bool guidesOn: true"):
+        assert line in window, line
+    assert 'act("grid.snap", { on: snapOn, size: gridSize })' in window
+    assert "onSnapOnChanged: _tellGrid()" in window and "onGridSizeChanged: _tellGrid()" in window
+    opened = next(_blocks(window, "Component.onCompleted:"))
+    assert opened.index("_restoreView()") < opened.index("_tellGrid()")
+    for key in ("gridOn", "gridSize", "snapOn", "snapEntOn", "guidesOn"):
+        assert f"{key}: {key}," in window and f"kept.{key}" in window, key
+
+
+def test_the_snap_keys_also_take_the_shifted_sign_as_the_mapping_editor_does() -> None:
+    """07 S133 (the Device Mapping Editor's DeviceMapStatusBar.qml): on a US keyboard Qt can
+    report Ctrl+Shift+' as Ctrl+" and Ctrl+Shift+; as Ctrl+:, so Snap to Grid and Snap to
+    Entities bind both forms and run on an ambiguous match too. Fails on the old code: the
+    keys did not exist (and the first copy had the Shift form only)."""
+    keys = _code(_text("FlowKeys.qml"))
+    want = {
+        "flowEditor.snap.grid": ('sequences: ["Ctrl+Shift+\'", "Ctrl+\\""]', '"snap.grid"'),
+        "flowEditor.snap.entities": ('sequences: ["Ctrl+Shift+;", "Ctrl+:"]', '"snap.entities"'),
+    }
+    found = {}
+    for block in _blocks(keys, "Shortcut"):
+        action = _prop(block, "actionId")
+        if action in want:
+            found[action] = block
+    assert sorted(found) == sorted(want)
+    for action, (sequences, run) in want.items():
+        block = found[action]
+        assert sequences in block, (action, block)
+        assert "onActivatedAmbiguously:" in block and block.count(run) == 2, (action, block)

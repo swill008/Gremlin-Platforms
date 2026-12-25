@@ -141,7 +141,7 @@ function list(w) {
               })
           },
           edit({ args: [ boxArg, valueArg,
-                         arg("to", "string", true, "The typed text, a number, a choice's value, or {new: \"<name>\"} for New Mode...."),
+                         arg("to", "value", true, "The typed text, a number, a choice's value, or {new: \"<name>\"} for New Mode...."),
                          arg("confirm", "bool", false, "A control box's Treat as that removes connections: the yes to the question.") ] })),
 
         a("box.value.cancel", "Cancel the Open Value",
@@ -185,7 +185,7 @@ function list(w) {
               return r === "" ? undefined : FlowActions.answer(r)
           },
           { args: [ arg("value", "string", true, "A value's key, or label, activateOnPress, activateOnRelease."),
-                    arg("to", "string", true, "The new value.") ],
+                    arg("to", "value", true, "The new value.") ],
             enabled: function() { return boxesOpen() && stopped() },
             reason: function() { return w.editor.running ? RUNNING : "No several-box window is open." } })
     ]

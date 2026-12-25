@@ -1202,6 +1202,19 @@ rust::String window_source(std::size_t window)
     return context != nullptr ? rtext(context->baseUrl().fileName()) : rust::String();
 }
 
+rust::String flow_chart_json(std::size_t window)
+{
+    QQuickWindow* w = window_of(window);
+    if (w == nullptr)
+        return rust::String();
+    // The FlowEditor object itself (the Rust owner of the chart), never the canvas's copy.
+    for (const QPointer<QObject>& editor : objects_under(w, "FlowEditor")) {
+        if (!editor.isNull())
+            return rtext(editor->property("chartJson").toString());
+    }
+    return rust::String();
+}
+
 void animations_set(bool off)
 {
     g_animations_off.store(off);

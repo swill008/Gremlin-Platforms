@@ -290,7 +290,33 @@ function topics() {
                     "Zoomed out below 60%, a box shrinks to a chip with its title only, and a path's two gates become one dashed \"Mode · Claim\" chip.",
                     "Moving and tidying boxes still work while the profile is running."
                 ]),
-            related: ["binding-flow-editor-undo", "binding-flow-editor-running", "binding-flow-editor-lanes"]
+            related: ["binding-flow-editor-undo", "binding-flow-editor-running", "binding-flow-editor-lanes", "binding-flow-editor-grid"]
+        },
+        {
+            // The Device Mapping Editor's grid, snapping and guides, the Flow Editor's own copy
+            // (16 S59, S339, S340; D-16-NO-BANDS); the words are device_mapping_editor.js's.
+            id: "binding-flow-editor-grid",
+            section: watch,
+            title: "Use the grid, snapping and guides",
+            body: "<p>Use the grid and guides to line boxes up, as in the Device Mapping Editor.</p>"
+                + "<h4>Grid and snapping</h4><ul><li>" + [
+                    "<b>View › Grid</b> has <b>Show Grid</b> (<b>Ctrl+'</b>) and the grid's <b>Size</b>.",
+                    "<b>View › Snap to Grid</b> (<b>Ctrl+Shift+'</b>) turns snapping to the grid on or off.",
+                    "<b>View › Snap to Entities</b> (<b>Ctrl+Shift+;</b>) snaps to the edges and middles of other boxes, with guide lines.",
+                    "Hold <b>Ctrl</b> while dragging to skip snapping."
+                ].join("</li><li>") + "</li></ul>"
+                + "<h4>Guides</h4><ol><li>" + [
+                    "Drag down out of the top ruler for a horizontal guide, or right out of the left ruler for a vertical one.",
+                    "Drag a guide to move it. Drop it on its ruler to delete it."
+                ].join("</li><li>") + "</li></ol>"
+                + _good([
+                    "Boxes you move snap their edges or middles to a guide before anything else.",
+                    "<b>View › Show Guides</b> (<b>Ctrl+;</b>) hides and shows them. <b>View › Clear Guides</b> removes them all.",
+                    "With <b>Snap to Grid</b> on, a box you drop and a new binding land on the grid.",
+                    "The guides are saved with the profile, as box places are. Each change is one Undo step, and History doesn't list them.",
+                    "The grid settings and Show Guides are the same for every profile, and the editor keeps them as you left them."
+                ]),
+            related: ["binding-flow-editor-move-and-tidy", "device-mapping-editor-view", "device-mapping-editor-rulers"]
         },
         {
             id: "binding-flow-editor-frames",

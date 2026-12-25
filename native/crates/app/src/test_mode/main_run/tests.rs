@@ -400,6 +400,35 @@ fn pausing_and_resuming_the_run_tell_the_window() {
     w.heard();
 }
 
+/// The lead (2026-12-24): Run pressed while paused also tells (`on_activity_changed`, which
+/// reaches an open Binding Flow Editor's `run_state_changed`): the Run starts unpaused, and the
+/// window's footer and the editor's Pause gates follow it as they follow a Resume. Fails on
+/// 3175fc1a2: the restart cleared the pause and told nobody.
+#[test]
+fn run_pressed_while_paused_tells_the_window_it_runs_unpaused() {
+    let w = World::new("pause-rerun", PAUSE_PROFILE);
+    w.engine
+        .run_snapshot(PAUSE_PROFILE.to_owned(), None, "Default".to_owned())
+        .unwrap();
+    assert!(w.engine.wait_input(WAIT));
+    let args: Map<String, Value> = serde_json::from_value(json!({
+        "device": "Test Stick", "kind": "button", "id": 1, "value": true
+    }))
+    .unwrap();
+    w.engine.send_input(&args).unwrap();
+    assert!(w.engine.run_paused());
+    w.heard();
+    w.engine
+        .run_snapshot(PAUSE_PROFILE.to_owned(), None, "Default".to_owned())
+        .unwrap();
+    assert!(w.engine.wait_input(WAIT));
+    assert!(!w.engine.run_paused());
+    let heard = w.heard();
+    assert!(heard.iter().any(|h| h == "activity"), "{heard:?}");
+    w.engine.run_stop().unwrap();
+    w.heard();
+}
+
 /// What the notice hub was sent.
 #[derive(Default)]
 struct RecordingHub {

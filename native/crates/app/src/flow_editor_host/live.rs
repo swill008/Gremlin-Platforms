@@ -107,6 +107,70 @@ impl Watches {
     }
 }
 
+/// A watch that unwatches when it goes out of scope, also when a test panics, so no sink is left
+/// in a list of open windows' sinks ([`run_state_changed`] would go on calling it).
+#[cfg(test)]
+pub(crate) struct Watched {
+    watches: Watches,
+    id: ObserverId,
+}
+
+#[cfg(test)]
+impl Drop for Watched {
+    fn drop(&mut self) {
+        self.watches.unwatch(self.id);
+    }
+}
+
+#[cfg(test)]
+impl Watches {
+    /// [`watch`](Self::watch), unwatched when the answer is dropped.
+    pub(crate) fn watch_scoped(
+        list: &'static Observers,
+        sinks: &'static Sinks,
+        sink: LiveSink,
+    ) -> Watched {
+        let watches = Watches::new(list, sinks);
+        let id = watches.watch(sink);
+        Watched { watches, id }
+    }
+}
+
+/// How many [`LiveNews::RunState`] a window opened for a test hears (its observer on a list of
+/// its own, its sink in the program's [`Sinks`], unwatched when dropped): other tests may tell
+/// open windows too, so count from a start.
+#[cfg(test)]
+pub(crate) struct RunChanges {
+    heard: Arc<std::sync::atomic::AtomicUsize>,
+    _watch: Watched,
+}
+
+#[cfg(test)]
+impl RunChanges {
+    pub(crate) fn open() -> Self {
+        let heard = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let into = Arc::clone(&heard);
+        let list: &'static Observers = Box::leak(Box::new(Observers::new()));
+        let watch = Watches::watch_scoped(
+            list,
+            program_sinks(),
+            Arc::new(move |news| {
+                if matches!(news, LiveNews::RunState) {
+                    into.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                }
+            }),
+        );
+        Self {
+            heard,
+            _watch: watch,
+        }
+    }
+
+    pub(crate) fn count(&self) -> usize {
+        self.heard.load(std::sync::atomic::Ordering::SeqCst)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use gremlin_core::wiring::path_record::ClaimStep;
@@ -198,5 +262,58 @@ mod tests {
         watches.unwatch(first);
         sinks.run_state_changed();
         assert_eq!(*lock(&heard), vec!["first", "second", "second"]);
+    }
+
+    /// 16 S75 (the box's pin, on the program's list): a window opened for a test hears the
+    /// program's run-state news, and a scoped watch dropped takes its observer and its sink away.
+    #[test]
+    fn a_pause_or_resume_reaches_each_open_windows_sink_at_once() {
+        let window = RunChanges::open();
+        run_state_changed();
+        assert!(window.count() >= 1);
+        let list: &'static Observers = own_list();
+        let sinks = own_sinks();
+        let heard = Arc::new(Mutex::new(0));
+        let into = Arc::clone(&heard);
+        let watched = Watches::watch_scoped(
+            list,
+            sinks,
+            Arc::new(move |news| {
+                if matches!(news, LiveNews::RunState) {
+                    *lock(&into) += 1;
+                }
+            }),
+        );
+        sinks.run_state_changed();
+        assert_eq!(*lock(&heard), 1);
+        drop(watched);
+        assert!(!list.active(), "dropping the watch removes its observer");
+        sinks.run_state_changed();
+        assert_eq!(*lock(&heard), 1, "a closed window hears nothing");
+    }
+
+    /// The lead: a scope guard so a panicking test can't leave a sink in the open windows'
+    /// sinks: a watch dropped while a panic unwinds is unwatched too. Fails on 3175fc1a2: there
+    /// was no scoped watch.
+    #[test]
+    fn a_watch_dropped_by_a_panic_leaves_no_sink() {
+        let list: &'static Observers = own_list();
+        let sinks = own_sinks();
+        let heard = Arc::new(Mutex::new(0));
+        let into = Arc::clone(&heard);
+        let unwound = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let _watched = Watches::watch_scoped(
+                list,
+                sinks,
+                Arc::new(move |_| {
+                    *lock(&into) += 1;
+                }),
+            );
+            panic!("a test that fails while its window is open");
+        }));
+        assert!(unwound.is_err());
+        assert!(!list.active());
+        sinks.run_state_changed();
+        assert_eq!(*lock(&heard), 0, "the sink was left in the list");
     }
 }

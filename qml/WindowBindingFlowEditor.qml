@@ -60,6 +60,11 @@ ApplicationWindow {
     readonly property alias shortcutsWindow: _shortcutsWin
 
     FlowEditor { id: _editor }
+    // New items with no drop point land on the grid while Snap to Grid is on (16 S340): Rust is
+    // told the grid (0: off) whenever it changes, and once the kept view is read.
+    function _tellGrid() { act("grid.snap", { on: snapOn, size: gridSize }) }
+    onSnapOnChanged: _tellGrid()
+    onGridSizeChanged: _tellGrid()
 
     // Save as Flow, Import Flow… and Export Flow… (16 S177-S187): the box, its name question and the
     // file boxes; its ids are flow_make_actions.js's.
@@ -249,6 +254,30 @@ ApplicationWindow {
 
     property var _shown: null
 
+    // View › Grid, Snap to Grid and Snap to Entities (16 S59, D-16-NO-BANDS): the Flow Editor's
+    // own, program-wide (answer 16 a), kept with the view as Follow Presses is; the defaults are
+    // the Device Mapping Editor's (all on, Size 8; one place: here).
+    property bool gridOn: true
+    property int gridSize: 8
+    property bool snapOn: true
+    property bool snapEntOn: true
+    // View › Show Guides (the user, grid question 22 a): the ruler guides drawn and snapped to.
+    property bool guidesOn: true
+
+    // A grid row's run (flow_actions.js): key one of gridOn, gridSize, snapOn, snapEntOn, guidesOn.
+    function setGridPref(key, value) {
+        if (key === "gridSize") {
+            var size = Math.round(Number(value))
+            // The declared id takes only the Size picks (flow_actions.js), so this is always one.
+            if (size >= 1)
+                gridSize = size
+        } else if (key === "gridOn" || key === "snapOn" || key === "snapEntOn" || key === "guidesOn") {
+            _win[key] = !!value
+        }
+        keepView()
+        return ""
+    }
+
     function rememberShown(shown) {
         _shown = shown
         keepView()
@@ -271,6 +300,11 @@ ApplicationWindow {
             filter: String(setup.filter || "all"),
             followPresses: !!_editor.followPresses,
             fadeHighlights: !!_editor.fadeHighlights,
+            gridOn: gridOn,
+            gridSize: gridSize,
+            snapOn: snapOn,
+            snapEntOn: snapEntOn,
+            guidesOn: guidesOn,
             shown: _shown
         }))
     }
@@ -284,6 +318,17 @@ ApplicationWindow {
         // On by default (D-16-LIGHTS-PER-CONTROL): only a kept "off" changes it.
         if (kept.fadeHighlights === false)
             _editor.setFadeHighlights(false)
+        // The grid rows: only a kept value changes the defaults (a size of 1 and up).
+        if (kept.gridOn === true || kept.gridOn === false)
+            gridOn = kept.gridOn
+        if (kept.gridSize >= 1)
+            gridSize = Math.round(kept.gridSize)
+        if (kept.snapOn === true || kept.snapOn === false)
+            snapOn = kept.snapOn
+        if (kept.snapEntOn === true || kept.snapEntOn === false)
+            snapEntOn = kept.snapEntOn
+        if (kept.guidesOn === true || kept.guidesOn === false)
+            guidesOn = kept.guidesOn
         if (kept.shown && kept.shown.device) {
             var s = kept.shown
             var r = String((s.control ? _editor.showControl(s.device, s.control, s.mode || "")
@@ -353,6 +398,7 @@ ApplicationWindow {
         Commands.defineActions(_actions, FlowActions.list(_win).concat(FlowLibraryActions.list(_win), FlowMakeActions.list(_win), FlowValueActions.list(_win)))
         _panels.restore()
         _restoreView()
+        _tellGrid()
     }
 
     onClosing: (e) => {
@@ -479,6 +525,11 @@ ApplicationWindow {
                     coveredLeft: _setupSide.overlay ? Math.max(0, _setupSide.shownWidth - _setupSide.takenWidth) : 0
                     coveredRight: _librarySide.overlay ? Math.max(0, _librarySide.shownWidth - _librarySide.takenWidth) : 0
                     act: function(id, args) { return _win.act(id, args) }
+                    gridOn: _win.gridOn
+                    gridSize: _win.gridSize
+                    snapOn: _win.snapOn
+                    snapEntOn: _win.snapEntOn
+                    guidesOn: _win.guidesOn
                     valueOpen: _valueEditor.isOpen ? _valueEditor.boxId + ":" + _valueEditor.key
                              : _valueList.isOpen ? _valueList.boxId + ":" + _valueList.key : ""
                 }

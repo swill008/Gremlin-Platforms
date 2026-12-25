@@ -521,6 +521,7 @@ pub(super) fn place_json(place: Place) -> Value {
 ///   `keeps_running_while_paused`, `mark`?, `shared`?.
 /// - `connections`: `id`, `from`, `point`, `to`, `order`, `loop_back`, `number`?.
 /// - `frames` (D-16-FRAMES): `id`, `label`, `rect {x, y, w, h}`, `inside` (`frames.rs`).
+/// - `guides` (D-16-NO-BANDS, 16 S339): the ruler guides, `{xs, ys}` in world chart units.
 ///
 /// No item carries an `origin`: `flowEditor.box.move` takes an item's drawn `place` as it is, and
 /// a gate's less its start's (13 S125, answer 3a). While paused every action box is drawn one
@@ -743,6 +744,8 @@ pub fn build_with(
         "connections": connections,
         // FRAMES hook (pf9/frames): the labelled frames, drawn behind everything.
         "frames": super::frames::chart_frames(&doc.frames, &items),
+        // GRID hook (D-16-NO-BANDS, 16 S339): the ruler guides, `{xs, ys}` world chart units.
+        "guides": doc.guides,
     });
     Chart {
         json,
@@ -928,7 +931,15 @@ fn pending_json(
         "n": 0,
         "pending": true,
         "control": control_json(names, &input, None),
-        "place": place_json(Place { x: LEFT, y: lane.rest_top }),
+        // GRID hook (D-16-NO-BANDS, 16 S340): on the grid while Snap to Grid is on.
+        // NOBANDS merge: next_row owns this
+        "place": place_json(flow::grid::on_grid(
+            Place {
+                x: LEFT,
+                y: lane.rest_top,
+            },
+            model.new_item_grid(),
+        )),
         "placed": false,
     }))
 }
