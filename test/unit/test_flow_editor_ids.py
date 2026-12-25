@@ -82,6 +82,10 @@ VALUE_IDS = {
 # The person's central boxes (16 S70; the user, 2026-12-24: "make a central box only when I
 # choose it"): Make a Central Box, Split into Gates and a central box's move.
 CENTRAL_IDS = {"flowEditor.gate.joinCentral", "flowEditor.central.split", "flowEditor.central.move"}
+# View › Show Only a Mode (D-16-MODE-DIM; the user, 2026-12-24: "lets add them
+# all", "approved as recommended", questions 24 a, 25 a, 32 a): a mode's row and
+# All Modes.
+MODE_IDS = {"flowEditor.show.mode", "flowEditor.show.allModes"}
 
 # The docked Action Library's stage 2 ids (13 S176; contract B 4.2, B-Q6 a), declared in
 # qml/flow_library_actions.js beside the two Stage 1 ids it holds.
@@ -113,6 +117,9 @@ MENUS: dict[str, list[tuple[str, str | None, str]]] = {
         ("flowEditor.zoom", "Reset View", "Ctrl+0"),
         ("flowEditor.show.everything", "Show Everything", ""),
         ("flowEditor.show.control", "Show Only the Picked Control", ""),
+        # Show Only a Mode (D-16-MODE-DIM): All Modes, then a row per mode, no key.
+        ("flowEditor.show.allModes", "All Modes", ""),
+        ("flowEditor.show.mode", None, ""),
         ("flowEditor.followPresses", "Follow Presses", ""),
         ("flowEditor.fadeHighlights", "Fade Highlights", ""),
         ("flowEditor.panel.fold", "Setup", "F6"),
@@ -188,6 +195,7 @@ def _declared() -> list[str]:
 def test_the_actions_are_the_stage_1_ids_once_each() -> None:
     declared = _declared()
     wanted = STAGE1_IDS | INSERT_IDS | LIBRARY_IDS | MAKE_IDS | VALUE_IDS | CENTRAL_IDS
+    wanted |= MODE_IDS
     assert len(declared) == len(set(declared)), [i for i in declared if declared.count(i) > 1]
     assert set(declared) == wanted, (
         f"missing: {sorted(wanted - set(declared))}, not in 3.11 or contract D 4: "

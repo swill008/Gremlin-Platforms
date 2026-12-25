@@ -5,6 +5,7 @@ import QtQuick
 import Gremlin.Style
 import "flow_cull.js" as Cull
 import "flow_drag.js" as FlowDrag
+import "flow_world.js" as World
 
 // Every item of the Binding Flow Editor's chart, on one blank world plane with
 // no mode bands (16 S69, S74, S338; D-16-NO-BANDS): one layer at the world's
@@ -14,7 +15,10 @@ import "flow_drag.js" as FlowDrag
 // with a tag when the profile has two or more modes (FlowModeTag.qml). Only
 // what the canvas culled is made (16 S103): `made` is flow_cull.js visible()'s
 // answer. A found control's path is outlined here (16 S105), over the lines,
-// under the boxes and their mode tags.
+// under the boxes and their mode tags. With View › Show Only a Mode another
+// mode's items are drawn faint, each whole (flow_world.js DIM_OPACITY), as the
+// entry's `dim` says (D-16-MODE-DIM; Rust decides it, flow_cull.js hitAt()
+// gives them no hits); the found outlines are not items and stay as they are.
 Item {
     id: _items
     objectName: "flowItems"
@@ -45,6 +49,7 @@ Item {
             readonly property var place: _items.canvas ? _items.canvas.movedPlace(modelData.id, modelData.x, modelData.y)
                                                        : ({ x: modelData.x, y: modelData.y })
             visible: Cull.meets(_items.window, { x: x, y: y - Cull.TAG_ROOM, w: width, h: height + Cull.TAG_ROOM })
+            opacity: World.opacityOf(modelData.dim)
             inherited: modelData.inherited
             chip: _items.chips
             selected: !!_items.canvas && _items.canvas.isBoxSelected(modelData.id)
@@ -64,6 +69,7 @@ Item {
         delegate: FlowConnection {
             required property var modelData
             connectionId: modelData.id
+            opacity: World.opacityOf(modelData.dim)
             // A loop's uprights keep clear of the live words (flow_cull.js).
             pts: modelData.c.loop_back
                  ? Cull.loopClearOf(modelData.pts, _items.canvas.wordRects, _items.made, _items.layout)
@@ -84,6 +90,7 @@ Item {
         delegate: FlowConnection {
             required property var modelData
             objectName: "flowRowLine:" + modelData.start + ":" + modelData.index
+            opacity: World.opacityOf(modelData.dim)
             pts: modelData.pts
             selected: _items.canvas.hoverStart === modelData.start
             lit: modelData.prev === "" ? _items.canvas.boxLight(modelData.start) !== ""
@@ -99,6 +106,7 @@ Item {
         delegate: FlowCentralGate {
             required property var modelData
             gate: modelData
+            opacity: World.opacityOf(modelData.dim)
             // A central box being moved is drawn where the pointer takes it (16 S70).
             readonly property var place: FlowDrag.movedPlace(_items.canvas.drag, "central:" + modelData.id,
                                                              modelData.x, modelData.y)
@@ -145,6 +153,7 @@ Item {
         delegate: FlowGate {
             required property var modelData
             gate: modelData
+            opacity: World.opacityOf(modelData.dim)
             layout: _items.layout
             zoom: _items.canvas.zoom
             window: _items.window
@@ -165,6 +174,8 @@ Item {
         delegate: FlowBox {
             required property var modelData
             node: modelData
+            // A control box, a free or pending one, or a box (D-16-MODE-DIM).
+            opacity: World.opacityOf(modelData.dim)
             layout: _items.layout
             chip: _items.chips
             paused: _items.canvas.paused

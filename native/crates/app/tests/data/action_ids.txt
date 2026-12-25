@@ -487,8 +487,10 @@ flowEditor.select.none
 flowEditor.setup.filter
 flowEditor.setup.select
 flowEditor.shortcuts.open
+flowEditor.show.allModes
 flowEditor.show.control
 flowEditor.show.everything
+flowEditor.show.mode
 flowEditor.tidy.everything
 flowEditor.tidy.selection
 flowEditor.undo

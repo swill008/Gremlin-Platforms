@@ -122,6 +122,21 @@ function whyTidySelection() { return "Select a box to tidy." }
 function whyAlign() { return "Select two or more boxes to align." }
 function whyDistribute() { return "Select three or more boxes to distribute." }
 
+// View › Show Only a Mode (D-16-MODE-DIM): the profile's modes in Manage Modes' order (chart_json's
+// `modes`), and the one rule both the submenu (FlowMenuBar.qml) and the two declared actions read:
+// it is greyed, with ONE_MODE, while the profile has one mode (nothing to fade).
+var ONE_MODE = "The profile has one mode."
+function modeNames(w) {
+    var modes = w.canvas && w.canvas.chart ? w.canvas.chart.modes || [] : []
+    return modes.map(function(m) { return String(m.mode) })
+}
+function canShowMode(w) {
+    return modeNames(w).length > 1
+}
+function whyShowMode(w) {
+    return canShowMode(w) ? "" : ONE_MODE
+}
+
 // Move Earlier / Move Later on a connection already first / last on its point (16 S21): the
 // editor says why, "" when it can move. A list with no connection named is not greyed.
 function moveWhy(w, args, earlier) {
@@ -200,6 +215,25 @@ function list(w) {
                   w.rememberShown(null)
               return r
           }),
+        // View › Show Only a Mode (D-16-MODE-DIM): the other modes' items faint, nothing hidden and
+        // nothing in the profile changed; kept with the view like Follow Presses. Show Everything
+        // leaves it as it is. A mode the profile lacks is Rust's not_found.
+        a("show.mode", "Show Only a Mode",
+          function(args) {
+              var r = answer(w.editor.setModeFocus(String(args.mode)))
+              w.keepView()
+              return r
+          },
+          { args: [ arg("mode", "string", true, "The mode's name, as in Manage Modes.") ],
+            enabled: function() { return canShowMode(w) }, reason: function() { return ONE_MODE } }),
+        a("show.allModes", "All Modes",
+          function() {
+              var r = answer(w.editor.setModeFocus(""))
+              w.keepView()
+              return r
+          },
+          { enabled: function() { return canShowMode(w) }, reason: function() { return ONE_MODE },
+            checked: function() { return String(w.editor.modeFocus || "") === "" } }),
         a("setup.select", "Pick in Setup",
           function(args) {
               var r = answer(w.editor.setupSelect(String(args.row)))

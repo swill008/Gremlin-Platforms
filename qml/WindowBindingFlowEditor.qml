@@ -15,6 +15,7 @@ import "flow_actions.js" as FlowActions
 import "flow_library_actions.js" as FlowLibraryActions
 import "flow_make_actions.js" as FlowMakeActions
 import "flow_value_actions.js" as FlowValueActions
+import "flow_view_memory.js" as ViewMemory
 
 // The Binding Flow Editor (16 S54-S66, S83-S86, S92, S94; 01 S57, S261): one window for the
 // whole program, with the Device Mapping Editor's frame: the menu bar (FlowMenuBar) with
@@ -24,8 +25,9 @@ import "flow_value_actions.js" as FlowValueActions
 // is `flowEditor` (13 S161): every menu row, key, panel row and chart gesture runs a declared
 // action of flow_actions.js through act(id, args) (R2). A box's settings open in a floating,
 // non-modal dialog inside the window (FlowBoxSettings, 05 S194). The window keeps its size
-// and place (ToolWindowMemory), and the Setup filter, Follow Presses and the control it showed
-// (WindowPlacement's tool row `binding-flow-editor`), so it opens again as it was left.
+// and place (ToolWindowMemory), and the Setup filter, Follow Presses, Fade Highlights, Show Only
+// a Mode and the control it showed (WindowPlacement's tool row `binding-flow-editor`,
+// flow_view_memory.js), so it opens again as it was left.
 //
 // SHELL's MainWindows.openBindingFlowEditor and HEALTH call showControl / showEverything; the
 // main window's Load, New, Recent and Quit call guardSettings (05 S26). Run just runs: it
@@ -244,8 +246,8 @@ ApplicationWindow {
         return act("box.add", { kind: tag }, "menu-item")
     }
 
-    // ---- the window memory: filter, Follow Presses, Fade Highlights, the control shown -------
-    // (16 S55, S141)
+    // ---- the window memory: filter, Follow Presses, Fade Highlights, Show Only a Mode, the ----
+    // control shown (16 S55, S141; D-16-MODE-DIM)
 
     property var _shown: null
 
@@ -265,31 +267,13 @@ ApplicationWindow {
             rememberShown({ device: row.substring(0, at), control: row.substring(at + 1), mode: "" })
     }
 
+    // What is kept and how it is put back, Show Only a Mode with it: flow_view_memory.js.
     function keepView() {
-        var setup = _parse(_editor.setupJson) || {}
-        _place.saveToolRowState("binding-flow-editor", JSON.stringify({
-            filter: String(setup.filter || "all"),
-            followPresses: !!_editor.followPresses,
-            fadeHighlights: !!_editor.fadeHighlights,
-            shown: _shown
-        }))
+        _place.saveToolRowState("binding-flow-editor", JSON.stringify(ViewMemory.kept(_editor, _shown)))
     }
 
     function _restoreView() {
-        var kept = _parse(_place.toolRowState("binding-flow-editor")) || {}
-        if (kept.filter && kept.filter !== "all")
-            _editor.setupFilter(String(kept.filter), "")
-        if (kept.followPresses)
-            _editor.setFollowPresses(true)
-        // On by default (D-16-LIGHTS-PER-CONTROL): only a kept "off" changes it.
-        if (kept.fadeHighlights === false)
-            _editor.setFadeHighlights(false)
-        if (kept.shown && kept.shown.device) {
-            var s = kept.shown
-            var r = String((s.control ? _editor.showControl(s.device, s.control, s.mode || "")
-                                      : _editor.setupSelect(s.device + "/")) || "")
-            _shown = r.length ? null : s
-        }
+        _shown = ViewMemory.restore(_editor, _parse(_place.toolRowState("binding-flow-editor")))
     }
 
     // A press at this window point is on the chart: not on a side panel or the box dialog.

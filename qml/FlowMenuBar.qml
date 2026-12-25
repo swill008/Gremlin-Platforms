@@ -7,12 +7,14 @@
 // Delete and Duplicate while the profile is running, Undo and Redo while a box's settings
 // are open or the newest step can't be undone now. Save as Flow… (16 S58, S177) is greyed
 // until a box is selected and works while the profile runs; Import Flow… is not in this menu
-// (it is the Action Library's). Insert › Flow… is the Insert group's row (01 S66). Every row
+// (it is the Action Library's). Insert › Flow… is the Insert group's row (01 S66). View ›
+// Show Only a Mode is greyed, with its reason, while the profile has one mode. Every row
 // runs a declared action of flow_actions.js or flow_make_actions.js through the window's
 // act(id, args).
 // Part of WindowBindingFlowEditor.qml (_menuBar); names it uses are the window's.
 
 import QtQuick
+import QtQuick.Controls
 import QtQuick.Layouts
 
 import Gremlin.Menus
@@ -24,6 +26,31 @@ ThemedMenuBar {
     Layout.fillWidth: true
 
     readonly property bool _stopped: !_win.editor.running
+
+    // A greyed row takes no hover of its own, so an item over a menu's rows watches the pointer
+    // and shows why the greyed submenu row under it can't be used (its menu's `whyText`), as the
+    // Device Mapping Editor's menus do (DeviceMapMenuParts.qml cmdWhyComp; 07 S121).
+    readonly property Component _whyComp: Component {
+        Item {
+            objectName: "flowMenuWhy"
+            property var list: null
+            anchors.fill: list
+            z: 100
+            HoverHandler { id: _whyHover }
+            // The reason of the greyed submenu row at (x, y) in this item, or "".
+            function tipAt(x, y) {
+                if (!list)
+                    return ""
+                var q = mapToItem(list.contentItem, x, y)
+                var row = list.itemAt(q.x, q.y)
+                return row && !row.enabled && row.subMenu && row.subMenu.whyText ? String(row.subMenu.whyText) : ""
+            }
+            readonly property string tipText: _whyHover.hovered
+                ? tipAt(_whyHover.point.position.x, _whyHover.point.position.y) : ""
+            ToolTip.visible: tipText.length > 0
+            ToolTip.text: tipText
+        }
+    }
 
     ThemedMenu {
         objectName: "flowMenuFile"
@@ -89,6 +116,7 @@ ThemedMenuBar {
         objectName: "flowMenuView"
         title: "View"
         compact: false
+        Component.onCompleted: _menuBar._whyComp.createObject(contentItem.parent, { list: contentItem })
         ThemedMenuItem {
             actionId: "flowEditor.zoom"
             text: "Zoom In"
@@ -121,6 +149,42 @@ ThemedMenuBar {
                 var c = _win.pickedControl()
                 if (c)
                     _win.act("show.control", c, "menu-item")
+            }
+        }
+        // D-16-MODE-DIM: the chosen mode's items as they are, every other mode's faint (Rust
+        // marks them); All Modes first, then the modes in Manage Modes' order, the chosen one
+        // checked. No key (picks have none, 07 S133). Greyed while the profile has one mode.
+        ThemedMenu {
+            id: _modeMenu
+            objectName: "flowMenuShowMode"
+            title: "Show Only a Mode"
+            compact: false
+            enabled: FlowActions.canShowMode(_win)
+            // Why it is greyed, shown over the View menu's row (_whyComp).
+            readonly property string whyText: FlowActions.whyShowMode(_win)
+            ThemedMenuItem {
+                actionId: "flowEditor.show.allModes"
+                text: "All Modes"
+                checkable: true
+                checked: String(_win.editor.modeFocus || "") === ""
+                onTriggered: {
+                    _win.act("show.allModes", {}, "menu-item")
+                    checked = Qt.binding(() => String(_win.editor.modeFocus || "") === "")
+                }
+            }
+            Repeater {
+                model: FlowActions.modeNames(_win)
+                ThemedMenuItem {
+                    required property string modelData
+                    actionId: "flowEditor.show.mode"
+                    text: modelData
+                    checkable: true
+                    checked: String(_win.editor.modeFocus || "") === modelData
+                    onTriggered: {
+                        _win.act("show.mode", { mode: modelData }, "menu-item")
+                        checked = Qt.binding(() => String(_win.editor.modeFocus || "") === modelData)
+                    }
+                }
             }
         }
         ThemedMenuItem {
