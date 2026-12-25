@@ -219,3 +219,7 @@ Decided here as small details (the lead reports them): weight list and default 1
 theme colour; Add Straight/Curved Spine sets both halves; detach lands 40 units off the point;
 Reconnect to This Box on a leader with both ends free attaches the end nearer the box; Copy Format
 leaves spines out; Tidy keeps spines; loose leaders don't travel in a Device Pack or a flow.
+
+## Addendum A (05:40, the lead's decisions on two seams the box's MENUS raised)
+1. `ids` arguments (leader.style, leader.delete, leader.swapHeads, leader.spine.clear, leader.pasteFormat): declared as a STRING, comma-separated "c1,c2" (a JSON array text is also accepted and parsed). TESTS send it that way; EDITOR's invokables take the string and split it. commands.js is not changed.
+2. The right-click context CANVAS gives the menus (FlowDrag.menuContext / the canvas's menu call): `{kind: "leader", leader: <id>, segment: <int, optional>, spine: <int, optional>, x: <world x>, y: <world y>}` for a leader (kind "connection" is gone: every line is a leader). EDITOR's select_leader(id, spine) takes -1 for no spine. CANVAS produces exactly this shape; MENUS reads it.
