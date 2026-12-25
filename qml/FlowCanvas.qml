@@ -75,6 +75,27 @@ Item {
     }
     // The world's bottom edge, chart units (chart_json's `bounds`: every item).
     readonly property real stackHeight: Cull.boundsBottom(chart)
+    // Where the content starts on the world: the bounds' top left, so an item left
+    // of or above the origin is inside the content (16 S104; flow_world.js origin()).
+    // Every world <-> content place goes through flow_world.js toWorld / toContent.
+    readonly property real originX: Wld.origin(chart.bounds).x
+    readonly property real originY: Wld.origin(chart.bounds).y
+    // The origin the view was last placed for (assigned, never bound): when it
+    // moves the view moves with it, so it keeps showing the same part of the world.
+    property real _originWasX: 0
+    property real _originWasY: 0
+    onOriginXChanged: {
+        var was = _originWasX
+        _originWasX = originX
+        if (_ready)
+            _view.contentX = _clampAcross(_view.contentX + (was - originX) * zoom)
+    }
+    onOriginYChanged: {
+        var was = _originWasY
+        _originWasY = originY
+        if (_ready)
+            _view.contentY = Wld.clampPlace(_view.contentY + (was - originY) * zoom, _spanH(zoom) * zoom, _view.height)
+    }
     // How far the chart scrolls across: as far as anything drawn reaches
     // (flow_cull.js chartRight(): the boxes, the live words, a found frame, a
     // loop's moved uprights), so nothing is cut at its right edge
@@ -98,7 +119,8 @@ Item {
     readonly property var drag: _setDrag || FlowDrag.idle()
     // The view in chart units of the world: what a Shape is clipped to
     // (flow_cull.js meets()).
-    readonly property var viewRect: ({ x: _view.contentX / zoom, y: _view.contentY / zoom,
+    readonly property var viewRect: ({ x: Wld.toWorld(_view.contentX, originX, zoom),
+                                       y: Wld.toWorld(_view.contentY, originY, zoom),
                                        w: _view.width / zoom, h: _view.height / zoom })
     // Space is held: a left-drag pans (16 S338); the Keys handler below.
     property bool spaceHeld: false
@@ -113,6 +135,8 @@ Item {
     property bool _ready: false
     property var _pressHit: null
     property bool _pressAdd: false
+    // The value a press landed on, opened on release only when no drag happened (16 S83, 45 a).
+    property var _pressValue: null
     property var _dropTarget: null
     property var _dropAt: null
 
@@ -172,6 +196,8 @@ Item {
     onShownTextChanged: Qt.callLater(_showView)
     Component.onCompleted: {
         _zoomWas = zoom
+        _originWasX = originX
+        _originWasY = originY
         _ready = true
         _recull(true)
     }
@@ -205,7 +231,8 @@ Item {
         if (!r)
             return
         var pad = layout.box.h
-        var area = { x: r.x - pad, y: r.y - pad, w: r.w + 2 * pad, h: r.h + 2 * pad }
+        // In content units: from the content's start (origin), as centreOn() reads it.
+        var area = { x: r.x - pad - originX, y: r.y - pad - originY, w: r.w + 2 * pad, h: r.h + 2 * pad }
         var seenW = _visibleWidth()
         var p = Zoom.fit(area.w, area.h, seenW, _view.height, layout)
         run("zoom", { percent: p })
@@ -233,7 +260,8 @@ Item {
     // zoom goes down just enough to show them all, and stays (16 S105,
     // D-16-WORLD-CANVAS). Paths that fit change no zoom.
     function _showFound() {
-        var r = Zoom.bounds(foundPaths)
+        // Each path's frame and its control's mode tag (flow_cull.js foundRoom()).
+        var r = Cull.foundRoom(foundPaths, nodes, layout)
         if (r && (r.w * zoom > _visibleWidth() || r.h * zoom > _view.height)) {
             var p = Zoom.fit(r.w, r.h, _visibleWidth(), _view.height, layout)
             if (p < percent)
@@ -252,8 +280,9 @@ Item {
             return null
         var v = _viewRect()
         // Across, only the part not under a panel counts; the scroll is given back from its left edge.
-        var seen = { x: (_view.contentX + coveredLeft) / zoom, w: _visibleWidth() / zoom }
-        _scrollTo(_along(r.x, r.w, seen.x, seen.w) * zoom - coveredLeft, _along(r.y, r.h, v.y, v.h) * zoom)
+        var seen = { x: Wld.toWorld(_view.contentX + coveredLeft, originX, zoom), w: _visibleWidth() / zoom }
+        _scrollTo(Wld.toContent(_along(r.x, r.w, seen.x, seen.w), originX, zoom) - coveredLeft,
+                  Wld.toContent(_along(r.y, r.h, v.y, v.h), originY, zoom))
         return r
     }
 
@@ -271,14 +300,15 @@ Item {
         return Math.max(Cull.boundsRight(chart), _setReach, _view.width / z)
     }
 
-    // The world's span at zoom `z`, chart units: the items' extent and the
-    // margin past it, one way (flow_world.js span(); 16 S338).
+    // The world's span at zoom `z`, chart units: the items' extent from the
+    // content's start (origin) and the margin past it, one way (flow_world.js
+    // span(); 16 S104, S338).
     function _spanW(z) {
-        return Wld.span(Math.max(Cull.boundsRight(chart), _setReach), layout.box.w, _view.width, z)
+        return Wld.span(Math.max(Cull.boundsRight(chart), _setReach) - originX, layout.box.w, _view.width, z)
     }
 
     function _spanH(z) {
-        return Wld.span(stackHeight, layout.box.h, _view.height, z)
+        return Wld.span(stackHeight - originY, layout.box.h, _view.height, z)
     }
 
     function _measureReach() {
@@ -306,8 +336,8 @@ Item {
         var r = Zoom.bounds(foundPaths)
         if (!r)
             return
-        var from = r.x * zoom
-        var to = (r.x + r.w) * zoom
+        var from = Wld.toContent(r.x, originX, zoom)
+        var to = Wld.toContent(r.x + r.w, originX, zoom)
         var under = (coveredLeft > 0 && from < _view.contentX + coveredLeft && to > _view.contentX)
                  || (coveredRight > 0 && to > _view.contentX + _view.width - coveredRight
                      && from < _view.contentX + _view.width)
@@ -369,8 +399,8 @@ Item {
             }
         }
         var wy = n.y + r.y
-        return Qt.rect(_view.x + (n.x + r.x) * zoom - _view.contentX, _view.y + wy * zoom - _view.contentY,
-                       r.w * zoom, r.h * zoom)
+        return Qt.rect(_view.x + Wld.toContent(n.x + r.x, originX, zoom) - _view.contentX,
+                       _view.y + Wld.toContent(wy, originY, zoom) - _view.contentY, r.w * zoom, r.h * zoom)
     }
 
     // The path under the pointer (16 S102, S109): its start lights in the selection colour.
@@ -437,10 +467,9 @@ Item {
         var p = FlowDrag.press(hit, !!(editor && editor.running), selection, chart.modes, add, wx, wy, zoom)
         _setDrag = p.drag
         _runCall(p.call)
-        // A press on a value while stopped edits it in place, after the select (16 S83).
-        var v = add || !editor || editor.running ? null : valueHit(hit, wx, wy)
-        if (v)
-            run("box.value.edit", { box: v.box, value: v.key })
+        // A press on a value while stopped edits it in place, after the select, when it ends as a
+        // click (16 S83; the user, question 45 a: a press that turns into a drag only moves the box).
+        _pressValue = add || !editor || editor.running ? null : valueHit(hit, wx, wy)
     }
 
     function dragTo(wx, wy) {
@@ -480,6 +509,11 @@ Item {
         var item = !_pressHit ? null : _pressHit.node || _pressHit.gate || _pressHit.chip || null
         var pressed = item ? item.id : ""
         _runCall(FlowDrag.release(d, pressed, _pressAdd, selection.boxIds.length, top, bottom))
+        // A click on a value (no move past the drag threshold, FlowDrag START_PX) opens it in place.
+        var v = _pressValue
+        _pressValue = null
+        if (v && d.kind === "move" && !d.started)
+            run("box.value.edit", { box: v.box, value: v.key })
     }
 
     // Esc during a drag drops it: no call, no line left (16 S78).
@@ -493,7 +527,7 @@ Item {
     function doubleAt(wx, wy) {
         _setDrag = FlowDrag.idle()
         var hit = hitAt(wx, wy)
-        // A double-click on a value edits it in place (the press did); away from the values it
+        // A double-click on a value edits it in place (its first click did); away from the values it
         // opens the settings window (16 S83).
         if (valueHit(hit, wx, wy))
             return
@@ -619,17 +653,29 @@ Item {
     }
 
     function _viewRect() {
-        return { x: _view.contentX / zoom, y: _view.contentY / zoom, w: _view.width / zoom, h: _view.height / zoom }
+        return { x: Wld.toWorld(_view.contentX, originX, zoom), y: Wld.toWorld(_view.contentY, originY, zoom),
+                 w: _view.width / zoom, h: _view.height / zoom }
     }
 
+    // The world point at content point (cx, cy): the pointer on the chart.
+    function _contentToWorld(cx, cy) {
+        return { x: Wld.toWorld(cx, originX, zoom), y: Wld.toWorld(cy, originY, zoom) }
+    }
+
+    // The content point of world point (wx, wy): a world place drawn over the view (a tip).
+    function worldToContent(wx, wy) {
+        return { x: Wld.toContent(wx, originX, zoom), y: Wld.toContent(wy, originY, zoom) }
+    }
+
+    // The world point at view point (vx, vy): a drop.
     function _toWorld(vx, vy) {
-        return { x: (vx + _view.contentX) / zoom, y: (vy + _view.contentY) / zoom }
+        return _contentToWorld(vx + _view.contentX, vy + _view.contentY)
     }
 
     // Whether a chart place (wx, wy) is outside the chart's view.
     function _outside(wx, wy) {
-        var vx = wx * zoom - _view.contentX
-        var vy = wy * zoom - _view.contentY
+        var vx = Wld.toContent(wx, originX, zoom) - _view.contentX
+        var vy = Wld.toContent(wy, originY, zoom) - _view.contentY
         return vx < 0 || vy < 0 || vx > _view.width || vy > _view.height
     }
 
@@ -713,7 +759,8 @@ Item {
         x: _rulerLeft.width
         width: parent.width - x
         height: 18
-        offset: _view.contentX
+        // The rulers read world places: the view's left edge on the world, at the zoom.
+        offset: Wld.toWorld(_view.contentX, _canvas.originX, _canvas.zoom) * _canvas.zoom
         zoom: _canvas.zoom
     }
     FlowRulers {
@@ -722,7 +769,7 @@ Item {
         y: _rulerTop.height
         width: 26
         height: parent.height - y
-        offset: _view.contentY
+        offset: Wld.toWorld(_view.contentY, _canvas.originY, _canvas.zoom) * _canvas.zoom
         zoom: _canvas.zoom
     }
 
@@ -760,22 +807,23 @@ Item {
             hoverEnabled: true
             onPressed: function(mouse) {
                 _canvas.forceActiveFocus()
+                var w = _canvas._contentToWorld(mouse.x, mouse.y)
                 if (mouse.button === Qt.RightButton) {
-                    _canvas.menuAt(mouse.x / _canvas.zoom, mouse.y / _canvas.zoom, _mouse, mouse.x, mouse.y)
+                    _canvas.menuAt(w.x, w.y, _mouse, mouse.x, mouse.y)
                     return
                 }
-                _canvas.pressAt(mouse.x / _canvas.zoom, mouse.y / _canvas.zoom,
-                                (mouse.modifiers & Qt.ControlModifier) !== 0)
+                _canvas.pressAt(w.x, w.y, (mouse.modifiers & Qt.ControlModifier) !== 0)
             }
             onPositionChanged: function(mouse) {
                 // GRID hook (D-16-NO-BANDS): Ctrl held during a drag skips snapping (07 S142).
                 _guides.offHeld = (mouse.modifiers & Qt.ControlModifier) !== 0
+                var w = _canvas._contentToWorld(mouse.x, mouse.y)
                 if (_canvas.drag.kind !== "") {
-                    _canvas.dragTo(mouse.x / _canvas.zoom, mouse.y / _canvas.zoom)
+                    _canvas.dragTo(w.x, w.y)
                     _tips.leave()
                     return
                 }
-                var hit = _canvas.hitAt(mouse.x / _canvas.zoom, mouse.y / _canvas.zoom)
+                var hit = _canvas.hitAt(w.x, w.y)
                 var path = _canvas.pathHit(hit)
                 _canvas.hoverStart = path.start
                 _tips.hover(hit.kind === "connection" ? _canvas.connectionLight(hit.connection).tip : path.tip,
@@ -790,8 +838,9 @@ Item {
                     _canvas.release()
             }
             onDoubleClicked: function(mouse) {
+                var w = _canvas._contentToWorld(mouse.x, mouse.y)
                 if (mouse.button === Qt.LeftButton)
-                    _canvas.doubleAt(mouse.x / _canvas.zoom, mouse.y / _canvas.zoom)
+                    _canvas.doubleAt(w.x, w.y)
             }
             onWheel: function(wheel) { _canvas._wheel(wheel) }
         }
@@ -799,6 +848,10 @@ Item {
         Item {
             id: _world
             objectName: "flowCanvasWorld"
+            // The world's (0, 0) in the content: the content starts at the bounds' top
+            // left (origin), so an item left of or above the origin is drawn inside it.
+            x: Wld.toContent(0, _canvas.originX, _canvas.zoom)
+            y: Wld.toContent(0, _canvas.originY, _canvas.zoom)
             width: _canvas.chartWidth
             height: _canvas.stackHeight
             scale: _canvas.zoom
@@ -820,6 +873,10 @@ Item {
                 selectedIds: Frames.selectedOf(_canvas.editor ? _canvas.editor.selectionJson : "")
                 zoom: _canvas.zoom
                 minSize: _canvas.layout.box
+                // The area that takes clicks on the world: from the content's start
+                // (flow_world.js toWorld, the bounds' top left), as wide and tall as it is.
+                areaX: Wld.toWorld(0, _canvas.originX, _canvas.zoom)
+                areaY: Wld.toWorld(0, _canvas.originY, _canvas.zoom)
                 areaWidth: _canvas.clickWidth / _canvas.zoom
                 areaHeight: _canvas.clickHeight / _canvas.zoom
             }

@@ -262,7 +262,9 @@ function visible(chart, all, rect, layout, chips) {
     var seen = {}
     for (var id in all) {
         var n = all[id]
-        if (Hit.intersects(rect, { x: n.x, y: n.y, w: layout.box.w, h: bh })) {
+        // A control box's mode tag counts (roomOf()): a box whose only part in the
+        // grown view is its tag is made, so the tag is drawn.
+        if (Hit.intersects(rect, roomOf(n, layout))) {
             made.nodes.push(n)
             seen[id] = true
         }
@@ -486,6 +488,31 @@ var LOOP_BAND = LOOP_Y + CAPTION_DY + CAPTION_H
 var TAG_H = 16
 var TAG_GAP = 2
 var TAG_ROOM = TAG_H + TAG_GAP
+
+// The room a drawn box (nodes()) takes on the world, chart units: its body, and
+// for a control box (a start or a pending one) with a mode tag (chart_json's
+// binding `tag` not "") TAG_ROOM above it too, so what reads it keeps the tag
+// with its box: visible() makes the box when only its tag meets the view, and a
+// found path is brought into view with its tag (foundRoom()).
+function roomOf(n, layout) {
+    var up = n.kind !== "box" && n.binding && n.binding.tag ? TAG_ROOM : 0
+    return { x: n.x, y: n.y - up, w: layout.box.w, h: layout.box.h + up }
+}
+
+// What a found control's paths take in the view (16 S105): their frames
+// (`paths`, pathRect()s, each with its `start`) and each control box's mode tag
+// above its frame (roomOf(); pathRect() leaves the tag out), so a path brought
+// into view, or zoomed out to, keeps its tag in view. null when none is drawn.
+function foundRoom(paths, all, layout) {
+    var rects = []
+    for (var i = 0; i < paths.length; i++) {
+        rects.push(paths[i])
+        var n = all[paths[i].start]
+        if (n)
+            rects.push(roomOf(n, layout))
+    }
+    return Zoom.bounds(rects)
+}
 
 // A found frame's border width in chart units at `zoom`.
 function foundEdge(zoom) {

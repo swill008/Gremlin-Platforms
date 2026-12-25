@@ -12,14 +12,27 @@
 // past the outermost item by a margin so an item can be dragged into empty
 // space (07 S159's 1.2x idea, as a margin). Pure: nothing here reads the canvas.
 
-// World <-> view. The view is a Flickable: a content place is the world place
-// times the zoom, and the view shows the content from (contentX, contentY).
-function toWorld(contentPlace, zoom) {
-    return contentPlace / Math.max(0.01, zoom)
+// Where the content starts on the world (16 S104: the canvas grows to wherever
+// its items are): the bounds' top left, {x, y} in chart units. chart_json's
+// `bounds` hold the origin and every item, so an item moved or dropped left of
+// or above the origin grows the content left or up, with no clamp; a chart
+// whose bounds miss the origin still starts at it.
+function origin(bounds) {
+    var b = bounds || { x: 0, y: 0 }
+    return { x: Math.min(0, b.x || 0), y: Math.min(0, b.y || 0) }
 }
 
-function toContent(worldPlace, zoom) {
-    return worldPlace * zoom
+// World <-> view, one way at a time: the one mapping every place the canvas
+// reads or sends goes through (the pointer, a drop, the view's rectangle, a
+// bring-into-view, the rulers). The view is a Flickable showing the content
+// from (contentX, contentY); a content place is the world place less the
+// content's start (`from`, origin()'s x or y) times the zoom.
+function toWorld(contentPlace, from, zoom) {
+    return contentPlace / Math.max(0.01, zoom) + from
+}
+
+function toContent(worldPlace, from, zoom) {
+    return (worldPlace - from) * zoom
 }
 
 // The room past the outermost item, chart units: a tenth of the extent drawn
@@ -28,8 +41,9 @@ function margin(extent, unit) {
     return Math.max(extent * 0.1, unit * 2)
 }
 
-// The world's span one way, chart units: the items' extent and the margin past
-// it, and at least what the view shows at `zoom`.
+// The world's span one way, chart units: the items' extent (from the content's
+// start, origin()) and the margin past it, and at least what the view shows at
+// `zoom`.
 function span(extent, unit, viewSize, zoom) {
     return Math.max(extent + margin(extent, unit), viewSize / Math.max(0.01, zoom))
 }
