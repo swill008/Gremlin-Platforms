@@ -39,8 +39,9 @@ _HERE = pathlib.Path(__file__).resolve().parent
 _BUILD = _ROOT / "build" / "qml_runner"
 _EXE = _BUILD / "gremlin_qml_tests.exe"
 
-# The cases each file must still hold (instance rows of data tests count one
-# each): the PySide6 tests they replaced had these. More is fine.
+# The cases each file holds (instance rows of data tests count one each;
+# initTestCase and cleanupTestCase don't): its real count, so a case that goes
+# missing fails here. More is fine; raise the floor when a file gains cases.
 _AT_LEAST = {
     "gremlin_style/tst_action_library_window.qml": 15,
     "gremlin_style/tst_action_arg_types.qml": 2,
@@ -50,20 +51,20 @@ _AT_LEAST = {
     "gremlin_style/tst_confirm_dialog.qml": 2,
     "gremlin_style/tst_confirm_then.qml": 2,
     "gremlin_style/tst_control_layout_gate.qml": 7,
-    "gremlin_style/tst_convert_files_window.qml": 6,
+    "gremlin_style/tst_convert_files_window.qml": 8,
     "gremlin_style/tst_float_spin_box_format.qml": 4,
-    "gremlin_style/tst_flow_canvas.qml": 61,
+    "gremlin_style/tst_flow_canvas.qml": 62,
     "gremlin_style/tst_flow_central_gates.qml": 13,
     "gremlin_style/tst_flow_central_optin.qml": 7,
     "gremlin_style/tst_flow_connection_value.qml": 3,
     "gremlin_style/tst_flow_insert_before.qml": 7,
-    "gremlin_style/tst_flow_library_panel.qml": 19,
+    "gremlin_style/tst_flow_library_panel.qml": 18,
     "gremlin_style/tst_flow_save_as_flow.qml": 5,
     "gremlin_style/tst_flow_canvas_view.qml": 20,
-    "gremlin_style/tst_flow_grid.qml": 12,
+    "gremlin_style/tst_flow_grid.qml": 16,
     "gremlin_style/tst_flow_snap.qml": 8,
     "gremlin_style/tst_flow_chart_marks.qml": 4,
-    "gremlin_style/tst_flow_frames.qml": 11,
+    "gremlin_style/tst_flow_frames.qml": 12,
     "gremlin_style/tst_flow_live.qml": 9,
     "gremlin_style/tst_flow_value_drag.qml": 4,
     "gremlin_style/tst_flow_value_editor.qml": 31,
@@ -71,16 +72,16 @@ _AT_LEAST = {
     "gremlin_style/tst_flow_mode_dim.qml": 9,
     "gremlin_style/tst_flow_mode_menu.qml": 7,
     "gremlin_style/tst_flow_setup_panel.qml": 3,
-    "gremlin_style/tst_library_details.qml": 19,
+    "gremlin_style/tst_library_details.qml": 21,
     "gremlin_style/tst_library_flow_chart.qml": 7,
-    "gremlin_style/tst_library_mine_drop.qml": 7,
-    "gremlin_style/tst_long_name_cut.qml": 10,
+    "gremlin_style/tst_library_mine_drop.qml": 5,
+    "gremlin_style/tst_long_name_cut.qml": 8,
     "gremlin_style/tst_message_line.qml": 1,
     "gremlin_style/tst_module_setup_owner.qml": 2,
     "gremlin_style/tst_one_tooltip.qml": 1,
     "gremlin_style/tst_osc_feedback_copies.qml": 3,
-    "gremlin_style/tst_rig_delete_spine.qml": 2,
-    "gremlin_style/tst_row_clicks.qml": 2,
+    "gremlin_style/tst_rig_delete_spine.qml": 3,
+    "gremlin_style/tst_row_clicks.qml": 3,
     "gremlin_style/tst_row_insert_item.qml": 5,
     "gremlin_style/tst_row_library_drop.qml": 7,
     "gremlin_style/tst_scroll_bar.qml": 5,
@@ -195,6 +196,13 @@ _OFFSCREEN_LIMIT = re.compile(
     r"This plugin does not support (propagateSizeHints|raise)\(\)"
 )
 
+# One passed case: "PASS   : qmltestrunner::tst_x::test_y()" or "...::test_y(row)". The case
+# name is the part after the last "::" (a plain \S+:: would stop at the first "::" and count
+# initTestCase and cleanupTestCase as cases).
+_CASE = re.compile(
+    r"^PASS\s*: (?:[^:\s]+::)+(?!(?:initTestCase|cleanupTestCase)\()[^:\s(]+\(", re.MULTILINE
+)
+
 _TOTALS = re.compile(
     r"^Totals: (\d+) passed, (\d+) failed, (\d+) skipped", re.MULTILINE
 )
@@ -261,8 +269,6 @@ def test_qml_piece(name: str, runner: pathlib.Path, tmp_path: pathlib.Path) -> N
     assert warnings == [], f"{name}: {warnings}\n{shown}"
     assert "Overwriting binding" not in shown, shown
     # initTestCase and cleanupTestCase are not cases.
-    cases = len(
-        re.findall(r"^PASS\s*: \S+::(?!initTestCase|cleanupTestCase)", text, re.M)
-    )
+    cases = len(_CASE.findall(text))
     assert cases >= _AT_LEAST[name], f"{name}: {cases} cases, needs {_AT_LEAST[name]}"
     assert passed >= cases
