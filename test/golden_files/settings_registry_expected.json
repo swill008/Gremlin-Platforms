@@ -1678,6 +1678,33 @@
  {
   "section": "global",
   "group": "internal",
+  "name": "flow-editor-show-unbound",
+  "type": "bool",
+  "default": true,
+  "description": "Binding Flow Editor: Options › Show Unbound Items (the view of one control and the device view also show every item no binding reaches).",
+  "properties": {},
+  "expose": false
+ },
+ {
+  "section": "global",
+  "group": "internal",
+  "name": "flow-editor-default-layout",
+  "type": "selection",
+  "default": "left-to-right",
+  "description": "Binding Flow Editor: Options › Default Layout (the shape new items are laid out in, and what Reset Layout and Tidy return to).",
+  "properties": {
+   "valid_options": [
+    "left-to-right",
+    "top-to-bottom",
+    "bands-by-mode",
+    "bands-by-device"
+   ]
+  },
+  "expose": false
+ },
+ {
+  "section": "global",
+  "group": "internal",
   "name": "flow-editor-text-title",
   "type": "int",
   "default": 13,

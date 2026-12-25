@@ -77,7 +77,8 @@ Item {
             var dHolds = selected.indexOf(String(dev.id)) === 0
             var dFolded = _isFolded(String(dev.id), dHolds)
             out.push({ kind: "device", id: String(dev.id), text: String(dev.name), depth: 0,
-                       key: String(dev.id), folded: dFolded, muted: dev.plugged === false })
+                       key: String(dev.id), folded: dFolded, muted: dev.plugged === false,
+                       device: String(dev.id).replace(/\/$/, "") })
             if (dFolded)
                 continue
             var groups = dev.groups || []
@@ -87,7 +88,7 @@ Item {
                 var gHolds = rows.some(function(r) { return r.id === selected })
                 var gFolded = _isFolded(gKey, gHolds)
                 out.push({ kind: "group", id: "", text: String(groups[g].title), depth: 1, key: gKey,
-                           folded: gFolded })
+                           folded: gFolded, controls: rows.map(function(r) { return String(r.id) }) })
                 if (gFolded)
                     continue
                 for (var r = 0; r < rows.length; r++)
@@ -109,6 +110,29 @@ Item {
             for (var m = 0; m < lists[l][1].length; m++) {
                 var item = lists[l][1][m]
                 out.push({ kind: "row", id: String(item.id), text: String(item[lists[l][2]] || item.name), depth: 1 })
+            }
+        }
+        // The Unbound group (16 S62; 64 a, 70 a): drawn last, each mode its rows of items no
+        // binding reaches.
+        var unbound = data_.unbound
+        if (unbound && (unbound.modes || []).length) {
+            var uKey = "#Unbound"
+            var uHolds = unbound.modes.some(function(m) { return (m.rows || []).some(function(r) { return r.id === selected }) })
+            var uFolded = _isFolded(uKey, uHolds)
+            out.push({ kind: "heading", id: "", text: String(unbound.title), depth: 0, key: uKey, folded: uFolded })
+            if (!uFolded) {
+                for (var m = 0; m < unbound.modes.length; m++) {
+                    var um = unbound.modes[m]
+                    var umKey = uKey + "#" + String(um.mode)
+                    var umHolds = (um.rows || []).some(function(r) { return r.id === selected })
+                    var umFolded = _isFolded(umKey, umHolds)
+                    out.push({ kind: "group", id: "", text: String(um.title), depth: 1, key: umKey, folded: umFolded })
+                    if (umFolded)
+                        continue
+                    for (var u = 0; u < um.rows.length; u++)
+                        out.push({ kind: "unbound", id: String(um.rows[u].id), text: String(um.rows[u].name), depth: 2,
+                                   boxes: um.rows[u].boxes || [] })
+                }
             }
         }
         return out
@@ -154,6 +178,29 @@ Item {
         _folded = open
         foundRow = id
         Qt.callLater(_setup.showRow, id)
+    }
+
+    // The row's right-click menu context, or null for a row with no menu.
+    function menuContext(m) {
+        if (m.kind === "unbound")
+            return { kind: "unbound", id: m.id, boxes: m.boxes || [] }
+        if (m.kind === "control" && m.id.length)
+            return { kind: "control", controls: [m.id] }
+        if (m.kind === "group" && m.controls)
+            return { kind: "group", controls: m.controls }
+        if (m.kind === "device")
+            return { kind: "device", device: m.device }
+        return null
+    }
+
+    function openMenu(item, x, y) {
+        var ctx = menuContext(item.modelData)
+        return ctx ? _rowMenu.openFor(ctx, item, x, y) : false
+    }
+
+    FlowSetupMenu {
+        id: _rowMenu
+        win: _win
     }
 
     Connections {
@@ -287,9 +334,17 @@ Item {
                     Drag.supportedActions: Qt.CopyAction
                     Drag.proposedAction: Qt.CopyAction
                 }
+                // Right-click: the row's menu (FlowSetupMenu.qml), for an Unbound row, a control, a
+                // group of controls and a device.
+                TapHandler {
+                    property string noAction: "Only opens the row's menu; each row of it has its own action."
+                    acceptedButtons: Qt.RightButton
+                    onTapped: (point) => _setup.openMenu(_row, point.position.x, point.position.y)
+                }
                 MouseArea {
                     id: _rowArea
-                    property string actionId: "flowEditor.setup.select"
+                    property string actionId: _row.modelData.kind === "unbound" ? "flowEditor.unbound.show"
+                                                                               : "flowEditor.setup.select"
                     anchors.fill: parent
                     anchors.leftMargin: _arrow.x + Style.dp(14)
                     hoverEnabled: true
@@ -306,7 +361,9 @@ Item {
                     }
                     cursorShape: _row.modelData.id.length ? Qt.PointingHandCursor : Qt.ArrowCursor
                     onClicked: {
-                        if (_row.modelData.id.length)
+                        if (_row.modelData.kind === "unbound")
+                            _win.act("unbound.show", { id: _row.modelData.id })
+                        else if (_row.modelData.id.length)
                             _win.act("setup.select", { row: _row.modelData.id })
                         else if (_row.foldable)
                             _setup.toggleFold(_row.modelData.key, _row.modelData.folded)

@@ -16,6 +16,7 @@ use gremlin_core::profile_model::{normalize_uuid, ProfileModel};
 use gremlin_core::profile_xml::Profile;
 use gremlin_core::pytext;
 use gremlin_core::references::{input_label, input_to_ui_string, IdKey};
+use gremlin_core::usages::UsageFacts;
 use serde_json::{json, Value};
 
 use crate::backends::flow_editor::{SetupControl, SetupSource};
@@ -255,7 +256,7 @@ fn group_of(kind: InputType) -> (usize, &'static str) {
     }
 }
 
-fn matches(find: &str, texts: &[&str]) -> bool {
+pub(super) fn matches(find: &str, texts: &[&str]) -> bool {
     let find = pytext::casefold(find.trim());
     find.is_empty() || texts.iter().any(|t| pytext::casefold(t).contains(&find))
 }
@@ -317,7 +318,7 @@ pub fn setup_json(
     state: &SetupState,
     source: &SetupSource,
     model: &ProfileModel,
-    facts: &dyn Facts,
+    facts: &dyn UsageFacts,
 ) -> Value {
     let profile = model.document();
     let bound = bound_controls(profile);
@@ -360,7 +361,7 @@ pub fn setup_json(
         .filter(|o| matches(&state.find, &[&o.name, &o.id]))
         .map(|o| json!({"id": format!("output/{}", o.id), "name": o.name}))
         .collect();
-    json!({
+    let mut tree = json!({
         "filter": state.filter.name(),
         "find": state.find,
         "selected": state.selected,
@@ -368,7 +369,12 @@ pub fn setup_json(
         "logical": logical,
         "modes": modes,
         "outputs": outputs,
-    })
+    });
+    // The Unbound group (64 a, 70 a): drawn last, after Outputs; left out when nothing is unbound.
+    if let Some(unbound) = super::unbound::group_json(model, facts, &state.find) {
+        tree["unbound"] = unbound;
+    }
+    tree
 }
 
 /// What `show_control` found for a device and a control (R5's text or its shown name).
