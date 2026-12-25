@@ -466,8 +466,8 @@ fn a_box_two_modes_reach_is_drawn_once_with_the_first_modes_binding() {
 /// 04 S14, 16 S69: a box nothing reaches lives in the mode its `<lane mode>` names: with its
 /// binding when it names one, else in the rows after the mode's bindings (D-16-NO-BANDS: the
 /// next free row below what is drawn, after the mode's inherited chip); a view of one control
-/// draws the ones that belong to it and the ones in no binding (16 S63: a box put in that view
-/// stays drawn until it is connected or deleted), never one that is another control's.
+/// draws the ones that belong to it, and the ones in no binding only with Show Unbound Items on
+/// (69 a: unbound.rs), never one that is another control's.
 #[test]
 fn a_box_nothing_reaches_is_drawn_in_its_mode_and_with_its_binding() {
     let chart = Chart::new(profile(
@@ -491,24 +491,30 @@ fn a_box_nothing_reaches_is_drawn_in_its_mode_and_with_its_binding() {
         Some(place(LEFT, TOP + 2 * ROW))
     );
     assert_eq!(at(&laid, "spare"), place(LEFT + 3 * COLUMN, TOP + 3 * ROW));
-    let one = lay_out(&chart.input(Shown::Control {
+    let shown = Shown::Control {
         device: DEV.to_owned(),
         control: "button 1".to_owned(),
-    }));
+    };
+    let one = lay_out(&chart.input(shown.clone()));
     assert!(one.places.contains_key("after"));
     assert!(
-        one.places.contains_key("spare"),
-        "a box in no binding is shown"
+        !one.places.contains_key("spare"),
+        "a box in no binding is left out while Show Unbound Items is off (69 a)"
     );
+    let with = lay_out(&LayoutInput {
+        unbound: true,
+        ..chart.input(shown)
+    });
+    assert!(with.places.contains_key("spare"), "and shown with it on");
     assert_eq!(
-        one.places["spare"], laid.places["spare"],
+        with.places["spare"], laid.places["spare"],
         "where it was put"
     );
 }
 
 /// 16 S63 (the one-control view's shown boxes): a box in no binding that a connection reaches
 /// (here from another control's path) is that path's, so the view of one control leaves it out;
-/// one nothing reaches is drawn there. Fails on ff881a065, which drew neither.
+/// one nothing reaches is drawn there with Show Unbound Items on (69 a). Fails on ff881a065, which drew neither.
 #[test]
 fn the_view_of_one_control_shows_a_box_in_no_binding_nothing_reaches() {
     let chart = Chart::new(profile(
@@ -522,10 +528,16 @@ fn the_view_of_one_control_shows_a_box_in_no_binding_nothing_reaches() {
         ],
         TWO_MODES,
     ));
-    let one = lay_out(&chart.input(Shown::Control {
+    let shown = Shown::Control {
         device: DEV.to_owned(),
         control: "button 1".to_owned(),
-    }));
+    };
+    let off = lay_out(&chart.input(shown.clone()));
+    assert!(!off.places.contains_key("mine"), "69 a: off, only its paths");
+    let one = lay_out(&LayoutInput {
+        unbound: true,
+        ..chart.input(shown)
+    });
     assert!(one.places.contains_key("mine"));
     assert!(!one.places.contains_key("theirs"));
 }
