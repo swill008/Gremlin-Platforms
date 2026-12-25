@@ -275,7 +275,7 @@ TestCase {
         var titles = []
         for (var i = 0; i < win.bar.count; i++)
             titles.push(win.bar.menuAt(i).title)
-        compare(titles, ["File", "Edit", "View", "Insert", "Arrange", "Options", "Help"])
+        compare(titles, ["File", "Edit", "View", "Insert", "Arrange", "Leader", "Options", "Help"])
         var options = menu("flowMenuOptions")
         var rows = rowsOf(options)
         var follow = rows.filter(function(r) { return r.text === "Switch the Map to the Control You Move" })[0]

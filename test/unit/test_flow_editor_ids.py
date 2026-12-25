@@ -37,6 +37,7 @@ QML = pathlib.Path(__file__).resolve().parents[2] / "qml"
 FRAME = [
     "WindowBindingFlowEditor.qml",
     "FlowMenuBar.qml",
+    "FlowLeaderMenu.qml",
     "FlowKeys.qml",
     "FlowStatusBar.qml",
     "FlowSetupPanel.qml",
@@ -53,9 +54,9 @@ STAGE1_IDS = {
     for i in (
         "undo redo show.control show.everything setup.select setup.filter zoom "
         "zoomToSelection zoomFit panel.fold panel.pin panel.reset help "
-        "select.box select.connection select.area select.all select.none "
+        "select.box select.area select.all select.none "
         "box.move align distribute tidy.everything tidy.selection "
-        "connection.add connection.delete connection.moveEarlier connection.moveLater "
+        "connection.moveEarlier connection.moveLater "
         "box.add box.delete box.duplicate delete box.edit "
         "library.select library.filter flow.insert "
         "window.close box.ok box.cancel gate.open "
@@ -100,6 +101,16 @@ CENTRAL_IDS = {"flowEditor.gate.joinCentral", "flowEditor.central.split", "flowE
 MODE_IDS = {"flowEditor.show.mode", "flowEditor.show.allModes"}
 # The Options menu (the user, 2026-12-24: "these should be in a new menu for options, so we have
 # a place to put them."; G7 question 68 a, G10 questions 71 and 72 a).
+# The leaders (to-dos 272, 271; contract 2.5, `qml/flow_leader_actions.js`): drawing, ends, spines,
+# shapes, looks, delete, select, copy and paste format, and the Options defaults.
+LEADER_IDS = {
+    "flowEditor." + i
+    for i in (
+        "leader.draw leader.detach leader.reconnect leader.moveEnd leader.spine.add leader.spine.move "
+        "leader.spine.delete leader.spine.clear leader.segment leader.style leader.swapHeads leader.delete "
+        "select.leader leader.copyFormat leader.pasteFormat option.leaderDefault option.resetLeaderDefaults"
+    ).split()
+}
 OPTIONS_IDS = {"flowEditor.option.followSwitch", "flowEditor.option.textSize", "flowEditor.option.resetTextSizes"}
 
 # The docked Action Library's stage 2 ids (13 S176; contract B 4.2, B-Q6 a), declared in
@@ -161,6 +172,15 @@ MENUS: dict[str, list[tuple[str, str | None, str]]] = {
         ("flowEditor.option.followSwitch", "Switch the Map to the Control You Move", ""),
         ("flowEditor.option.textSize", None, ""),
         ("flowEditor.option.resetTextSizes", "Reset Text Sizes", ""),
+        # Leader Defaults (L4): Shape and Weight rows, Color…, Outline, Arrowheads Start and End rows
+        # (their words are made), Reset Leader Defaults.
+        ("flowEditor.option.leaderDefault", None, ""),
+        ("flowEditor.option.leaderDefault", None, ""),
+        ("flowEditor.option.leaderDefault", "Color…", ""),
+        ("flowEditor.option.leaderDefault", None, ""),
+        ("flowEditor.option.leaderDefault", None, ""),
+        ("flowEditor.option.leaderDefault", None, ""),
+        ("flowEditor.option.resetLeaderDefaults", "Reset Leader Defaults", ""),
     ],
     "flowMenuHelp": [
         ("flowEditor.help", "Help", "F1"),
@@ -225,7 +245,7 @@ def _declared() -> list[str]:
 def test_the_actions_are_the_stage_1_ids_once_each() -> None:
     declared = _declared()
     wanted = STAGE1_IDS | INSERT_IDS | LIBRARY_IDS | MAKE_IDS | VALUE_IDS | CENTRAL_IDS | GRID_IDS
-    wanted |= MODE_IDS | OPTIONS_IDS
+    wanted |= MODE_IDS | OPTIONS_IDS | LEADER_IDS
     assert len(declared) == len(set(declared)), [i for i in declared if declared.count(i) > 1]
     assert set(declared) == wanted, (
         f"missing: {sorted(wanted - set(declared))}, not in 3.11 or contract D 4: "
@@ -266,8 +286,9 @@ def test_the_menus_hold_the_spec_rows_in_order_with_their_keys() -> None:
     insert = menus["flowMenuInsert"]
     assert 'title: "Action…"' in insert and 'actionId: "flowEditor.box.add"' in insert
     assert 'text: "Flow…"' not in src
-    order = [m.group(1) for m in re.finditer(r'title:\s*"(File|Edit|View|Insert|Arrange|Options|Help)"', src)]
-    assert order == ["File", "Edit", "View", "Insert", "Arrange", "Options", "Help"]
+    order = [a or "Leader" for a, _b in re.findall(
+        r'title:\s*"(File|Edit|View|Insert|Arrange|Options|Help)"|^\s*(FlowLeaderMenu) \{\}', src, re.M)]
+    assert order == ["File", "Edit", "View", "Insert", "Arrange", "Leader", "Options", "Help"]
 
 
 def test_every_key_shown_in_a_menu_is_bound_to_the_same_action() -> None:
@@ -307,7 +328,7 @@ def test_every_run_naming_a_box_asks_box_named_first() -> None:
         if _BOX_ARGS.search(part):
             naming.append(re.match(r'a\("([^"]+)"', part).group(1))
             assert "_withBox(w, " in part, f"{naming[-1]}: names a box but does not ask boxNamed"
-    assert {"select.box", "box.move", "connection.add", "box.add", "box.edit", "flow.insert"} <= set(naming)
+    assert {"select.box", "box.move", "box.add", "box.edit", "flow.insert"} <= set(naming)
     assert "w.editor.boxNamed(" in src and "w.editor.moveBox(" in src
     for name in FRAME + ["flow_actions.js"]:
         code = _code(_text(name))
@@ -399,3 +420,67 @@ def test_the_snap_keys_also_take_the_shifted_sign_as_the_mapping_editor_does() -
         block = found[action]
         assert sequences in block, (action, block)
         assert "onActivatedAmbiguously:" in block and block.count(run) == 2, (action, block)
+
+
+# The Leader menu and the leader right-click menu (to-do 272, L4, L5, L10, L11, Addendum B 1):
+# the Device Mapping Editor's names, in its order, from the one builder both menus read.
+LEADER_ROWS = [
+    "Leader Color…", "Weight", "Add Straight Spine", "Add Curved Spine", "This Segment",
+    "All Segments", "Clear All Spines", "Delete Spine", "Delete Leader", "Copy Format",
+    "Paste Format", "Detach Output End", "Detach Input End", "Outline", "Arrowheads", "Start",
+    "End", "Swap Heads",
+]
+
+
+def test_the_leader_rows_are_the_mapping_editors_names_in_order_from_one_builder() -> None:
+    builder = _code(_text("flow_leader_menu.js"))
+    names = re.findall(r'\b(?:M\.action|M\.pick|M\.submenu|styleRow|pickShape|endRow)\("([^"]+)"', builder)
+    assert names == LEADER_ROWS, names
+    assert "Colour" not in builder
+    assert re.findall(r'M\.section\("(\w+)", "([^"]*)"', builder) == [
+        ("leader", "Leader"), ("ends", "Leader Ends"), ("line", "Line")]
+    # The menu bar's Leader menu and the right-click menu both read rows(); neither names a row.
+    bar = _code(_text("FlowLeaderMenu.qml"))
+    menu = _code(_text("FlowCanvasMenu.qml"))
+    assert "LeaderMenu.rows(_win," in bar and "LeaderMenu.rows(_host()," in menu
+    assert _prop(bar, "title") == "Leader" and _prop(bar, "objectName") == "flowMenuLeader"
+    assert "Detach Output End" not in bar + menu
+    # Reconnect to This Box is the box menu's row (L14).
+    assert 'qsTr("Reconnect to This Box")' in menu and 'actionId: "flowEditor.leader.reconnect"' in menu
+
+
+def test_every_leader_row_runs_a_declared_leader_action_and_its_keys_are_bound() -> None:
+    declared = set(_declared())
+    builder = _code(_text("flow_leader_menu.js"))
+    used = set()
+    used |= set(re.findall(r'actionId: "(flowEditor\.[A-Za-z.]+)"', builder))
+    assert used and used <= declared, sorted(used - declared)
+    for action, key in (("flowEditor.leader.copyFormat", "Ctrl+Alt+C"), ("flowEditor.leader.pasteFormat", "Ctrl+Alt+V")):
+        assert f'hint: "{key}"' in builder
+        assert any(
+            _prop(b, "actionId") == action and f'sequence: "{key}"' in b
+            for b in _blocks(_code(_text("FlowKeys.qml")), "Shortcut")
+        ), (action, key)
+        assert key in _text("FlowShortcuts.qml")
+
+
+def test_the_replaced_connection_ids_are_gone() -> None:
+    declared = set(_declared())
+    for gone in ("connection.add", "connection.delete", "select.connection"):
+        assert "flowEditor." + gone not in declared, gone
+    # Move Earlier and Later stay, for attached leaders (16 S21).
+    assert {"flowEditor.connection.moveEarlier", "flowEditor.connection.moveLater"} <= declared
+    actions = _code(_text("flow_actions.js"))
+    assert "selectConnection" not in actions and "deleteConnection" not in actions
+    assert "LeaderActions.actions(w, arg, edit, answer, _withBox)" in actions
+
+
+def test_the_leader_actions_call_the_contracts_editor_names() -> None:
+    src = _code(_text("flow_leader_actions.js"))
+    for call in (
+        "drawLeader", "detachLeaderEnd", "reconnectLeaderEnd", "moveLeaderEnd", "addSpine", "moveSpine",
+        "deleteSpine", "clearSpines", "setLeaderShape", "setLeaderStyle", "swapLeaderHeads", "deleteLeaders",
+        "selectLeader", "copyLeaderFormat", "pasteLeaderFormat", "setOption", "resetLeaderDefaults",
+    ):
+        assert f"w.editor.{call}(" in src, call
+    assert "leaderFormatHeld" in src

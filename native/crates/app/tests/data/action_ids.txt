@@ -446,8 +446,6 @@ flowEditor.boxes.edit
 flowEditor.boxes.set
 flowEditor.central.move
 flowEditor.central.split
-flowEditor.connection.add
-flowEditor.connection.delete
 flowEditor.connection.fromSetup
 flowEditor.connection.moveEarlier
 flowEditor.connection.moveLater
@@ -476,6 +474,20 @@ flowEditor.guide.remove
 flowEditor.guides.clear
 flowEditor.guides.show
 flowEditor.help
+flowEditor.leader.copyFormat
+flowEditor.leader.delete
+flowEditor.leader.detach
+flowEditor.leader.draw
+flowEditor.leader.moveEnd
+flowEditor.leader.pasteFormat
+flowEditor.leader.reconnect
+flowEditor.leader.segment
+flowEditor.leader.spine.add
+flowEditor.leader.spine.clear
+flowEditor.leader.spine.delete
+flowEditor.leader.spine.move
+flowEditor.leader.style
+flowEditor.leader.swapHeads
 flowEditor.library.delete
 flowEditor.library.describe
 flowEditor.library.duplicateToMine
@@ -485,6 +497,8 @@ flowEditor.library.rename
 flowEditor.library.select
 flowEditor.library.showInFolder
 flowEditor.option.followSwitch
+flowEditor.option.leaderDefault
+flowEditor.option.resetLeaderDefaults
 flowEditor.option.resetTextSizes
 flowEditor.option.textSize
 flowEditor.panel.fold
@@ -494,7 +508,7 @@ flowEditor.redo
 flowEditor.select.all
 flowEditor.select.area
 flowEditor.select.box
-flowEditor.select.connection
+flowEditor.select.leader
 flowEditor.select.none
 flowEditor.setup.filter
 flowEditor.setup.select

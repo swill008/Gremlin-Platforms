@@ -31,6 +31,7 @@ const DISTRIBUTE: &str = "flow_actions_qml_tests::distribute_reads_the_menus_rul
 const MOVES: &str = "flow_actions_qml_tests::a_connection_already_first_or_last_cant_move";
 const ZOOM: &str = "flow_actions_qml_tests::zoom_to_selection_reads_the_menus_rule";
 const MISSING: &str = "flow_actions_qml_tests::a_run_names_every_missing_required_argument";
+const LEADERS: &str = "flow_actions_qml_tests::the_leader_actions_call_the_editor_and_read_the_selection";
 const CHILD: &str = "GREMLIN_FLOW_ACTIONS_CHILD";
 
 /// A folder of the repository (from its root).
@@ -63,7 +64,7 @@ Item {
     QtObject {
         id: _editor
         property bool running: false
-        property string selectionJson: '{"boxes":[],"connections":[]}'
+        property string selectionJson: '{"boxes":[],"leaders":[]}'
     }
     QtObject {
         id: _w
@@ -95,8 +96,8 @@ Item {
         }
         return out.join(" ")
     }
-    function select(boxes, connections) {
-        _editor.selectionJson = JSON.stringify({ boxes: boxes, connections: connections })
+    function select(boxes, leaders) {
+        _editor.selectionJson = JSON.stringify({ boxes: boxes, leaders: leaders })
     }
     function run() {
         var token = Commands.openWindow(_w, "flowEditor")
@@ -112,12 +113,12 @@ Item {
         lines.push("two " + listed(ids))
         lines.push("row " + alignRow)
         select([], ["c1"])
-        lines.push("connection " + listed(ids))
+        lines.push("leader " + listed(ids))
         select(["b1"], [])
         _editor.running = true
         lines.push("running " + listed(ids))
         // FRAMES (pf9/frames, 16 S343): a selection of frames alone is deleted while running.
-        _editor.selectionJson = JSON.stringify({ boxes: [], connections: [], frames: ["f1"] })
+        _editor.selectionJson = JSON.stringify({ boxes: [], leaders: [], frames: ["f1"] })
         lines.push("running frame " + listed(ids))
         // FRAMES (16 S60, S92, S343; question 31 a): Insert › Frame works while running.
         lines.push("running insert " + listed(insertIds))
@@ -144,7 +145,7 @@ Item {
     QtObject {
         id: _editor
         property bool running: false
-        property string selectionJson: '{"boxes":["b1","b2"],"connections":[]}'
+        property string selectionJson: '{"boxes":["b1","b2"],"leaders":[]}'
     }
     QtObject {
         id: _w
@@ -170,7 +171,7 @@ Item {
         lines.push("two " + listed())
         lines.push("run " + JSON.stringify(Commands.runAction("Binding Flow Editor", "flowEditor.distribute",
                                                                { how: "horizontal" })))
-        _editor.selectionJson = '{"boxes":["b1","b2","b3"],"connections":[]}'
+        _editor.selectionJson = '{"boxes":["b1","b2","b3"],"leaders":[]}'
         lines.push("three " + listed())
         _editor.running = true
         lines.push("running " + listed())
@@ -198,7 +199,7 @@ Item {
     QtObject {
         id: _editor
         property bool running: false
-        property string selectionJson: '{"boxes":[],"connections":[]}'
+        property string selectionJson: '{"boxes":[],"leaders":[]}'
         function bindingMoveReason(start, earlier) {
             if (start === "s1" && earlier)
                 return "It is already the first binding."
@@ -267,7 +268,7 @@ Item {
     QtObject {
         id: _editor
         property bool running: false
-        property string selectionJson: '{"boxes":[],"connections":[]}'
+        property string selectionJson: '{"boxes":[],"leaders":[]}'
     }
     QtObject {
         id: _w
@@ -293,9 +294,9 @@ Item {
         lines.push("none " + listed())
         lines.push("run " + JSON.stringify(Commands.runAction("Binding Flow Editor",
                                                                "flowEditor.zoomToSelection", {})))
-        _editor.selectionJson = '{"boxes":[],"connections":["c1"]}'
-        lines.push("connection " + listed())
-        _editor.selectionJson = '{"boxes":["b1"],"connections":[]}'
+        _editor.selectionJson = '{"boxes":[],"leaders":["c1"]}'
+        lines.push("leader " + listed())
+        _editor.selectionJson = '{"boxes":["b1"],"leaders":[]}'
         lines.push("box " + listed())
         _editor.running = true
         lines.push("running " + listed())
@@ -368,7 +369,7 @@ fn action_list_reads_the_menus_rule() {
         "one delete=on box.duplicate=on tidy.selection=on align=off:Select two or more boxes to align.",
         "two delete=on box.duplicate=off:Select one box to duplicate. tidy.selection=on align=on",
         "row true",
-        "connection delete=on box.duplicate=off:Select one box to duplicate. \
+        "leader delete=on box.duplicate=off:Select one box to duplicate. \
          tidy.selection=off:Select a box to tidy. align=off:Select two or more boxes to align.",
         "running delete=off:The profile is running. box.duplicate=off:The profile is running. \
          tidy.selection=on align=off:Select two or more boxes to align.",
@@ -474,7 +475,7 @@ fn zoom_to_selection_reads_the_menus_rule() {
     let want = [
         "none off:Select a box to zoom to. row false",
         r#"run {"ran":false,"reason":"Select a box to zoom to."}"#,
-        "connection on row true",
+        "leader on row true",
         "box on row true",
         "running on row true",
     ]
@@ -482,7 +483,7 @@ fn zoom_to_selection_reads_the_menus_rule() {
     assert_eq!(got, want);
 }
 
-/// Add a Connection with no arguments: the answer names every required argument it lacks.
+/// Reconnect a Leader End with no arguments: the answer names every required argument it lacks.
 fn missing_qml() -> String {
     let tpl = r#"
 import QtQuick
@@ -496,7 +497,7 @@ Item {
     QtObject {
         id: _editor
         property bool running: false
-        property string selectionJson: '{"boxes":[],"connections":[]}'
+        property string selectionJson: '{"boxes":[],"leaders":[]}'
     }
     QtObject {
         id: _w
@@ -512,9 +513,9 @@ Item {
         Commands.defineActions(token, FlowActions.list(_w))
         var lines = []
         lines.push(JSON.stringify(Commands.runAction("Binding Flow Editor",
-                                                     "flowEditor.connection.add", {})))
+                                                     "flowEditor.leader.reconnect", {})))
         lines.push(JSON.stringify(Commands.runAction("Binding Flow Editor",
-                                                     "flowEditor.connection.add", { from: "b1" })))
+                                                     "flowEditor.leader.reconnect", { id: "c1", end: "output" })))
         Commands.closeWindow(token)
         return lines.join("\n")
     }
@@ -523,8 +524,8 @@ Item {
     tpl.replace("FLOW_ACTIONS", &file_url("qml", "flow_actions.js"))
 }
 
-/// Fails on the old code (FIX-LIST 8, L-11): `action.run` with no arguments for Add a
-/// Connection named only 'from'; it names every missing required argument, `from` and `to`.
+/// Fails on the old code (FIX-LIST 8, L-11): `action.run` with no arguments for Reconnect a
+/// Leader End named only the first; it names every missing required argument.
 #[test]
 fn a_run_names_every_missing_required_argument() {
     if std::env::var_os(CHILD).is_none() {
@@ -541,11 +542,11 @@ fn a_run_names_every_missing_required_argument() {
     let lines: Vec<&str> = got.lines().collect();
     assert_eq!(lines.len(), 2, "{got}");
     assert!(
-        lines[0].contains("needs 'from' and 'to'.") && lines[0].contains("bad_args"),
+        lines[0].contains("needs 'id', 'end' and 'box'.") && lines[0].contains("bad_args"),
         "{got}"
     );
     assert!(
-        lines[1].contains("needs 'to'.") && !lines[1].contains("'from' and"),
+        lines[1].contains("needs 'box'.") && !lines[1].contains("'end' and"),
         "{got}"
     );
 }
@@ -597,4 +598,136 @@ fn the_menu_rows_bind_to_the_declared_rule() {
             "{id} does not read {rule}"
         );
     }
+}
+
+/// The leader actions (to-dos 272, 271): each calls the editor's invokable of the contract's
+/// name with the contract's arguments, `ids` as comma-joined text (the selected leaders when
+/// left out); Paste Format is greyed until a format is held; Delete Leader works while the
+/// profile runs only on loose leaders (16 S93).
+fn leaders_qml() -> String {
+    let tpl = r##"
+import QtQuick
+import Gremlin.Menus
+import "FLOW_ACTIONS" as FlowActions
+
+Item {
+    id: host
+    property string result: ""
+
+    QtObject {
+        id: _editor
+        property bool running: false
+        property bool leaderFormatHeld: false
+        property string selectionJson: '{"boxes":[],"leaders":[]}'
+        property string calls: ""
+        function _rec(s) { calls += s + ";"; return "" }
+        function setLeaderStyle(ids, style) { return _rec("style " + ids + " " + style) }
+        function swapLeaderHeads(ids) { return _rec("swap " + ids) }
+        function pasteLeaderFormat(ids) { return _rec("paste " + ids) }
+        function deleteLeaders(ids) { return _rec("delete " + ids) }
+        function selectLeader(id, spine) { return _rec("select " + id + " " + spine) }
+        function addSpine(id, seg, shape, x, y) { return _rec("addSpine " + id + " " + seg + " " + shape + " " + x + " " + y) }
+        function setOption(key, value) { return _rec("option " + key + " " + value) }
+        function boxNamed(name) { return JSON.stringify({ box: name }) }
+        function reconnectLeaderEnd(id, end, box, point, x, y) {
+            return _rec("reconnect " + id + " " + end + " " + box + " [" + point + "] " + x + " " + y)
+        }
+    }
+    QtObject {
+        id: _canvas
+        property var chart: ({ leaders: [{ id: "c1", loose: false }, { id: "c2", loose: true }] })
+    }
+    QtObject {
+        id: _w
+        property string title: "Binding Flow Editor"
+        property bool visible: true
+        property var editor: _editor
+        property var canvas: _canvas
+    }
+
+    Component.onCompleted: result = run()
+
+    function listed(ids) {
+        var l = Commands.listActions("Binding Flow Editor")
+        var out = []
+        for (var i = 0; i < ids.length; i++) {
+            var r = null
+            for (var j = 0; j < l.actions.length; j++)
+                if (l.actions[j].id === ids[i])
+                    r = l.actions[j]
+            out.push(ids[i].replace("flowEditor.", "") + "=" + (r === null ? "missing"
+                     : (r.enabled ? "on" : "off:" + r.reason)))
+        }
+        return out.join(" ")
+    }
+    function go(id, args) {
+        return JSON.stringify(Commands.runAction("Binding Flow Editor", id, args))
+    }
+    function run() {
+        var token = Commands.openWindow(_w, "flowEditor")
+        Commands.defineActions(token, FlowActions.list(_w))
+        var lines = []
+        var rows = ["flowEditor.leader.pasteFormat", "flowEditor.leader.delete", "flowEditor.leader.swapHeads"]
+        lines.push("none " + listed(rows))
+        _editor.selectionJson = '{"boxes":[],"leaders":["c1"]}'
+        lines.push("c1 " + listed(rows))
+        _editor.leaderFormatHeld = true
+        lines.push("held " + listed(rows))
+        _editor.running = true
+        lines.push("running c1 " + listed(rows))
+        _editor.selectionJson = '{"boxes":[],"leaders":["c2"]}'
+        lines.push("running c2 " + listed(rows))
+        _editor.running = false
+        go("flowEditor.leader.style", { ids: "c1,c2", weight: 20, color: "#ffa500" })
+        go("flowEditor.leader.swapHeads", {})
+        go("flowEditor.leader.pasteFormat", {})
+        go("flowEditor.leader.delete", { ids: "c1, c2" })
+        go("flowEditor.select.leader", { id: "c1" })
+        go("flowEditor.select.leader", { id: "c1", spine: 0 })
+        go("flowEditor.leader.spine.add", { id: "c1", segment: 0, shape: "curved", x: 10.4, y: 20 })
+        go("flowEditor.option.leaderDefault", { key: "flow-editor-leader-weight", value: 20 })
+        go("flowEditor.option.leaderDefault", { key: "flow-editor-leader-shape", value: "straight" })
+        go("flowEditor.leader.reconnect", { id: "c2", end: "input", box: "a7" })
+        lines.push(_editor.calls.split(";").filter(function(s) { return s.length }).join("\n"))
+        Commands.closeWindow(token)
+        return lines.join("\n")
+    }
+}
+"##;
+    tpl.replace("FLOW_ACTIONS", &file_url("qml", "flow_actions.js"))
+}
+
+#[test]
+fn the_leader_actions_call_the_editor_and_read_the_selection() {
+    if std::env::var_os(CHILD).is_none() {
+        in_own_process(LEADERS);
+        return;
+    }
+    if app_shim::app_platform_name().is_empty() {
+        let args = vec!["gremlin_ui_flow_actions_test.exe".to_owned()];
+        assert_ne!(app_shim::app_create(&args, false, "offscreen"), 0);
+    }
+    assert_eq!(app_shim::app_platform_name(), "offscreen");
+
+    let got = qml_check(&leaders_qml(), &[]);
+    let want = [
+        "none leader.pasteFormat=off:Select a leader first. leader.delete=off:Select a leader first. \
+         leader.swapHeads=off:Select a leader first.",
+        "c1 leader.pasteFormat=off:Copy a leader's format first. leader.delete=on leader.swapHeads=on",
+        "held leader.pasteFormat=on leader.delete=on leader.swapHeads=on",
+        "running c1 leader.pasteFormat=on leader.delete=off:The profile is running. leader.swapHeads=on",
+        "running c2 leader.pasteFormat=on leader.delete=on leader.swapHeads=on",
+        r##"style c1,c2 {"weight":20,"color":"#ffa500"}"##,
+        "swap c2",
+        "paste c2",
+        "delete c1,c2",
+        "select c1 -1",
+        "select c1 0",
+        "addSpine c1 0 curved 10 20",
+        "option flow-editor-leader-weight 20",
+        r#"option flow-editor-leader-shape "straight""#,
+        "reconnect c2 input a7 [] -1 -1",
+    ]
+    .join("\n");
+    assert_eq!(got, want);
 }
