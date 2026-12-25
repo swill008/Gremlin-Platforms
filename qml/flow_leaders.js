@@ -302,7 +302,12 @@ function lineAt(lines, wx, wy, tol) {
 // end can be dragged off its point, L2); then the points; then the other handles (a free end, a
 // selected leader's spine); then what `base` found (a box, a gate…); a leader's line only where
 // `base` found empty chart.
-function hitOver(base, lines, sel, zoom, wx, wy) {
+function hitOver(base, lines, sel, zoom, wx, wy, chips) {
+    // Below the chip zoom a press on a chip is the chip's: no end handle, spine handle or line takes it
+    // (67 a, 68 a).
+    if (chips && (base.kind === "box" || base.kind === "start" || base.kind === "pending" || base.kind === "gate"
+                  || base.kind === "central" || base.kind === "chip"))
+        return base
     var reach = HANDLE_PX / zoom
     var h = handleAt(lines, sel, wx, wy, reach)
     if (h && h.kind === "leaderEnd" && h.attached)

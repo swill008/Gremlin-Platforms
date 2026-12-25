@@ -159,11 +159,13 @@ Item {
 
             Rectangle {
                 objectName: "flowCentralPoint:" + _row.start + ":" + _gate.kind + ":left"
+                visible: !_gate.chip
                 x: _row.leftX - 4; y: -4; width: 8; height: 8; radius: 4
                 color: _row.leftInk
             }
             Rectangle {
                 objectName: "flowCentralPoint:" + _row.start + ":" + _gate.kind + ":right"
+                visible: !_gate.chip
                 x: _row.rightX - 4; y: -4; width: 8; height: 8; radius: 4
                 color: _row.rightInk
             }

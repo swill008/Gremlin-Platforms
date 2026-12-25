@@ -500,7 +500,7 @@ TestCase {
     // ---- zoomed out (16 S102; question 2 a) ----------------------------------------
 
     // Below 60% a central box keeps its place and size and shows its title only;
-    // its points stay. Fails on the old code.
+    // its connection points are not drawn (68 a: only at 60% and above). Fails on the old code.
     function test_zoomed_out_a_central_box_shows_its_title_only() {
         win.chart = chartOf(false)
         win.zoom = 0.35
@@ -516,7 +516,7 @@ TestCase {
         verify(!find("flowCentralNumber:s2:mode:left", mode).visible)
         verify(!find("flowCentralNumber:s2:mode:right", mode).visible)
         verify(!find("flowCentralWords:s4:mode", mode).visible)
-        verify(find("flowCentralPoint:s2:mode:left", mode).visible)
+        verify(!find("flowCentralPoint:s2:mode:left", mode).visible)
         compare(find("flowCentralTitle", find("flowCentralGate:0:claim:dev")).text, "Claim")
         // Lights and hover still colour the points.
         win.hoverStart = "s2"

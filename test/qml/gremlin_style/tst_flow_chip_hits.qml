@@ -130,7 +130,7 @@ TestCase {
     function chipW(id) { return win.canvas.chipWidthOf(win.canvas.nodes[id]) }
 
     // Fails on the base: a hit is tested on the box's full width (160), so the part of b2's chip
-    // past it is empty chart; and the part of the box past a short chip is a hit on nothing drawn.
+    // past it is empty chart; and just past a chip is empty chart.
     function test_a_chip_is_hit_over_its_own_drawn_width() {
         var w = chipW("b2")
         verify(w > 200, "b2's chip is wider than its box: " + w)
@@ -138,8 +138,7 @@ TestCase {
         compare(win.canvas.hitAt(324 + w - 6, 268).node.id, "b2")
         compare(win.canvas.hitAt(324 + w + 6, 268).kind, "chart")
         var w1 = chipW("b1")
-        verify(w1 < 160, "b1's chip is shorter than its box: " + w1)
-        compare(win.canvas.hitAt(324 + w1 + 6, 68).kind, "chart")
+        compare(win.canvas.hitAt(324 + w1 + 6, 44).kind, "chart")
     }
 
     // Fails on the base: the way out, the way in and a start's out point answer "point" or

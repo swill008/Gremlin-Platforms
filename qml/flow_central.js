@@ -112,8 +112,8 @@ function rects(gates) {
 // The point of a gate within `radius` of (px, py), else the gate under it, else
 // null: {kind: "centralPoint", gate, start, side: "left" | "right"} or
 // {kind: "central", gate}. A point on the gate's edge wins over the gate.
-function hitAt(gates, px, py, radius) {
-    for (var i = gates.length - 1; i >= 0; i--) {
+function hitAt(gates, px, py, radius, noPoints) {
+    for (var i = gates.length - 1; i >= 0 && !noPoints; i--) {
         var g = gates[i]
         for (var j = 0; j < g.rows.length; j++) {
             var r = g.rows[j]
