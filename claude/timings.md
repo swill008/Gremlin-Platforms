@@ -3660,3 +3660,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-24 | lead: full suites of the box no-bands core a7e14ab94 (PC) | full suites | 12-15 min | 11 min + QML | 18:52-19:04 |
 | 2026-12-24 | lead: part 1 PC half (app + qt_tools + QML) | half suites | 8-12 min | 6 min | 18:59-19:05 |
 | 2026-12-24 | FINALM: final merge part 1 (Opus) + Opus check + Opus apply | multi-branch merge + compile + check + apply | 45-75 min | 44 min wall (23 + 13 + 7) | 18:21-19:05 |
+| 2026-12-24 | lead: mode-filter Rust ui + app lines + QML (PC, pf-conv) | half suites | 8-12 min | 8 min | 19:05-19:13 |
