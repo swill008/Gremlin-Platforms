@@ -78,6 +78,7 @@ fn label(
         run: FlowRunState::default(),
         values: Default::default(),
         text: Default::default(),
+        wraps: Default::default(),
     };
     control_label(known.facts(), guid, kind, i64::from(n))
 }

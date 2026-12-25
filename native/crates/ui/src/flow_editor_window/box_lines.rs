@@ -14,6 +14,10 @@
 //! with no value line and 16 more for each
 //! (G6: 72 for one, 104 for three), as the QML's `flow_text.js` `boxHeight` counts them. The
 //! points don't move with a taller box (the QML's, 5.5).
+//!
+//! A line too long for the box wraps onto a second row (16 S371, L24 a): the screen measures the
+//! lines and tells the editor the rows a box needs (`wraps.rs`), and the box is as tall as those
+//! rows, at most [`WRAP_ROWS`] for each line; the entry then carries `"rows"`.
 
 use std::collections::HashMap;
 
@@ -30,10 +34,20 @@ use crate::action_editor_backend::box_values::{self, Own, ValueFacts, ValuePart}
 /// The most lines a box shows (16 S324: up to three value lines).
 pub const MOST_LINES: usize = 3;
 
-/// An action box of `lines` lines (one row for none) at the `text` sizes: at the default sizes
-/// `BOX.h` for one, 16 more for each after the first.
-pub fn height_of(lines: usize, text: &TextSizes) -> i32 {
-    text.box_h(lines.clamp(1, MOST_LINES))
+/// The most rows one line takes: a longer one ends in "…" (16 S371, L24 a).
+pub const WRAP_ROWS: usize = 2;
+
+/// The rows of a box of `own` rows (one per line) that the screen `measured` its lines to need:
+/// never fewer than its own, at most [`WRAP_ROWS`] for each; its own rows while unmeasured.
+pub fn rows_of(own: usize, measured: Option<usize>) -> usize {
+    measured.map_or(own, |m| m.clamp(own, own.saturating_mul(WRAP_ROWS)))
+}
+
+/// An action box of `lines` lines (one row for none) at the `text` sizes, its lines taking the
+/// rows the screen `measured` (rows_of): at the default sizes `BOX.h` for one row, 16 more for
+/// each after the first.
+pub fn height_of(lines: usize, measured: Option<usize>, text: &TextSizes) -> i32 {
+    text.box_h(rows_of(lines.clamp(1, MOST_LINES), measured))
 }
 
 /// How many boxes use each shared item, counted once per chart (`boxes_using`, EDIT-CORE's one
@@ -125,14 +139,23 @@ fn kept(lines: Vec<Vec<ValuePart>>) -> Vec<Vec<ValuePart>> {
         .collect()
 }
 
+/// The `"rows"` a box's entry carries: the rows its wrapped lines take, only when that is more
+/// than one per line (the QML reads them, `flow_values.js` `givenRows`).
+fn put_rows(made: &mut Value, own: usize, measured: Option<usize>) {
+    let rows = rows_of(own, measured);
+    if rows > own {
+        made["rows"] = json!(rows);
+    }
+}
+
 /// An action box's `{"lines", "values"}` and its height (3.5), from its element only (draw
-/// time: no draft, no editor).
+/// time: no draft, no editor); `measured` is the rows the screen measured its lines to need.
 pub fn box_lines_json(
     value_facts: &ValueFacts,
     action: &Element,
     own: Own<'_>,
     used_by: &mut UsedBy<'_>,
-    text: &TextSizes,
+    (text, measured): (&TextSizes, Option<usize>),
 ) -> (Value, i32) {
     let kind = action.attribute("type").unwrap_or_default();
     let declared = action_registry::get(kind).map_or(&[][..], |d| d.box_values);
@@ -158,22 +181,29 @@ pub fn box_lines_json(
         })
         .collect();
     let values: Vec<Value> = declared.iter().map(value_json).collect();
-    let h = height_of(lines.len(), text);
-    (json!({"lines": lines_json, "values": values}), h)
+    let h = height_of(lines.len(), measured, text);
+    let mut made = json!({"lines": lines_json, "values": values});
+    put_rows(&mut made, lines.len().clamp(1, MOST_LINES), measured);
+    (made, h)
 }
 
 /// A control box of `lines` value lines at the `text` sizes: a row for its own line and one for
 /// each value line, since they are drawn under it (G6; `flow_values.js` `firstRow`). At the
-/// default sizes `BOX.h` for none, 16 more for each.
-pub fn control_height_of(lines: usize, text: &TextSizes) -> i32 {
-    text.box_h(1 + lines.min(MOST_LINES))
+/// default sizes `BOX.h` for none, 16 more for each; more when the screen `measured` its lines
+/// to wrap (rows_of).
+pub fn control_height_of(lines: usize, measured: Option<usize>, text: &TextSizes) -> i32 {
+    text.box_h(rows_of(1 + lines.min(MOST_LINES), measured))
 }
 
 /// The control box's `{"lines", "values"}` and its height (3.11). Its value lines (Treat as, the
 /// Activate between range, the Note) are drawn under today's own line, so each adds 16 to the
 /// box (G6). A control box with no values (a button with no Note) is `BOX.h` at the default
-/// sizes, as today.
-pub fn control_lines_json(input: &Input, binding: &Binding, text: &TextSizes) -> (Value, i32) {
+/// sizes, as today. `measured` is the rows the screen measured its lines to need.
+pub fn control_lines_json(
+    input: &Input,
+    binding: &Binding,
+    (text, measured): (&TextSizes, Option<usize>),
+) -> (Value, i32) {
     let declared = box_values::control_values();
     let lines = box_values::control_lines(input, binding);
     let rows = lines
@@ -194,10 +224,9 @@ pub fn control_lines_json(input: &Input, binding: &Binding, text: &TextSizes) ->
         })
         .map(value_json)
         .collect();
-    (
-        json!({"lines": lines_json, "values": shown}),
-        control_height_of(rows, text),
-    )
+    let mut made = json!({"lines": lines_json, "values": shown});
+    put_rows(&mut made, 1 + rows, measured);
+    (made, control_height_of(rows, measured, text))
 }
 
 /// Puts a box's lines, values and height into its chart_json entry (the merge line of chart.rs

@@ -33,6 +33,7 @@ fn an_unknown_kind_box_carries_the_cant_run_mark() {
         run: FlowRunState::default(),
         values: Default::default(),
         text: Default::default(),
+        wraps: Default::default(),
     };
     let chart = build(&model, &known, &View::Everything, "").json;
     let found = chart["boxes"]

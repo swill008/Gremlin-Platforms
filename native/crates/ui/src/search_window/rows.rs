@@ -40,6 +40,9 @@ pub struct WindowRow {
     /// Which row of the backend's snapshot this is (-1 when it has none): the
     /// backend finds the program's own row again for an edit.
     pub handle: i64,
+    /// Health's "in <mode>" row of a mode's parts no binding reaches (04 S111, L25 a): no
+    /// binding of the index, so no snapshot row.
+    pub mode_line: bool,
 }
 
 fn text_of(map: &Map<String, Value>, name: &str) -> String {
@@ -96,6 +99,7 @@ impl WindowRow {
             notes: texts_of(map, "notes"),
             inherited_from: text_of(map, "inherited_from"),
             handle: map.get("_handle").and_then(Value::as_i64).unwrap_or(-1),
+            mode_line: false,
         })
     }
 

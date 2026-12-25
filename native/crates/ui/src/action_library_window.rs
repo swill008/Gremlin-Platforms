@@ -364,6 +364,7 @@ pub(crate) fn no_facts() -> Known {
         run: FlowRunState::default(),
         values: Default::default(),
         text: Default::default(),
+        wraps: Default::default(),
     }
 }
 

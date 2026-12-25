@@ -5,6 +5,7 @@ import QtQuick
 import Gremlin.Style
 import "flow_cull.js" as Cull
 import "flow_world.js" as World
+import "flow_values.js" as Values
 
 // Every item of the Binding Flow Editor's chart, on one blank world plane with
 // no mode bands (16 S69, S74, S338; D-16-NO-BANDS): one layer at the world's
@@ -38,8 +39,7 @@ Item {
     // A control's box words after its device (picture 03): "<mode>'s own" for a control box of
     // a mode that inherits from another (chart_json's `parent`); none in a top-level mode (L22).
     function ownLineOf(node) {
-        var m = node && node.kind !== "box" ? modes[node.mode] : null
-        return m && m.parent ? qsTr("%1's own").arg(m.mode) : ""
+        return Values.ownWords(node, modes, qsTr("%1's own"))
     }
 
     Repeater {

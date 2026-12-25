@@ -56,11 +56,11 @@ fn an_unreadable_box_and_a_change_mode_with_no_mode_are_one_line_each() {
     });
     assert_eq!(lines.len(), 2, "{lines:?}");
     assert_eq!(lines[0].check, UNREADABLE);
-    assert_eq!(lines[0].start.input_id, "1");
+    assert_eq!(lines[0].start().unwrap().input_id, "1");
     assert_eq!(lines[0].boxes, [VJOY]);
     assert_eq!(lines[0].names, [action_registry::shown_name("map-to-vjoy")]);
     assert_eq!(lines[1].check, NO_MODE);
-    assert_eq!(lines[1].start.input_id, "2");
+    assert_eq!(lines[1].start().unwrap().input_id, "2");
     assert_eq!(lines[1].boxes, [CHANGE]);
     let found = crate::health::box_findings(&lines);
     assert_eq!(found[0].why, UNREADABLE_WHY);
@@ -127,7 +127,7 @@ fn a_change_mode_naming_missing_modes_is_one_line_with_its_sentence() {
     assert!(lines(&["Default"]).is_empty(), "a mode the profile has");
     let one = lines(&["Missing One"]);
     assert_eq!(one.len(), 1, "{one:?}");
-    assert_eq!(one[0].start.input_id, "2");
+    assert_eq!(one[0].start().unwrap().input_id, "2");
     assert_eq!(one[0].boxes, [CHANGE]);
     let found = crate::health::box_findings(&one);
     assert_eq!(
@@ -173,13 +173,13 @@ fn unfinished_boxes_and_loose_leaders_are_lines_on_their_bindings_rows() {
             .filter(|l| l.check == UNFINISHED)
             .collect();
     assert_eq!(lines.len(), 2, "{lines:?}");
-    assert_eq!(lines[0].start.input_id, "1");
+    assert_eq!(lines[0].start().unwrap().input_id, "1");
     assert_eq!(lines[0].boxes, [VJOY]);
     assert_eq!(
         lines[0].words,
         ["Unfinished box: Map to vJoy - Choose a vJoy device."]
     );
-    assert_eq!(lines[1].start.input_id, "3");
+    assert_eq!(lines[1].start().unwrap().input_id, "3");
     assert!(
         lines[1].words[0].starts_with("Loose leader from "),
         "{lines:?}"
@@ -187,4 +187,44 @@ fn unfinished_boxes_and_loose_leaders_are_lines_on_their_bindings_rows() {
     let found = crate::health::box_findings(&lines);
     assert!(found[1].why.contains("leader"), "{found:?}");
     assert_eq!(found[1].fix, UNFINISHED_FIX);
+}
+
+/// 04 S111 (to-do 272 L25 a, the user: "approved"): the parts no binding reaches are one line on
+/// an "in <mode>" row: an unfinished box nothing leads to (in its lane's mode) and a leader with
+/// both ends free (in the profile's first mode), counted as the other lines are. Fails on the
+/// old code: such parts had no row and were not listed (gap G-04-UNFINISHED-NO-ROW).
+#[test]
+fn parts_no_binding_reaches_are_one_line_on_their_modes_row() {
+    let lost = r#"<action id="aaaaaaaa-0000-4000-8000-000000000009" type="map-to-vjoy"><property type="string"><name>action-label</name><value>Map to vJoy</value></property><property type="activation-mode"><name>activation-mode</name><value>both</value></property></action>
+</library>"#;
+    let file = FILE.replace("</library>", lost).replace(
+        "</profile>",
+        r#"<leaders><leader id="c8" out-x="10" out-y="20" in-x="200" in-y="20"/></leaders></profile>"#,
+    );
+    let ctx = LoadContext {
+        rules: Some(rules(|_| vec!["Choose a vJoy device.".to_owned()])),
+        ..LoadContext::default()
+    };
+    let model = ProfileModel::load(&file, None, &ctx).unwrap();
+    let lines = box_lines_of(model.document(), model.rules(), &|_| false, &|_| Vec::new());
+    let on_mode: Vec<&BoxLine> = lines.iter().filter(|l| l.mode().is_some()).collect();
+    assert_eq!(on_mode.len(), 1, "{lines:?}");
+    let line = on_mode[0];
+    assert_eq!(line.check, UNFINISHED);
+    assert_eq!(line.mode(), Some("Default"));
+    assert!(line.start().is_none());
+    assert_eq!(line.boxes, ["aaaaaaaa-0000-4000-8000-000000000009"]);
+    assert_eq!(
+        line.words,
+        [
+            "Unfinished box: Map to vJoy - Choose a vJoy device.",
+            "Loose leader: both ends are free, so it carries nothing.",
+        ]
+    );
+    // The binding's own line stays on its row; the mode line counts like the rest.
+    assert!(lines
+        .iter()
+        .any(|l| l.check == UNFINISHED && l.start().is_some_and(|s| s.input_id == "1")));
+    let found = crate::health::box_findings(&lines);
+    assert_eq!(found.len(), lines.len());
 }

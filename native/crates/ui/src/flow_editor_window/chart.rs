@@ -50,6 +50,9 @@ pub struct Known {
     pub values: ValueFacts,
     /// Options › Text Size (G10): the boxes are as tall as their text at these sizes.
     pub text: TextSizes,
+    /// The rows each box's lines need as the screen measured them, by box or start id (16 S371,
+    /// L24 a; `wraps.rs`): a wrapped box is as tall as they are.
+    pub wraps: HashMap<String, usize>,
 }
 
 impl Known {
@@ -257,14 +260,19 @@ fn lines_of_boxes(
             profile: doc,
             device: device.as_deref(),
         };
-        let made = box_lines::box_lines_json(&known.values, action, own, &mut used_by, &known.text);
+        let wrap = (&known.text, known.wraps.get(id).copied());
+        let made = box_lines::box_lines_json(&known.values, action, own, &mut used_by, wrap);
         out.insert(id.clone(), made);
     }
     for start in graph.starts() {
         if let Some((input, binding)) = names.start(&start.start) {
             out.insert(
                 start.start.clone(),
-                box_lines::control_lines_json(input, binding, &known.text),
+                box_lines::control_lines_json(
+                    input,
+                    binding,
+                    (&known.text, known.wraps.get(&start.start).copied()),
+                ),
             );
         }
     }
@@ -912,7 +920,11 @@ fn inherited_json(names: &Names, inherited: &[StartRef]) -> Value {
 /// A control's shown parts: R5's device and control, the device's and control's names, and
 /// "axis as button" when its Treat as is not its own kind (16 S85). With its binding, also its
 /// lines, values and height at the chosen text sizes (G10).
-fn control_json(names: &Names, input: &Input, binding: Option<(&Binding, &TextSizes)>) -> Value {
+fn control_json(
+    names: &Names,
+    input: &Input,
+    binding: Option<(&Binding, (&TextSizes, Option<usize>))>,
+) -> Value {
     let device = normalize_uuid(&input.device_id);
     let held = names
         .profile
@@ -952,7 +964,10 @@ fn binding_json(
 ) -> Value {
     let doc = model.document();
     let control = match names.start(&start.start) {
-        Some((input, binding)) => control_json(names, input, Some((binding, &known.text))),
+        Some((input, binding)) => {
+            let wrap = (&known.text, known.wraps.get(&start.start).copied());
+            control_json(names, input, Some((binding, wrap)))
+        }
         None => Value::Null,
     };
     let (gates, has_claim) = gates_json(graph, doc, start, known);

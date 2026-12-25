@@ -380,11 +380,43 @@ Item {
     function _measureValue(text) {
         return Math.ceil(_valueFont.advanceWidth(text)) + 1
     }
+    // A control box's own words after its device (FlowItems' ownLineOf: "<mode>'s own").
+    function ownOf(n) {
+        return Values.ownWords(n, chart ? chart.modes : null, qsTr("%1's own"))
+    }
+    // 16 S371 (L24 a): the rows each box's lines need once wrapped at the chosen sizes, told to
+    // the editor where they differ from the chart's, so the layout gives the box their height
+    // and the rows below keep clear. What was told is kept with the chart's figure it answered,
+    // so the same difference is told once (no loop if the editor keeps another figure).
+    property var _toldRows: ({})
+    readonly property var _rowReads: [nodes, layout]
+    on_RowReadsChanged: Qt.callLater(_tellRows)
+    function _tellRows() {
+        if (!editor || !layout || typeof editor.measuredRows !== "function")
+            return
+        var tell = {}
+        var any = false
+        for (var id in nodes) {
+            var n = nodes[id]
+            if (n.kind !== "box" && n.kind !== "start")
+                continue
+            var need = Math.max(Values.neededRows(n, layout, _measureValue, ownOf(n)), Values.ownRows(n))
+            var have = Values.givenRows(n) || Values.ownRows(n)
+            var told = need + "/" + have
+            if (need === have || _toldRows[id] === told)
+                continue
+            _toldRows[id] = told
+            tell[id] = need
+            any = true
+        }
+        if (any)
+            editor.measuredRows(JSON.stringify(tell))
+    }
     // The value part under a world point (wx, wy), or null: {box, key, rect}.
     function valueHit(hit, wx, wy) {
         if (!hit || !hit.node || (hit.kind !== "box" && hit.kind !== "start") || !layout || chips)
             return null
-        return Values.valueAt(hit.node, wx, wy, layout, _measureValue)
+        return Values.valueAt(hit.node, wx, wy, layout, _measureValue, ownOf(hit.node))
     }
     // A value's place in this item's pixels (the in-place editor sits there, in screen pixels,
     // so it follows scroll and zoom); the box's own place for a value it doesn't draw (an empty
@@ -393,7 +425,7 @@ Item {
         var n = nodes[box]
         if (!n || !layout)
             return null
-        var parts = Values.partRects(n, layout, _measureValue)
+        var parts = Values.partRects(n, layout, _measureValue, ownOf(n))
         var r = { x: 0, y: 0, w: layout.box.w, h: layout.box.h }
         for (var i = 0; i < parts.length; i++) {
             if (parts[i].key === key) {

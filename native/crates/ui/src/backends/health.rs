@@ -158,6 +158,9 @@ pub struct Worked {
     /// The row's address (valid while the snapshot is held) -> its line findings (the loop
     /// line, then the box lines, in `CHECKS` order) and the boxes each names.
     loops: HashMap<usize, Vec<(Finding, String)>>,
+    /// The lines of parts no binding reaches (04 S111, L25 a), each on its mode's "in <mode>"
+    /// row: the mode, the finding and the parts it names.
+    modes: Vec<(String, Finding, String)>,
 }
 
 type Found = Arc<Worked>;
@@ -275,18 +278,24 @@ impl HealthResults {
         let source = lock(&self.loops).clone();
         let lines = source.as_ref().map(|s| s.lines()).unwrap_or_default();
         let box_lines = source.map(|s| s.box_lines()).unwrap_or_default();
+        let mut modes: Vec<(String, Finding, String)> = Vec::new();
         let placed = lines
             .iter()
-            .map(|l| (&l.start, &l.names))
+            .map(|l| (Some(&l.start), None, &l.names))
             .zip(core_health::loop_findings(&lines))
             .chain(
                 box_lines
                     .iter()
-                    .map(|l| (&l.start, &l.names))
+                    .map(|l| (l.start(), l.mode(), &l.names))
                     .zip(core_health::box_findings(&box_lines)),
             );
-        for ((start, names), finding) in placed {
-            let Some(row) = snapshot.iter().find(|r| carries(r, start)) else {
+        for ((start, mode, names), finding) in placed {
+            if let Some(mode) = mode {
+                modes.push((mode.to_owned(), finding, names.join(", ")));
+                continue;
+            }
+            let Some(row) = start.and_then(|start| snapshot.iter().find(|r| carries(r, start)))
+            else {
                 continue;
             };
             let on_row = loop_rows.entry(identity(row)).or_default();
@@ -297,6 +306,7 @@ impl HealthResults {
         let worked = Arc::new(Worked {
             by_key,
             loops: loop_rows,
+            modes,
         });
         let mut state = lock(&self.state);
         // A reset while the rules ran (a device came or went) means what they read may be
@@ -307,6 +317,12 @@ impl HealthResults {
             state.found = Arc::clone(&worked);
         }
         worked
+    }
+
+    /// The lines of parts no binding reaches, each with its mode and the parts it names (04
+    /// S111, L25 a): the Health window's "in <mode>" rows, counted in the toolbar's number.
+    pub fn mode_lines(&self) -> Vec<(String, Finding, String)> {
+        self.results().modes.clone()
     }
 
     /// The boxes a loop line names ("" for a row that carries no loop line).
@@ -428,20 +444,65 @@ impl RustHealthBackend {
     fn row_of(&self, row: &WindowRow) -> Option<Arc<SearchRow>> {
         self.snapshots.row(row.handle).ok()
     }
+
+    /// The findings of the "in <mode>" row of `mode` (04 S111, L25 a).
+    fn mode_findings(&self, mode: &str) -> Vec<HealthFinding> {
+        self.results
+            .mode_lines()
+            .into_iter()
+            .filter(|(m, _, _)| m == mode)
+            .map(|(_, f, names)| HealthFinding {
+                detail: names,
+                path: String::new(),
+                check: f.check.to_owned(),
+                why: f.why,
+                fix: f.fix.to_owned(),
+            })
+            .collect()
+    }
+}
+
+/// The Health window's row of a mode's parts no binding reaches (04 S111, L25 a).
+pub fn mode_row_label(mode: &str) -> String {
+    format!("in {mode}")
 }
 
 impl HealthBackend for RustHealthBackend {
     fn rows(&self) -> Vec<Arc<WindowRow>> {
-        self.snapshots
+        let mut rows: Vec<Arc<WindowRow>> = self
+            .snapshots
             .rows(&self.index)
             .into_iter()
             .map(|row| self.with_loop_boxes(row))
-            .collect()
+            .collect();
+        // 04 S111 (L25 a): a row for each mode with parts no binding reaches, "in <mode>", under
+        // the open profile.
+        let open = rows.iter().find(|r| r.source == "open").cloned();
+        for (mode, _, _) in self.results.mode_lines() {
+            rows.push(Arc::new(WindowRow {
+                source: "open".to_owned(),
+                source_name: open
+                    .as_ref()
+                    .map(|r| r.source_name.clone())
+                    .unwrap_or_default(),
+                source_path: open
+                    .as_ref()
+                    .map(|r| r.source_path.clone())
+                    .unwrap_or_default(),
+                input_label: mode_row_label(&mode),
+                mode,
+                mode_line: true,
+                handle: -1,
+                ..WindowRow::default()
+            }));
+        }
+        rows
     }
 
     fn findings(&self, rows: &[Arc<WindowRow>]) -> Vec<Vec<HealthFinding>> {
         rows.iter()
             .map(|row| match self.row_of(row) {
+                _ if row.mode_line => self.mode_findings(&row.mode),
                 Some(found) => self
                     .results
                     .findings(&found)
@@ -488,20 +549,28 @@ impl HealthBackend for RustHealthBackend {
 
     fn counts(&self, rows: &[Arc<WindowRow>]) -> Option<BTreeMap<String, i64>> {
         let mut found = Vec::with_capacity(rows.len());
+        let mut on_modes: Vec<HealthFinding> = Vec::new();
         for row in rows {
+            if row.mode_line {
+                on_modes.extend(self.mode_findings(&row.mode));
+                continue;
+            }
             let Some(own) = self.row_of(row) else {
                 log::debug!(target: "system", "Health: no counts");
                 return None;
             };
             found.push(own);
         }
-        Some(
-            self.results
-                .counts(&found)
-                .into_iter()
-                .map(|(check, n)| (check.to_owned(), n))
-                .collect(),
-        )
+        let mut counts: BTreeMap<String, i64> = self
+            .results
+            .counts(&found)
+            .into_iter()
+            .map(|(check, n)| (check.to_owned(), n))
+            .collect();
+        for finding in on_modes {
+            *counts.entry(finding.check).or_default() += 1;
+        }
+        Some(counts)
     }
 
     fn set_clipboard(&self, text: &str) {

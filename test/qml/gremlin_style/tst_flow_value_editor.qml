@@ -499,7 +499,8 @@ TestCase {
         var hit = Values.valueAt(node, 100 + first.x + 3, 40 + first.y + 5, layout, fixed)
         compare(hit.key, "target")
         compare(hit.box, "b1")
-        var dot = rects[1]
+        // A joining word (16 S371: the one at a wrapped line's break goes, so it is found by kind).
+        var dot = rects.filter(function(r) { return !r.editable })[0]
         compare(Values.valueAt(node, 100 + dot.x + 2, 40 + dot.y + 5, layout, fixed), null)
         // Away from every value (a double-click there opens the settings window).
         compare(Values.valueAt(node, 100 + 150, 40 + 80, layout, fixed), null)

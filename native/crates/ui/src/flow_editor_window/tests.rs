@@ -1415,6 +1415,7 @@ fn one_name_for_a_control_everywhere() {
                 run: FlowRunState::default(),
                 values: Default::default(),
                 text: Default::default(),
+                wraps: Default::default(),
             }
             .facts(),
             logical,

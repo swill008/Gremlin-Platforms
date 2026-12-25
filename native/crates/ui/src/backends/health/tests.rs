@@ -599,3 +599,44 @@ fn the_row_carrying_a_loop_line_shows_the_loops_boxes_in_its_action_column() {
         .count();
     assert_eq!(others, 1, "only the carrying row changes");
 }
+
+/// A loop source that answers one box line.
+struct OneBoxLine(BoxLine);
+
+impl LoopSource for OneBoxLine {
+    fn lines(&self) -> Vec<gremlin_core::health::loops::LoopLine> {
+        Vec::new()
+    }
+    fn box_lines(&self) -> Vec<BoxLine> {
+        vec![self.0.clone()]
+    }
+}
+
+/// 04 S111 (to-do 272 L25 a, the user: "approved"): a line of parts no binding reaches is one
+/// "in <mode>" row of the open profile, with the Unfinished and loose parts finding (its words
+/// and the parts it names), counted with the rest. Fails on the old code: the line had no row
+/// to sit on, so the window listed nothing and counted nothing.
+#[test]
+fn parts_no_binding_reaches_are_an_in_mode_row() {
+    let m = made(false);
+    m.results.set_loops(Arc::new(OneBoxLine(BoxLine {
+        check: boxes::UNFINISHED,
+        at: boxes::LineAt::Mode("Default".to_owned()),
+        boxes: Vec::new(),
+        names: vec!["loose leader c8".to_owned()],
+        missing: Vec::new(),
+        words: vec!["Loose leader: both ends are free, so it carries nothing.".to_owned()],
+    })));
+    let rows = m.backend.rows();
+    let on_mode: Vec<&Arc<WindowRow>> = rows.iter().filter(|r| r.mode_line).collect();
+    assert_eq!(on_mode.len(), 1, "{rows:?}");
+    assert_eq!(on_mode[0].input_label, "in Default");
+    assert_eq!(on_mode[0].source, "open");
+    let found = m.backend.findings(&[Arc::clone(on_mode[0])]);
+    assert_eq!(found[0].len(), 1, "{found:?}");
+    assert_eq!(found[0][0].check, boxes::UNFINISHED);
+    assert!(found[0][0].why.contains("both ends are free"), "{found:?}");
+    assert_eq!(found[0][0].detail, "loose leader c8");
+    let counts = m.backend.counts(&rows).expect("counted");
+    assert_eq!(counts.get(boxes::UNFINISHED), Some(&1), "{counts:?}");
+}

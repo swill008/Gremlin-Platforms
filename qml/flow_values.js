@@ -20,6 +20,7 @@
 
 var FONT = 11           // the size `measure` measures at: today's Box Details
 var MOST_LINES = 3      // the most value lines a box shows (16 S324)
+var WRAP_ROWS = 2       // the most rows one line takes: a longer one ends in "…" (16 S371, L24 a)
 
 // The left edge of the text: today's title x (the pill's radius * 0.6).
 function leftX(layout) {
@@ -43,33 +44,156 @@ function boxValues(node) {
     return (node.binding && node.binding.control && node.binding.control.values) || []
 }
 
+// A control box's own words after its device (L22): `word` ("%1's own", translated) with its
+// mode's name in a mode that inherits from another (chart_json's `modes`), "" in a top-level mode.
+function ownWords(node, modes, word) {
+    var m = node && node.kind !== "box" && modes ? modes[node.mode] : null
+    return m && m.parent ? String(word).replace("%1", m.mode) : ""
+}
+
+// A control box's own line (L21): its device, then its "as" tag, else `own` (ownWords).
+function controlLine(node, own) {
+    var c = node && node.kind !== "box" && node.binding ? node.binding.control : null
+    if (!c)
+        return ""
+    var tag = c.treat_as ? c.treat_as : (own || "")
+    return [c.device_name || "", tag].filter(function(t) { return t !== "" }).join(" · ")
+}
+
+// A text's width at the Box Details size, in chart units, as a part is drawn.
+function _width(text, layout, measure) {
+    return Math.ceil(measure(text) * Sizes.size(layout, "detail") / FONT)
+}
+
+// The room for a row's text: from the left edge to as far from the right one.
+function rowWidth(layout) {
+    return layout.box.w - 2 * leftX(layout)
+}
+
+// The rows a plain line takes (the own line, a settings line): two when it passes the box's
+// edge (16 S371, L24 a), drawn wrapped by its Text.
+function textRows(text, layout, measure) {
+    return _width(String(text || ""), layout, measure) > rowWidth(layout) ? WRAP_ROWS : 1
+}
+
+// The longest head of `text` that ends at a space and fits `room`: its length, or 0.
+function _headFitting(text, room, layout, measure) {
+    for (var k = text.length - 1; k > 0; k--) {
+        if (text.charAt(k) === " " && _width(text.slice(0, k), layout, measure) <= room)
+            return k + 1
+    }
+    return 0
+}
+
+// A value line's parts on rows (16 S371, L24 a): one row when it fits; else what fits stays on
+// the first row, broken at a space or a part's end, and the rest goes on the second, cut at the
+// box's edge when it needs more ("…", the box's tool tip holds the part whole). Each row is a
+// list of pieces {index (the part's), text, whole (the part's own text)}.
+function wrapLine(parts, layout, measure) {
+    var room = rowWidth(layout)
+    var rows = [[]]
+    var x = 0
+    for (var j = 0; j < parts.length; j++) {
+        var p = parts[j]
+        var whole = String(p.text === undefined || p.text === null ? "" : p.text)
+        var w = _width(whole, layout, measure)
+        if (rows.length === WRAP_ROWS || x + w <= room) {
+            rows[rows.length - 1].push({ index: j, text: whole, whole: whole })
+            x += w
+            continue
+        }
+        var rest = whole
+        var k = _headFitting(whole, room - x, layout, measure)
+        if (k > 0) {
+            rows[0].push({ index: j, text: whole.slice(0, k).replace(/\s+$/, ""), whole: whole })
+        } else if (x === 0) {
+            // Its first word alone is wider than the box: it stays, cut at the edge.
+            rows[0].push({ index: j, text: whole, whole: whole })
+            x += w
+            continue
+        }
+        if (k > 0)
+            rest = whole.slice(k)
+        // A joining word (" · ") at the break goes: the new row is the join.
+        rest = p.key ? rest.replace(/^\s+/, "") : rest.replace(/^[\s·]+/, "")
+        var first = rows[0]
+        if (first.length && !parts[first[first.length - 1].index].key
+                && first[first.length - 1].text.replace(/[\s·]/g, "") === "")
+            first.pop()
+        rows.push([])
+        x = 0
+        if (rest !== "") {
+            rows[1].push({ index: j, text: rest, whole: whole })
+            x = _width(rest, layout, measure)
+        }
+    }
+    return rows.filter(function(r, i) { return i === 0 || r.length > 0 })
+}
+
 // The row the first value line takes: an action box's first line is its settings line; a control
 // box keeps today's own line first (3.11), so its value lines follow it (question 5 a, contract
-// section 9: one line per value after today's line; a button with no Note is drawn as today).
-function firstRow(node) {
-    return node && node.kind === "box" ? 0 : 1
+// section 9: one line per value after today's line; a button with no Note is drawn as today);
+// that line takes two rows when it wraps (16 S371).
+function firstRow(node, layout, measure, own) {
+    if (!node || node.kind === "box")
+        return 0
+    return layout && measure ? textRows(controlLine(node, own), layout, measure) : 1
+}
+
+// The rows of a box with one row per line, as Rust counts them before the screen measures
+// (`box_lines.rs`): an action box's lines (one for none), a control box's own line and its value
+// lines.
+function ownRows(node) {
+    var n = Math.min(boxLines(node).length, MOST_LINES)
+    return node && node.kind === "box" ? Math.max(n, 1) : 1 + n
+}
+
+// The rows Rust gave the box once its lines wrapped (chart_json's `rows`), or 0.
+function givenRows(node) {
+    if (!node)
+        return 0
+    if (node.kind === "box")
+        return (node.box && node.box.rows) || 0
+    return (node.binding && node.binding.control && node.binding.control.rows) || 0
+}
+
+// The rows a box's lines take under its title once wrapped at the chosen sizes (16 S371, L24 a):
+// what the canvas tells the editor (`flowEditor.measuredRows`), so the layout gives the box
+// their height and the rows below keep clear of it.
+function neededRows(node, layout, measure, own) {
+    var lines = boxLines(node)
+    if (node && node.kind === "box" && !lines.length)
+        return node.box && node.box.line ? textRows(node.box.line, layout, measure) : 0
+    var n = firstRow(node, layout, measure, own)
+    for (var i = 0; i < Math.min(lines.length, MOST_LINES); i++)
+        n += wrapLine(lines[i] || [], layout, measure).length
+    return n
 }
 
 // The rows the box's text takes under its title: an action box's value lines, or its one
-// settings line (none when it has neither); a control box's own line and its value lines.
-function shownRows(node) {
+// settings line (none when it has neither); a control box's own line and its value lines; more
+// once Rust has the rows its wrapped lines need (givenRows), and with `measure` (and a control
+// box's `own` words) never fewer than they take wrapped (neededRows), so a line is never drawn
+// past the box's bottom edge before Rust has the rows.
+function shownRows(node, layout, measure, own) {
     var n = Math.min(boxLines(node).length, MOST_LINES)
-    if (node && node.kind === "box")
-        return n > 0 ? n : (node.box && node.box.line ? 1 : 0)
-    return 1 + n
+    var rows = node && node.kind === "box" ? (n > 0 ? n : (node.box && node.box.line ? 1 : 0)) : 1 + n
+    rows = Math.max(rows, givenRows(node))
+    if (node && layout && measure)
+        rows = Math.max(rows, neededRows(node, layout, measure, own))
+    return rows
 }
 
 // The height the box's rows need (G6, G10): its title and rows at the chosen sizes with the
-// space round them (flow_text.js boxHeight; a control box's value rows follow its own line).
-// Rust's `box_lines.rs` gives the same figure as the box's `h`; this is the floor under it, so a
-// line can never be drawn past the box's bottom edge.
-function rowsHeight(node, layout) {
-    return Sizes.boxHeight(layout, Math.min(boxLines(node).length, MOST_LINES) + firstRow(node))
+// space round them (flow_text.js boxHeight). Rust's `box_lines.rs` gives the same figure as the
+// box's `h`; this is the floor under it, so a line can never be drawn past the box's bottom edge.
+function rowsHeight(node, layout, measure, own) {
+    return Sizes.boxHeight(layout, shownRows(node, layout, measure, own))
 }
 
 // A box's own height: chart_json's `h` (a box with value lines is taller, 16 S67), else the
 // layout's, and never less than its rows need (rowsHeight).
-function drawnHeight(node, layout) {
+function drawnHeight(node, layout, measure, own) {
     var given = layout.box.h
     if (node && node.h)
         given = node.h
@@ -77,45 +201,52 @@ function drawnHeight(node, layout) {
         given = node.box.h
     else if (node && node.binding && node.binding.control && node.binding.control.h)
         given = node.binding.control.h
-    return Math.max(given, node ? rowsHeight(node, layout) : 0)
+    return Math.max(given, node ? rowsHeight(node, layout, measure, own) : 0)
 }
 
 // The title's top: the text block in the middle of the box (question 70 a).
-function titleY(node, layout) {
-    return Sizes.blockTop(layout, shownRows(node), drawnHeight(node, layout))
+function titleY(node, layout, measure, own) {
+    var rows = shownRows(node, layout, measure, own)
+    return Sizes.blockTop(layout, rows, Math.max(drawnHeight(node, layout), Sizes.boxHeight(layout, rows)))
 }
 
 // The top of row `row` under the title (0: the first; a control box's own line is row 0).
-function rowY(node, layout, row) {
-    return titleY(node, layout) + Sizes.titleH(layout) + 2 + row * Sizes.step(layout)
+function rowY(node, layout, row, measure, own) {
+    return titleY(node, layout, measure, own) + Sizes.titleH(layout) + 2 + row * Sizes.step(layout)
 }
 
 // Every part of every line as a rectangle in the box's own units:
-// {line, index, key, text, x, y, w, h, editable, cantSend, shared, card}. A part that would
-// pass the right edge is cut to it; one that begins past it is left out.
-function partRects(node, layout, measure) {
+// {line, index, key, text, whole, x, y, w, h, editable, cantSend, shared, card}, each line on
+// its rows (wrapLine): a part broken at the row's end is two rectangles of the same key. A part
+// that would pass the right edge is cut to it; one that begins past it is left out. `own` is a
+// control box's own words (ownWords).
+function partRects(node, layout, measure, own) {
     var lines = boxLines(node)
     var out = []
     if (!layout)
         return out
     var edge = layout.box.w - leftX(layout)
-    var row0 = firstRow(node)
-    var scale = Sizes.size(layout, "detail") / FONT
+    var row = firstRow(node, layout, measure, own)
     var rowH = Sizes.rowH(layout)
+    var top = rowY(node, layout, 0, measure, own)
     for (var i = 0; i < lines.length; i++) {
-        var x = leftX(layout)
-        var y = rowY(node, layout, i + row0)
         var parts = lines[i] || []
-        for (var j = 0; j < parts.length; j++) {
-            var p = parts[j]
-            var text = String(p.text === undefined || p.text === null ? "" : p.text)
-            var w = Math.min(Math.ceil(measure(text) * scale), edge - x)
-            if (w <= 0)
-                break
-            out.push({ line: i, index: j, key: p.key || "", text: text, x: x, y: y, w: w, h: rowH,
-                       editable: !!p.key, cantSend: !!p.cant_send, shared: p.shared || null,
-                       card: !!p.card })
-            x += w
+        var rows = wrapLine(parts, layout, measure)
+        for (var r = 0; r < rows.length; r++) {
+            var x = leftX(layout)
+            var y = top + row * Sizes.step(layout)
+            for (var j = 0; j < rows[r].length; j++) {
+                var piece = rows[r][j]
+                var p = parts[piece.index]
+                var w = Math.min(_width(piece.text, layout, measure), edge - x)
+                if (w <= 0)
+                    break
+                out.push({ line: i, index: piece.index, key: p.key || "", text: piece.text, whole: piece.whole,
+                           x: x, y: y, w: w, h: rowH, editable: !!p.key, cantSend: !!p.cant_send,
+                           shared: p.shared || null, card: !!p.card })
+                x += w
+            }
+            row++
         }
     }
     return out
@@ -123,10 +254,10 @@ function partRects(node, layout, measure) {
 
 // The value part under (px, py) in chart units, or null: {box: id, key, rect}. A joining word
 // is not a value. The hit box is two units taller than the text, each way.
-function valueAt(node, px, py, layout, measure) {
+function valueAt(node, px, py, layout, measure, own) {
     if (!node || !layout)
         return null
-    var rects = partRects(node, layout, measure)
+    var rects = partRects(node, layout, measure, own)
     var lx = px - node.x
     var ly = py - node.y
     for (var i = 0; i < rects.length; i++) {

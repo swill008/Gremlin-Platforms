@@ -26,9 +26,10 @@ TestCase {
     }
 
     // A control box s1 with three value lines (Rust's h at the default sizes, 104) and a Map to
-    // vJoy box b2 with its one settings line; `text` is the chart's layout.text (or none).
+    // vJoy box b2 with its one settings line; `text` is the chart's layout.text (or none). The
+    // boxes are 240 wide, so each line fits one row (16 S371: a longer one wraps).
     function chart(text) {
-        var layout = { box: { w: 160, h: 56 }, chip_below: 0.6, zoom: { min: 10, max: 400 } }
+        var layout = { box: { w: 240, h: 56 }, chip_below: 0.6, zoom: { min: 10, max: 400 } }
         if (text)
             layout.text = text
         return JSON.stringify({
@@ -78,6 +79,9 @@ TestCase {
                 function checkInsert(name, onto) { return "" }
                 function insertMenu(box, point) { return "{\"quick\":[],\"groups\":[]}" }
                 function pressFound(device, control) {}
+                // 16 S371 (L24 a): what the canvas told of the rows wrapped lines need.
+                property var told: []
+                function measuredRows(json) { told = told.concat([json]); return "" }
             }
 
             FlowCanvas {
@@ -292,6 +296,36 @@ TestCase {
         verify(line.font.pixelSize < find("flowBoxTitle", control).font.pixelSize)
         verify(String(line.text).indexOf("your control") < 0)
         compare(control.cutWords, "")
+    }
+
+    // 16 S371 (to-do 272 L24 a, the user: "approved"): a control box whose device line is too long
+    // for its box draws it on two rows, its value rows under them and inside the box, and the
+    // canvas tells the editor the rows the box needs (5 against Rust's 4), so the layout makes
+    // it taller; a line needing more than two rows is cut on the second and whole in the tool
+    // tip. Fails on the old code: the line was one row cut at the edge and nothing was told.
+    function test_a_line_too_long_for_its_box_wraps_onto_a_second_row() {
+        win = createTemporaryObject(canvasHarness, testCase)
+        verify(win !== null)
+        var c = JSON.parse(chart(null))
+        c.bindings[0].control.device_name = "VKBSim Gladiator NXT EVO SEM THQ FSM.GA Premium Left"
+        c.boxes[0].line = "vJoy 2 · X Axis · a very long setting that goes on and on and on, "
+                       + "and on again and further still, well past what two rows of this box hold, past two rows"
+        win.ed.chartJson = JSON.stringify(c)
+        win.requestActivate()
+        tryVerify(function() { return win.active })
+        tryVerify(function() { return win.ed.told.length > 0 })
+        var told = JSON.parse(win.ed.told[0])
+        compare(told.s1, 5, JSON.stringify(told))
+        var control = find("flowBox:s1")
+        var line = find("flowBoxLine", control)
+        compare(line.lineCount, 2)
+        var first = find("flowValue:treat_as", control)
+        verify(first.parent.y >= line.y + line.height - 0.5, "the value rows follow the two rows")
+        var action = find("flowBox:b2")
+        var cut = find("flowBoxLine", action)
+        compare(cut.lineCount, 2)
+        verify(cut.truncated, "more than two rows' worth ends in an ellipsis")
+        verify(action.cutWords.indexOf("past two rows") >= 0, action.cutWords)
     }
 
     function menu(name) {
