@@ -73,7 +73,7 @@ mod tests_unbound;
 #[cfg(test)]
 mod tests_values;
 mod text_sizes; // G10: Options › Text Size, and the Options menu's settings
-mod unbound; // the one definition of unbound, Show Unbound Items (69 a)
+mod unbound; // what is unbound: Show Unbound Items, the Setup group, Show on Map (69 a, 70 a)
 mod values;
 mod wraps; // 16 S371 (L24 a): the rows the screen measured each box's wrapped lines to need
 

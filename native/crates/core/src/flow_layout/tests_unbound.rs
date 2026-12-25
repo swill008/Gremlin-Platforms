@@ -183,6 +183,10 @@ fn an_unbound_flow_is_drawn_left_to_right_from_its_head() {
 #[test]
 fn the_view_of_one_control_keeps_every_free_control_box_only_with_the_option() {
     let chart = Chart::new();
-    assert!(chart.one_control(true).free.keys().any(|id| id.contains(OTHER)));
+    assert!(chart
+        .one_control(true)
+        .free
+        .keys()
+        .any(|id| id.contains(OTHER)));
     assert!(chart.one_control(false).free.is_empty());
 }

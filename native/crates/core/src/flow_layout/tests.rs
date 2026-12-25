@@ -533,7 +533,10 @@ fn the_view_of_one_control_shows_a_box_in_no_binding_nothing_reaches() {
         control: "button 1".to_owned(),
     };
     let off = lay_out(&chart.input(shown.clone()));
-    assert!(!off.places.contains_key("mine"), "69 a: off, only its paths");
+    assert!(
+        !off.places.contains_key("mine"),
+        "69 a: off, only its paths"
+    );
     let one = lay_out(&LayoutInput {
         unbound: true,
         ..chart.input(shown)

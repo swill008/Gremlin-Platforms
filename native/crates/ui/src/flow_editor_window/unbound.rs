@@ -206,4 +206,3 @@ enum Found {
     /// An unbound free control box's device, control text and mode.
     Control(String, String, String),
 }
-

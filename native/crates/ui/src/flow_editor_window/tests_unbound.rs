@@ -28,7 +28,9 @@ fn env() -> Arc<Env> {
         format!(r#"<action id="{id}" type="map-to-vjoy">{connect}</action>"#)
     };
     let wait = |id: &str, to: &str| {
-        format!(r#"<action id="{id}" type="wait"><connect id="{id}-{to}" point="out" to="{to}"/></action>"#)
+        format!(
+            r#"<action id="{id}" type="wait"><connect id="{id}-{to}" point="out" to="{to}"/></action>"#
+        )
     };
     let extra = [
         r#"<action id="lone" type="map-to-vjoy"><lane mode="Combat"/></action>"#.to_owned(),
