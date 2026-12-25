@@ -14,6 +14,7 @@ import Gremlin.Style
 import "../../../qml"
 import "../../../qml/confirm.js" as Confirm
 import "../../../qml/flow_hit.js" as Hit
+import "../../../qml/flow_value_actions.js" as ValueActions
 import "../../../qml/flow_values.js" as Values
 import "../../../qml/treat_as.js" as TreatAs
 
@@ -583,5 +584,32 @@ TestCase {
         compare(h.boxes.ok(), "This input was changed while its action editor was open.")
         compare(h.boxes.isOpen, true)
         compare(h.boxes.errorText.text, "This input was changed while its action editor was open.")
+    }
+
+    // ---- flowEditor.box.value.check, the declared action (contract 4) ------------------------
+
+    // The action's run over a window whose FlowEditor answers valueCheck with `answer`.
+    function checkRun(answer, args) {
+        var w = { editor: { running: false,
+                            boxNamed: function(name) { return JSON.stringify({ box: name }) },
+                            valueCheck: function(box, key, text) { return answer } } }
+        var found = ValueActions.list(w).filter(function(s) { return s.id === "flowEditor.box.value.check" })
+        compare(found.length, 1)
+        return found[0].run(args)
+    }
+
+    // A key the box lacks is the program's {error, code} (values.rs value_named, bad_args naming
+    // the box's keys), answered as is like every action's (contract 4; Commands.trigger gives a
+    // run's {error, code} to action.run as the call's error). Failed before: the action read any
+    // JSON object as no refusal and answered {ok: true}.
+    function test_a_value_check_of_a_key_the_box_lacks_answers_the_programs_error() {
+        var bad = JSON.stringify({ error: "Send OSC has no value nope. Its values are address, target and max.",
+                                   code: "bad_args" })
+        // As JSON text, so a failure shows the answer itself.
+        function shown(answer, args) { return JSON.stringify(checkRun(answer, args)) }
+        compare(shown(bad, { box: "b1", value: "nope", text: "2" }), bad)
+        compare(shown("", { box: "b1", value: "max", text: "2" }), JSON.stringify({ ok: true }))
+        compare(shown("Give a number.", { box: "b1", value: "max", text: "x" }),
+                JSON.stringify({ ok: false, reason: "Give a number." }))
     }
 }

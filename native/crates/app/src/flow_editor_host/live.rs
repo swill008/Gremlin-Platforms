@@ -76,7 +76,22 @@ pub(crate) fn program_sinks() -> &'static Sinks {
 /// The engine: the Run was paused or resumed (`Engine::after`, beside the main window's
 /// `on_activity_changed`). Every open Binding Flow Editor hears it (16 S75).
 pub(crate) fn run_state_changed() {
+    #[cfg(test)]
+    CALLS_HERE.with(|calls| calls.set(calls.get() + 1));
     PROGRAM_SINKS.run_state_changed();
+}
+
+#[cfg(test)]
+thread_local! {
+    /// How often [`run_state_changed`] ran on this thread: a test's own count, which tests running
+    /// at the same time on other threads (a Pause there tells every open window) can't change.
+    static CALLS_HERE: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+/// How often [`run_state_changed`] ran on this test's thread.
+#[cfg(test)]
+pub(crate) fn run_state_changed_calls_here() -> usize {
+    CALLS_HERE.with(std::cell::Cell::get)
 }
 
 /// The observers the open windows add: the Run's (`observers()`), or a list of its own in tests;

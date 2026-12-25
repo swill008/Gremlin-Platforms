@@ -1133,6 +1133,73 @@ fn wait_until_polls_a_call_that_reads_with_an_argument() {
     let _ = std::fs::remove_dir_all(dir);
 }
 
+type MainJob = Box<dyn FnOnce() + Send>;
+
+/// A main thread of the test's own: posted jobs run there in order, as on Qt's main thread.
+struct OwnMain(std::sync::Mutex<std::sync::mpsc::Sender<MainJob>>);
+
+impl OwnMain {
+    fn start() -> Arc<Self> {
+        let (post, jobs) = std::sync::mpsc::channel::<MainJob>();
+        // Ends when the last sender goes (the API's main runner, with the API).
+        gremlin_core::threads::start(
+            "ctl test main",
+            move || jobs.iter().for_each(|job| job()),
+            None,
+        )
+        .unwrap();
+        Arc::new(Self(std::sync::Mutex::new(post)))
+    }
+}
+
+impl MainThread for OwnMain {
+    fn is_main(&self) -> bool {
+        false
+    }
+    fn post(&self, job: MainJob) {
+        let _ = gremlin_core::sync::lock(&self.0).send(job);
+    }
+}
+
+// 13 S59, S63: a wait that runs out answers `timeout` naming what it last read; `state` is a
+// read on the main thread. Fails on the old code: after the last pause the loop polled once more
+// with no time left, a main-thread read can't hop in no time, and the text named that poll's own
+// time-out ("t.main_read took over 0 s and wasn't done.") instead of the value read.
+#[test]
+fn a_wait_that_runs_out_names_what_a_main_thread_read_last_gave() {
+    let dir = temp_dir("waitmainread");
+    let (api, _) = batch_api(&dir, None, Vec::new(), false);
+    let main = OwnMain::start();
+    // As set_qt_main_runner, over the test's main thread.
+    api.set_main_runner(Box::new(move |name, handler, args, left| {
+        crate::shell::window_calls::hop(main.as_ref(), left, move || handler(&args)).unwrap_or_else(
+            |started| Err(gremlin_core::control::timeout_error(name, left, started)),
+        )
+    }));
+    api.register(
+        "t.main_read",
+        CallSpec::new("Reads on the main thread.")
+            .main_thread()
+            .reads(),
+        Arc::new(|_| Ok(json!({"health": 1}))),
+    );
+    let got = api.dispatch(
+        "wait.until",
+        Some(&json!({
+            "what": "t.main_read",
+            "field": "health",
+            "not_equals": 1,
+            "timeout_s": 0.3,
+        })),
+    );
+    assert_eq!(got["code"], "timeout", "{got}");
+    assert_eq!(
+        got["error"], "wait.until: 't.main_read' didn't meet the condition within 0.3 s (last: 1).",
+        "{got}"
+    );
+    let _ = std::fs::remove_dir_all(dir);
+}
+
 // Fails on the old code: wait.idle, the `wait: true` flag and api.batch didn't exist.
 #[test]
 fn wait_idle_the_wait_flag_and_the_batch() {

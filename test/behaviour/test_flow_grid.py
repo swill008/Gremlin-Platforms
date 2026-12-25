@@ -1,4 +1,3 @@
-
 # SPDX-License-Identifier: GPL-3.0-only
 
 """The Binding Flow Editor's grid, snap and ruler guides, end to end (GRID-E2E;
@@ -46,6 +45,7 @@ from __future__ import annotations
 import json
 import re
 import time
+import xml.etree.ElementTree as ElementTree
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
@@ -297,6 +297,31 @@ def unsaved(program: Program) -> bool:
     return bool(need(program, "profile.state")["unsaved"])
 
 
+def without_places(data: bytes) -> bytes:
+    """The profile text with every `<place>` removed, at any depth, in a compact form
+    with no layout white space: the program's own rule for comparing profiles
+    with places left out (core `flow::places::strip_places` /
+    `strip_places_text`; History, diff and Compare skip places, 16 S97, S98). The
+    world plane writes each item's first layout place at the next save ("laid out
+    once, it stays there", 16 S99), which is not a grid setting."""
+    root = ElementTree.fromstring(data)
+
+    def strip(element: ElementTree.Element) -> None:
+        for child in list(element):
+            if child.tag == "place":
+                element.remove(child)
+            else:
+                strip(child)
+        for node in element.iter():
+            if node.text is not None and not node.text.strip():
+                node.text = None
+            if node.tail is not None and not node.tail.strip():
+                node.tail = None
+
+    strip(root)
+    return ElementTree.tostring(root)
+
+
 def history_count(program: Program) -> int:
     return len(need(program, "history.list", limit=500)["entries"])
 
@@ -393,9 +418,10 @@ def test_the_settings_are_program_wide_and_leave_the_profile_unchanged(
 ) -> None:
     """16 S59 ("the same for every profile, kept with the editor's view"), 13
     S169 ("none changes the profile"): setting all five rows does not mark the
-    profile changed and does not touch its file or its text; another profile
-    opened in a closed and reopened editor shows the same settings. Fails on a
-    build without the feature: no row to set."""
+    profile changed and does not touch its text, and its saved file is the same
+    once places are left out (the next save writes the first layout places, 16
+    S99); another profile opened in a closed and reopened editor shows the same
+    settings. Fails on a build without the feature: no row to set."""
     title = open_editor(ui)
     before = xml(program)
     file_before = rig.path.read_bytes()
@@ -416,7 +442,13 @@ def test_the_settings_are_program_wide_and_leave_the_profile_unchanged(
     assert unsaved(program) is False, "a grid setting marked the profile changed"
     assert xml(program) == before, "a grid setting changed the profile's text"
     need(program, "profile.save")
-    assert rig.path.read_bytes() == file_before, "saving wrote a grid setting"
+    # Places left out: the save writes the world plane's first layout places (16 S99),
+    # here the binding's `<place x="24" y="40"/>` (the PC's red at byte 387, pf9/t9g).
+    saved = rig.path.read_bytes()
+    assert without_places(saved) == without_places(file_before), (
+        "saving wrote a grid setting"
+    )
+    assert not re.search(rb"grid|snap", saved, re.IGNORECASE), "a grid word in the file"
     assert history_count(program) == entries
 
     # Another profile, the editor closed and opened again: the same settings.
@@ -457,16 +489,39 @@ def test_a_dragged_box_ends_on_the_nearest_grid_line(
             lambda found: any(i.get("name") == f"flowBox:{box['id']}" for i in found),
             "the box",
         )
+        items = wtools.read(ui, title)
         item = wtools.first(item, f"flowBox:{box['id']}")
-        view = wtools.first(wtools.read(ui, title), "flowCanvasView")
+        view = wtools.first(items, "flowCanvasView")
         shown = min(item["x"] + item["width"], view["x"] + view["width"])
-        grab = [(item["x"] + shown) // 2, item["y"] + item["height"] // 2]
+        # Grab the box by its title, not its middle: the middle is its value line, and a
+        # press on a value opens it in place (16 S83), which then covers the next press
+        # (the PC's red on pf9/t9g, "Editing: Map to vJoy · Output": the third drag
+        # never reached the box).
+        heads = [
+            i
+            for i in items
+            if i.get("name") == "flowBoxTitle"
+            and item["x"] <= i["x"] < item["x"] + item["width"]
+            and item["y"] <= i["y"] < item["y"] + item["height"]
+        ]
+        assert heads, "the box's title"
+        grab = [(item["x"] + shown) // 2, heads[0]["y"] + heads[0]["height"] // 2]
         end = [grab[0] + dx, grab[1] + dy]
         assert view["x"] < end[0] < view["x"] + view["width"] - 20, (end, view)
         assert view["y"] < end[1] < view["y"] + view["height"] - 20, (end, view)
         wtools.drag(ui, title, grab, end)
         got = box_place(ui, title, str(box["id"]))
         assert got is not None
+        now = [
+            i.get("text")
+            for i in wtools.read(ui, title)
+            if i.get("name") == "flowStatusNow"
+        ]
+        assert now, "no flowStatusNow in the read, so a value left open can't be seen"
+        assert not any(str(t).startswith("Editing:") for t in now), (
+            "a value opened",
+            now,
+        )
         return {"x": int(got["x"]), "y": int(got["y"])}
 
     def delta(at: int, past: int, size: int) -> int:
