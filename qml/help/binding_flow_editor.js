@@ -462,7 +462,7 @@ function topics() {
                     "Inserting a flow asks first only when it needs a choice. Then the box <b>Before you insert \"&lt;name&gt;\"</b> opens.",
                     "It opens for a vJoy device this PC doesn't have. It also opens for an output another action of the profile already sends to: the same vJoy button, axis or hat, in any mode.",
                     "It opens too for a mode the flow tests that the profile doesn't have. The same goes for a Logical Device input, OSC input or OSC target the profile doesn't have. Otherwise the flow goes in at once.",
-                    "For a vJoy, choose where its actions go in <b>Send them to</b>. This PC's vJoys that neither the profile nor the flow uses come first.",
+                    "For a vJoy this PC doesn't have, or one already in use, choose where its actions go in <b>Send them to</b>. Its list shows this PC's vJoys, the ones neither the profile nor the flow uses first.",
                     "Inserting only adds, and one Undo takes the whole insert back. A plain action never opens the box."
                 ]),
             related: ["options-profile-add-action-menu", "device-bindings-actions-right-click", "binding-flow-editor-connections"]
