@@ -312,9 +312,9 @@ function topics() {
                     "Choose <b>Tidy Selection</b> to line up only the selected boxes in rows, from where they are now.",
                     "Use the Align and Distribute commands on the <b>Arrange</b> menu to line boxes up.",
                     "Zoom with <b>View › Zoom In</b> and <b>Zoom Out</b>, from 10% to 400%. <b>Zoom to Fit</b> shows everything.",
-                    "The mouse wheel zooms at the pointer, as in the Device Mapping Editor. <b>Shift+wheel</b> scrolls across. <b>Ctrl+wheel</b> scrolls up and down.",
+                    "The mouse wheel zooms at the pointer, as in the Device Mapping Editor: the spot under the pointer stays under it. <b>Shift+wheel</b> scrolls across. <b>Ctrl+wheel</b> scrolls up and down.",
                     "To pan, drag with the middle mouse button anywhere, or hold <b>Space</b> and drag with the left button. The pointer is a hand while you pan.",
-                    "The chart reaches past the outermost box on every side. You can drag a box into empty space, above and left of where the rows start too."
+                    "The chart has no scroll bars. You can pan past the outermost box on every side, until only a fifth of the view still shows the chart. You can drag a box into empty space."
                 ])
                 + _good([
                     "A box's place is saved on the box in the profile. It travels with the binding in an export, a Device Library configuration, a restore and a Device Pack.",
@@ -463,11 +463,10 @@ function topics() {
                     "Options › Actions › Add Action Menu keeps ordering and hiding the actions here, in the <b>Insert</b> menus and in the row menu's <b>Insert</b>.",
                     "The panel can be pinned and folded like the Device Mapping Editor's panels, and it remembers its width.",
                     "While the profile is running, the rows are grayed.",
-                    "Inserting a flow asks first only when it needs a choice. Then the box <b>Before you insert \"&lt;name&gt;\"</b> opens.",
-                    "It opens for a vJoy device this PC doesn't have. It also opens for an output another action of the profile already sends to: the same vJoy button, axis or hat, in any mode.",
-                    "It opens too for a mode the flow tests that the profile doesn't have. The same goes for a Logical Device input, OSC input or OSC target the profile doesn't have. Otherwise the flow goes in at once.",
-                    "For a vJoy this PC doesn't have, or one already in use, choose where its actions go in <b>Send them to</b>. Its list shows this PC's vJoys, the ones neither the profile nor the flow uses first.",
-                    "Inserting only adds, and one Undo takes the whole insert back. A plain action never opens the box."
+                    "Inserting a flow needs no question. It goes in at once, wherever you drop it or however you choose Insert.",
+                    "A mode the flow tests that the profile doesn't have is made, under Default. So is a Logical Device input, OSC input or OSC target the flow names and the profile doesn't have.",
+                    "A vJoy this PC doesn't have is replaced by one of this PC's vJoys, the ones neither the profile nor the flow uses first. An output another action of the profile already sends to keeps the flow's own vJoy.",
+                    "Inserting only adds, and one Undo takes the whole insert back, with the modes and inputs it made."
                 ]),
             related: ["options-profile-add-action-menu", "device-bindings-actions-right-click", "binding-flow-editor-connections"]
         },
