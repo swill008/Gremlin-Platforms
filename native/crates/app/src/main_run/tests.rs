@@ -452,10 +452,11 @@ fn the_window_events_hand_a_load_profile_to_the_backends_run_profile() {
 
 /// The lead (2026-12-24): the engine's pause change (`on_activity_changed`, Pause, Resume or
 /// Run pressed while paused) tells the window's footer and every open Binding Flow Editor
-/// (`flow_editor_host::live::run_state_changed`), so its Pause gates follow at once. Fails on
-/// ad38974aa: only the window was told.
+/// (`flow_editor_host::live::run_state_changed`), so its Pause gates follow at once. The engine
+/// (`Engine::after`) sends that news, once; the window's handler only updates the footer (a
+/// second send there made an open editor hear each change twice).
 #[test]
-fn a_pause_change_tells_the_window_and_every_open_flow_editor() {
+fn a_pause_change_tells_the_window_and_leaves_the_editor_news_to_the_engine() {
     let w = World::new("activity");
     let events = WindowEvents {
         modes: crate::mode_manager::tests::manager("main-run-activity"),
@@ -466,18 +467,15 @@ fn a_pause_change_tells_the_window_and_every_open_flow_editor() {
         run_watch: Arc::new(|| {}),
         shown_name: Arc::new(|_, name| name.to_owned()),
     };
-    let editor = crate::flow_editor_host::live::RunChanges::open();
-    let before = editor.count();
     let calls = crate::flow_editor_host::live::run_state_changed_calls_here();
     events.on_activity_changed();
     assert_eq!(w.heard(), ["activity_changed []"]);
-    // Exact, on this thread: a Pause in a test running at the same time can't stand in for it.
+    // Exact, on this thread: the window's handler sends no run-state news of its own.
     assert_eq!(
         crate::flow_editor_host::live::run_state_changed_calls_here(),
-        calls + 1,
-        "on_activity_changed didn't call run_state_changed"
+        calls,
+        "on_activity_changed sent run-state news the engine already sends"
     );
-    assert!(editor.count() > before, "the open editor wasn't told");
 }
 
 /// The live device states are told after every Run start and stop (the old program: `control.runStarted`

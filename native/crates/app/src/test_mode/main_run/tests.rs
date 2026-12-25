@@ -418,11 +418,17 @@ fn run_pressed_while_paused_tells_the_window_it_runs_unpaused() {
     w.engine.send_input(&args).unwrap();
     assert!(w.engine.run_paused());
     w.heard();
+    let sent = w.engine.run_state_calls_on_input();
     w.engine
         .run_snapshot(PAUSE_PROFILE.to_owned(), None, "Default".to_owned())
         .unwrap();
     assert!(w.engine.wait_input(WAIT));
     assert!(!w.engine.run_paused());
+    assert_eq!(
+        w.engine.run_state_calls_on_input() - sent,
+        1,
+        "Run pressed while paused: one run-state news from the engine"
+    );
     let heard = w.heard();
     assert!(heard.iter().any(|h| h == "activity"), "{heard:?}");
     w.engine.run_stop().unwrap();

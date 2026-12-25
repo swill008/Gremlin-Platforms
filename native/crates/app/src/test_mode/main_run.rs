@@ -257,6 +257,7 @@ impl Engine {
             // Run pressed while paused runs unpaused: the window, the tray and an open Binding
             // Flow Editor follow it as they follow a Resume (01 S64, 16 S75).
             self.tell(|events| events.on_activity_changed());
+            crate::flow_editor_host::live::run_state_changed();
         }
         let error = match started {
             Ok(()) => String::new(),

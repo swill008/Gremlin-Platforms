@@ -21,7 +21,8 @@ impl Engine {
             // `EventHandler.is_active` -> `Backend.activityChanged`: the footer reads
             // "(Paused)" again.
             self.tell(|events| events.on_activity_changed());
-            // An open Binding Flow Editor draws its Pause gates again (16 S75).
+            // An open Binding Flow Editor draws its Pause gates again (16 S75): the engine is the
+            // only sender, so a Run with a window and test mode both send it once.
             crate::flow_editor_host::live::run_state_changed();
         }
         if running && !mode_changes.is_empty() {
