@@ -15,6 +15,7 @@ import QtTest
 import Gremlin.Style
 import "../../../qml"
 import "../../../qml/flow_cull.js" as Cull
+import "../../../qml/flow_leaders.js" as Leaders
 import "../../../qml/flow_central.js" as Central
 
 TestCase {
@@ -75,11 +76,11 @@ TestCase {
             boxes.push({ id: "m" + k, kind: "map-to-vjoy", name: "Map to vJoy", line: "", mode: 0, binding: "s" + k,
                          place: { x: 624 + shift, y: 40 + 80 * (k - 1) }, placed: false,
                          keeps_running_while_paused: false, points: [] })
-            connections.push({ id: "c" + k, from: "s" + k, point: "", to: "m" + k, order: 0, loop_back: false })
+            connections.push({ id: "c" + k, from: { box: "s" + k, point: "" }, to: { box: "m" + k }, loose: false, order: 0, loop_back: false })
         }
         return { layout: layout, bounds: { x: 0, y: 0, w: 1300, h: 540 },
                  modes: [{ mode: "Default", parent: "" }], bindings: bindings, central: central,
-                 boxes: boxes, connections: connections }
+                 boxes: boxes, leaders: connections }
     }
 
     // One path while paused (D-8): its own Mode, Claim and Pause gates.
@@ -96,7 +97,7 @@ TestCase {
                  bindings: [{ mode: 0, tag: "", start: "s9", n: 0, placed: false,
                               control: { device: "dev", device_name: "T.16000M", control: "button 9", label: "Button 9" },
                               place: { x: 24, y: 40 }, gates: gates, gate_places: places }],
-                 boxes: [], connections: [] }
+                 boxes: [], leaders: [] }
     }
 
     Component {
@@ -107,7 +108,7 @@ TestCase {
             height: 620
             visible: true
 
-            property var chart: ({ modes: [], bindings: [], central: [], boxes: [], connections: [],
+            property var chart: ({ modes: [], bindings: [], central: [], boxes: [], leaders: [],
                                    bounds: { x: 0, y: 0, w: 0, h: 0 } })
             property bool chips: false
             property real zoom: 1
@@ -119,6 +120,9 @@ TestCase {
             property var boxLit: ({})
             readonly property var nodes: Cull.nodes(chart)
             readonly property var made: Cull.visible(chart, nodes, { x: 0, y: 0, w: 3000, h: 3000 }, testCase.layout, chips)
+            // The leaders as the canvas draws them (flow_leaders.js lines()).
+            readonly property var lines: Leaders.lines(made.leaders, nodes, testCase.layout,
+                                                       Leaders.rounder(chart, testCase.layout, chips), null, null)
             property alias content: _content
 
             Item {
@@ -135,12 +139,12 @@ TestCase {
                     }
                 }
                 Repeater {
-                    model: _win.made.connections
+                    model: _win.lines
                     delegate: FlowConnection {
                         required property var modelData
                         connectionId: modelData.id
                         pts: modelData.pts
-                        selected: _win.hoverStart === modelData.c.from
+                        selected: _win.hoverStart === modelData.l.from.box
                         chip: _win.chips
                     }
                 }
@@ -208,8 +212,8 @@ TestCase {
         var lines = []
         for (var p = 0; p < made.pieces.length; p++)
             lines.push({ what: "piece " + made.pieces[p].start + ":" + made.pieces[p].index, pts: made.pieces[p].pts })
-        for (var c = 0; c < made.connections.length; c++)
-            lines.push({ what: "connection " + made.connections[c].id, pts: made.connections[c].pts })
+        for (var c = 0; c < win.lines.length; c++)
+            lines.push({ what: "leader " + win.lines[c].id, pts: win.lines[c].pts })
         for (var l = 0; l < lines.length; l++) {
             for (var g = 0; g < made.central.length; g++) {
                 for (var i = 1; i < lines[l].pts.length; i++) {
@@ -303,15 +307,15 @@ TestCase {
     function test_a_connection_begins_at_the_last_gate_it_passes() {
         win.chart = chartOf(false)
         var byId = {}
-        for (var i = 0; i < win.made.connections.length; i++)
-            byId[win.made.connections[i].id] = win.made.connections[i]
+        for (var i = 0; i < win.lines.length; i++)
+            byId[win.lines[i].id] = win.lines[i]
         compare(byId.c1.pts[0], { x: 584, y: py(1) })
         compare(byId.c3.pts[0], { x: 384, y: py(3) })
         // Paused: after the Pause gate.
         win.chart = chartOf(true)
         byId = {}
-        for (var j = 0; j < win.made.connections.length; j++)
-            byId[win.made.connections[j].id] = win.made.connections[j]
+        for (var j = 0; j < win.lines.length; j++)
+            byId[win.lines[j].id] = win.lines[j]
         compare(byId.c1.pts[0], { x: 784, y: py(1) })
         compare(byId.c3.pts[0], { x: 784, y: py(3) })
         compare(byId.c1.pts[byId.c1.pts.length - 1], { x: 824, y: 68 })
@@ -322,7 +326,7 @@ TestCase {
     // on the old code: the line ran straight through the Claim gate's place.
     function test_an_xbox_only_path_goes_round_the_claim_box() {
         win.chart = chartOf(false)
-        var c3 = win.made.connections.filter(function(c) { return c.id === "c3" })[0]
+        var c3 = win.lines.filter(function(c) { return c.id === "c3" })[0]
         var claim = win.made.central.filter(function(g) { return g.kind === "claim" })[0]
         for (var i = 1; i < c3.pts.length; i++)
             verify(!enters(c3.pts[i - 1], c3.pts[i], claim), "segment " + i + " enters the Claim box")
@@ -342,7 +346,7 @@ TestCase {
     // Fails on the old code: hitAt knows no point, piece or central box.
     function test_hits_name_the_point_the_piece_and_the_gate() {
         win.chart = chartOf(false)
-        function hit(x, y) { return Cull.hitAt(win.made, layout, 1, x, y) }
+        function hit(x, y) { return Leaders.hitOver(Cull.hitAt(win.made, layout, 1, x, y), win.lines, null, 1, x, y) }
         var p = hit(224, py(3))
         compare(p.kind, "centralPoint")
         compare(p.start, "s3")
@@ -365,10 +369,10 @@ TestCase {
         var onPiece = hit(mid.x, mid.y)
         compare(onPiece.kind, "row")
         compare(onPiece.start, "s2")
-        // A connection stretch is still a connection (a click selects it).
-        var c1 = win.made.connections.filter(function(c) { return c.id === "c1" })[0]
+        // A leader's stretch is still a leader (a click selects it).
+        var c1 = win.lines.filter(function(c) { return c.id === "c1" })[0]
         var seg = c1.pts[c1.pts.length - 1]
-        compare(hit(seg.x - 10, seg.y).kind, "connection")
+        compare(hit(seg.x - 10, seg.y).kind, "leader")
         // Nothing of this is a box: a control's box is still found first.
         compare(hit(24 + 10, 40 + 10).kind, "start")
     }

@@ -43,7 +43,7 @@ TestCase {
             property string undoText: ""
             property string redoText: ""
             property string saveFlowReason: "Select boxes first."
-            property string selectionJson: "{\"boxes\":[],\"connections\":[]}"
+            property string selectionJson: "{\"boxes\":[],\"leaders\":[]}"
             property var focusCalls: []
             function setModeFocus(mode) {
                 focusCalls.push(mode)

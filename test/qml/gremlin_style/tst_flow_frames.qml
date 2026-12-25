@@ -67,7 +67,7 @@ TestCase {
             QtObject {
                 id: _ed
                 property string chartJson: ""
-                property string selectionJson: "{\"boxes\":[],\"connections\":[],\"frames\":[]}"
+                property string selectionJson: "{\"boxes\":[],\"leaders\":[],\"frames\":[]}"
                 property string lightsJson: ""
                 property string foundJson: ""
                 property string setupJson: ""
@@ -117,7 +117,7 @@ TestCase {
             bindings: [],
             central: [],
             boxes: [],
-            connections: [],
+            leaders: [],
             frames: [{ id: "f1", label: "Throttle", rect: { x: 100, y: 80, w: 600, h: 300 },
                        inside: ["s1", "b1"] }]
         })
@@ -149,7 +149,7 @@ TestCase {
                   place: { x: 824, y: 160 }, placed: false,
                   keeps_running_while_paused: false, points: [] }
             ],
-            connections: [{ id: "c1", from: "s1", point: "", to: "b1", order: 0, loop_back: false }],
+            leaders: [{ id: "c1", from: { box: "s1", point: "" }, to: { box: "b1" }, loose: false, order: 0, loop_back: false }],
             frames: [{ id: "f1", label: "Throttle", rect: { x: 10, y: 20, w: 790, h: 100 },
                        inside: ["b1", "s1", "s1/claim", "s1/mode"] }]
         })
@@ -235,7 +235,7 @@ TestCase {
 
     // 16 S342: a selected frame shows its eight resize handles.
     function test_a_selected_frame_shows_eight_handles() {
-        win.ed.selectionJson = "{\"boxes\":[],\"connections\":[],\"frames\":[\"f1\"]}"
+        win.ed.selectionJson = "{\"boxes\":[],\"leaders\":[],\"frames\":[\"f1\"]}"
         var frame = find("flowFrame")
         tryCompare(frame, "selected", true)
         compare(count("flowFrameHandle", frame), 8)
@@ -362,7 +362,7 @@ TestCase {
             layout: layout,
             bounds: { x: -400, y: -300, w: 1600, h: 800 },
             modes: [{ mode: "Default", parent: "" }],
-            bindings: [], central: [], boxes: [], connections: [],
+            bindings: [], central: [], boxes: [], leaders: [],
             frames: [{ id: "f1", label: "Throttle", rect: { x: -350, y: -250, w: 300, h: 200 }, inside: [] }]
         })
         win.canvas.panX = 400
@@ -485,12 +485,12 @@ TestCase {
         function w(running, selection) {
             return { editor: { running: running, selectionJson: JSON.stringify(selection) } }
         }
-        var frame = { boxes: [], connections: [], frames: ["f1"] }
-        var box = { boxes: ["b1"], connections: [], frames: [] }
+        var frame = { boxes: [], leaders: [], frames: ["f1"] }
+        var box = { boxes: ["b1"], leaders: [], frames: [] }
         verify(FlowActions.canDelete(w(true, frame)), "a frame while running")
         verify(FlowActions.canDelete(w(false, frame)), "a frame while stopped")
         verify(!FlowActions.canDelete(w(true, box)), "a box while running stays greyed")
         verify(FlowActions.canDelete(w(false, box)), "a box while stopped")
-        verify(!FlowActions.canDelete(w(true, { boxes: [], connections: [], frames: [] })), "nothing selected")
+        verify(!FlowActions.canDelete(w(true, { boxes: [], leaders: [], frames: [] })), "nothing selected")
     }
 }

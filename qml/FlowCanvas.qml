@@ -12,13 +12,15 @@ import "flow_lights.js" as Lights
 import "flow_values.js" as Values
 import "flow_world.js" as Wld
 import "flow_frames.js" as Frames // FRAMES hook (pf9/frames)
+import "flow_leaders.js" as Leaders
+import "flow_snap.js" as Snap
 
 // Copied from the Device Mapping Editor's world view (rig_coords.js,
 // RigPointerArea.qml, RigGrid.qml) by the user's choice, 2026-12-24
 // (D-16-WORLD-CANVAS): not shared, so the Flow Editor can change on its own.
 //
 // The Binding Flow Editor's canvas (16 S67-S82, S96, S99, S102-S113, S200-S203,
-// S338): the rulers, the boxes, gates and connections on one blank world with
+// S338; leaders L1-L5, L12, L15): the rulers, the boxes, gates and leaders on one blank world with
 // no mode bands (FlowItems.qml; D-16-NO-BANDS), the right-click menu, the wheel, a middle-drag or Space + left-drag
 // that pans, the drags, Esc and Enter; press to find and the live lights are
 // FlowLive.qml's, the tips at the pointer FlowCanvasTips.qml's.
@@ -104,6 +106,13 @@ Item {
     property var _madeFor: null
     readonly property var made: _madeFor ? Cull.visible(chart, nodes, _madeFor, layout, chips) : Cull.nothingMade()
     readonly property var drag: _setDrag || FlowDrag.idle()
+    // The leaders as drawn now (flow_leaders.js lines()): each where its boxes are drawn, an end or
+    // spine being dragged at the pointer. What the hits, a point's name (G6), the chart's reach and
+    // a segment's middle read; FlowItems.qml draws each made leader with lineOf().
+    readonly property var _leaderRound: Leaders.rounder(chart, layout, chips)
+    readonly property var leaderLines: Leaders.lines(made.leaders, nodes, layout, _leaderRound, movedPlace, drag)
+    // The leader under the pointer (L15), drawn brighter; MENUS reads it too. QML-only state.
+    property string hoverLeader: ""
     // The view in chart units of the world: what a Shape is clipped to
     // (flow_cull.js meets()), the grid's window and Insert › Frame's drawing area.
     readonly property var viewRect: ({ x: Wld.fromView(0, zoom, panX), y: Wld.fromView(0, zoom, panY),
@@ -156,7 +165,7 @@ Item {
     // (_measureReach), never bound: a narrower chart can move the view, the
     // view remakes what is made, and the reach reads what is made.
     property real _setReach: 0
-    readonly property var _reachReads: [chart, made, wordRects, foundPaths]
+    readonly property var _reachReads: [chart, made, wordRects, foundPaths, leaderLines]
     on_ReachReadsChanged: Qt.callLater(_measureReach)
     // The zoom the view was last placed for (assigned, never bound).
     property real _zoomWas: 0
@@ -282,7 +291,7 @@ Item {
     }
 
     function _measureReach() {
-        _setReach = Cull.chartRight(chart, made, wordRects, foundPaths, layout)
+        _setReach = Cull.chartRight(chart, made, wordRects, foundPaths, layout, leaderLines)
     }
 
     // The view may go past every edge of the chart, but not so far that the chart is lost: the
@@ -334,7 +343,23 @@ Item {
     // Where an item a drag moves is drawn now (a box, a gate, a chip: D-16-MOVE-ANY).
     // FRAMES hook (pf9/frames): a frame's drag carries what is inside it (16 S342).
     function movedPlace(id, x, y) { return _frames.movedPlace(id, x, y) || FlowDrag.movedPlace(drag, id, x, y) }
-    function isConnectionSelected(id) { return Select.hasConnection(selection, id) }
+    // One leader of chart_json's as drawn now (flow_leaders.js lineOf()), or null.
+    function lineOf(l) { return Leaders.lineOf(l, nodes, layout, movedPlace, _leaderRound, drag) }
+    function isLeaderSelected(id) { return Select.hasLeader(selection, id) }
+    function selectedSpine(id) { return Select.spineOf(selection, id) }
+    // The middle of segment `segment` of leader `id` as drawn (a world point), or null: where
+    // Add Straight Spine and Add Curved Spine put the spine (contract 3, MENUS).
+    function leaderMid(id, segment) {
+        var mid = Leaders.midOf(leaderLines, id, segment)
+        if (mid)
+            return mid
+        var all = Leaders.leadersOf(chart)
+        for (var i = 0; i < all.length; i++) {
+            if (all[i].id === id)
+                return Leaders.midOf([lineOf(all[i])].filter(function(m) { return !!m }), id, segment)
+        }
+        return null
+    }
     function boxLight(id) { return Lights.boxState(shownLights, id) }
     function boxNote(id) { return Lights.boxNote(shownLights, id) }
     function connectionLight(id) { return Lights.connection(shownLights, id) }
@@ -417,14 +442,14 @@ Item {
         _setWords = next
     }
 
-    // The order number on a connection whose point has two or more (16 S81).
-    function numberOf(c) { return Cull.numberOf(nodes, c) }
-    // The name beside that connection's point, which its number sits past.
-    function pointLabelOf(c) { return Cull.pointLabelOf(nodes, c) }
+    // The order number on a leader whose point has two or more (16 S81).
+    function numberOf(l) { return Cull.numberOf(nodes, l) }
+    // The name beside that leader's point, which its number sits past.
+    function pointLabelOf(l) { return Cull.pointLabelOf(nodes, l) }
 
-    // "", "ok" or "refused": a connection drag or a drop over this box.
+    // "", "ok" or "refused": a leader drawn or an end dragged, or a drop, over this box.
     function targetOf(id) {
-        if (drag.kind === "connect" && drag.to === id)
+        if ((drag.kind === "draw" || drag.kind === "end") && drag.to === id)
             return drag.refused !== "" ? "refused" : "ok"
         if (_dropTarget && _dropTarget.ok && _dropTarget.onto === id)
             return "ok"
@@ -433,8 +458,24 @@ Item {
 
     // ---- hits and gestures (chart units; `x, y` of a hit are world places) ---
 
+    // What is under the world point: the leaders' handles and lines over the boxes' hits
+    // (flow_leaders.js hitOver(): point, end handle, spine, box, then leader).
     function hitAt(wx, wy) {
+        return Leaders.hitOver(_baseHit(wx, wy), leaderLines, selection, zoom, wx, wy)
+    }
+
+    // What lies under the world point with no leader counted: what a dragged end or a drawn line
+    // can be let go on.
+    function _baseHit(wx, wy) {
         return Cull.hitAt(made, layout, zoom, wx, wy)
+    }
+
+    // Where a spine or a free end lands (L12): on the grid with Snap to Grid, on the boxes' edges,
+    // their points and the other spines' x and y with Snap to Entities, and on a ruler guide; Ctrl
+    // held skips it (07 S142).
+    function _snapLeader(wx, wy, leader) {
+        return Snap.snapPlace({ x: wx, y: wy }, Leaders.snapTargets(made.nodes, leaderLines, layout, leader),
+                              gridSize, snapOn, snapEntOn, _guides.offHeld, Snap.REACH_PX / zoom, _guides.shown)
     }
 
     function pressAt(wx, wy, add) {
@@ -449,15 +490,23 @@ Item {
     }
 
     function dragTo(wx, wy) {
-        if (drag.kind === "connect") {
-            var s = FlowDrag.pointer(drag, wx, wy)
-            var cand = FlowDrag.candidate(drag, hitAt(wx, wy), layout, chart.modes)
+        if (drag.kind === "draw" || drag.kind === "end") {
+            // A line follows the pointer; over a box's way in (or an out point the other way) that
+            // point is ringed green, red when checkConnection refuses it (16 S79); over empty
+            // chart a free end lands where the snap puts it (L5, L12).
+            var under = _baseHit(wx, wy)
+            var cand = FlowDrag.candidate(drag, under, layout, chart.modes)
+            var at = cand ? { x: wx, y: wy } : _snapLeader(wx, wy, drag.leader || "")
+            var s = FlowDrag.overEmpty(FlowDrag.pointer(drag, at.x, at.y), under.kind === "chart")
             if ((cand ? cand.to : "") !== drag.to || (cand && cand.point !== drag.point)) {
                 var a = FlowDrag.checkArgs(drag, cand)
                 var refused = a && editor ? editor.checkConnection(a[0], a[1], a[2]) : ""
                 s = FlowDrag.over(s, cand, refused)
             }
             _setDrag = s
+        } else if (drag.kind === "spine") {
+            var p = _snapLeader(wx, wy, drag.leader)
+            _setDrag = FlowDrag.pointer(drag, p.x, p.y)
         } else if (drag.kind === "move") {
             // GRID hook (D-16-NO-BANDS): the grabbed item's top left snaps; the selection keeps its shape.
             var at = _guides.snapMove(drag, wx, wy)
@@ -804,11 +853,13 @@ Item {
                 var hit = _canvas.hitAt(w.x, w.y)
                 var path = _canvas.pathHit(hit)
                 _canvas.hoverStart = path.start
-                _tips.hover(hit.kind === "connection" ? _canvas.connectionLight(hit.connection).tip : path.tip,
+                _canvas.hoverLeader = Leaders.leaderOfHit(hit)
+                _tips.hover(hit.kind === "leader" ? _canvas.connectionLight(hit.leader).tip : path.tip,
                             mouse.x, mouse.y)
             }
             onExited: {
                 _canvas.hoverStart = ""
+                _canvas.hoverLeader = ""
                 _tips.leave()
             }
             onReleased: function(mouse) {
@@ -869,14 +920,33 @@ Item {
                 window: _canvas.viewRect
             }
 
-            // The line a connection drag draws, red over a refused target (16 S79).
-            FlowConnection {
+            // The line a draw drag shows (16 S78, L5), red over a refused target (16 S79).
+            FlowLeader {
                 objectName: "flowDragLine"
-                visible: _canvas.drag.kind === "connect"
+                visible: _canvas.drag.kind === "draw" && _canvas.drag.started
                 preview: true
-                refused: _canvas.drag.kind === "connect" && _canvas.drag.refused !== ""
-                pts: _canvas.drag.kind === "connect"
-                     ? [{ x: _canvas.drag.x0, y: _canvas.drag.y0 }, { x: _canvas.drag.x, y: _canvas.drag.y }] : []
+                refused: _canvas.drag.kind === "draw" && _canvas.drag.refused !== ""
+                layout: _canvas.layout
+                zoom: _canvas.zoom
+                pts: Leaders.previewOf(_canvas.drag, _canvas.nodes, _canvas.layout)
+            }
+
+            // The point a drawn line or a dragged end would be let go on, ringed green, red when
+            // refused (L5).
+            Rectangle {
+                objectName: "flowDragTarget"
+                readonly property var ring: (_canvas.drag.kind === "draw" || _canvas.drag.kind === "end")
+                                            && _canvas.drag.to ? _canvas.drag.ring : null
+                readonly property bool refused: !!ring && _canvas.drag.refused !== ""
+                visible: !!ring
+                width: 12 / _canvas.zoom
+                height: width
+                radius: width / 2
+                x: ring ? ring.x - width / 2 : 0
+                y: ring ? ring.y - height / 2 : 0
+                color: "transparent"
+                border.color: refused ? Style.danger : Style.ok
+                border.width: 2 / _canvas.zoom
             }
 
             // The selection band (16 S82).

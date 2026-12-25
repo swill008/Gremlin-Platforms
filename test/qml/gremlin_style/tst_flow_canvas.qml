@@ -40,7 +40,7 @@ TestCase {
             function act(id, args) {
                 calls.push({ id: id, args: args })
                 if (id === "select.box")
-                    _ed.selectionJson = JSON.stringify({ boxes: [args.box], connections: [] })
+                    _ed.selectionJson = JSON.stringify({ boxes: [args.box], leaders: [] })
                 else if (id === "zoom")
                     _ed.zoomPercent = args.percent
                 return ""
@@ -49,7 +49,7 @@ TestCase {
             QtObject {
                 id: _ed
                 property string chartJson: ""
-                property string selectionJson: "{\"boxes\":[],\"connections\":[]}"
+                property string selectionJson: "{\"boxes\":[],\"leaders\":[]}"
                 property string lightsJson: ""
                 property string foundJson: ""
                 property string setupJson: ""
@@ -163,12 +163,12 @@ TestCase {
                   place: { x: 1024, y: 140 }, placed: false, keeps_running_while_paused: false,
                   points: [{ name: "out", label: "", number_shown: false }] }
             ],
-            connections: [
-                { id: "c1", from: "s1", point: "", to: "b1", order: 0, loop_back: false },
-                { id: "c2", from: "b1", point: "short", to: "b2", order: 0, number: 1, loop_back: false },
-                { id: "c3", from: "b1", point: "short", to: "b3", order: 1, number: 2, loop_back: false },
-                { id: "c4", from: "b2", point: "out", to: "b3", order: 0, number: 1, loop_back: false },
-                { id: "c5", from: "b4", point: "out", to: "b2", order: 0, loop_back: true }
+            leaders: [
+                { id: "c1", from: { box: "s1", point: "" }, to: { box: "b1" }, loose: false, order: 0, loop_back: false },
+                { id: "c2", from: { box: "b1", point: "short" }, to: { box: "b2" }, loose: false, order: 0, number: 1, loop_back: false },
+                { id: "c3", from: { box: "b1", point: "short" }, to: { box: "b3" }, loose: false, order: 1, number: 2, loop_back: false },
+                { id: "c4", from: { box: "b2", point: "out" }, to: { box: "b3" }, loose: false, order: 0, number: 1, loop_back: false },
+                { id: "c5", from: { box: "b4", point: "out" }, to: { box: "b2" }, loose: false, order: 0, loop_back: true }
             ]
         })
     }
@@ -191,7 +191,7 @@ TestCase {
         return JSON.stringify({
             layout: layout, bounds: { x: 0, y: 0, w: 800, h: 40 + 80 * 500 },
             modes: [{ mode: "Default", parent: "" }], bindings: bindings, central: [],
-            boxes: boxes, connections: []
+            boxes: boxes, leaders: []
         })
     }
 
@@ -241,12 +241,17 @@ TestCase {
             mouseRelease(m, x1, y1)
     }
 
-    // ---- connections (16 S78-S81) ---------------------------------------------
+    // ---- leaders (16 S78-S81; to-do 272 L5) ---------------------------------------
 
-    function test_a_drag_ending_outside_a_target_makes_no_call() {
+    // L5 (answer 86 a): let go on empty chart, the drawn leader keeps a free input end there.
+    // Fails on the old code: a drag off every target made no call.
+    function test_a_drag_ending_on_empty_chart_draws_a_leader_with_a_free_end() {
         // From the control's out point to empty chart.
         dragPath(184, 68, 500, 300, true)
-        compare(win.calls.length, 0)
+        var draws = callsOf("leader.draw")
+        compare(draws.length, 1)
+        compare(draws[0].args, { from_box: "s1", from_point: "", to_x: 500, to_y: 300 })
+        compare(win.calls.length, 1)
         verify(!find("flowDragLine").visible)
     }
 
@@ -256,48 +261,52 @@ TestCase {
         keyClick(Qt.Key_Escape)
         verify(!find("flowDragLine").visible)
         mouseRelease(mouse(), 900, 68)
-        compare(callsOf("connection.add").length, 0)
+        compare(callsOf("leader.draw").length, 0)
         compare(callsOf("select.none").length, 0)
     }
 
-    function test_a_drag_onto_a_box_runs_connection_add_once() {
+    // One leader.draw with both ends and the let-go place (a refused fit leaves that end free
+    // there, L5 answer 88 a). Fails on the old code: it ran connection.add.
+    function test_a_drag_onto_a_box_runs_leader_draw_once() {
         dragPath(784, 59, 904, 168, true)
-        var adds = callsOf("connection.add")
+        var adds = callsOf("leader.draw")
         compare(adds.length, 1)
-        compare(adds[0].args.from, "b1")
-        compare(adds[0].args.point, "short")
-        compare(adds[0].args.to, "b3")
+        compare(adds[0].args, { from_box: "b1", from_point: "short", to_box: "b3", to_x: 904, to_y: 168 })
         compare(win.ed.checks[win.ed.checks.length - 1], ["b1", "short", "b3"])
     }
 
     function test_a_drag_from_a_boxs_way_in_onto_a_point_connects_it() {
-        // From Map to vJoy's way in back to Tempo, nearest its long point (16 S78).
+        // From Map to vJoy's way in back to Tempo, nearest its long point (16 S78): the let-go
+        // end is the output end.
         dragPath(824, 168, 700, 77, true)
-        var adds = callsOf("connection.add")
+        var adds = callsOf("leader.draw")
         compare(adds.length, 1)
-        compare(adds[0].args, { from: "b1", point: "long", to: "b3" })
+        compare(adds[0].args, { from_box: "b1", from_point: "long", to_box: "b3", from_x: 700, from_y: 77 })
         compare(win.ed.checks[win.ed.checks.length - 1], ["b1", "long", "b3"])
     }
 
-    function test_release_over_a_red_target_runs_connection_add_once_and_makes_no_step() {
+    function test_release_over_a_red_target_runs_leader_draw_once_and_makes_no_step() {
         var sentence = "Not connected: that would make a loop without a Wait box."
         win.ed.refuse = sentence
         dragPath(984, 68, 704, 68, false)
         verify(find("flowDragLine").refused)
         verify(find("flowRefusalTip").visible)
         compare(find("flowRefusalText").text, sentence)
+        // The target point is ringed red (L5).
+        verify(find("flowDragTarget").visible)
+        verify(find("flowDragTarget").refused)
         mouseRelease(mouse(), 704, 68)
-        var adds = callsOf("connection.add")
+        var adds = callsOf("leader.draw")
         compare(adds.length, 1)
-        compare(adds[0].args.from, "b2")
-        compare(adds[0].args.to, "b1")
+        compare(adds[0].args.from_box, "b2")
+        compare(adds[0].args.to_box, "b1")
         verify(!find("flowRefusalTip").visible)
     }
 
     function test_drawing_is_greyed_while_the_profile_is_running() {
         win.ed.running = true
         dragPath(784, 59, 904, 168, true)
-        compare(callsOf("connection.add").length, 0)
+        compare(callsOf("leader.draw").length, 0)
     }
 
     function test_a_number_shows_only_on_a_point_with_two_connections() {
@@ -328,7 +337,7 @@ TestCase {
     }
 
     function test_the_connection_menu_offers_move_earlier_and_later() {
-        var m = win.canvas.menu.modelFor({ kind: "connection", connection: "c2" })
+        var m = win.canvas.menu.modelFor({ kind: "leader", leader: "c2" })
         compare(m.quick.map(function(r) { return r.text }), ["Move Earlier", "Move Later", "Delete"])
         m.quick[0].run()
         m.quick[1].run()
@@ -344,7 +353,7 @@ TestCase {
     function test_move_rows_at_the_ends_stay_greyed_with_the_reason() {
         win.ed.moveWhys = { "c2 earlier": "It is already the first connection.",
                             "s1 later": "It is already the last binding." }
-        var c = win.canvas.menu.modelFor({ kind: "connection", connection: "c2" })
+        var c = win.canvas.menu.modelFor({ kind: "leader", leader: "c2" })
         compare(c.quick[0].text, "Move Earlier")
         compare(c.quick[0].enabled, false)
         compare(c.quick[0].shownOff, true)
@@ -385,7 +394,7 @@ TestCase {
     // is, D-16-WORLD-CANVAS); Rust moves the rest of the selection. Fails on the
     // old code: it sent the drawn place less the box's `origin` (its band's top).
     function test_a_move_of_selected_boxes_is_one_call_on_release() {
-        win.ed.selectionJson = JSON.stringify({ boxes: ["b2", "b3"], connections: [] })
+        win.ed.selectionJson = JSON.stringify({ boxes: ["b2", "b3"], leaders: [] })
         var m = mouse()
         mousePress(m, 880, 50)
         for (var i = 1; i <= 5; i++)
@@ -828,7 +837,7 @@ TestCase {
         var mime = "application/x-gremlin-flow-selection"
         var sd = win.canvas.selectionDrag
         sd.system = false
-        win.ed.selectionJson = JSON.stringify({ boxes: ["b1", "b2"], connections: [] })
+        win.ed.selectionJson = JSON.stringify({ boxes: ["b1", "b2"], leaders: [] })
         var m = mouse()
         mousePress(m, 704, 68)                     // Tempo, selected with Smart Toggle
         mouseMove(m, 720, 80, 0, Qt.LeftButton)
@@ -853,7 +862,7 @@ TestCase {
         verify(!sd.active)
         mouseRelease(mouse(), 600, -10)
         // A box moved inside the chart is a move, not a drag.
-        win.ed.selectionJson = JSON.stringify({ boxes: ["b1", "b2"], connections: [] })
+        win.ed.selectionJson = JSON.stringify({ boxes: ["b1", "b2"], leaders: [] })
         dragPath(704, 68, 740, 100, true)
         verify(!sd.active)
         compare(callsOf("box.move").length, 1)
@@ -1158,13 +1167,13 @@ TestCase {
         compare(win.canvas.menuAt(1180, 100, win.contentItem, 200, 200), false)
         compare(m.opened, false)
         compare(m.openFor({ kind: "chart", x: 1100, y: 100 }, win.contentItem, 200, 200), false)
-        compare(m.openFor({ kind: "connection", connection: "c2" }, win.contentItem, 200, 200), false)
+        compare(m.openFor({ kind: "leader", leader: "c2" }, win.contentItem, 200, 200), false)
         var node = { binding: { mode: 0, control: { device: "d", control: "c", device_name: "T.16000M", label: "Button 3" } }, mode: 0 }
         compare(m.openFor({ kind: "pending", node: node }, win.contentItem, 200, 200), false)
         compare(m.opened, false)
         // Stopped, the same menus have rows and open.
         win.ed.running = false
-        compare(m.openFor({ kind: "connection", connection: "c2" }, win.contentItem, 200, 200), true)
+        compare(m.openFor({ kind: "leader", leader: "c2" }, win.contentItem, 200, 200), true)
         tryVerify(function() { return m.opened })
         m.close()
     }
@@ -1404,8 +1413,8 @@ TestCase {
         fuzzyCompare(win.canvas.panX, view.width * 0.8, 0.5)
     }
 
-    // 16 S21 (FIX-LIST 67): a right-click on a connection's line, or within the line's reach,
-    // opens that connection's menu, not the chart's Insert menu. Check on trial 9's base (the
+    // 16 S21 (FIX-LIST 67): a right-click on a leader's line, or within the line's reach,
+    // opens that leader's menu, not the chart's Insert menu (contract Addendum A: kind "leader"). Check on trial 9's base (the
     // 8b run got only an Insert popup); it holds, so this stays as the guard.
     function test_a_right_click_on_a_connection_opens_its_menu_not_insert() {
         var m = win.canvas.menu
@@ -1418,12 +1427,13 @@ TestCase {
         var near = pts[i].x === pts[i + 1].x ? [3, 0] : [0, 3]
         compare(win.canvas.menuAt(x, y, win.contentItem, 200, 200), true)
         tryVerify(function() { return m.opened })
-        compare(m.context.kind, "connection")
-        compare(m.context.connection, "c4")
+        compare(m.context.kind, "leader")
+        compare(m.context.leader, "c4")
+        compare(m.context.segment, 0)
         m.close()
         compare(win.canvas.menuAt(x + near[0], y + near[1], win.contentItem, 200, 200), true)
         tryVerify(function() { return m.opened })
-        compare(m.context.kind, "connection")
+        compare(m.context.kind, "leader")
         m.close()
     }
 }

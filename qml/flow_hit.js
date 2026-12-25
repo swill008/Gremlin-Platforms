@@ -57,19 +57,22 @@ function pointLabelShown(points, index) {
     return points.length >= 2 && !!points[index].label
 }
 
-// Whether a point's name sits below its level first stretch (16 S20, S68; G6). The connection
-// leaves level, runs to the middle between the boxes, and turns there; the name is above the
-// stretch unless a line leaving this point turns upward (it would run through the name), and then
-// it is below, unless one also turns downward. `connections` is flow_cull.js's made connections
-// {c, pts}.
-function nameBelow(connections, nodeId, pointName) {
+// Whether a point's name sits below its level first stretch (16 S20, S68; G6). A right-angle
+// leader leaves level, runs to the middle, and turns there; the name is above the stretch unless
+// a leader leaving this point turns upward (it would run through the name), and then it is below,
+// unless one also turns downward. `leaders` are the drawn leaders (flow_leaders.js lines():
+// {l, segs, loopBack}); only a first segment drawn right-angle turns so.
+function nameBelow(leaders, nodeId, pointName) {
     var up = false
     var down = false
-    for (var i = 0; i < connections.length; i++) {
-        var m = connections[i]
-        if (m.c.from !== nodeId || (m.c.point || "") !== pointName || m.c.loop_back || m.pts.length < 4)
+    for (var i = 0; i < leaders.length; i++) {
+        var m = leaders[i]
+        var from = m.l && m.l.from ? m.l.from : {}
+        var first = m.segs && m.segs.length ? m.segs[0] : null
+        if (from.box !== nodeId || (from.point || "") !== pointName || m.loopBack || !first
+                || first.shape !== "right-angle" || first.pts.length < 4)
             continue
-        var dy = m.pts[2].y - m.pts[1].y
+        var dy = first.pts[2].y - first.pts[1].y
         up = up || dy < 0
         down = down || dy > 0
     }
@@ -156,15 +159,6 @@ function onPath(pts, px, py, tol) {
             return true
     }
     return false
-}
-
-// The topmost connection near (px, py) among [{id, pts}], or null.
-function connectionAt(lines, px, py, tol) {
-    for (var i = lines.length - 1; i >= 0; i--) {
-        if (onPath(lines[i].pts, px, py, tol))
-            return lines[i]
-    }
-    return null
 }
 
 // The inherited chip under (px, py) among flow_cull.js chips [{id, x, y, w, h}].

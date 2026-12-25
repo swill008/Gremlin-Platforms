@@ -43,7 +43,7 @@ TestCase {
             QtObject {
                 id: _ed
                 property string chartJson: ""
-                property string selectionJson: "{\"boxes\":[],\"connections\":[]}"
+                property string selectionJson: "{\"boxes\":[],\"leaders\":[]}"
                 property string lightsJson: ""
                 property string foundJson: ""
                 property string setupJson: ""
@@ -103,7 +103,7 @@ TestCase {
         return JSON.stringify({
             layout: layout, bounds: { x: 0, y: 0, w: 1000, h: 200 },
             modes: [{ mode: "Default", parent: "" }], bindings: [pausedBinding("sP", "button 5", 40)], central: [],
-            boxes: [], connections: []
+            boxes: [], leaders: []
         })
     }
 
@@ -140,26 +140,26 @@ TestCase {
     function loopUnderFound(withLoop, farBox, tag) {
         var top2 = 40 + row
         var connections = [
-            { id: "cb1", from: "sB", point: "", to: "k", order: 0, loop_back: false },
-            { id: "cb2", from: "k", point: "out", to: "w", order: 0, loop_back: false },
-            { id: "ca1", from: "sA", point: "", to: "m", order: 0, loop_back: false }
+            { id: "cb1", from: { box: "sB", point: "" }, to: { box: "k" }, loose: false, order: 0, loop_back: false },
+            { id: "cb2", from: { box: "k", point: "out" }, to: { box: "w" }, loose: false, order: 0, loop_back: false },
+            { id: "ca1", from: { box: "sA", point: "" }, to: { box: "m" }, loose: false, order: 0, loop_back: false }
         ]
         if (withLoop)
-            connections.push({ id: "loop", from: "w", point: "out", to: "k", order: 0, loop_back: true })
+            connections.push({ id: "loop", from: { box: "w", point: "out" }, to: { box: "k" }, loose: false, order: 0, loop_back: true })
         var out = [{ name: "out", label: "", number_shown: false }]
         var boxes = [box("k", "map-to-keyboard", "Map to Keyboard", "sB", 624, 40, out),
                      box("w", "wait", "Wait", "sB", 824, 40, out),
                      box("m", "map-to-vjoy", "Map to vJoy", "sA", 624, top2, farBox ? out : [])]
         if (farBox) {
             boxes.push(box("m2", "map-to-vjoy", "Map to vJoy", "sA", 824, top2, []))
-            connections.push({ id: "ca2", from: "m", point: "out", to: "m2", order: 0, loop_back: false })
+            connections.push({ id: "ca2", from: { box: "m", point: "out" }, to: { box: "m2" }, loose: false, order: 0, loop_back: false })
         }
         var bindings = [binding("sB", "button 1", 40, 0, tag), binding("sA", "button 3", top2, 0, tag)]
         return JSON.stringify({
             layout: layout, bounds: { x: 0, y: 0, w: widthOf(bindings, boxes), h: top2 + row + 16 },
             modes: [{ mode: "Default", parent: "" }], bindings: bindings, central: [],
             boxes: boxes,
-            connections: connections
+            leaders: connections
         })
     }
 
@@ -179,8 +179,8 @@ TestCase {
             layout: layout, bounds: { x: 0, y: 0, w: widthOf([b], boxes), h: 40 + row + 16 },
             modes: [{ mode: "Default", parent: "" }], bindings: [b], central: [],
             boxes: boxes,
-            connections: [{ id: "c1", from: "sA", point: "", to: "c", order: 0, loop_back: false },
-                          { id: "c2", from: "c", point: "true", to: "m", order: 0, loop_back: false }]
+            leaders: [{ id: "c1", from: { box: "sA", point: "" }, to: { box: "c" }, loose: false, order: 0, loop_back: false },
+                          { id: "c2", from: { box: "c", point: "true" }, to: { box: "m" }, loose: false, order: 0, loop_back: false }]
         })
     }
 
@@ -197,7 +197,7 @@ TestCase {
                                    sub: "they run Default's paths",
                                    id: "inherited/Combat", place: { x: 24, y: 200 }, tag: "" } }],
             bindings: [binding("s0", "button 1", 40), binding("s1", "button 40", 280, 1)],
-            central: [], boxes: [], connections: []
+            central: [], boxes: [], leaders: []
         })
     }
 

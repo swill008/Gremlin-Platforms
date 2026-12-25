@@ -36,7 +36,7 @@ TestCase {
             QtObject {
                 id: _ed
                 property string chartJson: ""
-                property string selectionJson: "{\"boxes\":[],\"connections\":[]}"
+                property string selectionJson: "{\"boxes\":[],\"leaders\":[]}"
                 property string lightsJson: ""
                 property string foundJson: ""
                 property string setupJson: ""
@@ -95,9 +95,9 @@ TestCase {
                   place: { x: 824, y: 40 }, placed: false,
                   keeps_running_while_paused: false, points: [] }
             ],
-            connections: [
-                { id: "c1", from: "s1", point: "", to: "b1", order: 0, loop_back: false },
-                { id: "c2", from: "b1", point: "out", to: "b2", order: 0, loop_back: false }
+            leaders: [
+                { id: "c1", from: { box: "s1", point: "" }, to: { box: "b1" }, loose: false, order: 0, loop_back: false },
+                { id: "c2", from: { box: "b1", point: "out" }, to: { box: "b2" }, loose: false, order: 0, loop_back: false }
             ]
         })
     }

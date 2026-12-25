@@ -51,7 +51,7 @@ TestCase {
             QtObject {
                 id: _ed
                 property string chartJson: ""
-                property string selectionJson: "{\"boxes\":[],\"connections\":[]}"
+                property string selectionJson: "{\"boxes\":[],\"leaders\":[]}"
                 property string lightsJson: ""
                 property string foundJson: ""
                 property string setupJson: ""
@@ -119,7 +119,7 @@ TestCase {
             boxes.push({ id: id, kind: "map-to-vjoy", name: "Map to vJoy", line: "vJoy 1 · Button " + (i + 1),
                          mode: m, binding: b.start, place: { x: 624, y: top },
                          placed: false, points: [], keeps_running_while_paused: false })
-            connections.push({ id: "c" + id, from: b.start, point: "", to: id, order: 0, loop_back: false })
+            connections.push({ id: "c" + id, from: { box: b.start, point: "" }, to: { box: id }, loose: false, order: 0, loop_back: false })
             return b
         }
         for (var i = 0; i < n0; i++)
@@ -142,7 +142,7 @@ TestCase {
                          keeps_running_while_paused: false })
         return JSON.stringify({ layout: layout, bounds: { x: 0, y: 0, w: w, h: top1 + h1 },
                                 modes: modes, bindings: bindings, central: [], boxes: boxes,
-                                connections: connections })
+                                leaders: connections })
     }
 
     // One binding: Tempo, its long point -> Map to Keyboard -> Wait, and the
@@ -164,11 +164,11 @@ TestCase {
                   place: { x: 1024, y: 120 }, placed: false, keeps_running_while_paused: false,
                   points: [{ name: "out", label: "", number_shown: false }] }
             ],
-            connections: [
-                { id: "c1", from: "s0_0", point: "", to: "t", order: 0, loop_back: false },
-                { id: "c2", from: "t", point: "long", to: "k", order: 0, loop_back: false },
-                { id: "c3", from: "k", point: "out", to: "w", order: 0, loop_back: false },
-                { id: "c4", from: "w", point: "out", to: "k", order: 0, loop_back: true }
+            leaders: [
+                { id: "c1", from: { box: "s0_0", point: "" }, to: { box: "t" }, loose: false, order: 0, loop_back: false },
+                { id: "c2", from: { box: "t", point: "long" }, to: { box: "k" }, loose: false, order: 0, loop_back: false },
+                { id: "c3", from: { box: "k", point: "out" }, to: { box: "w" }, loose: false, order: 0, loop_back: false },
+                { id: "c4", from: { box: "w", point: "out" }, to: { box: "k" }, loose: false, order: 0, loop_back: true }
             ]
         })
     }
@@ -539,7 +539,7 @@ TestCase {
     // the press missed the box and the drop went 376 right and 260 down.
     function test_a_drag_and_a_drop_left_of_the_origin_send_their_world_points() {
         win.ed.chartJson = negativeChart()
-        win.ed.selectionJson = JSON.stringify({ boxes: ["s0_0"], connections: [] })
+        win.ed.selectionJson = JSON.stringify({ boxes: ["s0_0"], leaders: [] })
         showNegativeTopLeft()
         wait(50)
         var m = find("flowCanvasMouse")

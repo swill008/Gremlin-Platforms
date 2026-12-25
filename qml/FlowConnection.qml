@@ -7,14 +7,15 @@ import Gremlin.Style
 import "flow_cull.js" as Cull
 import "flow_text.js" as Sizes
 
-// One connection on the Binding Flow Editor's chart (16 S68, S79, S81, S110):
-// a light line from a box's out point into the next box. Green, red and blue
-// only for state (lit, refused while being drawn, selected). A Wait box's loop
+// One line on the Binding Flow Editor's chart (16 S68, S79, S81, S110): a
+// leader's line with its marks (FlowLeader.qml gives its look: `colour`,
+// `weight`, `outline`), a row piece into the gates drawn once, and the Action
+// Library's How it flows connections (LibraryFlowChart.qml), which keep the
+// light line, green when lit and blue when selected. A Wait box's loop
 // back is dashed and carries a loop mark and the note "loops through the Wait
 // box" (16 S79; contract 3.14); the order number shows on a point with two or
 // more connections (16 S81); a lit axis connection shows its value as a framed
-// chip at the box it goes into (16 S110). Also the line a connection drag draws
-// (`preview`).
+// chip at the box it goes into (16 S110).
 Item {
     id: _line
     objectName: "flowConnection:" + connectionId
@@ -27,8 +28,12 @@ Item {
     property bool loopBack: false
     property bool selected: false
     property bool lit: false
-    property bool preview: false
-    property bool refused: false
+    // A leader's look (contract 2.4): its colour as drawn now (transparent: the
+    // light line's state colours), weight in tenths (0: the light line's) and
+    // outline "solid" | "dashed" | "dotted" ("": solid, a loop dashed).
+    property color colour: "transparent"
+    property int weight: 0
+    property string outline: ""
     // The order number when its point has two or more connections, else "".
     property string number: ""
     property string value: ""
@@ -41,11 +46,11 @@ Item {
     // Below 60% zoom only titles are drawn (16 S102): no loop note.
     property bool chip: false
 
-    readonly property color ink: refused ? Style.danger
+    readonly property color ink: colour.a > 0 ? colour
                                : selected ? Style.accent
                                : lit ? Style.okBright
-                               : preview ? Style.fg
                                : Style.fgSoft
+    readonly property bool _dashed: outline === "dashed" || outline === "dotted" || (outline !== "solid" && loopBack)
     readonly property var _mid: pts.length >= 2 ? _middle(pts) : { x: 0, y: 0 }
     // The in point: the line's last point, the middle of the target's left edge.
     readonly property var _in: pts.length >= 2 ? pts[pts.length - 1] : { x: 0, y: 0 }
@@ -63,12 +68,13 @@ Item {
         visible: _line.shown
         preferredRendererType: Shape.CurveRenderer
         ShapePath {
-            // flow_cull.js keeps room for the widest (LINE_W).
-            strokeWidth: _line.selected || _line.lit ? Cull.LINE_W : Cull.LINE_W * 0.75
+            // A leader's weight in tenths (8-40); the light line LINE_W, 3/4 of it unlit.
+            strokeWidth: _line.weight > 0 ? _line.weight / 10
+                         : _line.selected || _line.lit ? Cull.LINE_W : Cull.LINE_W * 0.75
             strokeColor: _line.ink
             fillColor: "transparent"
-            strokeStyle: _line.loopBack || _line.preview ? ShapePath.DashLine : ShapePath.SolidLine
-            dashPattern: [5, 3]
+            strokeStyle: _line._dashed ? ShapePath.DashLine : ShapePath.SolidLine
+            dashPattern: _line.outline === "dotted" ? [0.5, 2] : [5, 3]
             capStyle: ShapePath.RoundCap
             joinStyle: ShapePath.RoundJoin
             PathPolyline {

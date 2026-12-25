@@ -26,13 +26,13 @@ function layoutOf(chart) {
 
 function parse(json) {
     if (!json)
-        return { modes: [], bindings: [], central: [], boxes: [], connections: [], bounds: { x: 0, y: 0, w: 0, h: 0 } }
+        return { modes: [], bindings: [], central: [], boxes: [], leaders: [], bounds: { x: 0, y: 0, w: 0, h: 0 } }
     var c = JSON.parse(json)
     c.modes = c.modes || []
     c.bindings = c.bindings || []
     c.central = c.central || []
     c.boxes = c.boxes || []
-    c.connections = c.connections || []
+    c.leaders = c.leaders || []
     c.bounds = c.bounds || { x: 0, y: 0, w: 0, h: 0 }
     return c
 }
@@ -86,7 +86,7 @@ function nodes(chart) {
 }
 
 // Whether chart_json's entry (a binding, a box, a gate drawn once, a mode's inherited chip,
-// a connection) is faint: Rust's `dim` (chart::build_with, D-16-MODE-DIM), never worked out
+// a leader) is faint: Rust's `dim` (chart::build_with, D-16-MODE-DIM), never worked out
 // here. A binding's own gates and the lines into its gates drawn once are its own.
 function dimOf(entry) {
     return !!(entry && entry.dim)
@@ -107,8 +107,9 @@ function firstBindings(chart) {
     return out
 }
 
-// Where a binding's last gate lets its connections out (the middle of its right
-// edge), or null when it has no gates drawn (a pending control, no places).
+// Where a binding's last gate lets its leaders out (the middle of its right
+// edge), or null when it has no gates drawn (a pending control, no places);
+// flow_leaders.js outPointOf() starts a control's leaders there.
 function lastGateOut(b, layout) {
     if (!b || b.pending || !b.gates || !b.gate_places)
         return null
@@ -122,41 +123,6 @@ function lastGateOut(b, layout) {
     if (!last)
         return null
     return { name: "", label: "", numberShown: false, x: last.x + layout.box.w, y: last.y + layout.box.h / 2 }
-}
-
-// The line of one connection from its out point to its target's in point; a
-// Wait box's loop back runs under both boxes, LOOP_Y below the lower one, clear
-// of their live words (16 S79).
-function pathOf(c, from, to, layout) {
-    var pts = Hit.outPoints(from, layout)
-    var p = pts[0]
-    for (var i = 0; i < pts.length; i++) {
-        if (pts[i].name === c.point)
-            p = pts[i]
-    }
-    // A binding's gates sit between its control's box and its first box: its
-    // connections leave the last gate (each gate draws its own line in, `legX`).
-    var gate = from && from.kind !== "box" ? lastGateOut(from.binding, layout) : null
-    if (gate && p)
-        p = gate
-    var q = Hit.inPoint(to, layout)
-    if (!p)
-        return []
-    // A path that passes gates drawn once starts here at the last one's right
-    // point: the stretch after it is the connection (2.4).
-    var o = from.kind === "start" ? Central.outOf(from.binding) : null
-    if (o)
-        p = { name: p.name, label: p.label, numberShown: p.numberShown, x: o.x, y: o.y }
-    if (c.loop_back) {
-        var low = Math.max(from.y, to.y) + layout.box.h + LOOP_Y
-        var g = loopSide(layout)
-        return [{ x: p.x, y: p.y }, { x: p.x + g, y: p.y }, { x: p.x + g, y: low },
-                { x: q.x - g, y: low }, { x: q.x - g, y: q.y }, { x: q.x, y: q.y }]
-    }
-    if (Math.abs(p.y - q.y) < 1 || q.x <= p.x)
-        return [{ x: p.x, y: p.y }, { x: q.x, y: q.y }]
-    var mid = (p.x + q.x) / 2
-    return [{ x: p.x, y: p.y }, { x: mid, y: p.y }, { x: mid, y: q.y }, { x: q.x, y: q.y }]
 }
 
 // The rectangle round a line's points, at least one unit each way.
@@ -248,14 +214,16 @@ function chipOf(mode, layout) {
 
 // Nothing made: what visible() answers before the view is known.
 function nothingMade() {
-    return { nodes: [], gates: [], connections: [], chips: [], central: [], pieces: [] }
+    return { nodes: [], gates: [], leaders: [], chips: [], central: [], pieces: [] }
 }
 
-// What is made now (16 S103): the nodes, gates and connections whose place
-// meets `rect` (the grown view, chart units), wherever they were moved to, one
-// layer for every mode: {nodes, gates, connections, chips, central, pieces}.
-// `central` is the gates drawn once and `pieces` the lines into and between
-// them (flow_central.js).
+// What is made now (16 S103): the nodes, gates and leaders whose place
+// meets `rect` (the grown view, chart units), one layer for every mode:
+// {nodes, gates, leaders, chips, central, pieces}. `central` is the gates drawn
+// once and `pieces` the lines into and between them (flow_central.js). A leader
+// is chart_json's entry as it is (contract 2.4): made when a box it is on is
+// made or the room of its ends and spines meets `rect`; flow_leaders.js lines()
+// draws it, with its boxes where a drag has them.
 function visible(chart, all, rect, layout, chips) {
     var made = nothingMade()
     var bh = layout.box.h
@@ -277,7 +245,7 @@ function visible(chart, all, rect, layout, chips) {
     var list = chart.bindings
     for (var j = 0; j < list.length; j++) {
         var ps = Central.rowPieces(list[j], all[list[j].start], layout)
-        var round = ps.length ? _notPassed(central, list[j]) : []
+        var round = ps.length ? notPassed(central, list[j]) : []
         for (var pi = 0; pi < ps.length; pi++) {
             ps[pi].pts = Central.routeRound(ps[pi].pts, round)
             ps[pi].dim = dimOf(list[j])
@@ -295,25 +263,44 @@ function visible(chart, all, rect, layout, chips) {
         if (chip)
             made.chips.push(chip)
     }
-    for (var k = 0; k < chart.connections.length; k++) {
-        var c = chart.connections[k]
-        var from = all[c.from]
-        var to = all[c.to]
-        if (!from || !to)
+    for (var k = 0; k < chart.leaders.length; k++) {
+        var l = chart.leaders[k]
+        var fb = _endBox(l.from)
+        var tb = _endBox(l.to)
+        if ((fb && !all[fb]) || (tb && !all[tb]))
             continue
-        var pts = pathOf(c, from, to, layout)
-        if (from.kind === "start" && !c.loop_back)
-            pts = Central.routeRound(pts, _notPassed(central, from.binding))
-        if (seen[c.from] || seen[c.to] || Hit.intersects(rect, _bounds(pts)))
-            made.connections.push({ id: c.id, c: c, pts: pts, dim: dimOf(c) })
+        if ((fb && seen[fb]) || (tb && seen[tb]) || Hit.intersects(rect, _leaderRoom(l, all, layout)))
+            made.leaders.push(l)
     }
     return made
+}
+
+// The box a leader's end is on (chart_json's {box, point?}), or "" for a free end {x, y}.
+function _endBox(end) {
+    return end && end.box !== undefined && end.box !== null ? String(end.box) : ""
+}
+
+// The room a leader takes: its end boxes (or free ends) and its spines, chart units.
+function _leaderRoom(l, all, layout) {
+    var rects = []
+    var ends = [l.from, l.to]
+    for (var i = 0; i < ends.length; i++) {
+        var id = _endBox(ends[i])
+        if (id)
+            rects.push({ x: all[id].x, y: all[id].y, w: layout.box.w, h: layout.box.h })
+        else if (ends[i])
+            rects.push({ x: ends[i].x, y: ends[i].y, w: 1, h: 1 })
+    }
+    var spines = l.spines || []
+    for (var k = 0; k < spines.length; k++)
+        rects.push({ x: spines[k].x, y: spines[k].y, w: 1, h: 1 })
+    return Zoom.bounds(rects)
 }
 
 // The gates drawn once that the path of `binding` does not pass: its line goes
 // round them (flow_central.js routeRound()). A path's `through` names a gate by
 // its index in chart_json's `central`.
-function _notPassed(gates, binding) {
+function notPassed(gates, binding) {
     var through = Central.throughOf(binding)
     var out = []
     for (var i = 0; i < gates.length; i++) {
@@ -339,13 +326,14 @@ function inside(view, made) {
 }
 
 // What is under the point (wx, wy) of the world (chart units): an out point, a
-// box ("start", "pending" or "box"), a gate, a connection or empty chart, each
+// box ("start", "pending" or "box"), a gate or empty chart, each
 // with the place under the pointer as x, y. `made` is visible()'s answer; the
 // point and line reach are view pixels at `zoom`. An item is hit wherever it
 // was moved to; any other point is empty chart (16 S337). A faint item (View ›
 // Show Only a Mode, D-16-MODE-DIM: chart_json's `dim`) takes no hit at all, so
 // it can't be clicked, Ctrl+clicked, dragged, connected or dropped on: the
-// point over it is what lies under it, or empty chart.
+// point over it is what lies under it, or empty chart. The leaders' handles and
+// lines are flow_leaders.js hitOver()'s, over this answer.
 function hitAt(made, layout, zoom, wx, wy) {
     return _hitAt(_normal(made), layout, zoom, wx, wy)
 }
@@ -355,7 +343,7 @@ function _normal(made) {
     function keep(list) {
         return (list || []).filter(function(e) { return !dimOf(e) })
     }
-    return { nodes: keep(made.nodes), gates: keep(made.gates), connections: keep(made.connections),
+    return { nodes: keep(made.nodes), gates: keep(made.gates), leaders: keep(made.leaders),
              chips: keep(made.chips), central: keep(made.central), pieces: keep(made.pieces) }
 }
 
@@ -387,41 +375,39 @@ function _hitAt(made, layout, zoom, wx, wy) {
     var chip = Hit.chipAt(made.chips, wx, wy)
     if (chip)
         return { kind: "chip", chip: chip, x: wx, y: wy }
-    var c = Hit.connectionAt(made.connections, wx, wy, tol)
-    if (c)
-        return { kind: "connection", connection: c.id, x: wx, y: wy }
     return { kind: "chart", x: wx, y: wy }
 }
 
-// The order number drawn on connection `c`: only when its point has two or
-// more connections (16 S81; chart_json's `number_shown`), else "". A control's
-// box has no point list: its number shows whenever chart_json sends one.
-function numberOf(all, c) {
-    if (c.number === undefined || c.number === null)
+// The order number drawn on leader `l` (chart_json's): only when its point has
+// two or more connections (16 S81; chart_json's `number_shown`), else "". A
+// control's box has no point list: its number shows whenever chart_json sends
+// one. A free output end has none.
+function numberOf(all, l) {
+    if (l.number === undefined || l.number === null)
         return ""
-    var from = all[c.from]
+    var from = all[_endBox(l.from)]
     if (!from || from.kind !== "box")
-        return String(c.number)
+        return _endBox(l.from) ? String(l.number) : ""
     var pts = from.box.points || []
     for (var i = 0; i < pts.length; i++) {
-        if (pts[i].name === c.point)
-            return pts[i].number_shown ? String(c.number) : ""
+        if (pts[i].name === l.from.point)
+            return pts[i].number_shown ? String(l.number) : ""
     }
     return ""
 }
 
-// The label drawn beside the point connection `c` leaves ("short", "long"), or
+// The label drawn beside the point leader `l` leaves ("short", "long"), or
 // "" when that point is not named (a box with one point, a control's box): the
 // order number (16 S81) sits past it, never over it (16 S68).
-function pointLabelOf(all, c) {
-    var from = all[c.from]
+function pointLabelOf(all, l) {
+    var from = all[_endBox(l.from)]
     if (!from || from.kind !== "box")
         return ""
     var pts = from.box.points || []
     if (pts.length < 2)
         return ""
     for (var i = 0; i < pts.length; i++) {
-        if (pts[i].name === c.point)
+        if (pts[i].name === l.from.point)
             return pts[i].label || ""
     }
     return ""
@@ -444,7 +430,7 @@ function bringIntoView(all, ids, layout) {
 // box or a gate (FlowBox.qml, FlowGate.qml: a count, values, "stopped here:
 // ...", a gate's Pause gate and "not run: ..."), a found frame's bottom edge
 // (pathRect()), a Wait box's loop line and its caption, the mark and "loops
-// through the Wait box" (pathOf(), FlowConnection.qml), then the next row's
+// through the Wait box" (flow_leaders.js loopRoute(), FlowConnection.qml), then the next row's
 // found frame top, and over the next row's control column its mode tag
 // (TAG_ROOM below). The heights are fixed: the words shrink to fit them
 // (Text.VerticalFit), the band never grows with the font. Across, live words
@@ -467,7 +453,7 @@ var EDGE_MAX = 6
 // between a loop's caption and the next row's boxes; the edge sits in its
 // middle (edgeGap()).
 var EDGE_ROOM = 9
-// The widest line a connection draws (FlowConnection.qml).
+// The line a selected or lit leader of the default weight draws (FlowConnection.qml).
 var LINE_W = 2
 // A loop's line, under the words and that room; its mark and note hang just
 // under it (CAPTION_DY below the line's middle), CAPTION_H high, down to
@@ -531,7 +517,7 @@ function foundTop(zoom) {
     return edgeGap(zoom) + foundEdge(zoom)
 }
 
-// How far a loop's uprights run beside its boxes (pathOf()).
+// How far a loop's uprights run beside its boxes (flow_leaders.js loopRoute()).
 function loopSide(layout) {
     return layout.box.h / 4
 }
@@ -542,19 +528,19 @@ var RIGHT_ROOM = 8
 
 // How far right the chart reaches, in chart units (16 S105, S109): its boxes
 // (chart_json's bounds), the live words drawn (`words`, wordRects()), the found
-// frames (`found`, pathRect()s), and the lines made (`made`, visible(); a
-// loop's uprights where loopClearOf() moves them), with RIGHT_ROOM past them. The view
+// frames (`found`, pathRect()s), and the leaders drawn (`lines`, flow_leaders.js
+// lines(); a loop's uprights where loopClearOf() moves them), with RIGHT_ROOM past them. The view
 // pans to this far (FlowCanvas.qml chartWidth, _clampPan), so nothing drawn is cut at
 // its right edge: live words are never cut (16 S109).
-function chartRight(chart, made, words, found, layout) {
+function chartRight(chart, made, words, found, layout, lines) {
     var right = boundsRight(chart)
     for (var i = 0; i < words.length; i++)
         right = Math.max(right, words[i].x + words[i].w)
     for (var f = 0; f < found.length; f++)
         right = Math.max(right, found[f].x + found[f].w)
-    var cs = made.connections
+    var cs = lines || []
     for (var k = 0; k < cs.length; k++) {
-        var pts = cs[k].c.loop_back ? loopClearOf(cs[k].pts, words, made, layout) : cs[k].pts
+        var pts = cs[k].loopBack ? loopClearOf(cs[k].pts, words, made, layout) : cs[k].pts
         for (var p = 0; p < pts.length; p++)
             right = Math.max(right, pts[p].x + LINE_W / 2)
     }
@@ -587,7 +573,7 @@ function wordRects(made, widths, layout) {
 // The rectangle round one binding's path (16 S105): its control's box, its
 // gates and the boxes laid out with it, and their live words (`words`,
 // wordRects()), in chart places. Inside its border (`foundEdge(zoom)` wide,
-// counted here): at the sides a loop's uprights (pathOf()) and edgeGap() past
+// counted here): at the sides a loop's uprights (flow_leaders.js loopRoute()) and edgeGap() past
 // the boxes or their words, whichever reaches further; foundTop() above and
 // the band of live words below, so those words sit inside the frame, and the
 // row above's band and a loop's run under the row stay outside it. The
@@ -626,7 +612,7 @@ function pathRect(chart, all, start, layout, zoom, words) {
     return { x: r.x - side, y: r.y - top, w: right - r.x + 2 * side, h: r.h + top + below }
 }
 
-// A Wait box's loop (pathOf()'s six points) with its two uprights moved out
+// A Wait box's loop (flow_leaders.js loopRoute()'s six points) with its two uprights moved out
 // past any live words (`words`, wordRects()) they would cross:
 // the right one right of them, the left one left of them (16 S79, S109). An
 // upright moves only where its way and its run in stay clear of the boxes and
