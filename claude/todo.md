@@ -263,6 +263,7 @@ Program behaviour on the spec pages with no Rust or Python test (audits AUDIT-TA
 - 09 OSC-LEGACY: old OSC converters stay removed - write a test if it ever breaks
 
 ## Parked (the user's choice)
+269. PARKED (user 2026-12-24 ~17:59: "keep it as is for now.", question 44 b) A press-to-find zoom floor in the Binding Flow Editor: today a press zooms out just enough to fit the found paths (16 S105), and below 60% the chart's chip look (S102) hides the boxes' settings and a central box's state, count and words. The option set aside: never zoom below 60% on a press, and show the control box and the start of its path when the rest doesn't fit (about 6-13 min). Raise it only if the user returns to it.
 
 198. PARKED (checked 2026-12-16) **LABELS-TIMER-RACE** When an action is changed while the program is busy, the Device Mapping Editor's labels can refresh one extra time; the final labels are correct.
     An unfinished fix from 2026-12-12 (with its tests) is kept in claude/plans/patches/device-map-labels-timer.patch, made against 1f5bef580. It changes the labels timer in native/crates/ui/src/hardware_profile_model.rs (`bindings_changed`) so a late timer tick is dropped; its Python test file no longer exists, so the test must be written in Rust.

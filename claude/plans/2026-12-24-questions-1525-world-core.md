@@ -136,5 +136,5 @@ ANSWERED (~15:33 PC clock): "approved as recommended" = 4 a, 5 a, 18 a, 19 a. Bu
     a) (rec) "they run Default's paths" / b) "they use Default's bindings" / c) keep. ANSWERED: "approved as recommended" = 43 a.
 44. (chat 44, 17:58 PC clock) A press-to-find zoom (16 S105, the user's earlier zoom-to-fit "a") can go below 60%, where S102's chip look hides
     the central box's state, count and words (the box proved it: a 778 x 744 window, Button 3, View 100% -> 55%).
-    a) (rec) zoom out to fit but never below 60%; if the paths still don't fit, show the control box and the start of its path / b) keep (down to 10%, chips). OPEN.
+    a) (rec) zoom out to fit but never below 60%; if the paths still don't fit, show the control box and the start of its path / b) keep (down to 10%, chips). ANSWERED: "keep it as is for now." = 44 b (to-do 269 keeps a) for later).
     The box's test-side fix (open the test editor at 1600 x 1000) goes ahead either way.
