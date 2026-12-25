@@ -183,6 +183,7 @@ Item {
             // A control box, a free or pending one, or a box (D-16-MODE-DIM).
             opacity: World.opacityOf(modelData.dim)
             layout: _items.layout
+            connections: _items.made.connections
             chip: _items.chips
             paused: _items.canvas.paused
             // FRAMES hook (pf9/frames, 16 S342): the canvas's movedPlace, so a frame's drag

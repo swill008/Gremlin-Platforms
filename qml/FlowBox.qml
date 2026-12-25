@@ -34,6 +34,8 @@ Item {
 
     property var node: null
     property var layout: null
+    // flow_cull.js's made connections: a point's name keeps off the line leaving it (G6).
+    property var connections: []
     property bool chip: false
     // The profile is paused: a box that keeps running then carries its mark (16 S75).
     property bool paused: false
@@ -251,12 +253,14 @@ Item {
             }
             // Named beside the point only on a box with two or more (16 S68). The word sits just
             // above the connection's first stretch, which leaves the point level (the order number
-            // is on the same side, past it), so no line runs through it (16 S20, S68).
+            // is on the same side, past it), or just below it when the line turns upward at the
+            // middle between the boxes, so no line runs through it (16 S20, S68; G6).
+            readonly property bool below: !!_box.node && Hit.nameBelow(_box.connections, _box.node.id, modelData.name)
             Text {
                 renderType: Text.QtRendering
                 objectName: "flowPointLabel:" + _pt.modelData.name
                 visible: !_box.chip && Hit.pointLabelShown(_box.points, _pt.index)
-                x: 8; y: -height - 1
+                x: 8; y: _pt.below ? 2 : -height - 1
                 text: _pt.modelData.label
                 color: Style.fgMuted
                 font.pixelSize: 10

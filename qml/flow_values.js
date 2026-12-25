@@ -17,6 +17,7 @@ var STEP = 16          // one more line adds 16 units to the box (3.5)
 var FIRST_Y = 29       // the first line's top: today's settings line under the title
 var ROW_H = 14
 var FONT = 11
+var MOST_LINES = 3      // the most value lines a box shows (16 S324)
 
 // The left edge of the text: today's title x (the pill's radius * 0.6).
 function leftX(layout) {
@@ -45,6 +46,15 @@ function boxValues(node) {
 // section 9: one line per value after today's line; a button with no Note is drawn as today).
 function firstRow(node) {
     return node && node.kind === "box" ? 0 : 1
+}
+
+// The height the box's rows need (G6): the layout's box height with one value row, 16 more for
+// each row after it (a control box's value rows follow its own line, so its first one already
+// adds). Rust's `box_lines.rs` gives the same figure as the box's `h`; this is the floor under it,
+// so a line can never be drawn past the box's bottom edge.
+function rowsHeight(node, layout) {
+    var rows = boxLines(node).length + firstRow(node) - 1
+    return layout.box.h + STEP * Math.min(Math.max(rows, 0), MOST_LINES)
 }
 
 // Every part of every line as a rectangle in the box's own units:

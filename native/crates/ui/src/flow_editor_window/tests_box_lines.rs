@@ -8,7 +8,7 @@ use gremlin_core::event::InputType;
 use gremlin_core::flow_layout::BOX;
 use serde_json::Value;
 
-use super::box_lines::{height_of, joined_text, LINE_H};
+use super::box_lines::{control_height_of, height_of, joined_text, LINE_H};
 use super::tests::parsed;
 use super::tests_values::{editor, env};
 use super::FlowEditor;
@@ -70,9 +70,34 @@ fn chart_boxes_carry_lines_and_heights() {
     assert_eq!(chart["layout"]["box"]["h"], BOX.h, "the unit box stays");
 }
 
+/// G6: a control box draws its own line ("your control") first and its value lines under it, so
+/// it is 56 with none and 16 more for each (three at most).
+#[test]
+fn a_control_box_has_a_row_for_its_own_line_and_one_for_each_value_line() {
+    assert_eq!(control_height_of(0), BOX.h);
+    assert_eq!(control_height_of(1), 72);
+    assert_eq!(control_height_of(2), 88);
+    assert_eq!(control_height_of(3), 104);
+    assert_eq!(control_height_of(5), 104);
+}
+
+/// G6 (the user: "we need the text to fit in the cells"): a plain axis shows "Treat as Axis" under
+/// its own line, so its box is 72 high, with that line's bottom inside it. Fails on ff881a065: the
+/// first value line was counted as the box's own line, so the box stayed 56 and "Treat as Axis"
+/// (drawn at 45 to 59) spilled over its bottom edge.
+#[test]
+fn an_axis_control_box_is_tall_enough_for_its_treat_as_line() {
+    let env = env();
+    let ed = editor(&env);
+    let chart = parsed(&ed.chart_json());
+    let axis = chart_control(&chart, "s6");
+    assert_eq!(axis["lines"].as_array().map(Vec::len), Some(1), "{axis}");
+    assert_eq!(axis["h"], 72, "{axis}");
+}
+
 /// 3.11: a button control with no Note is 56 with only today's line; an axis treated as a
-/// button with a Note is 88 (its Activate between line, then the Note). Fails on the old code:
-/// `control_json` has no `"lines"`.
+/// button with a Note is 104 (its own line, then Treat as, its Activate between line and the
+/// Note). Fails on ff881a065: it was 88, one row short.
 #[test]
 fn chart_control_boxes_carry_lines_and_heights() {
     let env = env();
@@ -87,7 +112,7 @@ fn chart_control_boxes_carry_lines_and_heights() {
     assert_eq!(button["h"], 56, "{button}");
     assert!(!joined_text(button).contains("gear"), "{button}");
     let axis = chart_control(&chart, "s6");
-    assert_eq!(axis["h"], 88, "{axis}");
+    assert_eq!(axis["h"], 104, "{axis}");
     assert!(joined_text(axis).contains("gear"), "{axis}");
     // The out point stays at BOX.h / 2 from the top: the unit box the points count from is
     // unchanged (the QML pin is 5.5's `a_taller_box_keeps_its_points`).

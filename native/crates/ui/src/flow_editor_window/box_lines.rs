@@ -6,10 +6,12 @@
 //! words are the readers' own (the row chips' and Search's, `binding_summary`); this file only
 //! lays them out as parts, marks the shared ones and counts the box's height.
 //!
-//! A box is `BOX.h` high with one line and 16 more per line after the first (README-C: 56 to 88
-//! for three lines). The control box's first line is today's line (its own words, or "axis as
-//! button", 16 S85); its value lines follow, so a control box with no values is drawn as today.
-//! The points don't move with a taller box (the QML's, 5.5).
+//! An action box is `BOX.h` high with one line and 16 more per line after the first (README-C: 56
+//! to 88 for three lines). A control box keeps today's own line ("your control", drawn by the
+//! QML, 16 S85) as its first row and its value lines follow it, one row each, so it is `BOX.h`
+//! with no value line and 16 more for each (G6: 72 for one, 104 for three), as the QML's
+//! `flow_values.js` `rowsHeight` counts them. The points don't move with a taller box (the
+//! QML's, 5.5).
 
 use std::collections::HashMap;
 
@@ -160,18 +162,23 @@ pub fn box_lines_json(
     (json!({"lines": lines_json, "values": values}), h)
 }
 
-/// The control box's `{"lines", "values"}` and its height (3.11). Its first line is today's
-/// line with the values that sit on it (Treat as beside "axis as button"); each further line of
-/// values adds 16. A control box with no values (a button with no Note) is `BOX.h`, as today.
+/// A control box of `lines` value lines: `BOX.h` for none (today's own line only), 16 more for
+/// each, since the value lines are drawn under the own line (G6; `flow_values.js` `firstRow`).
+pub fn control_height_of(lines: usize) -> i32 {
+    BOX.h + LINE_H * i32::try_from(lines.min(MOST_LINES)).unwrap_or(0)
+}
+
+/// The control box's `{"lines", "values"}` and its height (3.11). Its value lines (Treat as, the
+/// Activate between range, the Note) are drawn under today's own line, so each adds 16 to the
+/// box (G6). A control box with no values (a button with no Note) is `BOX.h`, as today.
 pub fn control_lines_json(input: &Input, binding: &Binding) -> (Value, i32) {
     let declared = box_values::control_values();
     let lines = box_values::control_lines(input, binding);
-    let further = lines
+    let rows = lines
         .iter()
-        .skip(1)
         .filter(|line| !line.is_empty())
         .count()
-        .min(MOST_LINES - 1);
+        .min(MOST_LINES);
     let lines_json: Vec<Value> = lines
         .iter()
         .take(MOST_LINES)
@@ -187,7 +194,7 @@ pub fn control_lines_json(input: &Input, binding: &Binding) -> (Value, i32) {
         .collect();
     (
         json!({"lines": lines_json, "values": shown}),
-        height_of(further + 1),
+        control_height_of(rows),
     )
 }
 
