@@ -106,3 +106,4 @@ Standing rule (user, 2026-10-12): every audit, plan, scout finding and crash pos
 - [2026-12-25-dryrun/](2026-12-25-dryrun/): the box's Dry Run pictures D1-D6 + contact sheet (drawn on the real editor screens; colours not settled: amber Dry Run, cyan Start, magenta Stop, red would-send).
 - 2026-12-25-box-cleanup/ - the box's cleanup (~183 GB freed) and the list of 71 clones it kept (unsent branch heads or uncommitted edits), with reasons; to-do 280.
 - 2026-12-25-zoom-layout-study.md - GL4/GL5 study: zoom-out lines (line width scales with zoom; fixed-width chips cover lines), layout commands (Top to Bottom gates not turned; Arrange skips placed items; bands label/partial frame likely selection + leftover frame).
+- 2026-12-25-layouts/ - GL6 layout suggestion pictures from the box: L1 Wrap into Columns, L2 Bands by Kind, L3 Sort Rows By (Most Logic First), L4 Fold Plain Mappings, plus the sheet.
