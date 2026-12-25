@@ -11,7 +11,7 @@
 
 use std::collections::HashMap;
 
-use super::central::{FOOT, HEAD, POINT_GAP};
+use super::central::{FOOT, HEAD, POINT_GAP, TRUNK_GAP};
 use super::joined::Joined;
 use super::*;
 use crate::profile_xml::read;
@@ -96,7 +96,8 @@ pub(super) struct Chart {
     pub(super) graph: FlowGraph,
     pub(super) placed: HashMap<BoxId, Place>,
     lanes: HashMap<BoxId, Lane>,
-    heights: HashMap<BoxId, i32>,
+    pub(super) heights: HashMap<BoxId, i32>,
+    sizes: HashMap<BoxId, crate::flow::SavedSize>,
     /// Every Mode and Claim gate of every mode joined and placed by the rules, unless a test
     /// sets its own.
     pub(super) joined: Vec<Joined>,
@@ -142,6 +143,7 @@ impl Chart {
             placed: places_of(&profile),
             lanes: lanes_of(&profile),
             heights: HashMap::new(),
+            sizes: HashMap::new(),
             joined: every_gate(&profile),
             profile,
         }
@@ -155,6 +157,7 @@ impl Chart {
             placed: &self.placed,
             lanes: &self.lanes,
             heights: &self.heights,
+            sizes: &self.sizes,
             central: &[],
             grid: None,
         }
@@ -263,8 +266,10 @@ fn six_paths_of_one_device_get_one_mode_and_one_claim_gate() {
     let claim = only(&laid, 0, GateKind::Claim);
     assert_eq!(mode.device, None);
     assert_eq!(claim.device.as_deref(), Some(DEV));
-    assert_eq!(mode.place.x, LEFT + COLUMN);
-    assert_eq!(claim.place.x, LEFT + 2 * COLUMN);
+    // The central concept (LG3 29 a): the left trunk `TRUNK_GAP` after the controls, the Mode
+    // box `2 * TRUNK_GAP` after it, the Claim box `2 * TRUNK_GAP` after the Mode box.
+    assert_eq!(mode.place.x, LEFT + BOX.w + 3 * TRUNK_GAP);
+    assert_eq!(claim.place.x, mode.place.x + BOX.w + 2 * TRUNK_GAP);
     for gate in [mode, claim] {
         assert_eq!(
             gate.size,
@@ -400,10 +405,11 @@ fn gates_follow_the_rightmost_moved_control() {
         assert_eq!(now.place.x, was.place.x + 40, "{kind:?}");
         assert_eq!(now.place.y, was.place.y, "{kind:?}");
     }
-    assert_eq!(only(&after, 0, GateKind::Mode).place.x, LEFT + COLUMN + 40);
+    let mode_x = LEFT + 40 + BOX.w + 3 * TRUNK_GAP;
+    assert_eq!(only(&after, 0, GateKind::Mode).place.x, mode_x);
     assert_eq!(
         only(&after, 0, GateKind::Claim).place.x,
-        LEFT + 2 * COLUMN + 40
+        mode_x + BOX.w + 2 * TRUNK_GAP
     );
 }
 
@@ -428,7 +434,7 @@ fn paused_adds_a_pause_column_and_saved_places_do_not_move() {
     let claim = only(&paused, 0, GateKind::Claim);
     let pause = only(&paused, 0, GateKind::Pause);
     assert_eq!(pause.device.as_deref(), Some(DEV));
-    assert_eq!(pause.place.x, LEFT + 3 * COLUMN);
+    assert_eq!(pause.place.x, claim.place.x + COLUMN);
     assert_eq!(starts(pause), vec!["s1", "s2", "s3", "s4", "s5"]);
     for n in 1..=5 {
         assert_eq!(point_y(pause, n), point_y(claim, n), "point {n}");
@@ -543,7 +549,7 @@ fn numbers_follow_the_filter() {
     assert_eq!(starts(mode), vec!["s3a", "s3b"]);
     assert_eq!(numbers(mode), vec![1, 2]);
     assert_eq!(numbers(only(&one, 0, GateKind::Claim)), vec![1, 2]);
-    assert!(mode.place.y >= one.places["s3a"].y);
+    assert!(mode.place.y >= TOP, "never above the map's top (LG3 29 a)");
 }
 
 /// 2.3 (16 S99): the same chart gives the same gates, paused or not.

@@ -80,6 +80,7 @@ impl ProfileModel {
         }
         let lanes = flow_layout::lanes_of(self.document());
         let central = flow_layout::central::joined_rects(&graph, self.document());
+        let sizes = flow_layout::sizes_of(self.document());
         let target = LayoutInput {
             graph: &graph,
             modes: self.mode_list(),
@@ -87,6 +88,7 @@ impl ProfileModel {
             placed: &placed,
             lanes: &lanes,
             heights: self.drawn_heights(),
+            sizes: &sizes,
             central: &central,
             grid: self.new_item_grid(),
         };

@@ -72,6 +72,7 @@ struct Chart {
     placed: HashMap<BoxId, Place>,
     lanes: HashMap<BoxId, Lane>,
     heights: HashMap<BoxId, i32>,
+    sizes: HashMap<BoxId, crate::flow::SavedSize>,
 }
 
 impl Chart {
@@ -81,6 +82,7 @@ impl Chart {
             placed: places_of(&profile),
             lanes: lanes_of(&profile),
             heights: HashMap::new(),
+            sizes: HashMap::new(),
             profile,
         }
     }
@@ -93,6 +95,7 @@ impl Chart {
             placed: &self.placed,
             lanes: &self.lanes,
             heights: &self.heights,
+            sizes: &self.sizes,
             central: &[],
             grid: None,
         }
@@ -385,7 +388,7 @@ fn tidy_everything_saves_places_that_draw_the_automatic_layout() {
     let tidied = tidy(&chart.input(Shown::Everything), None);
     let ids: Vec<&str> = tidied.iter().map(|(id, _)| id.as_str()).collect();
     assert_eq!(ids, ["s1", "s1/mode", "s1/claim", "t", "st", "vj", "w"]);
-    assert_eq!(tidied[1].1, gate_home(Gate::Mode));
+    assert_eq!(tidied[1].1, gate_home(Gate::Mode, BOX.w, BOX.w));
     chart.placed = tidied.into_iter().collect();
     assert_eq!(chart.laid().places, automatic.places);
     assert_eq!(chart.laid().modes, automatic.modes);

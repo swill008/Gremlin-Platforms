@@ -42,14 +42,15 @@ pub use joined::Joined;
 use std::collections::{HashMap, HashSet};
 
 use crate::flow::grid::snap_up;
-use crate::flow::{self, BoxId, ConnectionId, FlowGraph, Gate, Item, Lane, Place, StartRef};
-use crate::profile_xml::{Mode, Profile};
+use crate::flow::{
+    self, BoxId, ConnectionId, FlowGraph, Gate, Item, Lane, Place, SavedSize, StartRef,
+};
+use crate::profile_xml::{Binding, Mode, Profile};
 
+/// A size in chart units (`flow::Size`, where the saved form keeps it).
+pub use crate::flow::Size;
 pub use arrange::{align, distribute};
 pub use arrival::{arrival_shift, Arriving};
-
-/// A size in chart units (its one owner is `flow`: an item's saved size is there too).
-pub use crate::flow::Size;
 
 /// The Device Mapping Editor's Align choices (`deviceMap.align.*`, 16 S101): to the left, right,
 /// top or bottom edge of the selection, or to its middle across (`Center`) or down (`Middle`).
@@ -84,12 +85,19 @@ pub struct LayoutInput<'a> {
     /// lane box (one with a `<lane>`, reached by a connection or not) lives in (16 S69) and the
     /// binding it belongs to (the file's element, not a drawn strip).
     pub lanes: &'a HashMap<BoxId, Lane>,
-    /// The height a box is drawn at when it is taller than [`BOX`] (16 S324: a box shows up to
-    /// three value lines; the control box its own value lines), by box or start id. A box it
-    /// doesn't name is `BOX.h`. A block's row step is its tallest box plus the gap between rows
-    /// (`ROW - BOX.h`), so a taller box moves the rows below it down; every box keeps the top of
-    /// its row, so its way in stays at `BOX.h / 2` from its top.
+    /// The height an item's lines need when it is taller than [`BOX`] (16 S324, S371: a box
+    /// shows up to three value lines, the control box its own value lines, a gate its wrapped
+    /// text, L24), by box, start or gate id (`<start>/mode`, `<start>/claim`), and a central
+    /// box's head (`central/<id>`, its title, state and count lines; [`central::HEAD`] when not
+    /// named). An item it doesn't name is `BOX.h`. A block's row step is its tallest drawn item
+    /// plus the gap between rows (`ROW - BOX.h`), so a taller item moves the rows below it down;
+    /// every item keeps the top of its row.
     pub heights: &'a HashMap<BoxId, i32>,
+    /// The sizes the person gave items by dragging their handles (16, LG3 answer 31 a), by the
+    /// same ids as `placed` ([`sizes_of`]): each side its own, a side not given automatic. An
+    /// item's drawn size ([`Laid::sizes`]) is its saved width, else [`BOX`]'s, and its saved
+    /// height, else the height its lines need (`heights`), at least `BOX.h`.
+    pub sizes: &'a HashMap<BoxId, SavedSize>,
     /// The central boxes the person joined that have a saved place (16 S70; D-16-NO-BANDS,
     /// LEAD ADDENDUM 3 answer 2 a), each its place and size ([`central::joined_rects`]): new
     /// items, Tidy and imports keep off them, and [`Laid::next_row`] counts them.
@@ -120,9 +128,13 @@ pub struct Laid {
     pub modes: Vec<ModeGroup>,
     /// The drawn place (top left) of every shown box and start: a point on the world plane.
     pub places: HashMap<BoxId, Place>,
-    /// The drawn height of every shown box and start taller than [`BOX`]
-    /// ([`LayoutInput::heights`]); one not named is `BOX.h`.
-    pub heights: HashMap<BoxId, i32>,
+    /// The drawn size of every shown box, start, gate (`<start>/mode`, `<start>/claim`) and
+    /// free control box that is not [`BOX`] ([`LayoutInput::sizes`], [`LayoutInput::heights`]);
+    /// one not named is `BOX`. A central box's is its [`CentralGate::size`].
+    pub sizes: HashMap<BoxId, Size>,
+    /// The measured head height of each central box (`central/<id>` in
+    /// [`LayoutInput::heights`]), for [`central::gather`]; one not named has [`central::HEAD`].
+    pub heads: HashMap<String, i32>,
     /// Each shown start's Mode gate and Claim gate (16 S70, S71): their drawn places, each its
     /// saved place from the start's, else in the two columns after it. They follow the start
     /// when it is moved; a path with no Claim gate (16 S71) leaves the second place undrawn.
@@ -260,22 +272,39 @@ impl Laid {
         }
     }
 
-    /// The lowest bottom of everything drawn (boxes and starts at their heights, gates, the
-    /// Pause gates, the gates drawn once and the placed central boxes, free control boxes, the
-    /// inherited chips); None when nothing is drawn.
+    /// The drawn size of a shown box, start, gate or free control box ([`Laid::sizes`]):
+    /// [`BOX`] when it names none.
+    pub fn size_of(&self, id: &str) -> Size {
+        self.sizes.get(id).copied().unwrap_or(BOX)
+    }
+
+    /// The lowest bottom of everything drawn (boxes, starts, gates and free control boxes at
+    /// their drawn sizes, the Pause gates, the gates drawn once and the placed central boxes,
+    /// the inherited chips); None when nothing is drawn.
     pub fn lowest(&self) -> Option<i32> {
-        let tall = |id: &str| self.heights.get(id).copied().unwrap_or(BOX.h).max(BOX.h);
+        let tall = |id: &str| self.size_of(id).h;
         let boxes = self
             .places
             .iter()
+            .chain(self.free.iter())
             .map(|(id, at)| at.y.saturating_add(tall(id)));
         let gates = self
             .gates
-            .values()
-            .flat_map(|(mode, claim)| [*mode, *claim])
-            .chain(self.pause_gates.values().copied())
-            .chain(self.free.values().copied())
-            .map(|at| at.y.saturating_add(BOX.h));
+            .iter()
+            .flat_map(|(start, (mode, claim))| {
+                [
+                    mode.y
+                        .saturating_add(tall(&flow::gate_id(start, Gate::Mode))),
+                    claim
+                        .y
+                        .saturating_add(tall(&flow::gate_id(start, Gate::Claim))),
+                ]
+            })
+            .chain(
+                self.pause_gates
+                    .values()
+                    .map(|at| at.y.saturating_add(BOX.h)),
+            );
         let central = self
             .central
             .iter()
@@ -304,13 +333,39 @@ impl Laid {
 }
 
 /// A gate's saved place when it is in its column after the start (16 S99): what a gate with no
-/// place is drawn at, and what Tidy puts it back to (stored as none).
-pub fn gate_home(gate: Gate) -> Place {
+/// place is drawn at, and what Tidy puts it back to (stored as none). Its column starts the gap
+/// between columns (`COLUMN - BOX.w`) after its control box's drawn right edge (`start_w` wide),
+/// and the Claim gate's that gap after the Mode gate's (`mode_w` wide).
+pub fn gate_home(gate: Gate, start_w: i32, mode_w: i32) -> Place {
+    let gap = COLUMN - BOX.w;
+    let mode_x = start_w.saturating_add(gap);
     Place {
-        x: gate.column() * COLUMN,
+        x: match gate {
+            Gate::Mode => mode_x,
+            Gate::Claim => mode_x.saturating_add(mode_w).saturating_add(gap),
+        },
         y: 0,
     }
 }
+
+/// [`gate_home`] of a binding's gate, at the widths the binding's saved sizes draw.
+pub fn gate_home_of(binding: &Binding, gate: Gate) -> Place {
+    gate_home(
+        gate,
+        drawn_w(binding.size),
+        drawn_w(binding.gate_sizes.mode),
+    )
+}
+
+/// The drawn width of an item saved at `size`: its saved width (kept within [`flow::MIN_SIZE`]
+/// and [`FAR`]), else [`BOX`]'s.
+pub fn drawn_w(size: SavedSize) -> i32 {
+    size.w.map_or(BOX.w, |w| w.clamp(flow::MIN_SIZE.w, FAR))
+}
+
+/// A saved size is kept within this many chart units, so a damaged file's number can't overflow
+/// the sums of the layout.
+pub const FAR: i32 = 1_000_000;
 
 /// Every box, start and gate is drawn this size or, when [`LayoutInput::heights`] names it,
 /// that height (a long name is elided, and a chip drawn below [`CHIP_BELOW_ZOOM`] sits inside
@@ -385,6 +440,7 @@ fn lay_out_everything(input: &LayoutInput, from: arrange::Start) -> (Laid, Vec<B
         placed: input.placed,
         lanes: input.lanes,
         heights: input.heights,
+        sizes: input.sizes,
         central: input.central,
         grid: input.grid,
     };
@@ -414,7 +470,6 @@ pub fn keep_shown(laid: &mut Laid, input: &LayoutInput) {
         .flat_map(|block| block.visits.iter().map(|visit| visit.id.as_str()))
         .collect();
     laid.places.retain(|id, _| kept.contains(id.as_str()));
-    laid.heights.retain(|id, _| kept.contains(id.as_str()));
     laid.members.retain(|id, _| kept.contains(id.as_str()));
     laid.gates.retain(|id, _| kept.contains(id.as_str()));
     // The marks of the connections the view draws (both ends kept), as the view of everything
@@ -434,6 +489,12 @@ pub fn keep_shown(laid: &mut Laid, input: &LayoutInput) {
             ..
         } => arrange::shows_free(&input.shown, device, input_type, input_id),
         _ => false,
+    });
+    let free = laid.free.clone();
+    laid.sizes.retain(|id, _| match flow::item_of(id) {
+        Item::Gate { start, .. } => kept.contains(start),
+        Item::Free { .. } => free.contains_key(id),
+        _ => kept.contains(id.as_str()),
     });
     for group in &mut laid.modes {
         group
@@ -456,7 +517,8 @@ pub fn keep_shown(laid: &mut Laid, input: &LayoutInput) {
 /// (answer 15 a). A start's gates follow it; a gate goes back to its home ([`gate_home`]) and an
 /// inherited chip to the left of its row: every shown one with Tidy Everything, the named ones
 /// with Tidy Selection (D-16-MOVE-ANY). Free control boxes stay where they are
-/// (D-16-FREE-CONTROL), and nothing is laid over them.
+/// (D-16-FREE-CONTROL), and nothing is laid over them. Every size the person gave stays (LG3
+/// answer 33 a): Tidy answers places only, and lays out by the drawn sizes.
 pub fn tidy(input: &LayoutInput, which: Option<&[&str]>) -> Vec<(BoxId, Place)> {
     let stays = |id: &str| matches!(flow::item_of(id), Item::Free { .. });
     let all = lay_out_everything(input, arrange::Start::BelowAll).0;
@@ -502,6 +564,7 @@ pub fn tidy(input: &LayoutInput, which: Option<&[&str]>) -> Vec<(BoxId, Place)> 
         placed: &kept,
         lanes: input.lanes,
         heights: input.heights,
+        sizes: input.sizes,
         central: input.central,
         grid: input.grid,
     };
@@ -522,7 +585,12 @@ pub fn tidy(input: &LayoutInput, which: Option<&[&str]>) -> Vec<(BoxId, Place)> 
             for gate in Gate::ALL {
                 let gate_id = flow::gate_id(&id, gate);
                 if named(gate_id.as_str()) {
-                    out.push((gate_id, gate_home(gate)));
+                    let home = gate_home(
+                        gate,
+                        laid.size_of(&id).w,
+                        laid.size_of(&flow::gate_id(&id, Gate::Mode)).w,
+                    );
+                    out.push((gate_id, home));
                 }
             }
         }
@@ -609,6 +677,52 @@ pub fn places_of(profile: &Profile) -> HashMap<BoxId, Place> {
         .collect()
 }
 
+/// Every saved size of a profile (LG3 answer 31 a), by the ids [`places_of`] gives: its starts',
+/// their gates', its boxes', its free control boxes' and its central boxes' (`central/<id>`);
+/// an item the person never sized is left out.
+pub fn sizes_of(profile: &Profile) -> HashMap<BoxId, SavedSize> {
+    let bindings = profile.inputs.iter().flat_map(|input| &input.bindings);
+    let starts = bindings
+        .clone()
+        .map(|binding| (binding.id.clone(), binding.size));
+    let gates = bindings.flat_map(|binding| {
+        Gate::ALL.into_iter().map(move |gate| {
+            (
+                flow::gate_id(&binding.id, gate),
+                gate_size_of(binding, gate),
+            )
+        })
+    });
+    let boxes = profile.library.iter().filter_map(|action| {
+        Some((
+            action.attribute("id")?.to_owned(),
+            flow::xml::size_of(action),
+        ))
+    });
+    let free = profile
+        .free_controls
+        .iter()
+        .map(|free| (flow::free_id(free), free.size));
+    let central = joined::joined_of(profile)
+        .into_iter()
+        .map(|j| (flow::central_id(&j.id), j.size));
+    starts
+        .chain(gates)
+        .chain(boxes)
+        .chain(free)
+        .chain(central)
+        .filter(|(_, size)| !size.is_auto())
+        .collect()
+}
+
+/// A binding's saved size of its `gate`.
+pub fn gate_size_of(binding: &Binding, gate: Gate) -> SavedSize {
+    match gate {
+        Gate::Mode => binding.gate_sizes.mode,
+        Gate::Claim => binding.gate_sizes.claim,
+    }
+}
+
 /// The `<lane>` of every box of a profile that has one (04 S14).
 pub fn lanes_of(profile: &Profile) -> HashMap<BoxId, Lane> {
     profile
@@ -629,6 +743,7 @@ pub fn loop_backs_of(graph: &FlowGraph) -> HashSet<ConnectionId> {
         .collect();
     let placed = HashMap::new();
     let heights = HashMap::new();
+    let sizes = HashMap::new();
     let input = LayoutInput {
         graph,
         modes: &[],
@@ -636,6 +751,7 @@ pub fn loop_backs_of(graph: &FlowGraph) -> HashSet<ConnectionId> {
         placed: &placed,
         lanes: &lanes,
         heights: &heights,
+        sizes: &sizes,
         central: &[],
         grid: None,
     };
@@ -652,10 +768,14 @@ mod tests;
 #[cfg(test)]
 mod tests_central;
 #[cfg(test)]
+mod tests_central_concept;
+#[cfg(test)]
 mod tests_items;
 #[cfg(test)]
 mod tests_joined;
 #[cfg(test)]
 mod tests_loop_backs;
+#[cfg(test)]
+mod tests_sizes;
 #[cfg(test)]
 mod tests_world;

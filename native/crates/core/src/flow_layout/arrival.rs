@@ -38,6 +38,7 @@ pub fn arrival_shift(input: &LayoutInput, arriving: &[Arriving], grid: Option<i3
         placed: input.placed,
         lanes: input.lanes,
         heights: input.heights,
+        sizes: input.sizes,
         central: input.central,
         grid: input.grid,
     };

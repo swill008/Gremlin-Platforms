@@ -57,7 +57,8 @@ fn a_gate_move_is_one_undo_step_saved_with_its_binding() {
     assert_eq!(gates(&m), GatePlaces::default());
     assert_eq!(m.binding_redo(), Ok(Some(UndoOutcome::Model)));
     assert_eq!(gates(&m).mode, Some(AWAY));
-    let home = crate::flow_layout::gate_home(crate::flow::Gate::Mode);
+    let box_w = crate::flow_layout::BOX.w;
+    let home = crate::flow_layout::gate_home(crate::flow::Gate::Mode, box_w, box_w);
     moved(&mut m, "Move Mode gate", &[("s1/mode", home)]);
     assert_eq!(gates(&m).mode, None, "at home it keeps no place");
 }

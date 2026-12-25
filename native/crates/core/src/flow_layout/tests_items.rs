@@ -25,6 +25,7 @@ struct Chart {
     placed: HashMap<BoxId, Place>,
     lanes: HashMap<BoxId, Lane>,
     heights: HashMap<BoxId, i32>,
+    sizes: HashMap<BoxId, crate::flow::SavedSize>,
 }
 
 impl Chart {
@@ -35,6 +36,7 @@ impl Chart {
             placed: places_of(&profile),
             lanes: lanes_of(&profile),
             heights: HashMap::new(),
+            sizes: HashMap::new(),
             profile,
         }
     }
@@ -47,6 +49,7 @@ impl Chart {
             placed: &self.placed,
             lanes: &self.lanes,
             heights: &self.heights,
+            sizes: &self.sizes,
             central: &[],
             grid: None,
         }
@@ -128,9 +131,9 @@ fn tidy_puts_gates_and_chips_back_home() {
     let chart = Chart::new();
     let everything: HashMap<String, Place> = tidy(&chart.input(), None).into_iter().collect();
     assert_eq!(everything["s1"], place(LEFT, TOP));
-    assert_eq!(everything["s1/mode"], gate_home(Gate::Mode));
-    assert_eq!(everything["s1/claim"], gate_home(Gate::Claim));
-    assert_eq!(everything["s2/mode"], gate_home(Gate::Mode));
+    assert_eq!(everything["s1/mode"], gate_home(Gate::Mode, BOX.w, BOX.w));
+    assert_eq!(everything["s1/claim"], gate_home(Gate::Claim, BOX.w, BOX.w));
+    assert_eq!(everything["s2/mode"], gate_home(Gate::Mode, BOX.w, BOX.w));
     assert_eq!(everything["inherited/Combat"], place(LEFT, TOP + 2 * ROW));
     assert_eq!(everything["s2"], place(LEFT, TOP + 3 * ROW));
     let chosen = tidy(&chart.input(), Some(&["inherited/Combat"][..]));
