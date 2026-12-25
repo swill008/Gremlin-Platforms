@@ -1393,3 +1393,4 @@ Steps:
 5. Backup: PowerShell & E:\RustBuild\stage1-backup.ps1 (BACKUP OK). Install: Start-Process <exe> /SILENT /LOG=E:\RustBuild\tmp\install-trial9b-<time>.log -Wait, then wait for "Installation process succeeded" and the Device Helper to end. Start via explorer.exe E:\RustBuild\tmp\gremlin-start-min.lnk.
 6. postbuild: scratch 386170182178 postbuild-s1-trial9.sh with WT=/e/RustBuild/wt/pf9-t9gripe (behaviour, picture compare, parity_ui, unit). Program idle (the user is asleep).
 7. Fault list: claude/plans/2026-12-24-trial9-gripes.md section "Overnight test faults"; one fix round for clear faults (79 a) then steps 4-6 again.
+- 22:20 USAGE RULE (81): check mcp__ccd_session_mgmt__get_usage before each big step; all work done and recorded by 99% weekly (the user: "have all work done by 99%"); long tests as plain scripts, not agents.
