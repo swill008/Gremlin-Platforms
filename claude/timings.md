@@ -3697,3 +3697,5 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-25 | CONTRACT3 (Opus, read-only): next batch contract | contract | 15 min | 9 min | 11:13-11:22 |
 **Recheck 2026-12-25 (the rows above):** Opus writers with their own cargo folder: 20-43 min (median ~25) against 25-45 guesses; Opus merges with compile and fixes: 20-46 min (median 29) against 25-90 guesses, so quote 20-45 min; read-only Opus studies and contracts: 8-10 min against 10-30 guesses, so quote 8-12 min; warm release + installer: 3-5 min; post-build without pictures: 17-20 min; the box's Sonnet writers (no cargo): about 15-25 min per batch of three.
 | 2026-12-25 | MERGE7: View pass merge (7 branches) + fixes + all suites (Rename split out) | merge | 40-60 min | 29 min | 13:21-13:50 |
+| 2026-12-25 | SPEC-TAGS: clear ~660 stale not-built tags (Sonnet, docs) | docs pass | 10-15 min | 4 min | 13:56-14:00 |
+| 2026-12-25 | BUILT-AUDIT: every not-built statement vs code (Opus, read-only) | study | 15-25 min | 9 min | 13:43-13:52 |
