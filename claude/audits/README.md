@@ -107,3 +107,4 @@ Standing rule (user, 2026-10-12): every audit, plan, scout finding and crash pos
 - 2026-12-25-box-cleanup/ - the box's cleanup (~183 GB freed) and the list of 71 clones it kept (unsent branch heads or uncommitted edits), with reasons; to-do 280.
 - 2026-12-25-zoom-layout-study.md - GL4/GL5 study: zoom-out lines (line width scales with zoom; fixed-width chips cover lines), layout commands (Top to Bottom gates not turned; Arrange skips placed items; bands label/partial frame likely selection + leftover frame).
 - 2026-12-25-layouts/ - GL6 layout suggestion pictures from the box: L1 Wrap into Columns, L2 Bands by Kind, L3 Sort Rows By (Most Logic First), L4 Fold Plain Mappings, plus the sheet.
+- 2026-12-25-ideas/ - GL7 idea pictures from the box: I1 minimap, I2 map search, I3 bend points + jump tags, I4 group box, I5 fit frame, I6 Picture panel (the user's EVO R photo), plus the sheet.
