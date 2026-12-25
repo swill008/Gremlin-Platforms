@@ -1,3 +1,0 @@
-page: 13
-section: 11
-- Test copy defaults (2026-12-24, Stage 1 check item 41; Spec: 13 S136): `tools/test_copy.py` starts a copy with QT_QPA_FONTDIR (Windows fonts) in its environment and a 1920x1200 off-screen screen (`screen_setup`; `--qt-env` cannot carry the fonts variable, it is not on the 13 S135 list); `TestCopy.send_axis` steps the fake clock past Trace's axis-rate window after an axis move (06 S203). Tests: `test/unit/test_test_copy.py::test_copy_gets_fonts_and_a_1920x1200_off_screen_screen`, `::test_screen_setup_leaves_a_named_screen_and_own_platform_alone`, `::test_send_axis_steps_the_fake_clock_past_the_axis_rate_window`.
