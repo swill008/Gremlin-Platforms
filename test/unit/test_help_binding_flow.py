@@ -98,9 +98,12 @@ def test_wait_topic_never_loops_a_box_into_itself(qapp: QtCore.QCoreApplication)
 
 def test_the_chart_help_has_no_lane_or_band_wording(qapp: QtCore.QCoreApplication) -> None:
     # The map has no bands (user, 2026-12-24): Help says "map", "row" and "mode".
+    # The two layouts named Bands by Mode and Bands by Device (the user, 2026-12-25, answer 63 a) are
+    # the only use of the word.
+    allowed = re.compile(r"Bands by (Mode|Device)")
     bad = [
         t["id"] for t in help_book.chapter_topics("binding-flow-editor")
-        if re.search(r"\b(lane|lanes|band|bands)\b", t["body"], re.I)
+        if re.search(r"\b(lane|lanes|band|bands)\b", allowed.sub("", t["body"]), re.I)
     ]
     assert not bad, bad
 
