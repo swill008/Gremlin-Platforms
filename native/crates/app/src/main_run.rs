@@ -290,6 +290,8 @@ impl RunEvents for WindowEvents {
 
     fn on_activity_changed(&self) {
         self.window.call("activity_changed", &json!([]));
+        // 16 S75: an open Binding Flow Editor draws the Pause gates (or takes them away) at once.
+        crate::flow_editor_host::live::run_state_changed();
     }
 
     fn on_mode_changed(&self, change: &ModeChange) {

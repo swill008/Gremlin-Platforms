@@ -51,6 +51,26 @@ fn mixed_fields_stay_unless_changed() {
     assert!(!ed.settings_open());
 }
 
+/// 3.9, 16 S87: two boxes behind one start (Button 1's start also connected to osc2) are
+/// written together: OK checks every draft first and then writes them all as one step, so the
+/// first box's write never makes the second's draft look outdated. Fails on the old code: OK
+/// checked each draft just before writing it, after the one before was written, and refused
+/// "This input was changed while its action editor was open.".
+#[test]
+fn boxes_behind_one_start_are_written_together() {
+    let env = env();
+    let mut ed = editor(&env);
+    assert_eq!(ed.connect("s1", "", "osc2"), "");
+    let two = vec!["osc1".to_owned(), "osc2".to_owned()];
+    assert!(parsed(&ed.boxes_edit(&two))["fields"].is_array());
+    assert_eq!(ed.boxes_set("max", &json!(2.0)), "");
+    assert_eq!(ed.boxes_ok(), "");
+    assert_eq!(env.undo_label().as_deref(), Some("Edit 2 boxes"));
+    assert_eq!(shown(&mut ed, "osc1", "max"), "2.00");
+    assert_eq!(shown(&mut ed, "osc2", "max"), "2.00");
+    assert!(!ed.settings_open());
+}
+
 /// 16 S87: a box changed elsewhere after the window opened refuses the whole OK; nothing
 /// changes and the window stays open.
 #[test]

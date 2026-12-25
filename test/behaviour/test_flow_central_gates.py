@@ -357,16 +357,18 @@ def test_pause_draws_one_pause_gate_after_the_claim_gate(
     user, 2026-12-24: "yes, add the Pause central box after the Claim box"); the
     Xbox path (in no Claim box) and the second device's path have their own
     `flowGate:<start>/pause`, a press of Button 3 says "3 · not run: paused",
-    and Resume takes the gates away. The chart takes a Pause or a Resume during a
-    Run in with the next press it hears (`FlowEditor::live`: no notice reports
-    them, flow_editor_window.rs `with_chart`), so a press follows each. Fails on
-    the old build: no `flowCentralGate:0:pause:` object."""
+    and Resume takes the gates away, each at once, with no press (the lead: the
+    chart shows Pause and Resume during a Run at once; `LiveNews::RunChanged`).
+    Before the Pause no Pause gate is drawn. Fails on the old build: no
+    `flowCentralGate:0:pause:` object."""
     title = open_editor(ui)
     need(program, "run.start")
     need(program, "modes.switch", mode="Default", wait=True)
-    need(program, "run.pause")
-    press(program, rig, 3)
     pause = f"flowCentralGate:0:pause:{STICK_ID}"
+    before = names_of(read(ui, title))
+    assert pause not in before, "a Pause gate before the Pause"
+    assert not [n for n in before if n.startswith("flowGate:") and n.endswith("/pause")], before
+    need(program, "run.pause")
     deadline = time.monotonic() + WAIT_S
     while gate_items(read(ui, title), pause) is None:
         gates = ("flowCentralGate", "flowGate:")
@@ -384,6 +386,7 @@ def test_pause_draws_one_pause_gate_after_the_claim_gate(
     assert f"flowGate:{rig.stick(7)}/pause" in names
     assert f"flowGate:{rig.other}/pause" in names
 
+    press(program, rig, 3)
     wait_for_text(
         ui,
         title,
@@ -393,7 +396,6 @@ def test_pause_draws_one_pause_gate_after_the_claim_gate(
     )
 
     need(program, "run.resume")
-    press(program, rig, 3)
     deadline = time.monotonic() + WAIT_S
     while True:
         names = names_of(read(ui, title))

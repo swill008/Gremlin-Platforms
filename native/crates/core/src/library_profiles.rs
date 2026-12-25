@@ -446,16 +446,20 @@ impl Profiles {
     pub fn is_open_path(&self, path: &str) -> bool {
         let mut answer = false;
         self.open.with(&mut |current| {
-            let Some(current) = current else { return };
-            answer = if path.is_empty() || path == "." {
-                current.fpath().is_none()
-            } else {
-                current
-                    .fpath()
-                    .is_some_and(|p| same_path(&*self.files, &p.to_string_lossy(), path))
-            };
+            answer = current.is_some_and(|current| self.is_at(current, path));
         });
         answer
+    }
+
+    /// `current` (the open profile) is the profile at `path` ("": never saved).
+    fn is_at(&self, current: &ProfileModel, path: &str) -> bool {
+        if path.is_empty() || path == "." {
+            current.fpath().is_none()
+        } else {
+            current
+                .fpath()
+                .is_some_and(|p| same_path(&*self.files, &p.to_string_lossy(), path))
+        }
     }
 
     /// The profiles folder (and its subfolders), then the Recent list,
@@ -686,22 +690,33 @@ impl Profiles {
         result: &mut BatchResult,
     ) -> String {
         if self.is_open_path(path) {
-            self.apply_open(label, change, result)
-        } else {
-            self.apply_saved(path, change, result)
+            if let Some(problem) = self.apply_open(path, label, change, result) {
+                return problem;
+            }
+            // Another profile was opened since the check (a load landed in between): the
+            // change goes to the file at `path`, written whole.
         }
+        self.apply_saved(path, change, result)
     }
 
+    /// The change in the open profile, when it is still the one at `path`: the reason it
+    /// failed, or ""; None, changing nothing, when another profile is open by now. The
+    /// check and the change are one step on the open profile, so a load can't come between.
     fn apply_open(
         &self,
+        path: &str,
         label: &str,
         change: &mut ChangeFn<'_>,
         result: &mut BatchResult,
-    ) -> String {
+    ) -> Option<String> {
         let mut problem = String::new();
         let mut changed_path = None;
+        let mut still_open = false;
         self.open.with(&mut |current| {
-            let Some(profile) = current else { return };
+            let Some(profile) = current.filter(|p| self.is_at(p, path)) else {
+                return;
+            };
+            still_open = true;
             let name = profile_name(
                 &profile
                     .fpath()
@@ -739,11 +754,11 @@ impl Profiles {
                     .unwrap_or_default(),
             );
         });
-        if let Some(path) = changed_path {
-            result.changed.push(path);
+        if let Some(changed) = changed_path {
+            result.changed.push(changed);
             self.open.announce();
         }
-        problem
+        still_open.then_some(problem)
     }
 
     fn apply_saved(
