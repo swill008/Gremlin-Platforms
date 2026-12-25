@@ -1564,3 +1564,4 @@ PARKED for after the token reset (reset 2026-12-26 05:00 UTC), each needs the us
 OPEN QUESTIONS: 139, 140, 142-146 (more tab ideas, GL1); 170-172 DECIDED a ("approved"; next batch, to-do 283); 173 a ("a"): the 8 trivially-dirty worktrees removed too (branches kept). Worktrees now 6: the main checkout, act-stage2, pf-trial2, pf9-gates7, plugins-study, the frozen experiment. E: 679 GB free.
 WORDS ROUND: approved ("approved the word list"): claude/plans/2026-12-25-words-round.md.
 RULES ADDED TODAY (memory): ask before uploading anything; install-when-ready backup must confirm BACKUP OK (Bypass -File); flag rework; per-machine status; check the code not the spec before saying a feature exists.
+BOX SESSION (2026-12-25 17:25): the box is now bridge:session_01QYbG4s7snwEUrNz1rC12Cw (replaces session_019nw5XxvFxnXPWh3C7nd3pd).
