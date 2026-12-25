@@ -354,6 +354,44 @@ TestCase {
         verify(!find("flowBand").visible, "no selection band")
     }
 
+    // ---- a frame left of and above the origin (16 S104, S342; box/originfix) ------------------
+
+    // One frame "Throttle" at (-350, -250), left of and above the origin, on an empty chart whose
+    // bounds hold it; the view scrolled to the bounds' top left (-400, -300).
+    function leftOfOriginChartBox() {
+        win.ed.chartJson = JSON.stringify({
+            layout: layout,
+            bounds: { x: -400, y: -300, w: 1600, h: 800 },
+            modes: [{ mode: "Default", parent: "" }],
+            bindings: [], central: [], boxes: [], connections: [],
+            frames: [{ id: "f1", label: "Throttle", rect: { x: -350, y: -250, w: 300, h: 200 }, inside: [] }]
+        })
+        win.canvas._scrollTo(0, 0)
+        wait(50)
+    }
+
+    // A frame left of and above the origin is in view and is dragged by its tab to its new world
+    // place. Passes on 922f6a6d0 (box/gaps put it inside the content; no frame code clamps);
+    // fails on 820fbc777, where the content started at the origin and the frame was out of reach.
+    function test_a_frame_above_and_left_of_the_origin_moves_by_its_tab_box() {
+        leftOfOriginChartBox()
+        var tab = find("flowFrameTab")
+        var world = find("flowCanvasWorld")
+        var view = find("flowCanvasView")
+        var seen = tab.mapToItem(view, 10, tab.height / 2)
+        verify(seen.x >= 0 && seen.y >= 0, "the tab is in view: " + JSON.stringify(seen))
+        var p = tab.mapToItem(world, 10, tab.height / 2)
+        mousePress(tab, 10, tab.height / 2)
+        mouseMove(world, p.x + 20, p.y + 10, -1, Qt.LeftButton)
+        mouseMove(world, p.x + 120, p.y + 60, -1, Qt.LeftButton)
+        mouseRelease(world, p.x + 120, p.y + 60, Qt.LeftButton)
+        var moves = callsOf("frame.move")
+        compare(moves.length, 1)
+        compare(moves[0].args.frame, "f1")
+        compare(moves[0].args.x, -230)
+        compare(moves[0].args.y, -190)
+    }
+
     // 16 S342 (the approved picture: dragging the frame carries the boxes): while a frame is
     // dragged, every item it carries is drawn moved with it before anything runs, the control
     // box and the box inside as well as the gate; a box outside it stays. Old code: the lane
