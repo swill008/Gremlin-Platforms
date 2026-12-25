@@ -528,8 +528,8 @@ def test_insert_frame_works_while_the_profile_runs(
     # checked against the boxes or the frame, because the chart gives world
     # points, not screen ones. What is checked: one frame before the drag.
     assert list(live_frames(ui)) == [frame]
-    ui.wait_for(title, item="flowMenuInsert")
-    _click(ui, title, "flowMenuInsert")
+    ui.wait_for(title, text="Insert")
+    _click(ui, title, "Insert")
     ui.wait_for(title, item="flowMenuInsertFrame")
     _click(ui, title, "flowMenuInsertFrame")
     canvas = first(

@@ -689,6 +689,8 @@ def test_d6_a_guide_moves_while_the_run_is_going_and_writes_no_history_line(
     answers "The profile is running." or History grows."""
     add_binding(program, 1, 1)
     title = open_editor(ui)
+    # The first save writes its own History lines: save once, then take the baseline.
+    need(program, "profile.save")
     entries = len(need(program, "history.list", limit=500)["entries"])
     need(program, "run.start")
     ran(ui, title, "guide.add", axis="x", at=400)

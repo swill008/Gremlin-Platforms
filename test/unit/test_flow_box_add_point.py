@@ -4,9 +4,10 @@
 """`flowEditor.box.add` with only one of x and y is bad_args naming the missing one (13 S174).
 
 `_boxPoint` in `qml/flow_actions.js` is run with node on stub arguments: both left out is
-(-1, -1), "no point"; an explicit -1 is the same; one left out is a `bad_args` failure, never
-a quiet -1 that the editor would refuse as an off-chart point. Fails on the old code: there
-was no `_boxPoint` and `_place` turned a missing y into -1.
+null, "no point" (16 S99: no point is said by leaving the point out); a given pair, a negative
+one too, is [x, y], a world point; one left out is a `bad_args` failure, never a quiet -1 that
+the editor would refuse as an off-chart point. Fails on the old code: there was no `_boxPoint`
+and `_place` turned a missing y into -1.
 """
 
 from __future__ import annotations
@@ -41,7 +42,7 @@ def _run(cases: dict) -> dict:
         pytest.skip("node is not installed")
     text = JS.read_text(encoding="utf-8")
     funcs = []
-    for name in ("_place", "_boxPoint"):
+    for name in ("_boxPoint",):
         m = re.search(r"^function %s\(.*?^}" % name, text, re.S | re.M)
         assert m, f"{name} is missing from flow_actions.js"
         funcs.append(m.group(0))
@@ -62,7 +63,7 @@ def test_one_missing_coordinate_is_bad_args_naming_it() -> None:
             "nullY": {"x": 200, "y": None},
         }
     )
-    assert out["none"] == [-1, -1]
+    assert out["none"] is None
     assert out["explicit"] == [-1, -1]
     assert out["both"] == [200, 50]
     for k, name in (("noY", "y"), ("noX", "x"), ("nullY", "y")):

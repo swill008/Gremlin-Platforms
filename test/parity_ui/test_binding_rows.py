@@ -143,10 +143,10 @@ def test_the_row_menu_follows_s132(program: Program, ui: Ui) -> None:
     wtools.click(ui, main, ROW)
     wtools.click(ui, main, ROW, button="right")
     texts = wtools.wait_popup(ui, main, "Edit in Flow Editor")
-    want = [
-        "Edit in Flow Editor", "Insert", "Rename", "Clear Name", "History",
-        "Find uses…",
-    ]
+    # X Axis has no name of its own, so Clear Name is not enabled (05 S132) and the
+    # popup leaves an unavailable row out (menu_model.js); the model's own order, with
+    # Clear Name, is the unit test test_control_menu.py's.
+    want = ["Edit in Flow Editor", "Insert", "Rename", "History", "Find uses…"]
     at = [texts.index(w) for w in want]
     assert at == sorted(at), texts
     assert "Add Action" not in texts

@@ -185,17 +185,19 @@ def add_binding(
     program: Program, number: int, out: int, action: str = "map-to-vjoy"
 ) -> str:
     """A binding of the Test Stick's button `number` -> vJoy 1 button `out`; the
-    box's id. The new binding goes after the control's others."""
+    box's id. The new binding goes after the control's others. Only a vJoy action
+    has the vJoy settings: any other action is sent by its type alone (Tempo has no
+    `vjoy-device-id`)."""
+    action_arg: dict[str, Any] = {"type": action}
+    if action == "map-to-vjoy":
+        action_arg["settings"] = {"vjoy-device-id": 1, "vjoy-input-id": out}
     made = need(
         program,
         "bindings.add",
         device=STICK_ID,
         input={"type": "button", "id": number},
         mode=str(need(program, "state")["mode"]),
-        action={
-            "type": action,
-            "settings": {"vjoy-device-id": 1, "vjoy-input-id": out},
-        },
+        action=action_arg,
     )
     return str(made["box"])
 

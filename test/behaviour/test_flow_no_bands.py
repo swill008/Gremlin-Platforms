@@ -522,6 +522,7 @@ def test_items_from_another_profile_land_as_one_block_below_everything(
     title = open_editor(ui)
     with snapped(ui, title, on=False):
         below = lowest_bottom(ui, title)
+        there = set(drawn(ui, title))
         done = need(program, "profile.import", path=str(exported))
         assert not done["left_out"], done
         arrived = {
@@ -539,5 +540,9 @@ def test_items_from_another_profile_land_as_one_block_below_everything(
         wait_for(ui, title, arrived["b"])
         ax, ay = at(ui, title, arrived["a"])
         bx, by = at(ui, title, arrived["b"])
+        # The block's top is its topmost ITEM: a control box sits below-left of its
+        # box, so the box of `a` can be above `a` itself (16 S99).
+        new = [r for key, r in drawn(ui, title).items() if key not in there]
+        left_top = (min(r[0] for r in new), min(r[1] for r in new))
     assert (bx - ax, by - ay) == (160, 160), ((ax, ay), (bx, by))
-    assert (ax, ay) == (LEFT, below + UNDER_ROW), ((ax, ay), below)
+    assert left_top == (LEFT, below + UNDER_ROW), (left_top, below)

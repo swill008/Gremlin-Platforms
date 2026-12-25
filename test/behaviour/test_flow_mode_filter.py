@@ -55,6 +55,7 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
+import mcp_ctl_client as ctl  # pyright: ignore[reportMissingImports]
 import pytest
 from parity_ui.harness import POLL_S, WAIT_S, Ui, exit_program, need
 
@@ -411,9 +412,14 @@ def test_the_choice_writes_nothing(ui: Ui, program: Program, rig: Rig) -> None:
     """16 S-next: dim is a view state: no change to the saved profile, no Undo step,
     no History entry. Fails on a build without it: the first chart assertion (no
     `modeFocus` after the choice)."""
+    # Opening the editor lays the boxes out and the first save writes their places
+    # (and its History lines): open and save once first, then take the baseline.
+    title = open_editor(ui)
+    ui.act(title, SHOW_ALL)
+    wait_for(ui, title, "")
+    need(program, "profile.save")
     before = rig.path.read_bytes()
     entries = len(need(program, "history.list", limit=500)["entries"])
-    title = open_editor(ui)
     ui.act(title, SHOW_MODE, mode="Combat")
     wait_for(ui, title, "Combat")
     ui.act(title, SHOW_ALL)
@@ -428,17 +434,17 @@ def test_a_mode_the_profile_lacks_is_not_found_and_changes_nothing(
     ui: Ui, rig: Rig
 ) -> None:
     """Contract 3 (`set_mode_focus`: an unknown mode is `{"error": "No mode <name>.",
-    "code": "not_found"}`; flow_actions.js gives that JSON as the run's `result`, as
-    show.control's): the run answers `ran` true with `result.code` `not_found`, and
+    "code": "not_found"}`; flow_actions.js gives that JSON as the run's `result`): a
+    run whose result carries a string `error` and `code` is answered as a call error
+    with that code (commands.js), so the call raises `not_found` "No mode Nope.", and
     the chart keeps the mode chosen before (and nothing is dim from the bad name).
     Fails on a build without it: the id `flowEditor.show.mode` is not declared."""
     title = open_editor(ui)
     ui.act(title, SHOW_MODE, mode="Combat")
     wait_for(ui, title, "Combat")
-    answer = ui.act(title, SHOW_MODE, mode="Nope")
-    assert answer.get("ran") is True, answer
-    result = answer["result"]
-    assert result["code"] == "not_found", answer
-    assert result["error"] == "No mode Nope.", answer
+    with pytest.raises(ctl.CallError) as refused:
+        ui.act(title, SHOW_MODE, mode="Nope")
+    assert "not_found" in str(refused.value), refused.value
+    assert "No mode Nope." in str(refused.value), refused.value
     assert_dim(chart(ui, title), "Default")
     assert chart(ui, title)["modeFocus"] == "Combat"
