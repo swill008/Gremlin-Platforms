@@ -27,6 +27,10 @@ import "flow_layout_menu.js" as LayoutMenu
 // a central box's Split into Gates (16 S70). Insert lists `editor.insertMenu(box, point)` (the
 // kinds that point passes, in the Add Action Menu's order) through the one
 // converter the row menu uses too (control_menu_insert.js `submenu`, 2.3).
+// Every menu with rows of its own starts with Undo and Redo (with the step's name and key) and
+// gets the rows its abilities allow (LG17 78 a, 79 a; 16 S386-S390): Cut, Copy, Duplicate, Paste
+// Here; Copy Format, Paste Format, Copy Settings, Paste Settings; Select Same Kind, Show in Setup,
+// Zoom to Selection; Align ›, Distribute ›, New Frame from Selection; a control box's History….
 // Rows that change the profile are greyed while it runs (16 S92). Save as Flow… (16 S177)
 // is on a selected box's menu and on empty chart while boxes are selected; greyed with
 // "Select boxes first." when only controls are, and never greyed for the Run (it changes
@@ -168,30 +172,189 @@ ContextMenu {
         }))
     }
 
-    // What the right-clicked item can do (55 a, LG9; the Binding Flow Editor only): {resize, remove}.
+    // What the right-clicked item can do (55 a, LG9; LG17 78 a, 79 a; the Binding Flow Editor
+    // only): {resize, remove, copy, format, settings, sameKind, setupRow, control, paste}.
     // `resize` the item id Reset Size acts on, "" for an item that is never resized (a leader, a
     // picked control, a Pause gate, empty chart); `remove` the call Delete runs, null for an item
     // deleted another way (a leader's Delete Leader is in its Leader section; a central box splits
-    // back into gates). A new kind of item says here what it can do; the guard test
+    // back into gates); `copy` a box Cut and Copy take; `format` a box or control box whose size
+    // Copy Format holds; `settings` a box's {id, kind} for Copy and Paste Settings; `sameKind`
+    // the item Select Same Kind matches; `setupRow` the control's Setup row Show in Setup picks;
+    // `control` a control box's control for History…; `paste` the point Paste Here pastes at
+    // (empty chart). A new kind of item says here what it can do; the guard test
     // (tst_flow_canvas_menu.qml) checks that each one's menu shows those rows.
     function abilitiesOf(ctx) {
-        var none = { resize: "", remove: null }
+        var none = { resize: "", remove: null, copy: "", format: "", settings: null, sameKind: "",
+                     setupRow: "", control: null, paste: null }
+        var can = function(o) {
+            var out = {}
+            for (var k in none)
+                out[k] = o[k] !== undefined ? o[k] : none[k]
+            return out
+        }
         if (!ctx)
             return none
-        if (ctx.kind === "box")
-            return { resize: ctx.node.box.id, remove: { id: "box.delete", args: { box: ctx.node.box.id } } }
-        if (ctx.kind === "start")
-            return { resize: ctx.node.binding.start, remove: null }
-        if (ctx.kind === "pending")
-            return { resize: ctx.node.binding.free ? String(ctx.node.id) : "", remove: null }
+        var rowOf = function(c, mode) {
+            return { row: c.device + "/" + c.control, device: c.device, control: c.control,
+                     mode: Cull.modeName(_menu.canvas ? _menu.canvas.chart : null, mode) }
+        }
+        if (ctx.kind === "box") {
+            var b = ctx.node.box
+            return can({ resize: b.id, remove: { id: "box.delete", args: { box: b.id } }, copy: b.id,
+                         format: b.id, settings: { id: b.id, kind: String(b.kind || "") }, sameKind: b.id })
+        }
+        if (ctx.kind === "start") {
+            var s = ctx.node.binding
+            var at = rowOf(s.control, s.mode)
+            return can({ resize: s.start, format: s.start, sameKind: s.start, setupRow: at.row, control: at })
+        }
+        if (ctx.kind === "pending") {
+            var p = ctx.node.binding
+            return p.free ? can({ resize: String(ctx.node.id), sameKind: String(ctx.node.id),
+                                  setupRow: rowOf(p.control, p.mode).row })
+                          : none
+        }
         if (ctx.kind === "gate")
-            return { resize: String(ctx.gate.id || ""), remove: null }
+            return can({ resize: String(ctx.gate.id || ""), sameKind: String(ctx.gate.id || "") })
         if (ctx.kind === "central")
-            return { resize: "central/" + ctx.gate.id, remove: null }
+            return can({ resize: "central/" + ctx.gate.id, sameKind: "central/" + ctx.gate.id })
+        if (ctx.kind === "chart")
+            return can({ paste: { x: Math.round(ctx.x), y: Math.round(ctx.y) } })
         return none
     }
 
-    // The shared rows on top: Reset Size, then a divider, for an item that can be resized (16 S373).
+    // What the window holds for the pastes (`clipboardJson`): {boxes, format, settings}.
+    function _held() {
+        try {
+            return JSON.parse(String(canvas && canvas.editor ? canvas.editor.clipboardJson || "{}" : "{}")) || {}
+        } catch (e) {
+            return {}
+        }
+    }
+
+    // Undo and Redo on top (78 a), each with its step's name and key ("Undo Resize Map to vJoy
+    // Ctrl+Z"); while the profile runs only the one it allows now (16 S93), so a menu with
+    // nothing else still never opens blank.
+    function _undoRows() {
+        var e = canvas && canvas.editor ? canvas.editor : {}
+        var free = _editing()
+        var rows = []
+        var row = function(id, text, word, on, key) {
+            if (!free && !on)
+                return
+            rows.push(MenuModel.action(String(text || "").length ? String(text) : word, _run(id, {}), !!on,
+                                       { shownOff: true, hint: key, actionId: "flowEditor." + id }))
+        }
+        row("undo", e.undoText, qsTr("Undo"), e.canUndo, "Ctrl+Z")
+        row("redo", e.redoText, qsTr("Redo"), e.canRedo, "Ctrl+Y")
+        return rows.length ? rows.concat([MenuModel.separator()]) : []
+    }
+
+    // A row that first selects `ids` (the clicked item, or the selection holding it) and then
+    // runs `id`: the selection's actions on what was right-clicked.
+    function _onPicked(ids, id, args) {
+        return function() {
+            var picked = _selection().boxes || []
+            if (picked.length !== ids.length || ids.some(function(i) { return picked.indexOf(i) < 0 }))
+                _menu.canvas.act("select.box", { box: ids[0] })
+            _menu.canvas.act(id, args)
+        }
+    }
+
+    // The rows the abilities give (78 a, 79 a), in groups split by dividers: Cut, Copy, Paste Here;
+    // Copy and Paste Format, Copy and Paste Settings; Select Same Kind, Show in Setup, Zoom to
+    // Selection; Align ›, Distribute ›, New Frame from Selection (2 or more selected); History….
+    function _abilityRows(can) {
+        var on = _editing()
+        var held = _held()
+        var why = function(ok, text) { return ok ? "" : text }
+        var groups = []
+        var clip = []
+        if (can.copy) {
+            var ids = _sizeTargets(can.copy)
+            clip.push(MenuModel.action(qsTr("Cut"), _onPicked(ids, "cut", {}), on,
+                                       { shownOff: true, tip: why(on, qsTr("The profile is running.")),
+                                         actionId: "flowEditor.cut" }))
+            clip.push(MenuModel.action(qsTr("Copy"), _onPicked(ids, "copy", {}), true, { actionId: "flowEditor.copy" }))
+            clip.push(MenuModel.action(qsTr("Duplicate"), _run("box.duplicate", { box: can.copy }), on,
+                                       { hint: "Ctrl+D", actionId: "flowEditor.box.duplicate" }))
+        }
+        if (can.paste) {
+            var full = on && (held.boxes || 0) > 0
+            clip.push(MenuModel.action(qsTr("Paste Here"), _run("paste", can.paste), full,
+                                       { shownOff: true, tip: why(full, on ? qsTr("Copy or cut a box first.")
+                                                                         : qsTr("The profile is running.")),
+                                         actionId: "flowEditor.paste" }))
+        }
+        groups.push(clip)
+        var look = []
+        if (can.format) {
+            var targets = _sizeTargets(can.format).join(",")
+            look.push(MenuModel.action(qsTr("Copy Format"), _run("box.copyFormat", { box: can.format }), true,
+                                       { hint: "Ctrl+Alt+C", actionId: "flowEditor.box.copyFormat" }))
+            look.push(MenuModel.action(qsTr("Paste Format"), _run("box.pasteFormat", { ids: targets }), !!held.format,
+                                       { shownOff: true, hint: "Ctrl+Alt+V", tip: why(!!held.format, qsTr("Copy a box's format first.")),
+                                         actionId: "flowEditor.box.pasteFormat" }))
+        }
+        if (can.settings) {
+            var same = String(held.settings || "") === can.settings.kind && can.settings.kind.length > 0
+            var into = _sizeTargets(can.settings.id).join(",")
+            look.push(MenuModel.action(qsTr("Copy Settings"), _run("box.copySettings", { box: can.settings.id }), true,
+                                       { actionId: "flowEditor.box.copySettings" }))
+            look.push(MenuModel.action(qsTr("Paste Settings"), _run("box.pasteSettings", { ids: into }), on && same,
+                                       { shownOff: true,
+                                         tip: why(on && same, !on ? qsTr("The profile is running.")
+                                                             : qsTr("Copy the settings of a box of this kind first.")),
+                                         actionId: "flowEditor.box.pasteSettings" }))
+        }
+        groups.push(look)
+        var picks = []
+        if (can.sameKind)
+            picks.push(MenuModel.action(qsTr("Select Same Kind"), _run("select.sameKind", { id: can.sameKind }), true,
+                                        { actionId: "flowEditor.select.sameKind" }))
+        if (can.setupRow)
+            picks.push(MenuModel.action(qsTr("Show in Setup"), _run("setup.reveal", { row: can.setupRow }), true,
+                                        { actionId: "flowEditor.setup.reveal" }))
+        var picked = _selection().boxes || []
+        if (picked.length > 0)
+            picks.push(MenuModel.action(qsTr("Zoom to Selection"), _run("zoomToSelection", {}), true,
+                                        { actionId: "flowEditor.zoomToSelection" }))
+        groups.push(picks)
+        // Align and Distribute act on the selection: on its items or on empty chart (2 or more).
+        var mine = can.paste || (can.sameKind && picked.indexOf(can.sameKind) >= 0)
+        var arrange = []
+        if (mine && picked.length >= 2) {
+            var aligns = [[qsTr("Align Left"), "left"], [qsTr("Align Center"), "center"], [qsTr("Align Right"), "right"],
+                          [qsTr("Align Top"), "top"], [qsTr("Align Middle"), "middle"], [qsTr("Align Bottom"), "bottom"]]
+            arrange.push(MenuModel.submenu(qsTr("Align"), aligns.map(function(r) {
+                return MenuModel.action(r[0], _run("align", { how: r[1] }), true, { actionId: "flowEditor.align" })
+            }), [], { enabled: true }))
+            var spread = picked.length >= 3
+            var dist = [[qsTr("Distribute Across"), "horizontal"], [qsTr("Distribute Down"), "vertical"]]
+            arrange.push(MenuModel.submenu(qsTr("Distribute"), dist.map(function(r) {
+                return MenuModel.action(r[0], _run("distribute", { how: r[1] }), spread,
+                                        { shownOff: true, tip: why(spread, FlowActions.whyDistribute()),
+                                          actionId: "flowEditor.distribute" })
+            }), [], { enabled: true }))
+        }
+        if (mine && picked.length >= 1)
+            arrange.push(MenuModel.action(qsTr("New Frame from Selection"), _run("frame.fromSelection", {}), true,
+                                          { actionId: "flowEditor.frame.fromSelection" }))
+        groups.push(arrange)
+        if (can.control)
+            groups.push([MenuModel.action(qsTr("History…"), _run("control.history", {
+                device: can.control.device, control: can.control.control, mode: can.control.mode }), true,
+                { actionId: "flowEditor.control.history" })])
+        var out = []
+        groups.forEach(function(g) {
+            if (g.length)
+                out = out.concat([MenuModel.separator()], g)
+        })
+        return out
+    }
+
+    // The shared rows on top: Undo and Redo, then Reset Size and a divider for an item that can be
+    // resized (16 S373).
     function _topRows(can) {
         return can.resize ? [_resetSizeRow(can.resize), MenuModel.separator()] : []
     }
@@ -202,16 +365,32 @@ ContextMenu {
         return MenuModel.action(qsTr("Delete"), _run(can.remove.id, can.remove.args), _editing(),
                                 { danger: true, hint: "Delete", actionId: "flowEditor." + can.remove.id })
     }
-    // A kind's menu: the shared rows round its own (`own` before Delete, `after` after it: a box's
-    // Reconnect to This Box and Insert); null when it has no row at all.
+    // A kind's menu: Undo and Redo, then the shared rows round its own (`own`, then the ability
+    // rows, before Delete; `after` after it: a box's Reconnect to This Box and Insert); null when
+    // it has no row of its own at all (Undo and Redo alone make no menu, D-16-NO-EMPTY-MENU).
     function _menuOf(kind, title, can, own, after, sections) {
         var keep = function(r) { return r !== null && r !== undefined }
-        var rows = _topRows(can).concat(own.filter(keep))
+        var rows = _topRows(can).concat(own.filter(keep)).concat(_abilityRows(can))
         var del = _deleteRow(can)
         if (del)
             rows.push(del)
         rows = rows.concat((after || []).filter(keep))
-        return rows.length || (sections || []).length ? MenuModel.menu(kind, title, rows, sections || []) : null
+        if (!rows.length && !(sections || []).length)
+            return null
+        return MenuModel.menu(kind, title, _tidy(_undoRows().concat(rows)), sections || [])
+    }
+    // No divider first, last or twice in a row.
+    function _tidy(rows) {
+        var out = []
+        rows.forEach(function(r) {
+            var line = r && r.kind === "separator"
+            if (line && (!out.length || out[out.length - 1].kind === "separator"))
+                return
+            out.push(r)
+        })
+        while (out.length && out[out.length - 1].kind === "separator")
+            out.pop()
+        return out
     }
 
     function modelFor(ctx) {
@@ -275,8 +454,6 @@ ContextMenu {
                                            { actionId: "flowEditor.boxes.edit" })
                         : MenuModel.action(qsTr("Edit Settings…"), _run("box.edit", { box: b.id }), true,
                                            { hint: "Enter", actionId: "flowEditor.box.edit" }),
-                MenuModel.action(qsTr("Duplicate"), _run("box.duplicate", { box: b.id }), on,
-                                 { hint: "Ctrl+D", actionId: "flowEditor.box.duplicate" }),
                 // On a selected box only (16 S177).
                 picked.indexOf(b.id) >= 0 ? _saveFlowRow() : null
             ], [

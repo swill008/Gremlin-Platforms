@@ -361,13 +361,24 @@ TestCase {
         FlowCanvasMenu { }
     }
 
+    // The menu's rows after Undo, Redo and their divider (LG17 78 a: every menu of the map starts
+    // with them; tst_flow_canvas_menu.qml checks them).
+    function _body(m) {
+        var q = m.quick.slice()
+        while (q.length && (q[0].actionId === "flowEditor.undo" || q[0].actionId === "flowEditor.redo"))
+            q.shift()
+        if (q.length && q[0].kind === "separator")
+            q.shift()
+        return q
+    }
+
     function test_the_right_click_menu_on_a_leader_has_the_same_rows() {
         win.editor.selectionJson = JSON.stringify({ boxes: [], leaders: ["c1"], spine: null, frames: [] })
         win.editor.connectionMoveReason = function() { return "" }
         var canvas = { editor: win.editor, chart: win.canvas.chart, act: function(id, args) { win.calls.push({ id: id, args: args }) } }
         var menu = createTemporaryObject(canvasMenuComp, testCase, { canvas: canvas })
         var m = menu.modelFor({ kind: "leader", leader: "c1", x: 10, y: 20 })
-        compare(m.quick.map(function(r) { return r.text }), ["Move Earlier", "Move Later"])
+        compare(_body(m).map(function(r) { return r.text }), ["Move Earlier", "Move Later"])
         compare(m.sections.map(function(s) { return s.title }), ["Leader", "Leader Ends", "Line"])
         compare(m.sections[0].items.map(function(r) { return r.text }),
                 ["Leader Color…", "Weight", "Add Straight Spine", "Add Curved Spine", "This Segment", "All Segments",
@@ -380,7 +391,7 @@ TestCase {
                    chart: { leaders: [{ id: "c9", loose: true, from: { box: "a1", point: "single" }, to: { x: 5, y: 5 }, spines: [], style: {} }] } }
         menu.canvas = canvas
         m = menu.modelFor({ kind: "leader", leader: "c9", x: 10, y: 20 })
-        compare(m.quick.length, 0)
+        compare(_body(m).length, 0)
         // A box's menu while that loose leader is selected: Reconnect to This Box, its free input end.
         win.editor.selectionJson = JSON.stringify({ boxes: [], leaders: ["c9"], spine: null, frames: [] })
         var node = { box: { id: "a2", name: "Map", points: [] }, x: 300, y: 100 }

@@ -125,6 +125,17 @@ NEXT_IDS = {
     for i in "layout.apply layout.reset option.defaultLayout option.showUnbound unbound.show".split()
 }
 
+# The right-click rows (LG17, the user 2026-12-25, answers 78 a, 79 a; 13 S194): Cut, Copy, Paste
+# Here, a box's Copy and Paste Format and Copy and Paste Settings, Select Same Kind, Show in Setup,
+# New Frame from Selection and a control box's History… (qml/flow_clipboard_actions.js).
+MENU_ROW_IDS = {
+    "flowEditor." + i
+    for i in (
+        "cut copy paste box.copyFormat box.pasteFormat box.copySettings box.pasteSettings select.sameKind "
+        "setup.reveal frame.fromSelection control.history"
+    ).split()
+}
+
 # The docked Action Library's stage 2 ids (13 S176; contract B 4.2, B-Q6 a), declared in
 # qml/flow_library_actions.js beside the two Stage 1 ids it holds.
 LIBRARY_IDS = {
@@ -172,6 +183,9 @@ MENUS: dict[str, list[tuple[str, str | None, str]]] = {
     "flowMenuArrange": [
         ("flowEditor.tidy.everything", "Tidy Everything", ""),
         ("flowEditor.tidy.selection", "Tidy Selection", ""),
+        # Reset Layout and Layout › (62 a, 63 a: "Arrange › Reset Layout", "Arrange › Layout ›").
+        ("flowEditor.layout.reset", "Reset Layout", ""),
+        ("flowEditor.layout.apply", None, ""),
         ("flowEditor.size.resetAll", "Reset All Sizes", ""),
         ("flowEditor.align", None, ""),
         ("flowEditor.distribute", "Distribute Across", ""),
@@ -184,6 +198,8 @@ MENUS: dict[str, list[tuple[str, str | None, str]]] = {
     "flowMenuOptions": [
         ("flowEditor.option.followSwitch", "Switch the Map to the Control You Move", ""),
         ("flowEditor.option.autoAdjust", "Auto-Adjust Items While Resizing", ""),
+        # Show Unbound Items (69 a, 70 a).
+        ("flowEditor.option.showUnbound", "Show Unbound Items", ""),
         ("flowEditor.option.textSize", None, ""),
         ("flowEditor.option.resetTextSizes", "Reset Text Sizes", ""),
         # Leader Defaults (L4): Shape and Weight rows, Color…, Outline, Arrowheads Start and End rows
@@ -195,6 +211,8 @@ MENUS: dict[str, list[tuple[str, str | None, str]]] = {
         ("flowEditor.option.leaderDefault", None, ""),
         ("flowEditor.option.leaderDefault", None, ""),
         ("flowEditor.option.resetLeaderDefaults", "Reset Leader Defaults", ""),
+        # Default Layout › (63 a, 74 a): its four rows' words are made.
+        ("flowEditor.option.defaultLayout", None, ""),
     ],
     "flowMenuHelp": [
         ("flowEditor.help", "Help", "F1"),
@@ -259,7 +277,7 @@ def _declared() -> list[str]:
 def test_the_actions_are_the_stage_1_ids_once_each() -> None:
     declared = _declared()
     wanted = STAGE1_IDS | INSERT_IDS | LIBRARY_IDS | MAKE_IDS | VALUE_IDS | CENTRAL_IDS | GRID_IDS
-    wanted |= MODE_IDS | OPTIONS_IDS | LEADER_IDS | SIZE_IDS | NEXT_IDS
+    wanted |= MODE_IDS | OPTIONS_IDS | LEADER_IDS | SIZE_IDS | NEXT_IDS | MENU_ROW_IDS
     assert len(declared) == len(set(declared)), [i for i in declared if declared.count(i) > 1]
     assert set(declared) == wanted, (
         f"missing: {sorted(wanted - set(declared))}, not in 3.11 or contract D 4: "
@@ -524,11 +542,15 @@ def test_the_layout_menu_rows_have_the_contracts_words() -> None:
     """Contract 2.5 and 'New on-screen words': `flow_layout_menu.js` makes `Layout` with the four
     presets, and `Reset Layout`; the Setup menu and the map menu both render it."""
     rows = _code(_text("flow_layout_menu.js"))
-    for word in ("Layout", "Reset Layout", "Left to Right", "Top to Bottom", "Bands by Mode",
-                 "Bands by Device"):
+    for word in ("Layout", "Reset Layout"):
         assert f'"{word}"' in rows, word
+    # The four presets' words and keys are the layout actions' one list, which the menu reads.
+    assert "LayoutActions.PRESETS" in rows and "LayoutActions.PRESET_LABELS" in rows
+    presets = _code(_text("flow_layout_actions.js"))
+    for word in ("Left to Right", "Top to Bottom", "Bands by Mode", "Bands by Device"):
+        assert f'"{word}"' in presets, word
     for key in ("left-to-right", "top-to-bottom", "bands-by-mode", "bands-by-device"):
-        assert f'"{key}"' in rows, key
+        assert f'"{key}"' in presets, key
     assert "flow_layout_menu.js" in _text("FlowCanvasMenu.qml")
     assert "flow_layout_menu.js" in _text("FlowSetupMenu.qml")
 
@@ -540,4 +562,4 @@ def test_the_canvas_tells_a_failed_gesture_through_the_editors_say_refusal() -> 
     assert re.search(r"say:\s*function\(\w+\)\s*\{[^}]*editor\.sayRefusal\(", window)
     canvas = _code(_text("FlowCanvas.qml"))
     assert "property var say" in canvas
-    assert re.search(r"function _runCall\(call\)\s*\{[^}]*return run\(", canvas, re.S)
+    assert re.search(r"function _runCall\(call\)\s*\{[^}]*return [^}]*\brun\(call\.id", canvas, re.S)

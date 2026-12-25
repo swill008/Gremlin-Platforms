@@ -86,7 +86,7 @@ use crate::event::InputType;
 use crate::profile_xml::{self, input_element, parse_element, Element, Input, Node, Profile};
 
 pub use crate::profile_xml::{LoadWarning, WarningKind};
-pub use flow_edit::{box_name, box_name_or};
+pub use flow_edit::{box_name, box_name_or, PastedBox};
 pub use library_ops::{DraftId, ItemRef, VjoyInput, DRAFT_OUTDATED};
 pub use load_error::ProfileLoadError;
 pub use modes::{DeletedMode, ModeChange, ModeEdit, RenamedMode};

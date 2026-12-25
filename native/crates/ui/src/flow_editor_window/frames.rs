@@ -21,6 +21,9 @@ use super::{answer, FlowEditor, View};
 
 /// The step a new frame makes (Insert › Frame).
 pub const INSERT_STEP: &str = "Insert Frame";
+/// How far New Frame from Selection keeps clear of the items it goes round (LG17 79 a).
+pub const FRAME_MARGIN: i32 = 20;
+pub const SELECT_FIRST: &str = "Select boxes first.";
 
 /// The items of `items` (each drawn place and size) a drag of `frame` carries: fully inside it,
 /// gates left out (they follow their control box).
@@ -175,6 +178,37 @@ impl FlowEditor {
             }
             Err(refusal) => refusal.0,
         }
+    }
+
+    /// New Frame from Selection (LG17 79 a): a frame round the selected items as drawn (a
+    /// selected control box's gates with it), `FRAME_MARGIN` clear of them on every side, so a
+    /// drag of it carries them all (16 S342); one step "Insert Frame". Answers `{"frame": id}`.
+    pub fn frame_from_selection(&mut self) -> String {
+        let picked = self.selection().boxes.clone();
+        let held = |id: &str| match flow::item_of(id) {
+            Item::Gate { start, .. } => picked.iter().any(|p| p == start || p == id),
+            _ => picked.iter().any(|p| p == id),
+        };
+        let rect = self
+            .with_chart(|c| {
+                let inside: Vec<_> = c.items.iter().filter(|(id, _, _)| held(id)).collect();
+                let left = inside.iter().map(|(_, at, _)| at.x).min()?;
+                let top = inside.iter().map(|(_, at, _)| at.y).min()?;
+                let right = inside.iter().map(|(_, at, s)| at.x + s.w).max()?;
+                let bottom = inside.iter().map(|(_, at, s)| at.y + s.h).max()?;
+                Some((left, top, right, bottom))
+            })
+            .flatten();
+        let Some((left, top, right, bottom)) = rect else {
+            return self.refuse(SELECT_FIRST.to_owned());
+        };
+        self.add_frame(
+            left - FRAME_MARGIN,
+            top - FRAME_MARGIN,
+            right - left + 2 * FRAME_MARGIN,
+            bottom - top + 2 * FRAME_MARGIN,
+            "",
+        )
     }
 
     /// `flowEditor.frame.move {frame, x, y, alone}` (16 S342): the frame's top left goes to the

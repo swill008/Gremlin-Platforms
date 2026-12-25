@@ -83,8 +83,25 @@ function whyDeleteLeaders(w, args) {
     return idsOf(w, args).length === 0 ? NO_LEADER : RUNNING
 }
 
-// Paste Format: a leader is selected and a format is held.
+// Ctrl+Alt+C and Ctrl+Alt+V with no leader selected work on the selected boxes' size (LG17 79 a:
+// a box's Copy Format and Paste Format, flow_clipboard_actions.js): the selected boxes, else none.
+function boxesForFormat(w, args) {
+    if ((args && (args.id !== undefined || args.ids !== undefined)) || selectedLeaders(w).length > 0)
+        return []
+    return selection(w).boxes || []
+}
+function boxFormatHeld(w) {
+    try {
+        return !!(JSON.parse(String(w.editor.clipboardJson || "{}")) || {}).format
+    } catch (e) {
+        return false
+    }
+}
+
+// Paste Format: a leader is selected and a format is held (or boxes and a box's format).
 function canPasteFormat(w, args) {
+    if (boxesForFormat(w, args).length > 0)
+        return boxFormatHeld(w)
     return hasTarget(w, args) && !!w.editor.leaderFormatHeld
 }
 function whyPasteFormat(w, args) {
@@ -215,14 +232,22 @@ function actions(w, arg, edit, answer, withBox) {
           { args: [ idArg, arg("spine", "int", false, "A spine of it, from 0; left out, the leader.") ] }),
         a("leader.copyFormat", "Copy Format",
           function(args) {
+              var boxes = boxesForFormat(w, args)
+              if (boxes.length > 0)
+                  return answer(w.editor.copyBoxFormat(boxes[0]))
               var id = args.id !== undefined && args.id !== null ? String(args.id) : (selectedLeaders(w)[0] || "")
               return answer(w.editor.copyLeaderFormat(id))
           },
-          { shortcut: "Ctrl+Alt+C", args: [ arg("id", "string", false, "The leader; left out, the selected one.") ],
-            enabled: function(args) { return (args && args.id !== undefined) || selectedLeaders(w).length > 0 },
+          { shortcut: "Ctrl+Alt+C", args: [ arg("id", "string", false, "The leader; left out, the selected one (none selected: the first selected box's size).") ],
+            enabled: function(args) { return (args && args.id !== undefined) || selectedLeaders(w).length > 0 || boxesForFormat(w, args).length > 0 },
             reason: function() { return NO_LEADER } }),
         a("leader.pasteFormat", "Paste Format",
-          function(args) { return answer(w.editor.pasteLeaderFormat(ids(args))) },
+          function(args) {
+              var boxes = boxesForFormat(w, args)
+              if (boxes.length > 0)
+                  return answer(w.editor.pasteBoxFormat(boxes.join(",")))
+              return answer(w.editor.pasteLeaderFormat(ids(args)))
+          },
           { shortcut: "Ctrl+Alt+V", args: [ idsArg ],
             enabled: function(args) { return canPasteFormat(w, args) },
             reason: function(args) { return whyPasteFormat(w, args) } }),

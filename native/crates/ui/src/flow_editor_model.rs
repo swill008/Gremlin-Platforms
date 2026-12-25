@@ -51,6 +51,7 @@ pub mod qobject {
         #[qproperty(QString, options_json, READ = get_options_json, NOTIFY = changed)]
         // Leaders (to-do 272 L13): Copy Format holds a format, so Paste Format is offered.
         #[qproperty(bool, leader_format_held, READ = get_leader_format_held, NOTIFY = changed)]
+        #[qproperty(QString, clipboard_json, READ = get_clipboard_json, NOTIFY = changed)]
         type FlowEditor = super::FlowEditorRust;
 
         fn get_title(self: &FlowEditor) -> QString;
@@ -77,6 +78,7 @@ pub mod qobject {
         fn get_value_editing(self: &FlowEditor) -> bool;
         fn get_options_json(self: &FlowEditor) -> QString;
         fn get_leader_format_held(self: &FlowEditor) -> bool;
+        fn get_clipboard_json(self: &FlowEditor) -> QString;
 
         /// The chart, the selection, a panel, the status bar or the Undo state changed.
         #[qsignal]
@@ -372,6 +374,27 @@ pub mod qobject {
             level: &QString,
             clash: &QString,
         ) -> QString;
+        /// The chart's right-click rows (LG17 78 a, 79 a; `clipboard.rs`).
+        #[qinvokable]
+        fn copy_selection(self: Pin<&mut FlowEditor>) -> QString;
+        #[qinvokable]
+        fn cut_selection(self: Pin<&mut FlowEditor>) -> QString;
+        #[qinvokable]
+        fn paste_here(self: Pin<&mut FlowEditor>, x: i32, y: i32) -> QString;
+        #[qinvokable]
+        fn copy_box_format(self: Pin<&mut FlowEditor>, id: &QString) -> QString;
+        #[qinvokable]
+        fn paste_box_format(self: Pin<&mut FlowEditor>, ids: &QString) -> QString;
+        #[qinvokable]
+        fn copy_box_settings(self: Pin<&mut FlowEditor>, id: &QString) -> QString;
+        #[qinvokable]
+        fn paste_box_settings(self: Pin<&mut FlowEditor>, ids: &QString) -> QString;
+        #[qinvokable]
+        fn select_same_kind(self: Pin<&mut FlowEditor>, id: &QString) -> QString;
+        #[qinvokable]
+        fn show_in_setup(self: Pin<&mut FlowEditor>, row: &QString) -> QString;
+        #[qinvokable]
+        fn frame_from_selection(self: Pin<&mut FlowEditor>) -> QString;
         /// Import Flow… (16 S185): a JSON list of local paths.
         #[qinvokable]
         fn import_flows(self: Pin<&mut FlowEditor>, paths_json: &QString) -> QString;
@@ -513,6 +536,7 @@ use crate::flow_editor_window::{ControlEdits, FlowEditor as Rules, Out};
 use crate::profile_qml::bindings::BindingAt;
 
 mod make_flow; // Save as Flow, Import Flow… and Export Flow…: the bodies of their invokables
+mod menu_rows; // the chart's right-click rows (LG17): the bodies of their invokables
 
 /// The notices the window follows (2.1's env).
 pub(crate) const TOPICS: [Topic; 13] = [

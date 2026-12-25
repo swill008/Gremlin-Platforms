@@ -70,6 +70,17 @@ TestCase {
         verify(!Cull.gatesOf(binding(undefined), "Default", layout, false)[0].joinable)
     }
 
+    // The menu's rows after Undo, Redo and their divider (LG17 78 a: every menu of the map starts
+    // with them; tst_flow_canvas_menu.qml checks them).
+    function _body(m) {
+        var q = m.quick.slice()
+        while (q.length && (q[0].actionId === "flowEditor.undo" || q[0].actionId === "flowEditor.redo"))
+            q.shift()
+        if (q.length && q[0].kind === "separator")
+            q.shift()
+        return q
+    }
+
     function test_a_mode_or_claim_gate_offers_make_a_central_box() {
         var gates = Cull.gatesOf(binding(["mode"]), "Default", layout, false)
         for (var i = 0; i < 2; i++) {
@@ -78,9 +89,10 @@ TestCase {
             var m = menu.modelFor(ctx)
             // Reset Size and its divider first (55 a, LG9: a gate can be resized), then its own row,
             // then a divider and Layout and Reset Layout (62 a, 63 a).
-            compare(m.quick.length, 6)
-            compare(m.quick[0].text, "Reset Size")
-            var row = m.quick[2]
+            // Reset Size, Make a Central Box, Layout ›, Reset Layout, then Select Same Kind (78 a).
+            compare(_body(m).length, 8)
+            compare(_body(m)[0].text, "Reset Size")
+            var row = _body(m)[2]
             compare(row.text, "Make a Central Box")
             compare(row.actionId, "flowEditor.gate.joinCentral")
             compare(row.enabled, i === 0)
@@ -105,13 +117,14 @@ TestCase {
             var ctx = FlowDrag.menuContext(hits[i])
             compare(ctx.kind, "central")
             var m = menu.modelFor(ctx)
-            compare(m.quick.length, 3)
-            compare(m.quick[0].text, "Reset Size")
-            compare(m.quick[2].text, "Split into Gates")
-            compare(m.quick[2].actionId, "flowEditor.central.split")
-            verify(m.quick[2].enabled)
+            // Reset Size, Split into Gates, then Select Same Kind (78 a).
+            compare(_body(m).length, 5)
+            compare(_body(m)[0].text, "Reset Size")
+            compare(_body(m)[2].text, "Split into Gates")
+            compare(_body(m)[2].actionId, "flowEditor.central.split")
+            verify(_body(m)[2].enabled)
             ran = []
-            m.quick[2].run()
+            _body(m)[2].run()
             compare(ran[0].id, "central.split")
             compare(ran[0].args.central, "j1")
         }

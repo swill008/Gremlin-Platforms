@@ -17,6 +17,7 @@ mod boxes_card;
 mod central_edits;
 mod central_json;
 pub(crate) mod chart;
+mod clipboard; // Cut, Copy, Paste Here, Copy/Paste Format and Settings, Select Same Kind (LG17)
 mod control_values;
 mod edits;
 mod frames; // FRAMES (pf9/frames, D-16-FRAMES): the labelled frames
@@ -44,6 +45,8 @@ mod tests_central;
 mod tests_central_optin;
 #[cfg(test)]
 mod tests_central_select;
+#[cfg(test)]
+mod tests_clipboard; // LG17 78 a, 79 a
 #[cfg(test)]
 mod tests_control_values;
 #[cfg(test)]
@@ -291,6 +294,12 @@ pub struct FlowEditor {
     leader_defaults: LeaderLook,
     /// What Copy Format holds for Paste Format (to-do 272 L13), None before a copy.
     held_format: Option<LeaderLook>,
+    /// What the right-click Cut or Copy holds for Paste Here (LG17 78 a; `clipboard.rs`).
+    held_boxes: Option<clipboard::Held>,
+    /// A box's size Copy Format holds (79 a).
+    held_size: Option<flow::SavedSize>,
+    /// The box Copy Settings holds, as it was then (79 a).
+    held_settings: Option<Element>,
     /// 16 S371 (L24 a; `wraps.rs`): the rows each box's lines need as the screen measured them.
     wraps: wraps::Wraps,
 }
@@ -334,6 +343,9 @@ impl FlowEditor {
             text_sizes,
             leader_defaults,
             held_format: None,
+            held_boxes: None,
+            held_size: None,
+            held_settings: None,
             wraps: wraps::Wraps::new(),
         }
     }

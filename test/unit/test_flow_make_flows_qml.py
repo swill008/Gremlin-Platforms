@@ -93,7 +93,8 @@ def test_the_menu_and_chart_rows_run_flow_save() -> None:
     assert 'actionId: "flowEditor.flow.save"' in menu and 'qsTr("Save as Flow…")' in menu
     assert '_run("flow.save", {})' in menu
     # Greyed with the editor's reason, never for the Run (no `_editing()` in the row).
-    row = menu[menu.index("function _saveFlowRow") : menu.index("function modelFor")]
+    start = menu.index("function _saveFlowRow")
+    row = menu[start : menu.index("    function ", start + 1)]
     assert "_editing" not in row and "saveFlowReason" in row
 
 

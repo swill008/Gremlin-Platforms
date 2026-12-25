@@ -578,6 +578,103 @@ fn duplicate_copies_settings_and_no_connections() {
     assert_eq!(m.input_type_of(&copy), Some(InputType::JoystickButton));
 }
 
+/// LG17 78 a: Paste Here makes an independent copy of each copied box at its place with its
+/// size, in the lane given, nothing connected, as Duplicate does. Fails on the old code: there
+/// was no `paste_boxes`.
+#[test]
+fn paste_makes_copies_at_their_places_with_their_sizes_in_the_lane() {
+    let tempo = connected(
+        with_setting(a_box("tempo", "tempo"), "duration", "300"),
+        "k2",
+        "short",
+        "key",
+    );
+    let mut m = model(
+        vec![input(
+            "button",
+            1,
+            DEFAULT,
+            vec![start("s1", "button", &[("k1", "tempo")])],
+        )],
+        vec![tempo.clone(), a_box("key", "map-to-keyboard")],
+    );
+    let size = flow::SavedSize {
+        w: Some(300),
+        h: None,
+    };
+    let copies = [PastedBox {
+        settings: tempo.clone(),
+        place: Place { x: 500, y: 700 },
+        size,
+        input: Some(InputType::JoystickButton),
+    }];
+    let lane = Lane {
+        mode: DEFAULT.to_owned(),
+        binding: None,
+    };
+    let made = m.paste_boxes(&copies, &lane).unwrap();
+    assert_eq!(made, ["new-1"]);
+    let copy = m.action("new-1").unwrap();
+    assert_eq!(
+        flow::settings_of(copy).children,
+        flow::settings_of(&tempo).children
+    );
+    assert!(flow::connections_of(copy).is_empty());
+    assert_eq!(flow::place_of(copy), Some(Place { x: 500, y: 700 }));
+    assert_eq!(flow::size_of(copy), size);
+    assert_eq!(flow::lane_of(copy), Some(lane));
+    assert_eq!(m.input_type_of("new-1"), Some(InputType::JoystickButton));
+    assert_eq!(
+        m.action("tempo"),
+        Some(&tempo),
+        "the copied box stays as it was"
+    );
+}
+
+/// LG17 79 a: Paste Settings gives each box of the same kind the copied box's settings with its
+/// own label kept; a box of another kind, the box copied from and a box that already has them
+/// are left out. Fails on the old code: there was no `pasted_settings`.
+#[test]
+fn pasted_settings_keep_each_label_and_skip_other_kinds_and_unchanged_boxes() {
+    let labelled = |id: &str, scan: &str, label: &str| {
+        let mut b = with_setting(a_box(id, "map-to-keyboard"), "scan-code", scan);
+        b.children.push(Node::Element(actions::property(
+            "string",
+            "action-label",
+            label,
+        )));
+        b
+    };
+    let m = model(
+        vec![],
+        vec![
+            labelled("a", "30", "Key A"),
+            labelled("b", "31", "Key B"),
+            labelled("c", "30", "Key C"),
+            with_setting(a_box("t", "tempo"), "scan-code", "31"),
+        ],
+    );
+    let held = m.action("a").unwrap().clone();
+    let out = m.pasted_settings(&held, &["a", "b", "c", "t"]);
+    assert_eq!(out.len(), 1, "only b changes: {out:?}");
+    let (id, settings) = &out[0];
+    assert_eq!(id, "b");
+    let written = flow::with_settings(m.action("b").unwrap(), settings);
+    assert_eq!(
+        crate::action_write::read_string(&written, "action-label").as_deref(),
+        Some("Key B")
+    );
+    assert_eq!(
+        crate::action_write::raw_value(
+            crate::action_write::first_property(&written, "scan-code"),
+            &["int"]
+        )
+        .flatten()
+        .as_deref(),
+        Some("30")
+    );
+}
+
 /// 16 S21; 04 S76: Move Earlier on the first connection of a point changes nothing; Move Later
 /// swaps it with the next, on a start and on a box's point.
 #[test]

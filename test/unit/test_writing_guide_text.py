@@ -44,7 +44,10 @@ _BANNED = [
     (re.compile(r"\bAuto Mapper\b"), "Auto Mapper"),
     (re.compile(r"\bUnmapped\b"), "Unmapped (now: No actions)"),
     (re.compile(r"\bNot bound\b"), "Not bound (now: No actions)"),
-    (re.compile(r"\bUnbound\b"), "Unbound (now: No actions)"),
+    # Glossary row "Unbound item" (D-16-NEXT-BATCH, 70 a): the Binding Flow Editor's map items
+    # keep the word ("Unbound items", "Show Unbound Items", the Setup group "Unbound (N)"); an
+    # input with none is still No actions.
+    (re.compile(r"\bUnbound\b(?! (?:[Ii]tems?|group)\b)(?! \()"), "Unbound (now: No actions)"),
     (re.compile(r"\bwires?\b", re.IGNORECASE), "wire/Wires (now: actions)"),
     (re.compile(r"\bToggle Active\b"), "Toggle Active (now: Run / Stop)"),
     (re.compile(r"\bActivate Gremlin\b"), "Activate Gremlin (now: Run)"),

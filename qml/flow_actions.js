@@ -10,6 +10,7 @@
 .import "flow_leader_actions.js" as LeaderActions
 .import "flow_layout_actions.js" as LayoutActions
 .import "flow_unbound_actions.js" as UnboundActions
+.import "flow_clipboard_actions.js" as ClipboardActions
 
 // The Binding Flow Editor's declared actions (13 S161, S168-S177; 16 S61): one list, written
 // once, that the window declares under its key `flowEditor` when it opens. Every menu row,
@@ -634,4 +635,7 @@ function list(w) {
         .concat(LayoutActions.actions(w, arg, answer))
         // UNBOUND (64 a, 69 a, 70 a): Show Unbound Items and Show on Map (flow_unbound_actions.js).
         .concat(UnboundActions.actions(w, arg, answer))
+        // LG17 (78 a, 79 a): the right-click rows' Cut, Copy, Paste Here, formats, settings, picks
+        // (flow_clipboard_actions.js).
+        .concat(ClipboardActions.actions(w, arg, edit, answer))
 }

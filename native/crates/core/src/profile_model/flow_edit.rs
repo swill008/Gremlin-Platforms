@@ -20,7 +20,7 @@ use crate::action_registry;
 use crate::event::InputType;
 use crate::flow::{
     self, BoxConnection, BoxId, ConnectionId, FlowGraph, FreeControl, Holder, Item, Lane,
-    LeaderLook, Place, OUT,
+    LeaderLook, Place, SavedSize, OUT,
 };
 use crate::flow_layout;
 use crate::profile_xml::{Binding, Element, Input, Profile};
@@ -425,6 +425,52 @@ impl ProfileModel {
         }
         self.sync();
         Ok(new_id)
+    }
+
+    /// The Binding Flow Editor's Paste Here (LG17 78 a): an independent copy of each copied
+    /// box, as Duplicate makes one (16 S15), at its place with its size, in `lane`, nothing
+    /// connected; their new ids in order.
+    pub fn paste_boxes(
+        &mut self,
+        copies: &[PastedBox],
+        lane: &Lane,
+    ) -> Result<Vec<BoxId>, Refusal> {
+        self.refuse_running()?;
+        let mut made = Vec::with_capacity(copies.len());
+        for pasted in copies {
+            let new_id = (self.new_id)();
+            let mut copy = flow::settings_of(&pasted.settings);
+            copy.set_attribute("id", &new_id);
+            flow::set_place(&mut copy, Some(pasted.place));
+            flow::set_size(&mut copy, pasted.size);
+            flow::set_lane(&mut copy, Some(lane.clone()));
+            self.add_action(copy);
+            if let Some(input) = pasted.input {
+                self.made_types.insert(new_id.clone(), input);
+            }
+            made.push(new_id);
+        }
+        self.sync();
+        Ok(made)
+    }
+
+    /// The Binding Flow Editor's Paste Settings (LG17 79 a): for each box of `to` of the same
+    /// kind as `source` (a box as Copy Settings held it; not that box itself), the settings it
+    /// takes, `source`'s with its own label kept; only the boxes they would change. Each is
+    /// written by [`set_box_settings`](Self::set_box_settings), so its place, connections and
+    /// lane stay.
+    pub fn pasted_settings(&self, source: &Element, to: &[&str]) -> Vec<(String, Element)> {
+        let kind = source.attribute("type").unwrap_or_default();
+        let from = source.attribute("id").unwrap_or_default();
+        let settings = flow::settings_of(source);
+        to.iter()
+            .filter(|id| **id != from)
+            .filter_map(|id| self.action(id).map(|target| (*id, target)))
+            .filter(|(_, target)| target.attribute("type") == Some(kind))
+            .map(|(id, target)| (id, target, with_label_of(&settings, target)))
+            .filter(|(_, target, new)| flow::with_settings(target, new) != **target)
+            .map(|(id, _, new)| (id.to_owned(), new))
+            .collect()
     }
 
     /// Gives the chart's items their places (a drag let go, Tidy, Align, Distribute: 16 S96;
@@ -1262,6 +1308,47 @@ fn free_is(free: &FreeControl, key: &InputKey) -> bool {
             .trim()
             .parse::<i64>()
             .is_ok_and(|n| n == key.input_id)
+}
+
+/// A box the Binding Flow Editor's Cut or Copy holds for Paste Here (LG17 78 a): its settings
+/// (`flow::settings_of`), where it goes, its size and what its input was.
+#[derive(Clone, Debug, PartialEq)]
+pub struct PastedBox {
+    pub settings: Element,
+    pub place: Place,
+    pub size: SavedSize,
+    pub input: Option<InputType>,
+}
+
+/// `settings` with `target`'s own label in place of its own (Paste Settings keeps each box's
+/// name, LG17 79 a): the `action-label` property swapped, removed when `target` has none.
+fn with_label_of(settings: &Element, target: &Element) -> Element {
+    let is_label = |node: &crate::profile_xml::Node| match node {
+        crate::profile_xml::Node::Element(e) => {
+            e.tag == "property"
+                && e.child("name").and_then(Element::text).as_deref() == Some("action-label")
+        }
+        _ => false,
+    };
+    let own = target.children.iter().find(|node| is_label(node)).cloned();
+    let mut out = settings.clone();
+    match (out.children.iter().position(is_label), own) {
+        (Some(at), Some(own)) => out.children[at] = own,
+        (Some(at), None) => {
+            out.children.remove(at);
+        }
+        (None, Some(own)) => {
+            // Before the activation mode, as the kinds write them (`LABEL_AND_MODE`).
+            let at = out
+                .children
+                .iter()
+                .position(|node| matches!(node, crate::profile_xml::Node::Element(e) if crate::action_write::is_label_or_mode(e)))
+                .unwrap_or(out.children.len());
+            out.children.insert(at, own);
+        }
+        (None, None) => {}
+    }
+    out
 }
 
 fn no_such(id: &str) -> Refusal {

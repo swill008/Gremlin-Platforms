@@ -339,13 +339,24 @@ TestCase {
         verify(!find("flowLoopMark", plain).visible)
     }
 
+    // The menu's rows after Undo, Redo and their divider (LG17 78 a: every menu of the map starts
+    // with them; tst_flow_canvas_menu.qml checks them).
+    function _body(m) {
+        var q = m.quick.slice()
+        while (q.length && (q[0].actionId === "flowEditor.undo" || q[0].actionId === "flowEditor.redo"))
+            q.shift()
+        if (q.length && q[0].kind === "separator")
+            q.shift()
+        return q
+    }
+
     function test_the_connection_menu_offers_move_earlier_and_later() {
         var m = win.canvas.menu.modelFor({ kind: "leader", leader: "c2" })
         // L10, L11: Delete Leader is the Leader section's (the Mapping Editor's names), not a
         // quick row.
-        compare(m.quick.map(function(r) { return r.text }), ["Move Earlier", "Move Later"])
-        m.quick[0].run()
-        m.quick[1].run()
+        compare(_body(m).map(function(r) { return r.text }), ["Move Earlier", "Move Later"])
+        _body(m)[0].run()
+        _body(m)[1].run()
         compare(callsOf("connection.moveEarlier")[0].args.connection, "c2")
         compare(callsOf("connection.moveLater")[0].args.connection, "c2")
     }
@@ -359,20 +370,20 @@ TestCase {
         win.ed.moveWhys = { "c2 earlier": "It is already the first connection.",
                             "s1 later": "It is already the last binding." }
         var c = win.canvas.menu.modelFor({ kind: "leader", leader: "c2" })
-        compare(c.quick[0].text, "Move Earlier")
-        compare(c.quick[0].enabled, false)
-        compare(c.quick[0].shownOff, true)
-        compare(c.quick[0].tip, "It is already the first connection.")
-        compare(c.quick[1].text, "Move Later")
-        compare(c.quick[1].enabled, true)
+        compare(_body(c)[0].text, "Move Earlier")
+        compare(_body(c)[0].enabled, false)
+        compare(_body(c)[0].shownOff, true)
+        compare(_body(c)[0].tip, "It is already the first connection.")
+        compare(_body(c)[1].text, "Move Later")
+        compare(_body(c)[1].enabled, true)
         // After Reset Size and its divider (55 a, LG9: a control's box can be resized).
         var s = win.canvas.menu.modelFor({ kind: "start", node: win.canvas.nodes["s1"] })
-        compare(s.quick[3].text, "Move Earlier")
-        compare(s.quick[3].enabled, true)
-        compare(s.quick[4].text, "Move Later")
-        compare(s.quick[4].enabled, false)
-        compare(s.quick[4].shownOff, true)
-        compare(s.quick[4].tip, "It is already the last binding.")
+        compare(_body(s)[3].text, "Move Earlier")
+        compare(_body(s)[3].enabled, true)
+        compare(_body(s)[4].text, "Move Later")
+        compare(_body(s)[4].enabled, false)
+        compare(_body(s)[4].shownOff, true)
+        compare(_body(s)[4].tip, "It is already the last binding.")
     }
 
     // Insert is the row menu's submenu, from the one OfferedKinds converter
@@ -383,14 +394,14 @@ TestCase {
                                         groups: [{ title: "Logic and Timing",
                                                    kinds: [{ tag: "tempo", name: "Tempo" }] }] })
         var m = win.canvas.menu.modelFor({ kind: "chart", x: 300.4, y: 250 })
-        var insert = m.quick[0]
+        var insert = _body(m)[0]
         compare(insert.kind, "submenu")
         compare(insert.quick.map(function(r) { return r.text }), ["Map to vJoy"])
         compare(insert.sections[0].items[0].text, "Tempo")
         insert.quick[0].run()
         compare(callsOf("box.add")[0].args, { kind: "map-to-vjoy", x: 300, y: 250 })
         var start = win.canvas.menu.modelFor({ kind: "start", node: win.canvas.nodes["s1"] })
-        start.quick[5].sections[0].items[0].run()
+        _body(start)[5].sections[0].items[0].run()
         compare(callsOf("box.add")[1].args, { kind: "tempo", after: { box: "s1" } })
     }
 

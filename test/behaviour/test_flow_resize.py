@@ -262,10 +262,11 @@ def test_reset_all_sizes_clears_every_size(ui: Ui, program: Program, rig: Rig) -
 
 def test_the_three_size_ids_are_declared(ui: Ui, rig: Rig) -> None:  # noqa: ARG001
     """S61, S367, 13 S161: the editor's action list has the three ids with the arguments of
-    2.6 (`box.resize`: id, x, y, w?, h?; `box.resetSize`: ids?; `size.resetAll`: none)."""
+    2.6 (`box.resize`: id, x, y, w?, h?, and invert? for Alt held during a drag, D-16-LG8-AUTO-ADJUST
+    59 a; `box.resetSize`: ids?; `size.resetAll`: none)."""
     declared = {a["id"]: a for a in ui.actions(editor_title(ui))}
     names = {
-        "flowEditor.box.resize": ["id", "x", "y", "w", "h"],
+        "flowEditor.box.resize": ["id", "x", "y", "w", "h", "invert"],
         "flowEditor.box.resetSize": ["ids"],
         "flowEditor.size.resetAll": [],
     }

@@ -81,7 +81,7 @@ function topics() {
                     ["<b>Insert</b>", "<b>Action…</b>, <b>Frame</b>"],
                     ["<b>Arrange</b>", "<b>Tidy Everything</b>, <b>Tidy Selection</b>, <b>Reset All Sizes</b>, <b>Layout ›</b>, <b>Reset Layout</b>, every Align and Distribute command, <b>Zoom to Selection</b> (Ctrl+2), <b>Zoom to Fit</b> (Ctrl+1)"],
                     ["<b>Leader</b>", "<b>Leader Color…</b>, <b>Weight</b>, <b>Add Straight Spine</b>, <b>Add Curved Spine</b>, <b>This Segment</b>, <b>All Segments</b>, <b>Clear All Spines</b>, <b>Delete Spine</b>, <b>Delete Leader</b>. <b>Detach Output End</b>, <b>Detach Input End</b>, <b>Outline</b>, <b>Arrowheads</b> (<b>Start</b>, <b>End</b>, <b>Swap Heads</b>), <b>Copy Format</b> (Ctrl+Alt+C) and <b>Paste Format</b> (Ctrl+Alt+V). The same rows are in a leader's right-click menu, and <b>Leader Color…</b> opens the <b>Choose Color</b> box"],
-                    ["<b>Options</b>", "<b>Switch the Map to the Control You Move</b>, <b>Auto-Adjust Items While Resizing</b> and <b>Show Unbound Items</b> (checkboxes), <b>Default Layout ›</b>, <b>Text Size</b> and <b>Reset Text Sizes</b>. <b>Text Size</b> holds <b>Box Titles</b>, <b>Box Details</b>, <b>Point Labels</b> and <b>Small Notes</b>. <b>Leader Defaults</b> holds <b>Shape</b>, <b>Weight</b>, <b>Color…</b> (the <b>Choose Color</b> box), <b>Outline</b>, <b>Arrowheads</b> (<b>Start</b>, <b>End</b>) and <b>Reset Leader Defaults</b>"],
+                    ["<b>Options</b>", "<b>Switch the Map to the Control You Move</b>, <b>Auto-Adjust Items While Resizing</b>, <b>Show Unbound Items</b>, <b>Default Layout ›</b>, <b>Text Size</b> and <b>Reset Text Sizes</b>. <b>Text Size</b> holds <b>Box Titles</b>, <b>Box Details</b>, <b>Point Labels</b> and <b>Small Notes</b>. <b>Leader Defaults</b> holds <b>Shape</b>, <b>Weight</b>, <b>Color…</b> (the <b>Choose Color</b> box), <b>Outline</b>, <b>Arrowheads</b> (<b>Start</b>, <b>End</b>) and <b>Reset Leader Defaults</b>"],
                     ["<b>Help</b>", "<b>Help</b> (F1), which opens this chapter, and <b>Keyboard Shortcuts…</b> (Ctrl+K), which opens the Keyboard Shortcuts window"]
                 ])
                 + _see([
@@ -236,7 +236,10 @@ function topics() {
                 + _how([
                     "Show both controls, by picking both or by showing everything.",
                     "Draw a connection from each control's box, or from any point, to the same action box.",
-                    "To get a separate copy instead, select the box and choose <b>Edit › Duplicate</b> (Ctrl+D), or right-click it and choose <b>Duplicate</b>."
+                    "To get a separate copy instead, select the box and choose <b>Edit › Duplicate</b> (Ctrl+D), or right-click it and choose <b>Duplicate</b>.",
+                    "To copy boxes elsewhere, right-click them and choose <b>Copy</b> or <b>Cut</b>. Then right-click empty map and choose <b>Paste Here</b>.",
+                    "To make boxes alike, right-click one and choose <b>Copy Format</b> (its size) or <b>Copy Settings</b>. Then right-click another and choose <b>Paste Format</b> or <b>Paste Settings</b>.",
+                    "<b>Paste Settings</b> works on boxes of the same kind and keeps each box's name. The status bar says how many boxes changed."
                 ])
                 + _good([
                     "A box with several connections in is one live box with one memory. It doesn't wait for its other connections.",
@@ -356,11 +359,11 @@ function topics() {
                     "The drag stops where the item's title would no longer fit on one line. A central box also keeps room for each of its points.",
                     "Press <b>Esc</b> while dragging to cancel the resize.",
                     "With several items selected, each shows its squares. Drag one: every selected item of the same type (control boxes, action boxes or central boxes) takes the same new size.",
-                    "While <b>Options › Auto-Adjust Items While Resizing</b> is selected, which it is at first, an item you make bigger moves only what it would overlap out of the way, in the direction you drag. Making it smaller moves nothing back. Hold <b>Alt</b> as you let go to do the opposite for that one drag."
+                    "With <b>Options › Auto-Adjust Items While Resizing</b> selected (as at first), growing an item moves only what it would overlap, in the drag's direction. Making it smaller moves nothing back. Hold <b>Alt</b> as you let go to do the opposite for that one drag."
                 ])
                 + _good([
                     "One drag is one Undo step, for example \"Resize Map to vJoy\", with the items it moved out of the way.",
-                    "Right-click a box, a control box, a gate or a central box and choose <b>Reset Size</b>, the first row, to put it back to its normal size. With several items selected it resets them all.",
+                    "Right-click a box, a control box, a gate or a central box and choose <b>Reset Size</b> to give it back its normal size. With several items selected it resets them all.",
                     "<b>Arrange › Reset All Sizes</b> puts every item back to its normal size, in one Undo step.",
                     "<b>Tidy Everything</b> and <b>Tidy Selection</b> keep your sizes.",
                     "A size is saved with the box's place. It travels with the binding and makes no History entry.",
@@ -428,9 +431,9 @@ function topics() {
             id: "binding-flow-editor-unbound-layouts",
             section: watch,
             title: "Unbound items and layouts",
-            body: "<p>An <b>unbound item</b> is an item on the map that no binding reaches: a box or flow joined to no control, a box detached from its control, a loop with no way in, or a control box with no binding yet. A layout puts the boxes in a set shape.</p>"
+            body: "<p>An <b>unbound item</b> is an item on the map that no binding reaches. For example, a box or flow joined to no control, a loop with no way in, or a control box with no binding yet. A layout puts the boxes in a set shape.</p>"
                 + _how([
-                    "Choose <b>Options › Show Unbound Items</b> to show them in the view of one control. It is selected at first. Clear it to see only the control's own paths. <b>Show Everything</b> always shows them.",
+                    "Choose <b>Options › Show Unbound Items</b> to show them in the view of one control; it is selected at first. Clear it to see only the control's own paths. <b>Show Everything</b> always shows them.",
                     "Find them in the <b>Setup</b> panel, under <b>Unbound (N)</b>. Right-click a row and choose <b>Show on Map</b> to bring it into view.",
                     "Choose <b>Arrange › Layout ›</b> and then <b>Left to Right</b>, <b>Top to Bottom</b>, <b>Bands by Mode</b> or <b>Bands by Device</b>. It lays out the selected boxes, or everything when none is selected.",
                     "Right-click empty map, a box or a Setup row to see <b>Layout ›</b> and <b>Reset Layout</b> for what you clicked.",
@@ -552,6 +555,7 @@ function topics() {
             body: "<p>The Binding Flow Editor and the four binding pages share one Undo list. <b>Ctrl+Z</b> in either window takes back the latest change made in either, and each step's name says where it was made.</p>"
                 + _see([
                     "<b>Edit › Undo</b> and <b>Redo</b> read \"Undo &lt;name&gt;\" and \"Redo &lt;name&gt;\".",
+                    "Every right-click menu on the map starts with the same <b>Undo</b> and <b>Redo</b>, each with its step's name and key.",
                     "One step is one change to the connections, one <b>OK</b> in a box's settings, one Delete, or one move of boxes.",
                     "A Tidy, Align or Distribute is one step, and so is one change a page makes to groups, order or names."
                 ])
