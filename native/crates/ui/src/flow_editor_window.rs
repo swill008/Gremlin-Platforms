@@ -240,6 +240,9 @@ pub struct FlowEditor {
     library: LibraryState,
     zoom: i32,
     follow: bool,
+    /// View › Show Only a Mode (D-16-MODE-DIM): the chosen mode, "" for All Modes. A view state
+    /// kept beside `follow`: no edit, no Undo step; `refresh` clears a mode the profile lost.
+    mode_focus: String,
     /// View › Fade Highlights (D-16-LIGHTS-PER-CONTROL): on, QML fades each control's lights;
     /// off, they stay until that control's next event.
     fade: bool,
@@ -284,6 +287,7 @@ impl FlowEditor {
             library: LibraryState::default(),
             zoom: 100,
             follow: false,
+            mode_focus: String::new(),
             fade: true,
             refusal: String::new(),
             found: None,
@@ -340,6 +344,14 @@ impl FlowEditor {
     /// The profile or another window changed something: the chart is made again on the next
     /// read, and the selection keeps what is still drawn.
     pub fn refresh(&mut self) {
+        // A chosen mode the profile lost (removed, renamed) ends with All Modes, no error.
+        if !self.mode_focus.is_empty()
+            && !self
+                .read(|m| m.mode_exists(&self.mode_focus))
+                .unwrap_or(false)
+        {
+            self.mode_focus.clear();
+        }
         *self.chart.borrow_mut() = None;
         let drawn = self.with_chart(|chart| (chart.drawn.clone(), connection_ids(chart)));
         if let Some((boxes, connections)) = drawn {
@@ -348,6 +360,7 @@ impl FlowEditor {
                 .connections
                 .retain(|id| connections.contains(id));
         }
+        self.prune_dim_selection();
         // An open value whose box went is closed as Esc closes it (05 S26).
         self.drop_value_if_gone();
     }
@@ -376,7 +389,14 @@ impl FlowEditor {
             let built = self.read(|m| {
                 // GRID hook (D-16-NO-BANDS): new items land on the grid (16 S340).
                 m.set_new_item_grid(self.snap_grid);
-                let chart = chart::build_with(m, &known, &self.view, &picked, lacks.as_ref());
+                let chart = chart::build_with(
+                    m,
+                    &known,
+                    &self.view,
+                    &picked,
+                    lacks.as_ref(),
+                    &self.mode_focus,
+                );
                 // Laid out once (16 S99): what was drawn for the first time stays there, kept by
                 // the profile's model whether or not this window stays open.
                 m.keep_first_places(&chart.fresh);
@@ -498,7 +518,7 @@ impl FlowEditor {
         self.read(|m| {
             let parts = status::StatusParts {
                 zoom_percent: self.zoom,
-                shown: status::shown_text(m, &self.view, &device_name, &label),
+                shown: status::shown_text(m, &self.view, &device_name, &label, &self.mode_focus),
                 mode: &mode,
                 running: known.run.running,
                 last_event: self.lights.line(),
@@ -584,6 +604,20 @@ impl FlowEditor {
 
     pub fn follow_presses(&self) -> bool {
         self.follow
+    }
+
+    /// What turned dim leaves the selection at once (D-16-MODE-DIM).
+    fn prune_dim_selection(&mut self) {
+        let dim = self
+            .with_chart(|chart| chart.dim.clone())
+            .unwrap_or_default();
+        self.selection.boxes.retain(|id| !dim.contains(id));
+        self.selection.connections.retain(|id| !dim.contains(id));
+    }
+
+    /// The chosen mode ("" = All Modes).
+    pub fn mode_focus(&self) -> String {
+        self.mode_focus.clone()
     }
 
     pub fn fade_highlights(&self) -> bool {
@@ -710,6 +744,18 @@ impl FlowEditor {
         String::new()
     }
 
+    /// View › Show Only a Mode (D-16-MODE-DIM): "" is All Modes; a mode the profile lacks is
+    /// `{"error": "No mode <name>.", "code": "not_found"}` and changes nothing. A view state: no
+    /// edit, no Undo step, nothing in the profile; the items that turn dim leave the selection.
+    pub fn set_mode_focus(&mut self, mode: &str) -> String {
+        if !mode.is_empty() && !self.read(|m| m.mode_exists(mode)).unwrap_or(false) {
+            return json!({"error": format!("No mode {mode}."), "code": "not_found"}).to_string();
+        }
+        mode.clone_into(&mut self.mode_focus);
+        self.refresh();
+        String::new()
+    }
+
     /// View › Fade Highlights (16 S107, D-16-LIGHTS-PER-CONTROL): on by default; QML reads it.
     pub fn set_fade_highlights(&mut self, on: bool) -> String {
         self.fade = on;
@@ -811,6 +857,7 @@ impl FlowEditor {
             let mut boxes: Vec<String> = chart
                 .items
                 .iter()
+                .filter(|(id, _, _)| !chart.dim.contains(id))
                 .filter(|(_, p, size)| {
                     p.x < right && p.x + size.w > left && p.y < bottom && p.y + size.h > top
                 })
@@ -839,6 +886,7 @@ impl FlowEditor {
     pub fn select_all(&mut self) -> String {
         let all = self.with_chart(|chart| {
             let mut boxes: Vec<String> = chart.drawn.iter().cloned().collect();
+            boxes.retain(|id| !chart.dim.contains(id));
             boxes.sort();
             Selection {
                 boxes,
@@ -1327,6 +1375,7 @@ fn connection_ids(chart: &Chart) -> Vec<String> {
         .as_array()
         .into_iter()
         .flatten()
+        .filter(|c| c["dim"] != true)
         .filter_map(|c| c["id"].as_str().map(str::to_owned))
         .collect()
 }

@@ -129,6 +129,9 @@ pub struct Chart {
     /// Each box's and control box's height on the chart (`lines_of_boxes`, 16 S324), the ones
     /// its layout took: Tidy lays out with them too, so its rows are the chart's rows (16 S100).
     pub heights: HashMap<String, i32>,
+    /// The ids of the items and connections drawn dim while a mode is chosen (`dim::apply`):
+    /// Select All and Select Area skip them. Empty with All Modes.
+    pub dim: HashSet<String>,
     /// The Run's mode and pause its gates were made for (R8).
     made_for: (String, bool),
 }
@@ -543,6 +546,9 @@ pub(super) fn place_json(place: Place) -> Value {
 ///   out in), `place` (its drawn point).
 /// - `connections`: `{id, from, point, to, order, loop_back, number?}`. Unchanged.
 /// - `guides`: `{xs, ys}`, the ruler guides in world chart units (the grid's, 16 S339).
+/// - `modeFocus` (text): the mode chosen in View > Show Only a Mode, "" for All Modes. With one
+///   chosen, `"dim": true` is on every `bindings[]`, `boxes[]`, `central[]`, `modes[i].inherited` and
+///   `connections[]` entry that belongs to no binding of that mode (`dim.rs`; D-16-MODE-DIM).
 ///
 /// Gone (D-16-NO-BANDS): `lanes` (now `modes`), a lane's `title`, `active` and `rect`, the
 /// per-lane `bindings` and `central` (now top level), `boxes[].lane` (now `mode`).
@@ -553,7 +559,7 @@ pub(super) fn place_json(place: Place) -> Value {
 /// move takes that column off when it saves (`Laid::saved_place`).
 #[cfg(test)]
 pub fn build(model: &ProfileModel, known: &Known, view: &View, picked: &str) -> Chart {
-    build_with(model, known, view, picked, None)
+    build_with(model, known, view, picked, None, "")
 }
 
 /// [`build`], with what this PC and the program have for the boxes (`lacks`, read before the
@@ -566,6 +572,7 @@ pub fn build_with(
     view: &View,
     picked: &str,
     lacks: Option<&PlanFacts>,
+    mode_focus: &str,
 ) -> Chart {
     let doc = model.document();
     let graph = FlowGraph::of(doc);
@@ -793,7 +800,7 @@ pub fn build_with(
     }
 
     let bounds = bounds_of(&laid, &items);
-    let json = json!({
+    let mut json = json!({
         "layout": {
             "box": {"w": BOX.w, "h": BOX.h},
             "chip_below": CHIP_BELOW_ZOOM,
@@ -807,9 +814,13 @@ pub fn build_with(
         "connections": connections,
         // GRID hook (D-16-NO-BANDS, 16 S339): the ruler guides, `{xs, ys}` world chart units.
         "guides": doc.guides,
+        // Show Only a Mode (D-16-MODE-DIM): the chosen mode, "" for All Modes.
+        "modeFocus": mode_focus,
     });
+    let dim = dim::apply(&mut json, &graph, mode_focus);
     Chart {
         json,
+        dim,
         laid,
         drawn,
         items,
@@ -1129,6 +1140,7 @@ pub fn control_starts(graph: &FlowGraph, device: &str, control: &str, mode: &str
         .collect()
 }
 
+mod dim;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]

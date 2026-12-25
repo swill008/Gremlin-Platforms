@@ -31,7 +31,23 @@ pub fn view_text(zoom_percent: i32) -> String {
 
 /// What is shown (16 S63). One control reads "Showing: <device> · <control>" (the contract's
 /// reading: the spec's example names a device with its controls).
-pub fn shown_text(model: &ProfileModel, view: &View, device_name: &str, label: &str) -> String {
+pub fn shown_text(
+    model: &ProfileModel,
+    view: &View,
+    device_name: &str,
+    label: &str,
+    mode_focus: &str,
+) -> String {
+    let text = shown_of(model, view, device_name, label);
+    if mode_focus.is_empty() {
+        text
+    } else {
+        // The user, 39 a: Show Only a Mode adds its clause to the usual text.
+        format!("{text} · {mode_focus} only, other modes dimmed")
+    }
+}
+
+fn shown_of(model: &ProfileModel, view: &View, device_name: &str, label: &str) -> String {
     let graph = FlowGraph::of(model.document());
     match view {
         View::Everything => {
