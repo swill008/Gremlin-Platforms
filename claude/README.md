@@ -68,3 +68,4 @@ Finished or replaced records. They are kept where they are and are not kept up t
 | `claude/history-notes.md` | Program-wide history notes and design (2026-10-05), written before audits 2 and 3. |
 - tools/build-scripts/ - copies of the build, installer, backup, post-build and picture-gate scripts that live outside git (E:/RustBuild, scratch folders), copied 2026-12-25 for safe keeping; the live copies stay where the scripts expect them.
 - box-notes/ - copies of the box's notes from Z:/projects/program-plugins/notes (decisions, the box hand-over, VM setup), 2026-12-25.
+- tools/box-kit/ - the box's picture kit (dryrun, layouts, ideas, g5lib, gates, layout, leaders scripts + real-screen crops), its limits/claim tools, xwin-env.sh, watch.sh and job briefs, from src/box-kit.zip (sha 01638b73..) on 2026-12-25; .bak copies and a test snippet left out.

@@ -1,0 +1,1 @@
+Get-CimInstance Win32_Process | ? { $_.Name -in 'python.exe','gremlin_app.exe','cargo.exe','git.exe' } | % { "{0} {1} {2:HH:mm} | {3}" -f $_.ProcessId, $_.Name, (Get-Process -Id $_.ProcessId -ErrorAction SilentlyContinue).StartTime, (($_.CommandLine -replace '\s+',' ').Substring(0,[Math]::Min(110,($_.CommandLine -replace '\s+',' ').Length))) }

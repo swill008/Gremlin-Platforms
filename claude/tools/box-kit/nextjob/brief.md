@@ -1,0 +1,14 @@
+# Next batch (decisions 62-71): the box's four writers (N-HIT, N-UNBOUND, N-LAYOUT, N-TESTS)
+Approved by the user (via the PC lead, 2026-12-25): "yes" to starting it now; decisions 62-71 "all approved".
+READ FIRST, fully:
+- THE CONTRACT: /srv/ai/z/projects/program-plugins/review/layout/2026-12-25-next-batch-contract.md. Work STRICTLY to it: your files and named hunks only, its shapes and ids. Its five open questions: build each one's recommended a) unless main says otherwise.
+- Study: review/layout/2026-12-25-next-cycle-study.md. Decisions with the user's words: review/layout/2026-12-25-leaders-gripes.md (Next cycle table, answers 62-71). Pictures: review/layout/layout-sheet.png (+ L1-L3).
+BASE: box/n-base 4c8a8d0db = pf9/gates2 2a7e2d8a5 + pf9/f-rust 708f6e3dc + pf9/f-qml 94fc2087e (src/pf9-gates2b.bundle + src/pf9-fixpass.bundle). Your clone is READY: /var/tmp/aibox-scratch/master/nextjob/n-<you>/repo, branch box/n-<you>.
+NOTE from the lead: f-qml's Auto-Adjust menu row calls editor.autoAdjust / setAutoAdjust, which Rust doesn't have; the PC's MERGE5 is fixing that seam (via optionsJson / setOption). Don't build on that call.
+RULES:
+- Commit with 'Spec: <page> S...' lines and 'Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>'. No conflict markers, no file over 1,500 lines, no temporary code. Fail-first tests where you change behaviour.
+- The user's weekly use is at 93%: work efficiently, read only what you need, no helpers, short final report (about 10 lines).
+- If the contract doesn't decide something: SendMessage "main" with lettered options; never invent behaviour or user-facing words beyond the contract (list any new sentence you had to write in your report).
+- The VM may compile and run YOUR tests: `ssh -i /srv/ai/secrets/win11-build_ed25519 -o BatchMode=yes builder@192.168.122.232` (key only as -i, never print it; PowerShell via -EncodedCommand; the VM blocks .ps1). Clone on the VM: scp src/pf9-gates2b.bundle and src/pf9-fixpass.bundle (complete history), rebuild box/n-base the same way (merge f-rust then f-qml onto 2a7e2d8a5), then apply your commits; or scp a bundle of your branch made from your clone (`git bundle create x.bundle --all` is fine; it's your own scratch). Own target D:\target-n-<you>. Claim before EVERY heavy command: `bash /var/tmp/aibox-scratch/master/limits/claim.sh vm n-<you>` (exit 1 = wait, never fall through). Env notes: /var/tmp/aibox-scratch/master/t9fix/brief.md.
+- NEVER /usr/bin/python3 or python3 on the box, not even -I; use uv (`uv run --python 3.12 --with pytest==9.1.1 --with pytest-qt==4.5.0 --with PySide6==6.11.2 ...`). Never `find /`. Kill only by PID. No stdin-reading commands. Scratch only under /var/tmp/aibox-scratch/master/nextjob/n-<you>/ and D:\tmp\n-<you>.
+- Report to main when done: branch head, what's in it, checks run, any seam you depended on, any new user-facing sentence.

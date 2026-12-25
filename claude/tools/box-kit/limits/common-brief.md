@@ -1,0 +1,14 @@
+# Common rules for box coding jobs (Program plugins, 2026-12-24)
+- Base: src/pc-t9final2.bundle (22d5692b0..pf9/t9final2, head 0013c4124, sha256 2c90e0e205eeeab0231051bdc659bdaa0d2a46db54b4f2a0a776e8c284d173c3). Your clone is ready under /var/tmp/aibox-scratch/master/<job>/repo on branch box/<job> at 0013c4124.
+- No AI changes how the program behaves beyond what was approved. If something is unclear, SendMessage to "main" with lettered options and carry on with the rest.
+- Fail-first: every fix has a test that fails on 0013c4124 and passes after. Show both runs.
+- Box builds: Wine via `source /var/tmp/aibox-scratch/master/w1fix/xwin-env.sh <job>` for no-Qt crates. Qt crates (app qt, ui qt_base) build on the VM.
+- VM: `ssh -i /srv/ai/secrets/win11-build_ed25519 -o BatchMode=yes builder@192.168.122.232`. Use the ssh key only as the -i argument; never print or read it. Use PowerShell via -EncodedCommand (base64 UTF-16LE); the VM blocks .ps1 scripts, so never bypass that.
+  - Clone: `git clone --local D:\src\p1suite D:\src\<job>` (it has 31bdd8cb4's history). Fetch the bundle after scp to D:\tmp\<job>. Use your own target dir, D:\target-<job>.
+  - See the env other VM runs used, e.g. /var/tmp/aibox-scratch/master/t9fix/brief.md. Read other helpers' files, never edit them.
+- Before EVERY heavy cargo command or QML runner: `bash /var/tmp/aibox-scratch/master/limits/claim.sh vm|box <job>`. Exit 1 = wait and retry, NEVER fall through; one claim = one command.
+- Checks: clippy -D warnings on app --features qt and ui --features qt_base (VM), plus the touched tests. One suite per build folder.
+- NEVER /usr/bin/python3 or python3, not even -I for a one-line read. Use uv (`uv run --python 3.12 ...` with the poetry.lock pins) or the Edit tool.
+- Never `find /`. Kill only by PID (`taskkill /PID <pid> /T` for your own); never by name or pattern. No commands that read stdin. Scratch only under /var/tmp/aibox-scratch/master/<job>/ and D:\tmp\<job>.
+- Commit with a Spec: line and `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`. Don't bundle until main says the Sonnet check passed. Then bundle to /srv/ai/z/projects/program-plugins/src/box-<job>.bundle (0013c4124..box/<job>), verify, and report the head and sha256.
+- The user is low on tokens: keep the final report to about 10 lines. Write findings to /srv/ai/z/projects/program-plugins/findings/box-<job>.md.
