@@ -41,6 +41,8 @@ Item {
 
     property var editor: null
     property var act: null
+    // Says a sentence in the status bar (the window sets it to editor.sayRefusal).
+    property var say: null
     // The right-click menu (FlowCanvasMenu.qml): its rows' model by context.
     readonly property alias menu: _menu
 
@@ -122,6 +124,16 @@ Item {
     // a chip is at the chip's drawn edge (LG6, flow_values.js withChips()); a zoom step there
     // moves the ends only, nothing is made again.
     readonly property var lineLayout: chips && layout ? Values.withChips(layout, _chipsAt(zoom)) : layout
+    // The layout a press is tested with: below the chip zoom the drawn chips (lineLayout) and each
+    // gate chip's drawn width, so what is hit is the one rectangle drawn (67 a, 68 a).
+    readonly property var _hitLayout: chips && lineLayout ? _withGateChips(lineLayout) : layout
+    function _withGateChips(base) {
+        var out = {}
+        for (var k in base)
+            out[k] = base[k]
+        out.gateChipW = function(g) { return g.gate === "folded" || g.chip ? gateChipWidthOf(g) : g.w }
+        return out
+    }
     // The leader under the pointer (L15), drawn brighter; MENUS reads it too. QML-only state.
     property string hoverLeader: ""
     // The view in chart units of the world: what a Shape is clipped to
@@ -347,9 +359,18 @@ Item {
 
     // ---- reads for the items -------------------------------------------------
 
+    // Runs one action and answers what it answered. A refusal or an error is said once, in the
+    // status bar (`say`); a disabled action answers undefined and says nothing (80, 71 a).
     function run(id, args) {
-        if (act)
-            act(id, args)
+        if (!act)
+            return undefined
+        var answer = act(id, args)
+        if (_failed(answer) && say)
+            say(String(answer.error !== undefined ? answer.error : answer.reason))
+        return answer
+    }
+    function _failed(answer) {
+        return !!answer && typeof answer === "object" && (answer.error !== undefined || !!answer.actionRefused)
     }
 
     function isBoxSelected(id) { return Select.hasBox(selection, id) }
@@ -678,13 +699,13 @@ Item {
     // What is under the world point: the leaders' handles and lines over the boxes' hits
     // (flow_leaders.js hitOver(): point, end handle, spine, box, then leader).
     function hitAt(wx, wy) {
-        return _handleHit(wx, wy) || Leaders.hitOver(_baseHit(wx, wy), leaderLines, selection, zoom, wx, wy)
+        return _handleHit(wx, wy) || Leaders.hitOver(_baseHit(wx, wy), leaderLines, selection, zoom, wx, wy, chips)
     }
 
     // What lies under the world point with no leader counted: what a dragged end or a drawn line
     // can be let go on.
     function _baseHit(wx, wy) {
-        return Cull.hitAt(made, layout, zoom, wx, wy)
+        return Cull.hitAt(made, _hitLayout, zoom, wx, wy, chips)
     }
 
     // Where a spine or a free end lands (L12): on the grid with Snap to Grid, on the boxes' edges,
@@ -816,8 +837,8 @@ Item {
         // GRID hook (D-16-NO-BANDS): its top left on the grid while Snap to Grid is on.
         var top = _guides.dropPlace(hit.x - layout.box.w / 2, hit.y - layout.box.h / 2)
         var call = FlowDrag.finishDrop(name, t, top.x, top.y)
-        _runCall(call)
-        return call !== null
+        var answer = _runCall(call)
+        return call !== null && !_failed(answer)
     }
 
     function dropLeave() {
@@ -888,8 +909,7 @@ Item {
     // ---- inside ------------------------------------------------------------------
 
     function _runCall(call) {
-        if (call)
-            run(call.id, call.args)
+        return call ? run(call.id, call.args) : undefined
     }
 
     function _copy(o) {

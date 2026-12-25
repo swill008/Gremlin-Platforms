@@ -289,7 +289,7 @@ Item {
 
     // The way in: the middle of the left edge (a control's box takes none).
     Rectangle {
-        visible: _box.isBox
+        visible: _box.isBox && !_box.chip
         width: 8; height: 8; radius: 4
         x: -4; y: (layout && node ? Values.pointsHeight(node, layout) : parent.height) / 2 - 4
         color: Style.fgMuted
@@ -306,6 +306,7 @@ Item {
             y: modelData.y
             Rectangle {
                 objectName: "flowPoint:" + _pt.modelData.name
+                visible: !_box.chip
                 width: 8; height: 8; radius: 4
                 x: -4; y: -4
                 color: _box.pathHover && !_box.isBox ? Style.accent : Style.fgMuted

@@ -377,8 +377,8 @@ function inside(view, made) {
 // it can't be clicked, Ctrl+clicked, dragged, connected or dropped on: the
 // point over it is what lies under it, or empty chart. The leaders' handles and
 // lines are flow_leaders.js hitOver()'s, over this answer.
-function hitAt(made, layout, zoom, wx, wy) {
-    return _hitAt(_normal(made), layout, zoom, wx, wy)
+function hitAt(made, layout, zoom, wx, wy, chips) {
+    return _hitAt(_normal(made), layout, zoom, wx, wy, !!chips)
 }
 
 // What of `made` takes hits: every list less its faint items.
@@ -390,16 +390,18 @@ function _normal(made) {
              chips: keep(made.chips), central: keep(made.central), pieces: keep(made.pieces) }
 }
 
-function _hitAt(made, layout, zoom, wx, wy) {
+function _hitAt(made, layout, zoom, wx, wy, chips) {
     var tol = 5 / zoom
-    var p = Hit.pointAt(made.nodes, wx, wy, layout, 8 / zoom)
+    // Below the chip zoom no connection point is drawn or taken: a press on a chip is the chip's
+    // (67 a, 68 a).
+    var p = chips ? null : Hit.pointAt(made.nodes, wx, wy, layout, 8 / zoom)
     if (p)
         return { kind: "point", node: p.node, point: p.point.name, x: wx, y: wy }
-    var into = Hit.inPointAt(made.nodes, wx, wy, layout, 8 / zoom)
+    var into = chips ? null : Hit.inPointAt(made.nodes, wx, wy, layout, 8 / zoom)
     if (into)
         return { kind: "inpoint", node: into, x: wx, y: wy }
     // A path's own Mode and Claim gates have an in point and an out point (2.8); a chip none.
-    var gp = Hit.gatePointAt(gateNodes(made.gates), wx, wy, layout, 8 / zoom)
+    var gp = chips ? null : Hit.gatePointAt(gateNodes(made.gates), wx, wy, layout, 8 / zoom)
     if (gp)
         return gp.into ? { kind: "inpoint", node: gp.node, x: wx, y: wy }
                        : { kind: "point", node: gp.node, point: gp.point, x: wx, y: wy }
@@ -408,7 +410,7 @@ function _hitAt(made, layout, zoom, wx, wy) {
         return { kind: n.kind, node: n, x: wx, y: wy }
     // A gate drawn once, its points, and the lines into it: after the boxes,
     // before a path's own gates (a gate takes no selection, 16 S72).
-    var cen = Central.hitAt(made.central, wx, wy, 8 / zoom)
+    var cen = Central.hitAt(made.central, wx, wy, 8 / zoom, chips)
     if (cen) {
         cen.x = wx
         cen.y = wy

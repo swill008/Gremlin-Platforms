@@ -77,6 +77,7 @@ _AT_LEAST = {
     "gremlin_style/tst_flow_leaders.qml": 15,
     "gremlin_style/tst_flow_gate_leaders.qml": 9,
     "gremlin_style/tst_flow_resize.qml": 9,
+    "gremlin_style/tst_flow_chip_hits.qml": 9,
     "gremlin_style/tst_flow_chips.qml": 3,
     "gremlin_style/tst_flow_mode_dim.qml": 9,
     "gremlin_style/tst_flow_mode_menu.qml": 12,
