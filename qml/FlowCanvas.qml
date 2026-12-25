@@ -100,11 +100,17 @@ Item {
     // bound (`_set*`; a binding there would be overwritten by the first
     // assignment) and read through the readonly ones beside them.
     property var _setDrag
-    // The grown view what is made was made for (set by _recull), and what is
-    // made now (flow_cull.js visible()): it follows the chart and the zoom, and
-    // is made again only when the view leaves the grown one (16 S103).
-    property var _madeFor: null
-    readonly property var made: _madeFor ? Cull.visible(chart, nodes, _madeFor, layout, chips) : Cull.nothingMade()
+    // The grown view last culled for (set by _recull, in a holder no binding hears), the one
+    // what is made was made for with the chart and chip state it was made for (`_madeAt`), and
+    // what is made now (flow_cull.js visible()): it follows the chart, and is culled again only
+    // when the view leaves the grown one (16 S103). A cull that makes the same items keeps the
+    // lists (`_madeAt` stays), since a new list makes every item of it again (L20); a new chart
+    // or chip state is made for the grown view last culled for.
+    readonly property var _cullFor: ({ rect: null })
+    property var _madeAt: null
+    readonly property var made: !_madeAt ? Cull.nothingMade()
+        : Cull.visible(chart, nodes, _madeAt.chart === chart && _madeAt.chips === chips ? _madeAt.rect : _cullFor.rect,
+                       layout, chips)
     readonly property var drag: _setDrag || FlowDrag.idle()
     // The leaders as drawn now (flow_leaders.js lines()): each where its boxes are drawn, an end or
     // spine being dragged at the pointer. What the hits, a point's name (G6), the chart's reach and
@@ -176,13 +182,14 @@ Item {
     onActiveFocusChanged: if (!activeFocus) spaceHeld = false
     // A zoom from anywhere (the menu, another program) keeps the chart point in
     // the view's middle where it was; the wheel and the fits then place the view
-    // themselves (16 S101).
+    // themselves (16 S101). It culls as a scroll does (L20): only when the view leaves
+    // the grown one, a zoom out then growing it for the next steps out too.
     onZoomChanged: {
         var was = _zoomWas
         _zoomWas = zoom
         if (_ready && was > 0)
             _panAround(was, _view.width / 2, _view.height / 2)
-        _recull(true)
+        _recull(false, zoom < was)
     }
     // After the chart is rebuilt (one `changed` sends both).
     onShownTextChanged: Qt.callLater(_showView)
@@ -733,13 +740,15 @@ Item {
             Qt.callLater(_clampPan)
     }
 
-    function _recull(force) {
+    function _recull(force, zoomOut) {
         if (!_ready)
             return
         var v = _viewRect()
-        if (!force && _madeFor && Cull.inside(v, _madeFor))
+        if (!force && _cullFor.rect && Cull.inside(v, _cullFor.rect))
             return
-        _madeFor = Cull.margin(v)
+        _cullFor.rect = zoomOut ? Cull.zoomMargin(v) : Cull.margin(v)
+        if (!_madeAt || Cull.visible(chart, nodes, _cullFor.rect, layout, chips).key !== made.key)
+            _madeAt = { rect: _cullFor.rect, chart: chart, chips: chips }
     }
 
     // Zooms to `next` percent keeping the world point under view point (vx, vy) there

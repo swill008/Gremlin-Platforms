@@ -214,7 +214,7 @@ function chipOf(mode, layout) {
 
 // Nothing made: what visible() answers before the view is known.
 function nothingMade() {
-    return { nodes: [], gates: [], leaders: [], chips: [], central: [], pieces: [] }
+    return { nodes: [], gates: [], leaders: [], chips: [], central: [], pieces: [], key: "" }
 }
 
 // What is made now (16 S103): the nodes, gates and leaders whose place
@@ -224,23 +224,29 @@ function nothingMade() {
 // is chart_json's entry as it is (contract 2.4): made when a box it is on is
 // made or the room of its ends and spines meets `rect`; flow_leaders.js lines()
 // draws it, with its boxes where a drag has them.
+// `key` names what is made, so two answers for one chart make the same items when their keys
+// match (FlowCanvas.qml keeps its lists then: a new list makes every item of it again, L20).
 function visible(chart, all, rect, layout, chips) {
     var made = nothingMade()
     var bh = layout.box.h
     var seen = {}
+    var keys = []
     for (var id in all) {
         var n = all[id]
         // A control box's mode tag counts (roomOf()): a box whose only part in the
         // grown view is its tag is made, so the tag is drawn.
         if (Hit.intersects(rect, roomOf(n, layout))) {
             made.nodes.push(n)
+            keys.push("n" + id)
             seen[id] = true
         }
     }
     var central = Central.gatesOf(chart.central, layout, chips)
     for (var cg = 0; cg < central.length; cg++) {
-        if (Hit.intersects(rect, Central.rectOf(central[cg])))
+        if (Hit.intersects(rect, Central.rectOf(central[cg]))) {
             made.central.push(central[cg])
+            keys.push("c" + cg)
+        }
     }
     var list = chart.bindings
     for (var j = 0; j < list.length; j++) {
@@ -249,13 +255,17 @@ function visible(chart, all, rect, layout, chips) {
         for (var pi = 0; pi < ps.length; pi++) {
             ps[pi].pts = Central.routeRound(ps[pi].pts, round)
             ps[pi].dim = dimOf(list[j])
-            if (Hit.intersects(rect, _bounds(ps[pi].pts)))
+            if (Hit.intersects(rect, _bounds(ps[pi].pts))) {
                 made.pieces.push(ps[pi])
+                keys.push("p" + j + "." + pi)
+            }
         }
         var gs = gatesOf(list[j], modeName(chart, list[j].mode), layout, chips)
         for (var g = 0; g < gs.length; g++) {
-            if (Hit.intersects(rect, { x: gs[g].x, y: gs[g].y, w: gs[g].w, h: bh }))
+            if (Hit.intersects(rect, { x: gs[g].x, y: gs[g].y, w: gs[g].w, h: bh })) {
                 made.gates.push(gs[g])
+                keys.push("g" + j + "." + g)
+            }
         }
     }
     for (var m = 0; m < chart.modes.length; m++) {
@@ -269,9 +279,12 @@ function visible(chart, all, rect, layout, chips) {
         var tb = _endBox(l.to)
         if ((fb && !all[fb]) || (tb && !all[tb]))
             continue
-        if ((fb && seen[fb]) || (tb && seen[tb]) || Hit.intersects(rect, _leaderRoom(l, all, layout)))
+        if ((fb && seen[fb]) || (tb && seen[tb]) || Hit.intersects(rect, _leaderRoom(l, all, layout))) {
             made.leaders.push(l)
+            keys.push("l" + k)
+        }
     }
+    made.key = keys.join(" ")
     return made
 }
 
@@ -317,6 +330,13 @@ function notPassed(gates, binding) {
 // the view moves inside it, so a scroll does not remake every box.
 function margin(view) {
     return { x: view.x - view.w / 2, y: view.y - view.h / 2, w: view.w * 2, h: view.h * 2 }
+}
+
+// The view grown by twice its size on every side, for a zoom out (L20): what a zoom step
+// out makes again then holds the next steps out too (each x0.8), so the lists are made
+// again about once in six steps instead of every step.
+function zoomMargin(view) {
+    return { x: view.x - view.w * 2, y: view.y - view.h * 2, w: view.w * 5, h: view.h * 5 }
 }
 
 // Whether `view` is still inside the grown view `made` was culled for.
