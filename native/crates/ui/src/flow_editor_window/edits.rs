@@ -661,9 +661,25 @@ impl FlowEditor {
     /// Plain action (its shown name or tag first, risk 8) is one step "Insert <name>"; any other
     /// item is the library's ([`Self::insert_library_item`]).
     pub fn insert_item(&mut self, name: &str, at: Option<Place>, onto: &str) -> String {
-        match tag_of_name(name) {
+        let made = match tag_of_name(name) {
             Some(tag) => self.insert_plain(tag, at, onto),
             None => self.insert_library_item(name, at, onto, None, None),
+        };
+        self.note_hidden_drop(&made, at.is_some() && onto.is_empty());
+        made
+    }
+
+    /// Question 5 a (next batch): a drop on empty map with Show Unbound Items off in the view of one
+    /// control makes the box but does not draw it; the status bar says why.
+    fn note_hidden_drop(&mut self, made: &str, dropped_on_map: bool) {
+        let made_a_box = serde_json::from_str::<Value>(made)
+            .is_ok_and(|answer| answer.get("box").is_some_and(Value::is_string));
+        if dropped_on_map
+            && made_a_box
+            && !self.show_unbound()
+            && matches!(self.view, View::Control { .. })
+        {
+            self.refusal = super::unbound::ADDED_UNBOUND.to_owned();
         }
     }
 
