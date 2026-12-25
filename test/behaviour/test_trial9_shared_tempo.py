@@ -146,7 +146,8 @@ def test_overlapping_presses_of_a_shared_combined_double_tap_leave_nothing_held(
     gremlin.load(NAME)
     gremlin.press(5)
     gremlin.press(6)
-    assert gremlin.changes(), "the presses wrote nothing"
+    # The combined state has no transition for a press: it resets, sends both points.
+    assert sorted(gremlin.buttons()) == [5, 6], gremlin.buttons()
     gremlin.release(5)
     gremlin.release(6)
     assert watch(gremlin, 600)[-1] == []
@@ -162,8 +163,9 @@ def test_overlapping_presses_of_a_shared_exclusive_double_tap_leave_nothing_held
     gremlin.load(NAME)
     gremlin.press(7)
     gremlin.press(8)
+    # The second press resets the shared Double Tap: it sends along both points.
+    assert sorted(gremlin.buttons()) == [7, 8], gremlin.buttons()
     gremlin.release(7)
     gremlin.release(8)
     states = watch(gremlin, 600)
-    assert gremlin.changes(), "the presses wrote nothing"
     assert states[-1] == [] and gremlin.buttons() == [], states
