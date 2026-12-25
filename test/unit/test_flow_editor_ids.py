@@ -125,6 +125,10 @@ NEXT_IDS = {
     for i in "layout.apply layout.reset option.defaultLayout option.showUnbound unbound.show".split()
 }
 
+# The views (LG18, the user 2026-12-25, "approved all", 89 a-99 a; the view contract 2.7; 13 S169):
+# open, switch to and close a view, and tick a part of the Overview (qml/flow_view_actions.js).
+VIEW_IDS = {"flowEditor." + i for i in "view.open view.switch view.close overview.tick".split()}
+
 # The right-click rows (LG17, the user 2026-12-25, answers 78 a, 79 a; 13 S194): Cut, Copy, Paste
 # Here, a box's Copy and Paste Format and Copy and Paste Settings, Select Same Kind, Show in Setup,
 # New Frame from Selection and a control box's History… (qml/flow_clipboard_actions.js).
@@ -277,7 +281,7 @@ def _declared() -> list[str]:
 def test_the_actions_are_the_stage_1_ids_once_each() -> None:
     declared = _declared()
     wanted = STAGE1_IDS | INSERT_IDS | LIBRARY_IDS | MAKE_IDS | VALUE_IDS | CENTRAL_IDS | GRID_IDS
-    wanted |= MODE_IDS | OPTIONS_IDS | LEADER_IDS | SIZE_IDS | NEXT_IDS | MENU_ROW_IDS
+    wanted |= MODE_IDS | OPTIONS_IDS | LEADER_IDS | SIZE_IDS | NEXT_IDS | MENU_ROW_IDS | VIEW_IDS
     assert len(declared) == len(set(declared)), [i for i in declared if declared.count(i) > 1]
     assert set(declared) == wanted, (
         f"missing: {sorted(wanted - set(declared))}, not in 3.11 or contract D 4: "
@@ -425,7 +429,8 @@ def test_the_window_keeps_the_grid_rows_and_tells_rust_the_snap_grid() -> None:
     assert opened.index("_restoreView()") < opened.index("_tellGrid()")
     # Kept and put back by the view's one memory (flow_view_memory.js, merge pf9/modeqml), which
     # the window hands itself as `grid`.
-    assert "ViewMemory.kept(_editor, _shown, _win)" in window
+    # The shown control is a view now (LG18): the window's `_shown` and `rememberShown` are gone.
+    assert "ViewMemory.kept(_editor, " in window and "_shown" not in window
     assert "ViewMemory.restore(_editor, _parse(_place.toolRowState(\"binding-flow-editor\")), _win)" in window
     memory = _code(_text("flow_view_memory.js"))
     for key in ("gridOn", "gridSize", "snapOn", "snapEntOn", "guidesOn"):
@@ -563,3 +568,31 @@ def test_the_canvas_tells_a_failed_gesture_through_the_editors_say_refusal() -> 
     canvas = _code(_text("FlowCanvas.qml"))
     assert "property var say" in canvas
     assert re.search(r"function _runCall\(call\)\s*\{[^}]*return [^}]*\brun\(call\.id", canvas, re.S)
+
+
+def test_the_view_actions_are_joined_to_the_one_action_list() -> None:
+    """LG18, contract 2.7 and section 1: `flow_actions.js` imports `flow_view_actions.js` and
+    concatenates its actions (the only change it gets besides the three runs); the module
+    declares the four ids with the editor's helper and answers what the editor's invokables
+    answer; `show.control`, `show.everything` and `setup.select` no longer keep a shown control
+    in the window (the view list is the one owner). Fails on the base: the module does not
+    exist."""
+    actions = _code(_text("flow_actions.js"))
+    assert "flow_view_actions.js" in actions and "as ViewActions" in actions
+    assert ".concat(ViewActions.actions(w, arg, answer))" in actions
+    for gone in ("rememberShown", "rememberPick"):
+        assert gone not in actions, f"flow_actions.js: {gone} is gone, the views keep the control"
+    view = _code(_text("flow_view_actions.js"))
+    for call in ("openView", "switchView", "closeView", "tick"):
+        assert f"w.editor.{call}(" in view, call
+    declared = re.findall(r'\ba\("([A-Za-z.]+)"', view)
+    assert sorted(declared) == sorted(i.removeprefix("flowEditor.") for i in VIEW_IDS), declared
+    # Contract 2.7: view.open's arguments, and its lookup is show.control's (not_found, bad_args).
+    open_run = view[view.index('a("view.open"'):]
+    open_run = open_run[: open_run.index('a("view.switch"') if 'a("view.switch"' in open_run else None]
+    assert 'arg("device", "string", true' in open_run and 'arg("control", "string", false' in open_run
+    assert "Open View" in view and "Switch View" in view and "Close View" in view
+    assert "Tick in the Overview" in view
+    assert 'arg("row", "string", true' in view and 'arg("on", "bool", false' in view
+    for window in (_code(_text("WindowBindingFlowEditor.qml")), _code(_text("FlowSetupPanel.qml"))):
+        assert "rememberShown" not in window and "rememberPick" not in window
