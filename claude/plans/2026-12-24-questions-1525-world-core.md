@@ -180,3 +180,7 @@ ANSWERED (~15:33 PC clock): "approved as recommended" = 4 a, 5 a, 18 a, 19 a. Bu
 72. (~22:19) This build or later? a) (rec) this build (with G6's box sizing) / b) later. ANSWERED "a" (~22:20).
     NOTE (21:57 PC clock): the ~times written for 63-72 ran ahead of the clock; the real times were about 21:15-21:56.
     (21:57) The user: "these should be in a new menu for options, so we have a place to put them." = the Binding Flow Editor gets its own Options menu holding the map switching (68) and Text Size (box titles, box details, point labels, small notes; 71) with Reset Text Sizes.
+78. (~22:14) The open program's unsaved changes before the install: a) save / b) discard / c) install in the morning. The user: "I have closed the program" (they closed it themselves).
+79. (~22:14) Faults found overnight: a) (rec) fix only clear faults (the program not doing what was approved, no spec change) in one round, rebuild, reinstall with a fresh backup; the rest listed / b) list only. ANSWERED "79 ok." = a.
+80. (~22:14) Picture differences on screens changed on purpose: a) (rec) don't block the install; side-by-sides kept for the user's accept/reject in the morning; only unplanned differences are faults / b) every difference a fault. ANSWERED "80 a".
+    The user (~22:13): "well im goign to bed. so you are approved to install the build and then run tests on the build to verify its functions. make a list of any faults."
