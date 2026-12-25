@@ -46,6 +46,8 @@ mod tests_items;
 #[cfg(test)]
 mod tests_library;
 #[cfg(test)]
+mod tests_mode_focus;
+#[cfg(test)]
 mod tests_setup_claims;
 #[cfg(test)]
 mod tests_values;
