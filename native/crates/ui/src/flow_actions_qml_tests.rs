@@ -727,7 +727,7 @@ fn the_leader_actions_call_the_editor_and_read_the_selection() {
         "addSpine c1 0 curved 10 20",
         "option flow-editor-leader-weight 20",
         r#"option flow-editor-leader-shape "straight""#,
-        "reconnect c2 input a7 [] -1 -1",
+        "reconnect c2 input a7 [] NaN NaN",
     ]
     .join("\n");
     assert_eq!(got, want);

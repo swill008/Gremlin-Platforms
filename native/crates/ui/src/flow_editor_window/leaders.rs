@@ -1194,7 +1194,8 @@ impl FlowEditor {
             head_start: Some(held.head_start),
             head_end: Some(held.head_end),
             swap_heads: false,
-            shape: Some((None, held.first)),
+            // The first segment's shape only: the spines and their shapes stay (L13).
+            shape: Some((Some(0), held.first)),
         };
         self.look_step(ids, "Paste format", change)
     }

@@ -353,9 +353,10 @@ fn looks_change_while_running_and_connections_do_not() {
     assert_eq!(leader(&chart, "c3")["first"], "straight");
 }
 
-/// L13: Copy Format holds weight, colour, outline, arrowheads and shape (no spines); Paste
-/// Format puts them on other leaders as one step; with nothing held it says so. Fails on the old
-/// code: there was no Copy or Paste Format.
+/// L13: Copy Format holds weight, colour, outline, arrowheads and the first segment's shape (no
+/// spines); Paste Format puts them on other leaders as one step and leaves their spines and the
+/// spines' shapes as they were; with nothing held it says so. Fails on the old code: there was no
+/// Copy or Paste Format, and then Paste Format set every segment's shape.
 #[test]
 fn copy_format_and_paste_format() {
     let env = fake();
@@ -374,6 +375,7 @@ fn copy_format_and_paste_format() {
     assert_eq!(ed.set_leader_shape("c3", 0, "curved"), "");
     assert_eq!(ed.copy_leader_format("c3"), "");
     assert!(ed.leader_format_held());
+    assert_eq!(ed.add_spine("c4", 0, "straight", 300, 260), "");
     assert_eq!(ed.paste_leader_format("c4"), "");
     assert_eq!(undo_label(&env).as_deref(), Some("Paste format"));
     let chart = parsed(&ed.chart_json());
@@ -382,7 +384,11 @@ fn copy_format_and_paste_format() {
     assert_eq!(c4["style"]["outline"], "dashed");
     assert_eq!(c4["style"]["head_end"], "solid");
     assert_eq!(c4["first"], "curved");
-    assert_eq!(c4["spines"], json!([]), "spines are not part of a format");
+    assert_eq!(
+        c4["spines"],
+        json!([{"x": 300, "y": 260, "shape": "straight"}]),
+        "spines are not part of a format"
+    );
 }
 
 /// L4, contract 2.6: the six Options defaults are program settings in `optionsJson`, stamped

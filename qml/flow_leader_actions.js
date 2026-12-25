@@ -104,8 +104,9 @@ function actions(w, arg, edit, answer, withBox) {
     }
     function n(v) { return Math.round(Number(v)) }
     function opt(v) { return v === undefined || v === null ? "" : String(v) }
-    // A place left out is -1, "no place" for the editor (16 S99), as flow_actions.js's _place.
-    function place(v) { return v === undefined || v === null ? -1 : n(v) }
+    // A place left out is NaN: reconnectLeaderEnd takes NaN as "no place" (a menu row, which
+    // leaves a refused end where it was); a world place may be negative.
+    function place(v) { return v === undefined || v === null ? NaN : n(v) }
     function needsTarget() {
         return { enabled: function(args) { return hasTarget(w, args) }, reason: function() { return NO_LEADER } }
     }

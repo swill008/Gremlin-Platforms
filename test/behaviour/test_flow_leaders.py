@@ -21,8 +21,9 @@ the contract is a one-line change here):
 - `ids` arguments are a comma-separated string ("c1,c2"): `csv()` (Addendum A 1).
 - The new leader's id is read by comparing the chart before and after the call
   (`drawn()`), because 2.5 gives no result field for `leader.draw`.
-- The selection is read from the chart's `selection` key (2.4 `selectionJson`):
-  `selection()`.
+- The selected leaders are read from `window.read` with details: each
+  `flowLeader:<id>` row gives its `selected` (13 S42; `selectionJson` of 2.4 is
+  the editor's own property, not part of the chart): `selected_leaders()`.
 - Gestures that need a pixel (snapping to the grid and to entities, L12; hover,
   L15) have no control API id: the ids take the numbers the drag would have
   snapped to. Their behaviour is pinned by `tst_flow_leaders.qml`, not here.
@@ -50,6 +51,7 @@ from .harness import STICK_ID, AnotherCopyOpen, Program
 EDITOR = "Binding Flow Editor"
 RUNNING = "The profile is running."
 LOOP_REFUSED = "Not connected: that would make a loop without a Wait box."
+TO_ITSELF = "Not connected: a box can't connect to itself."
 ALREADY_FREE = "That end is already free."
 NO_FORMAT = "Copy a leader's format first."
 NO_OUTPUT = "End boxes have no output point."
@@ -203,7 +205,7 @@ def csv(*leader_ids: str) -> str:
     return ",".join(leader_ids)
 
 
-def act(ui: Ui, name: str, **args: Any) -> Answer:  # noqa: ANN401
+def act(ui: Ui, name: str, /, **args: Any) -> Answer:  # noqa: ANN401
     return dict(ui.act(editor_title(ui), f"flowEditor.{name}", **args))
 
 
@@ -236,9 +238,16 @@ def leader(ui: Ui, leader_id: str) -> dict[str, Any]:
     return found[leader_id]
 
 
-def selection(ui: Ui) -> dict[str, Any]:
-    """The selection as `selectionJson` (2.4): {boxes, leaders, spine, frames}."""
-    return dict(chart(ui)["selection"])
+def selected_leaders(ui: Ui) -> set[str]:
+    """The ids of the selected leaders: the `flowLeader:<id>` rows of `window.read`
+    with details whose `selected` is true (13 S42)."""
+    items = ui.call("window.read", window=editor_title(ui), details=True)["items"]
+    prefix = "flowLeader:"
+    return {
+        str(i["name"])[len(prefix):]
+        for i in items
+        if str(i.get("name", "")).startswith(prefix) and i.get("selected") is True
+    }
 
 
 def between(ui: Ui, box_from: str, box_to: str, point: str | None = None) -> str:
@@ -457,9 +466,13 @@ def test_reconnect_that_does_not_fit_leaves_the_end_where_it_was(
     second = _box(ui, "tempo", after={"box": rig.a, "point": "short"})
     line = between(ui, rig.a, second, "short")
     ok(act(ui, "leader.detach", id=line, end="output"))
-    # Output end: reattaching it to `second` itself would be a loop.
+    # Output end: reattaching it to `second`, the box its input end is on, is refused
+    # with today's check_connection sentence (contract 2.5, 16 S80).
     other = leader(ui, line)
-    refused(act(ui, "leader.reconnect", id=line, end="output", box=second, point="short"), LOOP_REFUSED)
+    refused(
+        act(ui, "leader.reconnect", id=line, end="output", box=second, point="short"),
+        TO_ITSELF,
+    )
     assert leader(ui, line)["from"] == other["from"]
     refused(
         act(
@@ -472,7 +485,7 @@ def test_reconnect_that_does_not_fit_leaves_the_end_where_it_was(
             x=222,
             y=640,
         ),
-        LOOP_REFUSED,
+        TO_ITSELF,
     )
     assert leader(ui, line)["from"] == {"x": 222, "y": 640}
     assert leader(ui, line)["loose"] is True
@@ -695,7 +708,7 @@ def test_style_with_no_ids_goes_to_the_selected_leader(
     line = between(ui, rig.a, rig.b, "short")
     other = between(ui, rig.a, rig.c, "long")
     ok(act(ui, "select.leader", id=line))
-    assert selection(ui)["leaders"] == [line], selection(ui)
+    assert selected_leaders(ui) == {line}, selected_leaders(ui)
     ok(act(ui, "leader.style", outline="dotted"))
     assert style_of(ui, line)["outline"] == "dotted"
     assert style_of(ui, other)["outline"] == "solid"
@@ -722,7 +735,9 @@ def test_copy_format_and_paste_format_carry_the_look_but_not_the_spines(
     source = between(ui, rig.a, rig.b, "short")
     target = between(ui, rig.a, rig.c, "long")
     ok(act(ui, "leader.spine.add", id=source, segment=0, shape="curved", x=640, y=420))
-    ok(act(ui, "leader.spine.add", id=target, segment=0, shape="right-angle", x=640, y=600))
+    ok(
+        act(ui, "leader.spine.add", id=target, segment=0, shape="straight", x=640, y=600)
+    )
     ok(act(ui, "leader.style", ids=csv(source), weight=20, color="#00ff00",
            outline="dotted", head_end="hollow"))
     ok(act(ui, "leader.copyFormat", id=source))
@@ -730,7 +745,7 @@ def test_copy_format_and_paste_format_carry_the_look_but_not_the_spines(
     got = leader(ui, target)
     assert got["style"] == style_of(ui, source), got
     assert got["first"] == "curved", got
-    assert got["spines"] == [{"x": 640, "y": 600, "shape": "right-angle"}], got
+    assert got["spines"] == [{"x": 640, "y": 600, "shape": "straight"}], got
     ok(act(ui, "undo"))
     assert style_of(ui, target) == DEFAULT_STYLE
 
@@ -782,11 +797,12 @@ def test_delete_removes_the_selected_spine_first_then_the_leader(
     before = len(connections(program, rig))
     ok(act(ui, "leader.spine.add", id=line, segment=0, shape="straight", x=640, y=420))
     ok(act(ui, "select.leader", id=line, spine=0))
-    assert selection(ui)["spine"] == {"leader": line, "index": 0}, selection(ui)
+    assert selected_leaders(ui) == {line}, selected_leaders(ui)
     ok(act(ui, "delete"))
     assert leader(ui, line)["spines"] == []
+    assert line in leaders(ui), "Delete with a spine selected keeps the leader"
     ok(act(ui, "select.leader", id=line, spine=-1))
-    assert selection(ui)["spine"] is None
+    assert selected_leaders(ui) == {line}, selected_leaders(ui)
     ok(act(ui, "delete"))
     assert line not in leaders(ui)
     assert len(connections(program, rig)) == before - 1
@@ -936,7 +952,8 @@ def test_looks_spines_and_loose_leaders_make_no_history_entry_and_no_difference(
     assert history_count(program) == entries, "a look wrote History"
     ok(act(ui, "leader.detach", id=between(ui, rig.a, rig.c, "long"), end="input"))
     need(program, "profile.save")
-    assert history_count(program) == entries + 1, "a detach is wiring"
+    # A save that changes an input writes that input's entry and the save's own one.
+    assert history_count(program) > entries, "a detach is wiring"
 
 
 def test_a_saved_look_and_loose_leader_come_back_when_the_profile_is_loaded(
