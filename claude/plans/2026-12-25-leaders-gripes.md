@@ -16,3 +16,7 @@ Suites before it: workspace 7453/0, ui 2036/0, app 1830/0, qt_tools 9/0, QML 56/
 - parity_ui 473 passed, 11 errors (F8 old-layout fixture, known).
 - unit: test_one_tooltip::test_no_hand_set_tooltip_delays (new: a hand-set tool tip delay) + the J3 gate (expected).
 - LEADFIX (Opus) started on pf9/l-fix to triage and fix the 10 leader failures and the tool tip guard.
+
+## Chip names (question 51 a, list approved 52 a, 2026-12-25)
+A zoomed-out action chip reads "<short kind> · <key detail>": the key detail is the box's first detail line, control names shortened (Button 7 -> B7, X Axis -> X, Y Axis -> Y, Z Axis -> Z, X Rotation -> XR, Y Rotation -> YR, Z Rotation -> ZR, Slider 1 -> S1, Slider 2 -> S2, Hat 1 -> H1). Control chips keep the control's full name.
+Short kinds: Map to vJoy = Map; Map to Keyboard = Key; Map to Logical Device = Logical; Map to Mouse = Mouse; Map to Xbox = Xbox; Response Curve = Curve; Axis Delta = Delta; Dual Axis Deadzone = Deadzone; Hat as Buttons = Hat Buttons; Merge Axis = Merge; Split Axis = Split; Axis Sensitivity = Sensitivity; Macro = Macro; Chain = Chain; Change Mode = Mode; Condition = If; Double Tap = Double Tap; Smart Toggle = Toggle; Tempo = Tempo; Wait = Wait; Description = Note; Load Profile = Load; Pause and Resume = Pause; Play Sound = Sound; Run Command = Run; Text to Speech = Speak; Send OSC = OSC.
