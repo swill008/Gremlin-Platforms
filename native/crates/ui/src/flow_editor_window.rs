@@ -20,8 +20,7 @@ pub(crate) mod chart;
 mod control_values;
 mod edits;
 mod frames; // FRAMES (pf9/frames, D-16-FRAMES): the labelled frames
-// GRID hook (D-16-NO-BANDS): the ruler guides and Snap to Grid.
-mod grid;
+mod grid; // GRID hook (D-16-NO-BANDS): the ruler guides and Snap to Grid.
 mod insert_flow;
 pub(crate) mod library_panel;
 mod lights;

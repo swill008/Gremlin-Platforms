@@ -96,24 +96,24 @@ TestCase {
 
     property var win: null
 
-    // One lane: a binding s1 at (24, 40) and a Tempo b1 at (624, 40), off every grid line of 16;
-    // `guides` the ruler guides chart_json gives.
+    // One mode, no bands (D-16-NO-BANDS: `modes`, one top-level `bindings` and `central`, the
+    // box's nobands-json.md): a binding s1 at (24, 40) and a Tempo b1 at (627, 43), off every
+    // grid line of 16; `guides` the ruler guides chart_json gives.
     function chart(guides) {
         return JSON.stringify({
             layout: layout,
             bounds: { x: 0, y: 0, w: 1200, h: 400 },
             guides: guides || { xs: [], ys: [] },
-            lanes: [
-                { mode: "Default", title: "Mode Default", active: true, rect: { x: 0, y: 0, w: 1200, h: 400 },
-                  bindings: [{ start: "s1", n: 0, placed: false,
-                               control: { device: "dev", device_name: "T.16000M", control: "button 3",
-                                          label: "Button 3" },
-                               place: { x: 24, y: 40 },
-                               gates: { mode: { text: "Mode: Default · active", state: "active" }, pause: false },
-                               gate_places: { mode: { x: 224, y: 40 } } }] }
-            ],
+            modes: [{ mode: "Default", parent: "" }],
+            bindings: [{ mode: 0, tag: "", start: "s1", n: 0, placed: false,
+                         control: { device: "dev", device_name: "T.16000M", control: "button 3",
+                                    label: "Button 3" },
+                         place: { x: 24, y: 40 },
+                         gates: { mode: { text: "Mode: Default · active", state: "active" }, pause: false },
+                         gate_places: { mode: { x: 224, y: 40 } } }],
+            central: [],
             boxes: [
-                { id: "b1", kind: "tempo", name: "Tempo", line: "short 300 ms", lane: 0, binding: "s1",
+                { id: "b1", kind: "tempo", name: "Tempo", line: "short 300 ms", mode: 0, binding: "s1",
                   place: { x: 627, y: 43 }, placed: true, keeps_running_while_paused: false,
                   points: [{ name: "short", label: "short", number_shown: true }] }
             ],
