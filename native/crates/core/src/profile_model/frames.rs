@@ -10,6 +10,7 @@
 use super::refusal::Refusal;
 use super::{random_uuid, ProfileModel};
 use crate::flow::frames::{self, Frame};
+use crate::flow_layout::BandKind;
 
 /// A rename to nothing (16 S342).
 pub const EMPTY_LABEL: &str = "A frame needs a label.";
@@ -38,6 +39,7 @@ impl ProfileModel {
         width: i32,
         height: i32,
         label: Option<&str>,
+        band: Option<BandKind>,
     ) -> Result<String, Refusal> {
         let (x, y, width, height) = Frame::rect(x, y, width, height);
         let label = label
@@ -52,6 +54,7 @@ impl ProfileModel {
             y,
             width,
             height,
+            band,
         });
         self.note_edit();
         Ok(id)

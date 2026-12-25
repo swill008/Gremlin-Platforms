@@ -350,6 +350,8 @@ impl ProfileModel {
             sizes: &Default::default(),
             central: &flow_layout::central::joined_rects(&graph, &self.doc),
             grid: self.new_item_grid(),
+            preset: crate::flow_layout::Preset::LeftToRight,
+            unbound: false,
         });
         let drawn = *laid.places.get(id)?;
         laid.saved_place(id, drawn)

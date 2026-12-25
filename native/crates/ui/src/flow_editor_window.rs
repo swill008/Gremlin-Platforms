@@ -23,6 +23,7 @@ mod frames; // FRAMES (pf9/frames, D-16-FRAMES): the labelled frames
 mod gate_leaders; // gate leaders: the leader into a Mode or Claim gate (gates design pass)
 mod grid; // GRID hook (D-16-NO-BANDS): the ruler guides and Snap to Grid.
 mod insert_flow;
+mod layouts; // Reset Layout, the four layouts and Default Layout (62 a, 63 a, 65 a)
 mod leader_defaults; // Options › Leader Defaults (to-do 272 L4)
 mod leaders; // leaders: chart_json's `leaders`, the leader calls (to-do 272)
 pub(crate) mod library_panel;
@@ -56,6 +57,8 @@ mod tests_grid;
 #[cfg(test)]
 mod tests_items;
 #[cfg(test)]
+mod tests_layouts;
+#[cfg(test)]
 mod tests_leaders;
 #[cfg(test)]
 mod tests_library;
@@ -66,8 +69,11 @@ mod tests_setup_claims;
 #[cfg(test)]
 mod tests_sizes;
 #[cfg(test)]
+mod tests_unbound;
+#[cfg(test)]
 mod tests_values;
 mod text_sizes; // G10: Options › Text Size, and the Options menu's settings
+mod unbound; // what is unbound: Show Unbound Items, the Setup group, Show on Map (69 a, 70 a)
 mod values;
 mod wraps; // 16 S371 (L24 a): the rows the screen measured each box's wrapped lines to need
 
@@ -427,6 +433,7 @@ impl FlowEditor {
                     &picked,
                     lacks.as_ref(),
                     &self.mode_focus,
+                    &self.view_options(),
                 );
                 // Laid out once (16 S99): what was drawn for the first time stays there, kept by
                 // the profile's model whether or not this window stays open.

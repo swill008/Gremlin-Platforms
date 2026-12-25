@@ -127,7 +127,11 @@ function nodeAt(nodes, px, py, layout) {
         var n = nodes[i]
         // A box's drawn height (flow_values.js drawnHeight): the connection points stay on
         // `layout.box.h`, so a box that grows lines never moves its points or saved places.
-        if (inRect(px, py, n.x, n.y, Values.widthOf(n, layout), Values.drawnHeight(n, layout)))
+        var h = Values.drawnHeight(n, layout)
+        // A chip is one rectangle: its left edge and width as drawn, at most a row high (67 a, 68 a).
+        if (layout.chip && layout.chip(n))
+            h = Math.min(h, layout.box.h)
+        if (inRect(px, py, Values.leftOf(n, layout), n.y, Values.widthOf(n, layout), h))
             return n
     }
     return null
@@ -217,6 +221,13 @@ function chipAt(chips, px, py) {
 function gateAt(gates, px, py, layout) {
     for (var i = gates.length - 1; i >= 0; i--) {
         var g = gates[i]
+        // A gate chip is one rectangle: its words' width (layout.gateChipW) and the middle 60% of
+        // its row, as FlowGate draws it (67 a, 68 a).
+        if (g.chip && layout.gateChipW) {
+            if (inRect(px, py, g.x, g.y + layout.box.h * 0.2, layout.gateChipW(g), layout.box.h * 0.6))
+                return g
+            continue
+        }
         if (inRect(px, py, g.x, g.y, g.w, g.h || layout.box.h))
             return g
     }

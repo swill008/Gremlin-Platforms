@@ -67,6 +67,7 @@ pub(super) fn chart_frames(frames: &[Frame], items: &[(String, Place, Size)]) ->
                     "id": frame.id,
                     "label": frame.label,
                     "rect": {"x": frame.x, "y": frame.y, "w": frame.width, "h": frame.height},
+                    "band": frame.band.map_or("", |b| b.key()),
                     "inside": inside,
                 })
             })
@@ -111,6 +112,7 @@ impl FlowEditor {
                 "",
                 None,
                 "",
+                &chart::ViewOptions::default(),
             ))
         })
     }
@@ -162,7 +164,7 @@ impl FlowEditor {
     pub fn add_frame(&mut self, x: i32, y: i32, width: i32, height: i32, label: &str) -> String {
         let label = Some(label).filter(|l| !l.trim().is_empty());
         match self.edit(StepKind::Move, INSERT_STEP, |m| {
-            m.add_frame(x, y, width, height, label)
+            m.add_frame(x, y, width, height, label, None)
         }) {
             Ok(id) => {
                 self.selection = super::Selection {

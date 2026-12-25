@@ -27,6 +27,8 @@ import Gremlin.Menus
 import "flow_actions.js" as FlowActions
 import "flow_snap.js" as FlowSnap
 import "flow_leader_menu.js" as LeaderMenu
+import "flow_layout_actions.js" as LayoutActions
+import "flow_layout_menu.js" as LayoutMenu
 import "flow_text.js" as Sizes
 
 ThemedMenuBar {
@@ -389,6 +391,30 @@ ThemedMenuBar {
             enabled: FlowActions.canTidySelection(_win)
             onTriggered: _win.act("tidy.selection", {}, "menu-item")
         }
+        ThemedMenuSeparator {}
+        // Reset Layout and Layout › (62 a, 63 a): on the selection when there is one, else everything.
+        // Layout is layout: both work while the profile runs.
+        ThemedMenuItem {
+            actionId: "flowEditor.layout.reset"
+            text: "Reset Layout"
+            enabled: LayoutMenu.hasItems(_win)
+            onTriggered: _win.act("layout.reset", {}, "menu-item")
+        }
+        ThemedMenu {
+            objectName: "flowMenuLayout"
+            title: "Layout"
+            enabled: LayoutMenu.hasItems(_win)
+            Repeater {
+                model: LayoutActions.PRESETS
+                ThemedMenuItem {
+                    required property int index
+                    required property string modelData
+                    actionId: "flowEditor.layout.apply"
+                    text: LayoutActions.PRESET_LABELS[index]
+                    onTriggered: _win.act("layout.apply", { preset: modelData }, "menu-item")
+                }
+            }
+        }
         ThemedMenuItem {
             actionId: "flowEditor.size.resetAll"
             text: "Reset All Sizes"
@@ -466,6 +492,19 @@ ThemedMenuBar {
             onTriggered: {
                 _win.act("option.autoAdjust", { on: checked }, "menu-item")
                 checked = Qt.binding(() => FlowActions.autoAdjustOn(_win))
+            }
+        }
+        // On by default (69 a): the view of one control and the device view also draw every item no
+        // binding reaches. The program's option, read from `optionsJson` (never a qproperty); its action is
+        // flow_unbound_actions.js's.
+        ThemedMenuItem {
+            actionId: "flowEditor.option.showUnbound"
+            text: "Show Unbound Items"
+            checkable: true
+            checked: LayoutMenu.optionOf(_win, "flow-editor-show-unbound", true)
+            onTriggered: {
+                _win.act("option.showUnbound", { on: checked }, "menu-item")
+                checked = Qt.binding(() => LayoutMenu.optionOf(_win, "flow-editor-show-unbound", true))
             }
         }
         ThemedMenuSeparator {}
@@ -624,6 +663,28 @@ ThemedMenuBar {
                 actionId: "flowEditor.option.resetLeaderDefaults"
                 text: "Reset Leader Defaults"
                 onTriggered: _win.act("option.resetLeaderDefaults", {}, "menu-item")
+            }
+        }
+        ThemedMenuSeparator {}
+        // Default Layout (65 a): the shape new items are laid out in, and what Reset Layout and Tidy
+        // return to; the program's option, never the profile's.
+        ThemedMenu {
+            objectName: "flowMenuDefaultLayout"
+            title: "Default Layout"
+            Repeater {
+                model: LayoutActions.PRESETS
+                ThemedMenuItem {
+                    required property int index
+                    required property string modelData
+                    actionId: "flowEditor.option.defaultLayout"
+                    text: LayoutActions.PRESET_LABELS[index]
+                    checkable: true
+                    checked: LayoutActions.defaultKey(_win) === modelData
+                    onTriggered: {
+                        _win.act("option.defaultLayout", { preset: modelData }, "menu-item")
+                        checked = Qt.binding(() => LayoutActions.defaultKey(_win) === modelData)
+                    }
+                }
             }
         }
     }

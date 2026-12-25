@@ -76,6 +76,8 @@ pub fn how_it_flows(flow: &SavedFlow, facts: &dyn UsageFacts) -> Value {
             sizes: &Default::default(),
             central: &[],
             grid: None,
+            preset: gremlin_core::flow_layout::Preset::LeftToRight,
+            unbound: false,
         },
         Place { x: LEFT, y: TOP },
     );

@@ -1158,11 +1158,13 @@ TestCase {
     // D-16-NO-EMPTY-MENU: a menu with no rows never opens (the Insert row is
     // left out when no kind fits), and the chart menu opens right of the last
     // box and below every item (16 S337: any empty point is empty chart). On
-    // the old code both opened or lacked Insert.
+    // the old code both opened or lacked Insert. The empty chart's menu always has Layout and
+    // Reset Layout (62 a, 63 a), so the menu with no rows is a control's with no box.
     function test_a_menu_with_no_rows_never_opens_and_the_chart_menu_works_right_of_the_boxes() {
         var m = win.canvas.menu
         win.ed.kinds = "{\"quick\":[],\"groups\":[]}"
-        compare(m.openFor({ kind: "chart", x: 1100, y: 100 }, win.contentItem, 200, 200), false)
+        var bare = { binding: { mode: 0, control: { device: "d", control: "c", device_name: "T.16000M", label: "Button 3" } }, mode: 0 }
+        compare(m.openFor({ kind: "pending", node: bare }, win.contentItem, 200, 200), false)
         win.ed.kinds = JSON.stringify({ quick: [{ tag: "tempo", name: "Tempo" }], groups: [] })
         // Right of the last box.
         compare(win.canvas.menuAt(1180, 100, win.contentItem, 200, 200), true)
@@ -1173,8 +1175,10 @@ TestCase {
         var hit = win.canvas.hitAt(300, 600)
         compare(hit.kind, "chart")
         compare(hit.y, 600)
+        // No kind fits: the chart menu has no Insert row but its layout rows (62 a, 63 a).
         win.ed.kinds = "{\"quick\":[],\"groups\":[]}"
-        compare(win.canvas.menuAt(1180, 100, win.contentItem, 200, 200), false)
+        compare(win.canvas.menuAt(1180, 100, win.contentItem, 200, 200), true)
+        m.close()
     }
 
     // D-16-NO-EMPTY-MENU: while the profile runs every row of these menus is
@@ -1185,9 +1189,12 @@ TestCase {
         var m = win.canvas.menu
         win.ed.kinds = JSON.stringify({ quick: [{ tag: "tempo", name: "Tempo" }], groups: [] })
         win.ed.running = true
-        compare(win.canvas.menuAt(1180, 100, win.contentItem, 200, 200), false)
-        compare(m.opened, false)
-        compare(m.openFor({ kind: "chart", x: 1100, y: 100 }, win.contentItem, 200, 200), false)
+        // The chart menu's Layout and Reset Layout work while running (a layout is layout, 16 S93),
+        // so it has rows and is not blank.
+        compare(win.canvas.menuAt(1180, 100, win.contentItem, 200, 200), true)
+        tryVerify(function() { return m.opened })
+        m.close()
+        tryVerify(function() { return !m.opened })
         // A leader's look works while running (16 S93), so its menu has rows and is not blank.
         compare(m.openFor({ kind: "leader", leader: "c2" }, win.contentItem, 200, 200), true)
         tryVerify(function() { return m.opened })

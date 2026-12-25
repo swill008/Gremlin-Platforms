@@ -91,6 +91,8 @@ impl ProfileModel {
             sizes: &sizes,
             central: &central,
             grid: self.new_item_grid(),
+            preset: crate::flow_layout::Preset::LeftToRight,
+            unbound: false,
         };
         let items: Vec<Arriving> = arriving.iter().map(|(_, a)| a.clone()).collect();
         let by = flow_layout::arrival_shift(&target, &items, self.new_item_grid());

@@ -76,8 +76,9 @@ TestCase {
             var ctx = FlowDrag.menuContext({ kind: "gate", gate: gates[i] })
             compare(ctx.kind, "gate")
             var m = menu.modelFor(ctx)
-            // Reset Size and its divider first (55 a, LG9: a gate can be resized), then its own row.
-            compare(m.quick.length, 3)
+            // Reset Size and its divider first (55 a, LG9: a gate can be resized), then its own row,
+            // then a divider and Layout and Reset Layout (62 a, 63 a).
+            compare(m.quick.length, 6)
             compare(m.quick[0].text, "Reset Size")
             var row = m.quick[2]
             compare(row.text, "Make a Central Box")

@@ -194,6 +194,14 @@ pub fn shown_of(profile: &Profile, view: &View) -> Shown {
     }
 }
 
+/// What the window adds to the layout of what it shows (65 a, 69 a): Show Unbound Items and the
+/// Default Layout, read from the program's options. The read-only callers use the default.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ViewOptions {
+    pub unbound: bool,
+    pub preset: flow_layout::Preset,
+}
+
 /// The places a layout keeps (16 S96, S99): the saved ones, then the places items were first
 /// laid out at (the model's, `ProfileModel::first_places`) for the items still without one.
 pub fn kept_places(model: &ProfileModel) -> HashMap<String, Place> {
@@ -208,7 +216,7 @@ pub fn kept_places(model: &ProfileModel) -> HashMap<String, Place> {
 #[cfg(test)]
 pub fn lay_out(model: &ProfileModel, view: &View) -> (FlowGraph, Laid) {
     let graph = FlowGraph::of(model.document());
-    let laid = lay_out_graph(model, view, &graph, &HashMap::new()).0;
+    let laid = lay_out_graph(model, view, &graph, &HashMap::new(), ViewOptions::default()).0;
     (graph, laid)
 }
 
@@ -222,6 +230,7 @@ fn lay_out_graph(
     view: &View,
     graph: &FlowGraph,
     heights: &HashMap<String, i32>,
+    options: ViewOptions,
 ) -> (Laid, Option<Laid>) {
     let doc = model.document();
     let placed = kept_places(model);
@@ -238,6 +247,8 @@ fn lay_out_graph(
         sizes: &sizes,
         central: &central,
         grid: model.new_item_grid(),
+        preset: options.preset,
+        unbound: options.unbound,
     })
 }
 
@@ -589,7 +600,15 @@ pub(super) fn place_json(place: Place) -> Value {
 /// move takes that column off when it saves (`Laid::saved_place`).
 #[cfg(test)]
 pub fn build(model: &ProfileModel, known: &Known, view: &View, picked: &str) -> Chart {
-    build_with(model, known, view, picked, None, "")
+    build_with(
+        model,
+        known,
+        view,
+        picked,
+        None,
+        "",
+        &ViewOptions::default(),
+    )
 }
 
 /// An unfinished box's first problem (its rule's first error, 04 S11); None for a finished box or
@@ -611,6 +630,7 @@ pub fn build_with(
     picked: &str,
     lacks: Option<&PlanFacts>,
     mode_focus: &str,
+    options: &ViewOptions,
 ) -> Chart {
     let doc = model.document();
     let graph = FlowGraph::of(doc);
@@ -622,7 +642,7 @@ pub fn build_with(
     // A gate and a central box's head wrap their text as the boxes do (L24).
     sizes::add_item_heights(&mut heights, &graph, doc, &known.wraps, &known.text);
     let saved_sizes = flow_layout::sizes_of(doc);
-    let (mut laid, everything) = lay_out_graph(model, view, &graph, &heights);
+    let (mut laid, everything) = lay_out_graph(model, view, &graph, &heights, *options);
     // 16 S70-S75 (the central box): the gates drawn once, and while paused the Pause column.
     let central = central_json::build(model, &graph, &mut laid, &names, known);
     let usage = known.facts();

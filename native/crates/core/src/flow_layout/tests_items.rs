@@ -52,6 +52,8 @@ impl Chart {
             sizes: &self.sizes,
             central: &[],
             grid: None,
+            preset: Preset::LeftToRight,
+            unbound: false,
         }
     }
 }

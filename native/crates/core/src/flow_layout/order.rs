@@ -10,7 +10,8 @@
 //! lane box is one with a `<lane>`, which a box a connection reaches may have too (a parked Wait
 //! loop, 16 S24). In the view of everything, the other lane boxes go to the block after the
 //! bindings of the mode their `<lane mode>` names (the first mode when it names none), and last
-//! any box still not drawn (one on a loop no binding enters, or one nothing holds).
+//! any box still not drawn (one on a loop no binding enters, or one nothing holds). The view of
+//! one control adds those boxes only with Show Unbound Items on (69 a, `unbound.rs`).
 //!
 //! The walk follows every connection, a Wait loop's return (16 S31) included, so a loop entered
 //! at its Wait box draws the boxes after the Wait box too. A box's depth is its longest way from
@@ -26,7 +27,7 @@
 use std::collections::{HashMap, HashSet, VecDeque};
 
 use super::lanes::ShownMode;
-use super::{LayoutInput, Shown};
+use super::{unbound, LayoutInput, Shown};
 use crate::action_registry::WAIT;
 use crate::flow::{BoxConnection, BoxId, ConnectionId, FlowGraph};
 
@@ -117,27 +118,25 @@ pub(super) fn plan(input: &LayoutInput, modes: &[ShownMode]) -> Plan {
             walk.walk_from(id, false, &mut plans[mode].rest.visits);
         }
     }
-    // 16 S63 (the one-control view's shown boxes): a box put in this view by its point is in the
-    // mode's rest, in no binding and joined to nothing, and stays drawn where it was put until
-    // it is connected or deleted. Only the view of one control (a hover picture's and How it
-    // flows' views draw their own paths alone), and only a lane box nothing reaches.
-    if matches!(input.shown, Shown::Control { .. }) {
-        for &id in &heads {
-            let unjoined = input
-                .lanes
-                .get(id)
-                .is_some_and(|lane| lane.binding.is_none())
-                && graph.ins(id).is_empty();
-            if !unjoined || walk.drawn.contains(id) {
+    // 69 a (the one-control view's unbound items): with Show Unbound Items on, every box no
+    // binding reaches is drawn in this view, in its lane's mode's rest (the first mode when its
+    // mode isn't shown): the heads (nothing leads into them) first, each with what it reaches, then
+    // the rest (a loop with no way in). With it off nothing is added: only the control's paths and
+    // the boxes its bindings keep (`<lane binding>`). The one rule of unbound is `unbound.rs`.
+    if input.unbound && matches!(input.shown, Shown::Control { .. }) && !plans.is_empty() {
+        let unbound = unbound::unbound_boxes(graph);
+        let heads = unbound.iter().filter(|id| graph.ins(id).is_empty());
+        let rest = unbound.iter().filter(|id| !graph.ins(id).is_empty());
+        for id in heads.chain(rest) {
+            if walk.drawn.contains(id) {
                 continue;
             }
-            let at = input
+            let mode = input
                 .lanes
                 .get(id)
-                .and_then(|lane| modes.iter().position(|shown| shown.mode == lane.mode));
-            if let Some(mode) = at {
-                walk.walk_from(id, false, &mut plans[mode].rest.visits);
-            }
+                .and_then(|lane| modes.iter().position(|shown| shown.mode == lane.mode))
+                .unwrap_or(0);
+            walk.walk_from(id, false, &mut plans[mode].rest.visits);
         }
     }
     let depth = depths(&plans, &walk.forward);

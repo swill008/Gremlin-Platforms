@@ -36,9 +36,12 @@ pub mod joined;
 mod lanes;
 pub mod make_room; // LG8, LG10, LG7: what a resize moves and sizes together
 mod order;
+mod presets; // Reset Layout and the four layouts (62 a, 63 a)
+pub mod unbound; // the one definition of unbound (69 a)
 
 pub use central::{CentralGate, CentralRow, GateKind, GateRow};
 pub use joined::Joined;
+pub use presets::{lay_out_preset, Band, BandKind, Preset};
 
 use std::collections::{HashMap, HashSet};
 
@@ -107,6 +110,12 @@ pub struct LayoutInput<'a> {
     /// `new_item_grid`, Snap to Grid; None: off): its first row's point is rounded up to it
     /// ([`snap_up`]), as [`Laid::next_row`] gives it.
     pub grid: Option<i32>,
+    /// The shape items with no place are laid out in (N-LAYOUT, 63 a): Tidy and the first layout
+    /// follow it ([`Preset`]).
+    pub preset: Preset,
+    /// Show Unbound Items (69 a), read only when `shown` is [`Shown::Control`]: the view of one
+    /// control and the device view also keep every item no binding reaches (`unbound::keeps_free`).
+    pub unbound: bool,
 }
 
 /// What the chart shows.
@@ -444,6 +453,8 @@ fn lay_out_everything(input: &LayoutInput, from: arrange::Start) -> (Laid, Vec<B
         sizes: input.sizes,
         central: input.central,
         grid: input.grid,
+        preset: input.preset,
+        unbound: input.unbound,
     };
     let modes = lanes::shown_modes(&everything);
     let plan = order::plan(&everything, &modes);
@@ -488,7 +499,7 @@ pub fn keep_shown(laid: &mut Laid, input: &LayoutInput) {
             input_type,
             input_id,
             ..
-        } => arrange::shows_free(&input.shown, device, input_type, input_id),
+        } => unbound::keeps_free(input, device, input_type, input_id),
         _ => false,
     });
     let free = laid.free.clone();
@@ -568,6 +579,8 @@ pub fn tidy(input: &LayoutInput, which: Option<&[&str]>) -> Vec<(BoxId, Place)> 
         sizes: input.sizes,
         central: input.central,
         grid: input.grid,
+        preset: input.preset,
+        unbound: input.unbound,
     };
     let (laid, order) = lay_out_everything(&fresh, arrange::Start::At(anchor));
     let named = |id: &str| which.is_none_or(|ids| ids.contains(&id)) && tidied(id);
@@ -755,6 +768,8 @@ pub fn loop_backs_of(graph: &FlowGraph) -> HashSet<ConnectionId> {
         sizes: &sizes,
         central: &[],
         grid: None,
+        preset: Preset::LeftToRight,
+        unbound: false,
     };
     let mode = lanes::ShownMode {
         mode: String::new(),
@@ -776,6 +791,8 @@ mod tests_items;
 mod tests_joined;
 #[cfg(test)]
 mod tests_loop_backs;
+#[cfg(test)]
+mod tests_presets;
 #[cfg(test)]
 mod tests_sizes;
 #[cfg(test)]

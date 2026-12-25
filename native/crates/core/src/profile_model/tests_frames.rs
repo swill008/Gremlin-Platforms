@@ -41,7 +41,7 @@ fn a_frame_round_trips_through_save_and_load() {
     let mut m = model();
     assert!(!m.xml_text().contains("<frames"), "no frame, no section");
     let id = step(&mut m, "Insert Frame", |m| {
-        m.add_frame(400, 300, -380, -260, Some("Throttle"))
+        m.add_frame(400, 300, -380, -260, Some("Throttle"), None)
     });
     let frame = m.frame(&id).cloned().unwrap();
     // Drawn up and left: the corners in any order make the same rectangle.
@@ -66,12 +66,14 @@ fn a_frame_round_trips_through_save_and_load() {
 #[test]
 fn a_new_frame_is_numbered_and_never_smaller_than_a_box() {
     let mut m = model();
-    let first = step(&mut m, "Insert Frame", |m| m.add_frame(0, 0, 0, 0, None));
+    let first = step(&mut m, "Insert Frame", |m| {
+        m.add_frame(0, 0, 0, 0, None, None)
+    });
     let second = step(&mut m, "Insert Frame", |m| {
-        m.add_frame(0, 0, 500, 400, Some("  "))
+        m.add_frame(0, 0, 500, 400, Some("  "), None)
     });
     let third = step(&mut m, "Insert Frame", |m| {
-        m.add_frame(0, 0, 500, 400, None)
+        m.add_frame(0, 0, 500, 400, None, None)
     });
     let label = |id: &str| m.frame(id).unwrap().label.clone();
     assert_eq!(
@@ -88,10 +90,10 @@ fn a_new_frame_is_numbered_and_never_smaller_than_a_box() {
 fn each_frame_edit_is_one_undo_step() {
     let mut m = model();
     let a = step(&mut m, "Insert Frame", |m| {
-        m.add_frame(0, 0, 300, 200, None)
+        m.add_frame(0, 0, 300, 200, None, None)
     });
     let b = step(&mut m, "Insert Frame", |m| {
-        m.add_frame(500, 0, 300, 200, None)
+        m.add_frame(500, 0, 300, 200, None, None)
     });
     let start: Vec<Frame> = m.frames().to_vec();
     step(&mut m, "Move Frame", |m| {
@@ -136,7 +138,7 @@ fn frame_edits_work_while_the_profile_is_running() {
     let mut m = model();
     m.set_edit_lock(Some(Box::new(|| true)));
     let id = step(&mut m, "Insert Frame", |m| {
-        m.add_frame(0, 0, 300, 200, None)
+        m.add_frame(0, 0, 300, 200, None, None)
     });
     step(&mut m, "Move Frame", |m| {
         m.set_frame_rect(&id, 10, 10, 300, 200)
@@ -156,7 +158,7 @@ fn history_diff_and_the_recovery_compare_skip_a_frame_change() {
     let mut m = model();
     let before = m.xml_text();
     let id = step(&mut m, "Insert Frame", |m| {
-        m.add_frame(0, 0, 300, 200, None)
+        m.add_frame(0, 0, 300, 200, None, None)
     });
     let added = m.xml_text();
     step(&mut m, "Rename Frame", |m| m.rename_frame(&id, "Throttle"));

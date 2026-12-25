@@ -194,6 +194,18 @@ pub mod qobject {
         fn tidy_everything(self: Pin<&mut FlowEditor>) -> QString;
         #[qinvokable]
         fn tidy_selection(self: Pin<&mut FlowEditor>) -> QString;
+        /// `flowEditor.layout.apply {preset, scope?}` (63 a): "" done, else the refusal.
+        #[qinvokable]
+        fn apply_layout(self: Pin<&mut FlowEditor>, preset: &QString, scope: &QString) -> QString;
+        /// `flowEditor.layout.reset {scope?}` (62 a).
+        #[qinvokable]
+        fn reset_layout(self: Pin<&mut FlowEditor>, scope: &QString) -> QString;
+        /// `flowEditor.unbound.show {id}` (N-UNBOUND, 70 a): Show on Map.
+        #[qinvokable]
+        fn show_unbound_item(self: Pin<&mut FlowEditor>, id: &QString) -> QString;
+        /// The canvas says why a gesture's call failed (71 a): the status bar shows it.
+        #[qinvokable]
+        fn say_refusal(self: Pin<&mut FlowEditor>, sentence: &QString) -> QString;
         // GRID hook (D-16-NO-BANDS, 16 S339, S340): the ruler guides and Snap to Grid.
         #[qinvokable]
         fn guide_add(self: Pin<&mut FlowEditor>, axis: &QString, at: i32) -> QString;
@@ -1081,6 +1093,26 @@ impl qobject::FlowEditor {
 
     fn tidy_everything(self: Pin<&mut Self>) -> QString {
         self.step(Rules::tidy_everything)
+    }
+
+    fn apply_layout(self: Pin<&mut Self>, preset: &QString, scope: &QString) -> QString {
+        let (preset, scope) = (preset.to_string(), scope.to_string());
+        self.step(|r| r.apply_layout(&preset, &scope))
+    }
+
+    fn reset_layout(self: Pin<&mut Self>, scope: &QString) -> QString {
+        let scope = scope.to_string();
+        self.step(|r| r.reset_layout(&scope))
+    }
+
+    fn show_unbound_item(self: Pin<&mut Self>, id: &QString) -> QString {
+        let id = id.to_string();
+        self.step(|r| r.show_unbound_item(&id))
+    }
+
+    fn say_refusal(self: Pin<&mut Self>, sentence: &QString) -> QString {
+        let sentence = sentence.to_string();
+        self.step(|r| r.say_refusal(&sentence))
     }
 
     fn tidy_selection(self: Pin<&mut Self>) -> QString {

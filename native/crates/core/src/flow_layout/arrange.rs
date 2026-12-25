@@ -32,8 +32,8 @@ use std::collections::{HashMap, HashSet};
 use super::lanes::{control_text_of, ShownMode};
 use super::order::{Block, Plan};
 use super::{
-    gate_home, Align, Distribute, Laid, LayoutInput, Member, ModeGroup, Size, BOX, CHIP, COLUMN,
-    FAR, GATES, LEFT, ROW, TOP, UNDER_ROW,
+    gate_home, Align, Distribute, Laid, LayoutInput, Member, ModeGroup, Preset, Size, BOX, CHIP,
+    COLUMN, FAR, GATES, LEFT, ROW, TOP, UNDER_ROW,
 };
 use crate::flow::grid::snap_up;
 use crate::flow::{self, BoxId, Gate, Item, Place, MIN_SIZE};
@@ -121,6 +121,10 @@ pub(super) fn place(
         }
     }
     // Pass 2: the rest in walk order.
+    let turn_from = match from {
+        Start::BelowAll => snap_up(Place { x: LEFT, y: TOP }, input.grid),
+        Start::At(anchor) => anchor,
+    };
     let mut cursor = match from {
         Start::BelowAll => None,
         Start::At(anchor) => Some(anchor),
@@ -163,6 +167,8 @@ pub(super) fn place(
                 input.grid,
             ),
         };
+        let turned = input.preset == Preset::TopToBottom;
+        let mut chip_waits = false;
         if chip_due {
             let at = origin(&sheet, cursor);
             let mut y = at.y;
@@ -178,16 +184,28 @@ pub(super) fn place(
             sheet.taken.add(rect(y));
             sheet.taken.reach(y.saturating_add(CHIP.h));
             sheet.laid.modes[index].inherited_place = Some(Place { x: at.x, y });
+            chip_waits = turned;
             if let Some(c) = cursor.as_mut() {
                 c.y = y.saturating_add(ROW);
             }
         }
         for block in blocks {
             let at = origin(&sheet, cursor);
-            if let (Some(bottom), Some(c)) =
-                (sheet.block(input, plan, block, index, at), cursor.as_mut())
-            {
+            let first = sheet.order.len();
+            let bottom = sheet.block(input, plan, block, index, at);
+            if let (Some(bottom), Some(c)) = (bottom, cursor.as_mut()) {
                 c.y = c.y.max(bottom.saturating_add(UNDER_ROW));
+            }
+            // Top to Bottom (63 a): a block with no place at all is turned, once the chip of its
+            // mode (when none is placed) stands on top of the first.
+            let fresh = !block.visits.is_empty()
+                && block
+                    .visits
+                    .iter()
+                    .all(|v| !input.placed.contains_key(&v.id));
+            if turned && fresh {
+                let chip = std::mem::take(&mut chip_waits).then_some(index);
+                sheet.stand(input, first, chip, turn_from);
             }
         }
     }
@@ -361,6 +379,118 @@ impl Sheet {
             self.put(input, &visit.id, visit.is_start, drawn, mode, block);
         }
         bottom
+    }
+
+    /// Top to Bottom (63 a, 65 a): turns the block just laid out (the items from `first` in
+    /// `self.order`, none of them with a place) so its control is on top, each depth goes down
+    /// a row and each way out is a column of its own; the chip of mode `chip` (when it has
+    /// none placed) stands over it. The block goes at `from`, or, when something covers that,
+    /// the first spot to the right of what does, so blocks stand side by side.
+    fn stand(&mut self, input: &LayoutInput, first: usize, chip: Option<usize>, from: Place) {
+        let ids: Vec<BoxId> = self.order[first..].to_vec();
+        let extent = |laid: &Laid, id: &str, at: Place| {
+            if laid.gates.contains_key(id) {
+                start_rect(input, id, at)
+            } else {
+                item_rect(at, size_of(input, id))
+            }
+        };
+        let drawn: Vec<(BoxId, Place)> = ids
+            .iter()
+            .filter_map(|id| Some((id.clone(), *self.laid.places.get(id)?)))
+            .collect();
+        let rank = |values: &[i32], v: i32| {
+            i32::try_from(values.iter().position(|x| *x == v).unwrap_or(0)).unwrap_or(0)
+        };
+        let sorted = |pick: &dyn Fn(&Place) -> i32| {
+            let mut v: Vec<i32> = drawn.iter().map(|(_, p)| pick(p)).collect();
+            v.sort_unstable();
+            v.dedup();
+            v
+        };
+        let (depths, ways) = (sorted(&|p| p.x), sorted(&|p| p.y));
+        let mut widest = vec![0; ways.len()];
+        let mut tallest = BOX.h;
+        for (id, at) in &drawn {
+            let rect = extent(&self.laid, id, *at);
+            let way = usize::try_from(rank(&ways, at.y)).unwrap_or(0);
+            widest[way] = widest[way].max(rect.w);
+            tallest = tallest.max(rect.h);
+        }
+        let step = tallest + (ROW - BOX.h);
+        let gap = COLUMN - BOX.w;
+        let mut lefts: Vec<i32> = vec![0];
+        for w in &widest {
+            let last = lefts[lefts.len() - 1];
+            lefts.push(last.saturating_add(*w).saturating_add(gap));
+        }
+        let lift = if chip.is_some() { ROW } else { 0 };
+        let depth_count = i32::try_from(depths.len()).unwrap_or(1);
+        let wide = lefts[lefts.len() - 1].saturating_sub(gap);
+        let size = Rect {
+            x: 0,
+            y: 0,
+            w: if chip.is_some() {
+                wide.max(CHIP.w)
+            } else {
+                wide
+            },
+            h: lift.saturating_add(depth_count.saturating_mul(step)),
+        };
+        // What already stands on the world plane, but this block.
+        let mut others: Vec<Rect> = self
+            .laid
+            .places
+            .iter()
+            .filter(|(id, _)| !ids.contains(id))
+            .map(|(id, at)| extent(&self.laid, id, *at))
+            .collect();
+        others.extend(
+            self.laid
+                .free
+                .iter()
+                .map(|(id, at)| item_rect(*at, size_of(input, id))),
+        );
+        others.extend(self.laid.joined.iter().map(|(at, s)| item_rect(*at, *s)));
+        for (index, group) in self.laid.modes.iter().enumerate() {
+            if let (false, Some(at)) = (chip == Some(index), group.inherited_place) {
+                others.push(item_rect(at, CHIP));
+            }
+        }
+        let mut at = from;
+        while let Some(hit) = others.iter().find(|r| {
+            r.meets(&Rect {
+                x: at.x,
+                y: at.y,
+                ..size
+            })
+        }) {
+            at.x = hit.x.saturating_add(hit.w).saturating_add(gap);
+        }
+        if let Some(index) = chip {
+            self.laid.modes[index].inherited_place = Some(at);
+            self.taken.drawn(item_rect(at, CHIP));
+        }
+        for (id, was) in &drawn {
+            let to = Place {
+                x: at
+                    .x
+                    .saturating_add(lefts[usize::try_from(rank(&ways, was.y)).unwrap_or(0)]),
+                y: at
+                    .y
+                    .saturating_add(lift)
+                    .saturating_add(rank(&depths, was.x).saturating_mul(step)),
+            };
+            if let Some((mode, claim)) = self.laid.gates.get_mut(id) {
+                for gate in [mode, claim] {
+                    gate.x = gate.x.saturating_add(to.x - was.x);
+                    gate.y = gate.y.saturating_add(to.y - was.y);
+                }
+            }
+            self.laid.places.insert(id.clone(), to);
+            let rect = extent(&self.laid, id, to);
+            self.taken.drawn(rect);
+        }
     }
 
     /// The column a box the program added to a drawn chain joins at (L16), and whether the

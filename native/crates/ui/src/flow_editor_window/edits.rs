@@ -11,7 +11,7 @@ use std::sync::Arc;
 use gremlin_core::action_registry;
 use gremlin_core::event::InputType;
 use gremlin_core::flow::{self, FlowGraph, Lane, Place, StartRef, OUT};
-use gremlin_core::flow_layout::{self, Align, Distribute, LayoutInput, COLUMN, GATES, ROW};
+use gremlin_core::flow_layout::{self, Align, Distribute, COLUMN, GATES, ROW};
 use gremlin_core::profile_model::{
     box_name, normalize_uuid, CreateEnv, InputKey, ProfileModel, Refusal, StepKind,
 };
@@ -1048,33 +1048,18 @@ impl FlowEditor {
 
     fn tidy(&mut self, which: Option<Vec<String>>, label: &str) -> String {
         let view = self.view.clone();
+        // Tidy follows the Default Layout (63 a, answer 2 a).
+        let options = self.view_options();
         // Each box as tall as the chart draws it (16 S324), so Tidy's rows are the chart's rows
         // (16 S100).
         let heights = self.with_chart(|c| c.heights.clone()).unwrap_or_default();
         answer(self.edit(StepKind::Move, label, |m| {
-            let placed = chart::kept_places(m);
-            let doc = m.document();
-            let graph = FlowGraph::of(doc);
-            let lanes = flow_layout::lanes_of(doc);
-            // The central boxes the person placed: Tidy keeps off them (LEAD ADDENDUM 3, 2 a).
-            let central = flow_layout::central::joined_rects(&graph, doc);
-            // Tidy keeps every size and lays out by the drawn ones (33 a).
-            let sizes = flow_layout::sizes_of(doc);
-            let input = LayoutInput {
-                graph: &graph,
-                modes: m.mode_list(),
-                shown: chart::shown_of(doc, &view),
-                placed: &placed,
-                lanes: &lanes,
-                heights: &heights,
-                sizes: &sizes,
-                central: &central,
-                grid: m.new_item_grid(),
-            };
             let ids: Option<Vec<&str>> = which
                 .as_ref()
                 .map(|w| w.iter().map(String::as_str).collect());
-            let places = flow_layout::tidy(&input, ids.as_deref());
+            let places = super::layouts::with_input(m, &view, &heights, options, |input| {
+                flow_layout::tidy(input, ids.as_deref())
+            });
             let refs: Vec<(&str, Place)> = places.iter().map(|(id, p)| (id.as_str(), *p)).collect();
             m.move_boxes(&refs)
         }))

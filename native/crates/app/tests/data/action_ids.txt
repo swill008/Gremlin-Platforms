@@ -476,6 +476,8 @@ flowEditor.guide.remove
 flowEditor.guides.clear
 flowEditor.guides.show
 flowEditor.help
+flowEditor.layout.apply
+flowEditor.layout.reset
 flowEditor.leader.copyFormat
 flowEditor.leader.delete
 flowEditor.leader.detach
@@ -499,10 +501,12 @@ flowEditor.library.rename
 flowEditor.library.select
 flowEditor.library.showInFolder
 flowEditor.option.autoAdjust
+flowEditor.option.defaultLayout
 flowEditor.option.followSwitch
 flowEditor.option.leaderDefault
 flowEditor.option.resetLeaderDefaults
 flowEditor.option.resetTextSizes
+flowEditor.option.showUnbound
 flowEditor.option.textSize
 flowEditor.panel.fold
 flowEditor.panel.pin
@@ -525,6 +529,7 @@ flowEditor.snap.entities
 flowEditor.snap.grid
 flowEditor.tidy.everything
 flowEditor.tidy.selection
+flowEditor.unbound.show
 flowEditor.undo
 flowEditor.window.close
 flowEditor.zoom

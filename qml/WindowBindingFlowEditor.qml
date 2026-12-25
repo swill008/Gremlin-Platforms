@@ -486,6 +486,7 @@ ApplicationWindow {
                     coveredLeft: _setupSide.overlay ? Math.max(0, _setupSide.shownWidth - _setupSide.takenWidth) : 0
                     coveredRight: _librarySide.overlay ? Math.max(0, _librarySide.shownWidth - _librarySide.takenWidth) : 0
                     act: function(id, args) { return _win.act(id, args) }
+                    say: function(text) { _win.editor.sayRefusal(text) }
                     gridOn: _win.gridOn
                     gridSize: _win.gridSize
                     snapOn: _win.snapOn

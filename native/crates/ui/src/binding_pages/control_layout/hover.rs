@@ -65,6 +65,8 @@ impl<'a> PictureSource<'a> {
             sizes: &sizes,
             central: &central,
             grid: None,
+            preset: gremlin_core::flow_layout::Preset::LeftToRight,
+            unbound: false,
         });
         Self {
             profile,
@@ -103,6 +105,8 @@ impl<'a> PictureSource<'a> {
             sizes: &self.sizes,
             central: &[],
             grid: None,
+            preset: gremlin_core::flow_layout::Preset::LeftToRight,
+            unbound: false,
         };
         let mut laid = self.everything.clone();
         keep_shown(&mut laid, &input);
