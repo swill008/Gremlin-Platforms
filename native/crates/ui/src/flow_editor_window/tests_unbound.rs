@@ -17,7 +17,7 @@ use super::{FlowEditor, View};
 
 /// The editors' profile (Buttons 1-6, every box reached) with: `lone`, a box in no binding;
 /// `head` into `tail`, a flow with no control; a Wait loop `w1` <-> `w2` no binding enters; and
-/// Button 9's free control box.
+/// Button 3's free control box.
 fn env() -> Arc<Env> {
     let vjoy = |id: &str, to: &str| {
         let connect = if to.is_empty() {
@@ -39,7 +39,7 @@ fn env() -> Arc<Env> {
     ]
     .concat();
     let free = format!(
-        r#"<place device="{STICK}" input-type="button" input-id="9" mode="Default" x="700" y="64"/>"#
+        r#"<place device="{STICK}" input-type="button" input-id="3" mode="Default" x="700" y="64"/>"#
     );
     let xml = profile()
         .replace("</library>", &format!("{extra}</library>"))
@@ -118,7 +118,7 @@ fn the_unbound_group_lists_every_unbound_item_by_mode() {
             ("unbound/head", "flow"),
             ("unbound/w1", "flow"),
             (
-                "unbound/free/11111111-1111-4111-8111-111111111111/button/9/Default",
+                "unbound/free/11111111-1111-4111-8111-111111111111/button/3/Default",
                 "control"
             )
         ]
@@ -142,7 +142,7 @@ fn the_unbound_group_lists_every_unbound_item_by_mode() {
 fn find_narrows_the_unbound_group() {
     let env = env();
     let mut ed = editor(&env);
-    assert_eq!(ed.setup_filter("all", "Button 9"), "");
+    assert_eq!(ed.setup_filter("all", "Button 3"), "");
     let tree = parsed(&ed.setup_json());
     assert_eq!(tree["unbound"]["title"], "Unbound (1)");
     assert_eq!(ed.setup_filter("all", "no such thing"), "");
@@ -181,10 +181,10 @@ fn show_on_map_switches_to_show_everything_when_the_view_does_not_draw_the_item(
 fn show_on_map_shows_the_control_of_a_free_control_box() {
     let env = env();
     let mut ed = editor(&env);
-    let id = "unbound/free/11111111-1111-4111-8111-111111111111/button/9/Default";
+    let id = "unbound/free/11111111-1111-4111-8111-111111111111/button/3/Default";
     assert_eq!(ed.show_unbound_item(id), "");
     match ed.view() {
-        View::Control { control, .. } => assert_eq!(control, "button 9"),
+        View::Control { control, .. } => assert_eq!(control, "button 3"),
         other => panic!("{other:?}"),
     }
 }

@@ -186,7 +186,7 @@ fn reset_text_sizes_puts_the_defaults_back() {
 
 /// G10, question 68 a: the Options menu's four text sizes by their keys (and the six leader
 /// defaults, to-do 272 L4, `tests_leaders.rs`, and Auto-Adjust Items While Resizing, LG8,
-/// `tests_sizes.rs`); a size the menu doesn't
+/// `tests_sizes.rs`, and Show Unbound Items, 69 a, `unbound.rs`); a size the menu doesn't
 /// offer is refused; a new window reads the kept ones. Switch the Map has one owner, the
 /// editor's `follow_presses` (on by default), so `set_option` refuses its key. Fails on
 /// d754d96c8: there was no `options_json`.
@@ -195,7 +195,7 @@ fn the_options_are_kept_by_key_and_read_back() {
     let env = env();
     let mut ed = editor(&env);
     let options = parsed(&ed.options_json());
-    assert_eq!(options.as_object().map(Map::len), Some(11), "{options}");
+    assert_eq!(options.as_object().map(Map::len), Some(12), "{options}");
     assert!(ed.follow_presses(), "on by default");
     assert!(!ed.set_option("flow-editor-text-title", "7").is_empty());
     assert!(!ed.set_option("flow-editor-text-size", "12").is_empty());
