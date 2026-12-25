@@ -236,6 +236,8 @@ fn read_root(root: &Element, version: u32, mend: bool) -> Result<(Profile, Fresh
         free_controls,
         frames,
         leaders,
+        // The View pass (D-16-VIEWS): the editor's views, tolerant of bad entries.
+        views: crate::flow::views::views_of(root.child(crate::flow::views::SECTION)),
         // GRID hook (D-16-NO-BANDS): the ruler guides' layout entries in `<inputs>`.
         guides: crate::flow::grid::guides_of(sections("inputs").flat_map(|s| s.elements())),
         scripts: root

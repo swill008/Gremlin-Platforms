@@ -37,6 +37,7 @@ mod size_edit;
 mod snapshots;
 mod undo_list;
 mod undo_record;
+mod views; // the View pass (16 S55, D-16-VIEWS): the editor's views, kept outside the document
 
 pub mod actions;
 pub mod frames; // FRAMES (pf9/frames, D-16-FRAMES): the labelled frames' edits
@@ -72,6 +73,8 @@ mod tests_load;
 mod tests_ops;
 #[cfg(test)]
 mod tests_undo;
+#[cfg(test)]
+mod tests_views; // the View pass (D-16-VIEWS)
 
 use std::borrow::Cow;
 use std::collections::hash_map::RandomState;
@@ -537,6 +540,11 @@ pub struct ProfileModel {
     /// mark the profile changed by themselves. Kept outside the document, so no Undo step and
     /// no comparison sees them.
     first_places: HashMap<String, crate::flow::Place>,
+    /// The Binding Flow Editor's views (16 S55, D-16-VIEWS, 94 a): read from the file's
+    /// `<views>` and written to it at a Save ([`ProfileModel::file_text`]), but kept outside the
+    /// document, so the compared text, History, a recovery copy, the Run's copy and a Device Pack
+    /// never hold them, and a change to them alone never marks the profile changed.
+    views: crate::flow::Views,
     /// GRID hook (D-16-NO-BANDS, 16 S340): the grid new items land on (the Flow Editor's
     /// program-wide Snap to Grid and Size, told by the editor); None: off. Not saved.
     new_item_grid: Option<i32>,

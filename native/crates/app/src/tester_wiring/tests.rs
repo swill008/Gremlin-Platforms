@@ -343,6 +343,7 @@ fn the_unplugged_sticks_of_a_profile_are_found() {
         free_controls: Vec::new(),
         frames: Vec::new(),
         leaders: Vec::new(),
+        views: Default::default(),
         guides: Default::default(),
         scripts: Element::new("scripts"),
         devices: Vec::new(),

@@ -82,6 +82,9 @@ pub fn write(profile: &Profile) -> String {
     let frames = crate::flow::frames::frames_element(&profile.frames);
     // Leaders (to-do 272): the loose leaders, after the frames, only when there is one.
     let leaders = crate::flow::leader::leaders_element(&profile.leaders);
+    // The View pass (D-16-VIEWS): the editor's views, after the leaders, only when not the
+    // default.
+    let views = crate::flow::views::views_element(&profile.views);
     let mut devices = Element::new("devices");
     for device in &profile.devices {
         let mut node = Element::new("device");
@@ -96,6 +99,7 @@ pub fn write(profile: &Profile) -> String {
         Some(modes),
         frames,
         leaders,
+        views,
         Some(profile.scripts.clone()),
         Some(devices),
     ]

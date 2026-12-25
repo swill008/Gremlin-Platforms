@@ -39,6 +39,7 @@ impl ProfileModel {
             mode_steps: modes::ModeSteps::default(),
             api_changed: Vec::new(),
             first_places: HashMap::new(),
+            views: crate::flow::Views::default(),
             new_item_grid: None,
             drawn_heights: HashMap::new(),
             binding_undo: undo_list::BindingUndo::default(),
@@ -133,6 +134,8 @@ impl ProfileModel {
         }
         let inputs = doc.inputs.clone();
         model.doc = doc;
+        // D-16-VIEWS: the views leave the document before its text is taken as saved.
+        model.views = std::mem::take(&mut model.doc.views);
         model.doc.version = profile_xml::CURRENT_VERSION;
         model.check_startup_mode();
         for mut input in inputs {
