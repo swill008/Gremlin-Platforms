@@ -186,3 +186,4 @@
 - 2026-12-25-view-dropdown-study.md - LG18 View dropdown + Overview checkboxes: how the map chooses today, Shown::Picked, per-view records, saving, seams, 7-writer split, rough 105-165 min, 8 questions
 - 2026-12-25-view-contract.md - the View design pass contract (owners for V-SPEC, V-CORE-FILTER, V-CORE-SAVE, V-UI, V-SETUP, V-QML, V-TESTS; views kept out of the compared text; ids; merge order)
 - 2026-12-25-dry-run-design.md - Dry Run (the never-built Stage 3 Preview, renamed + widened): every decision with the user's words (108-118, 123, 129-135), approved pictures, spec it builds on, spec changes to make, words, pick-up steps, interactions; plus the logic checker decisions (119-128 a). BOTH PARKED until the token reset.
+- 2026-12-25-gripe-list-2.md - gripe list 2 (GL1...), started on the View build; record only until the user says to work on them.

@@ -1529,3 +1529,4 @@ OPEN: words round (MERGE6 menu words/messages/Undo names, "Unbound item", Help "
 USAGE: 96% at 14:23; everything done by 99% (user). Lean: one agent per job, no extras.
 - 14:32 Logic checker decided 119-122 + 124-128 a and parked with Dry Run (to-do 279; design file section 9; LG22). Size answered: about a third of Dry Run (rough guess). The user asked what tidying up remains.
 - 14:35 View build pf9/gates5 83c00a62d INSTALLED (log E:/RustBuild/tmp/install-gates5-20261225-1435.log, succeeded) and started (PID 27172) — BUT the backup step failed (PowerShell execution policy via bash) and the script didn't stop. Last good backup: gremlin-data-20261225-1315. Script fixed (Bypass -File + stop without BACKUP OK); the final build's install takes the next backup.
+- 14:48 the user started gripe list 2 (record only): claude/plans/2026-12-25-gripe-list-2.md.
