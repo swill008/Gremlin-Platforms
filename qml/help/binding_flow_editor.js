@@ -293,9 +293,9 @@ function topics() {
                 + _good([
                     "Show Only a Mode changes how the chart looks, not what it holds. It moves nothing, makes no Undo step and doesn't change the profile.",
                     "A box that the picked mode also reaches is drawn at full strength, even if another mode's binding reaches it too.",
-                    "Tidy Everything still tidies the dimmed boxes. A frame you drag carries only the boxes at full strength.",
+                    "Tidy Everything still tidies the dimmed boxes. A frame you drag carries every box inside it, dimmed or not.",
                     "It works while the profile is running, and the lights on dimmed boxes are dimmed too.",
-                    "The picked mode is kept for the whole program, like Follow Presses and Fade Highlights. A profile that has no such mode shows all modes. It is cleared if that mode is deleted.",
+                    "The picked mode is kept for the whole program, like Follow Presses and Fade Highlights. A profile that has no such mode shows all modes. It is cleared when the profile no longer has that mode, deleted or renamed.",
                     "<b>Show Only the Picked Control</b> is a separate choice: it narrows the chart to one control's paths. You can use both."
                 ]),
             related: ["binding-flow-editor-lanes", "binding-flow-editor-setup", "modes-modes"]
