@@ -267,6 +267,7 @@ function topics() {
                 ])
                 + _good([
                     "The gates are read-only. They aren't saved in the profile and they aren't Undo steps.",
+                    "A central box joins the paths that pass the same Mode or Claim gate. You can select it, and <b>Delete</b> splits it back into gates, as <b>Split into Gates</b> does. That is one Undo step.",
                     "A mode's own bindings for a control replace its parent's. For a control it has no bindings for, the parent's run.",
                     "Two modes may reach the same box. It is drawn once, with the first such mode in Manage Modes' order, and carries the \"shared\" mark.",
                     "A box you drop on an empty part of the map belongs to the mode shown in the status bar. It has no binding until you connect it.",
@@ -278,20 +279,20 @@ function topics() {
             id: "binding-flow-editor-show-mode",
             section: watch,
             title: "Show only one mode",
-            body: "<p>Use <b>View › Show Only a Mode</b> to look at one mode's bindings without the others in the way. The other modes stay on the chart, faint, so you keep your bearings.</p>"
+            body: "<p>Use <b>View › Show Only a Mode</b> to look at one mode's bindings without the others in the way. The other modes stay on the chart, dimmed, so you keep your bearings.</p>"
                 + _how([
                     "Choose <b>View › Show Only a Mode</b>, then the mode. Its row shows a check. The first row, <b>All Modes</b>, shows every mode at full strength.",
                     "Choose <b>View › Show Everything</b> to show every path again. It leaves the mode choice alone."
                 ])
                 + _see([
-                    "Boxes, gates and chips of the other modes turn faint. You can't click, select, drag or connect them; clicks go to the empty map. Frames stay as they are.",
-                    "The status bar says what is shown, for example \"Showing: mode Combat (other modes dimmed)\"."
+                    "Boxes, gates and chips of the other modes turn dimmed. You can't click, select, drag or connect them; clicks go to the empty map. Frames stay as they are.",
+                    "The status bar says what is shown, for example \"Showing: T.16000M (4 controls) · Combat only, other modes dimmed\"."
                 ])
                 + _good([
                     "Show Only a Mode changes how the chart looks, not what it holds. It moves nothing, makes no Undo step and doesn't change the profile.",
                     "A box that the picked mode also reaches is drawn at full strength, even if another mode's binding reaches it too.",
-                    "Tidy Everything still tidies the faint boxes. A frame you drag carries only the boxes at full strength.",
-                    "It works while the profile is running, and the lights on faint boxes are faint too.",
+                    "Tidy Everything still tidies the dimmed boxes. A frame you drag carries only the boxes at full strength.",
+                    "It works while the profile is running, and the lights on dimmed boxes are dimmed too.",
                     "The picked mode is kept for the whole program, like Follow Presses and Fade Highlights. A profile that has no such mode shows all modes. It is cleared if that mode is deleted.",
                     "<b>Show Only the Picked Control</b> is a separate choice: it narrows the chart to one control's paths. You can use both."
                 ]),
@@ -308,7 +309,9 @@ function topics() {
                     "Choose <b>Tidy Selection</b> to line up only the selected boxes in rows, from where they are now.",
                     "Use the Align and Distribute commands on the <b>Arrange</b> menu to line boxes up.",
                     "Zoom with <b>View › Zoom In</b> and <b>Zoom Out</b>, from 10% to 400%. <b>Zoom to Fit</b> shows everything.",
-                    "The mouse wheel zooms at the pointer, as in the Device Mapping Editor. <b>Shift+wheel</b> scrolls across. <b>Ctrl+wheel</b> scrolls up and down. To pan, drag with the middle mouse button anywhere, or hold <b>Space</b> and drag with the left button; the pointer is a hand while you pan. The chart reaches past the outermost box, so you can drag a box into empty space."
+                    "The mouse wheel zooms at the pointer, as in the Device Mapping Editor. <b>Shift+wheel</b> scrolls across. <b>Ctrl+wheel</b> scrolls up and down.",
+                    "To pan, drag with the middle mouse button anywhere, or hold <b>Space</b> and drag with the left button. The pointer is a hand while you pan.",
+                    "The chart reaches past the outermost box, so you can drag a box into empty space."
                 ])
                 + _good([
                     "A box's place is saved on the box in the profile. It travels with the binding in an export, a Device Library configuration, a restore and a Device Pack.",
@@ -352,7 +355,7 @@ function topics() {
             id: "binding-flow-editor-frames",
             section: watch,
             title: "Frames",
-            body: "<p>A frame is a labelled rectangle you draw round part of the chart, to keep its boxes together and give them a name, for example \"Throttle\". A frame is drawn behind the boxes and belongs to no mode, so you see it in every view.</p>"
+            body: "<p>A frame is a labelled rectangle you draw round part of the chart. It keeps its boxes together and gives them a name, for example \"Throttle\". A frame is drawn behind the boxes and belongs to no mode, so you see it in every view.</p>"
                 + _how([
                     "Choose <b>Insert › Frame</b>, then drag on the chart where the frame goes. Type its label and press <b>Enter</b>.",
                     "Drag the frame by its label or its edge. Every box that is fully inside it moves with it.",
@@ -363,7 +366,7 @@ function topics() {
                 ])
                 + _good([
                     "Nothing is put into a frame for you. A box belongs to a frame only while it sits fully inside it.",
-                    "Each change to a frame is one Undo step. Moving, resizing, renaming and deleting a frame also work while the profile is running, and so does drawing a frame with <b>Insert › Frame</b>; the rest of the Insert menu is grayed then.",
+                    "Each change to a frame is one Undo step. Moving, resizing, renaming and deleting a frame also work while the profile is running. So does drawing a frame with <b>Insert › Frame</b>, but the rest of the Insert menu is grayed then.",
                     "A frame is saved with the profile's layout. It makes no History entry, and Compare doesn't count it.",
                     "<b>Tidy Everything</b> and <b>Tidy Selection</b> never move a frame.",
                     "Frames stay in the profile: an export of a device or a Device Library configuration doesn't take them."
@@ -396,7 +399,7 @@ function topics() {
                 + _see([
                     "The control, gates, boxes and connections the event took light up green. The ones it didn't take stay gray. The control's box and the output boxes it reached are bright green, so the two ends of the path stand out.",
                     "Each control lights on its own, so two controls pressed together are both lit, and so are their rows in <b>Setup</b>. A new event on a control replaces that control's lights.",
-                    "A control's light fades 2 seconds after its last event. While the control is held (a button down, a hat pushed, an axis moved well off centre) it stays lit, and fades 2 seconds after you let it go.",
+                    "A control's light fades 2 seconds after its last event. While the control is held (a button down, a hat pushed, an axis moved well off centre) it stays lit. It fades 2 seconds after you let it go.",
                     "To keep the lights on, clear <b>View › Fade Highlights</b>. Each control's lights then stay until its next event.",
                     "A release that comes less than half a second after its press keeps the press's path lit beside its own. A quick tap then shows what the press reached, and the status bar says, for example, \"Last press and release: Button 3 → vJoy 1 Button 5 in 0.06 ms end to end\".",
                     "A box that ran more than once for one press shows a small count, \"×3\", or \"round 3\" inside a Wait loop.",
@@ -411,7 +414,7 @@ function topics() {
                     "The stop reason says the same words as Trace's Path row."
                 ])
                 + "<h4>Find a control by pressing it</h4>"
-                + "<p>With the editor open, press a control on a device, whether or not the profile is running. The editor selects it in <b>Setup</b> and scrolls the tree to it, with a green edge round its row, brings its path into view in every mode that has one, and outlines it in green. It finds joystick buttons, axes and hats only, not keys or the Logical Device.</p>"
+                + "<p>With the editor open, press a control on a device, whether or not the profile is running.</p><p>The editor selects it in <b>Setup</b> and scrolls the tree to it, with a green edge round its row. It brings its path into view in every mode that has one, and outlines it in green. It finds joystick buttons, axes and hats only, not keys or the Logical Device.</p>"
                 + _good([
                     "It switches what is shown to that control only while <b>View › Follow Presses</b> is selected. It is clear at first.",
                     "With it clear, pressing a control that isn't shown names it in the status bar. It finds it only when everything is shown."
