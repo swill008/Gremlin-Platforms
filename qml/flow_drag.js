@@ -71,11 +71,13 @@ function pointer(state, x, y) {
 // nearest the pointer. `modes` are chart_json's: a picked control's binding goes in its own
 // box's mode.
 function candidate(state, hit, layout, modes) {
-    var n = hit.node
+    // A path's own Mode or Claim gate takes a gate leader's ends (2.8): its in point one way, its
+    // out point the other.
+    var n = hit.node || (hit.kind === "gate" && !hit.gate.chip ? hit.gate.node : null)
     if (!n)
         return null
     if (!state.reverse) {
-        if (n.kind !== "box" || n.id === state.from)
+        if ((n.kind !== "box" && n.kind !== "gate") || n.id === state.from)
             return null
         return { to: n.id, from: state.from, point: state.point, pending: state.pending, ring: Hit.inPoint(n, layout) }
     }
@@ -87,18 +89,87 @@ function candidate(state, hit, layout, modes) {
     var pending = n.kind === "pending" ? pendingOf(n, modes) : null
     if (pending && state.kind === "end")
         return null
-    return { to: n.id, from: pending ? "" : n.id, point: out.name, pending: pending, ring: { x: out.x, y: out.y } }
+    return { to: n.id, from: pending ? "" : n.id, point: out.name, pending: pending, ring: { x: out.x, y: out.y },
+             gates: pathGates(n) }
 }
 
 // What checkConnection is asked for a candidate: [from, point, to], or null (none, a picked
-// control with no binding yet, or an end whose other end is free: nothing to check).
+// control with no binding yet, or an end whose other end is free: nothing to check). A
+// connection from a path's last gate is its control's (2.6): asked as from the control.
 function checkArgs(state, cand) {
     if (!cand || cand.pending)
         return null
     var to = state.reverse ? state.into : cand.to
     if (!cand.from || !to)
         return null
-    return [cand.from, cand.point, to]
+    var g = gateOf(cand.from)
+    return g ? [g.start, "", to] : [cand.from, cand.point, to]
+}
+
+// The words of 2.6 (status bar and refusal, exact).
+var THROUGH_GATES = "A path goes through its Mode and Claim gates."
+var INTO_MODE = "A control's leader goes into its own Mode gate."
+var INTO_CLAIM = "A Mode gate's leader goes into its own Claim gate."
+
+// {start, gate} of a gate id "<start>/mode" | "<start>/claim", or null.
+function gateOf(id) {
+    var m = /^(.*)\/(mode|claim)$/.exec(String(id || ""))
+    return m ? { start: m[1], gate: m[2] } : null
+}
+
+// {start, gate} of a gate leader id "<start>/into-mode" | "<start>/into-claim", or null.
+function gateLeaderOf(id) {
+    var m = /^(.*)\/into-(mode|claim)$/.exec(String(id || ""))
+    return m ? { start: m[1], gate: m[2] } : null
+}
+
+// The own gates of the path a node is on (a control box or one of its gates): their ids in
+// order ("<start>/mode", then "<start>/claim" while the path has one), [] when it draws none.
+function pathGates(node) {
+    var b = node ? node.binding : null
+    if (!b || b.pending || !b.gates || !b.gate_places)
+        return []
+    return ["mode", "claim"].filter(function(k) { return !!b.gates[k] && !!b.gate_places[k] })
+                            .map(function(k) { return b.start + "/" + k })
+}
+
+// What the path's order refuses for a line from `from` (a control or a gate id) to `to` (a box
+// or a gate id), with `gates` the path's own gates (pathGates()): the sentence of 2.6, "" when
+// it fits (a gate leader into its own next gate), or null when the gates have nothing to say
+// (a connection from the last gate, or a path with no gates of its own: checkConnection asks).
+function pathRefusal(from, to, gates) {
+    if (!gates.length || !from || !to)
+        return null
+    var last = gates[gates.length - 1]
+    var next = from === last ? "" : gates.indexOf(from) >= 0 ? gates[gates.indexOf(from) + 1] : gates[0]
+    if (from === last && !gateOf(to))
+        return null
+    if (to === next)
+        return ""
+    if (!gateOf(to))
+        return THROUGH_GATES
+    return gateOf(from) ? INTO_CLAIM : INTO_MODE
+}
+
+// The refusal for the candidate under a draw or an end drag (16 S79): the path's order first
+// (pathRefusal(); a gate leader's end goes back only on its own spot, 2.6), else `check(from,
+// point, to)` (the editor's checkConnection) on checkArgs(); "" when it fits.
+function refusalFor(state, cand, check) {
+    if (!cand || !cand.to)
+        return ""
+    var gl = state.kind === "end" ? gateLeaderOf(state.leader) : null
+    if (gl) {
+        var own = state.end === "output" ? (gl.gate === "mode" ? gl.start : gl.start + "/mode")
+                                         : gl.start + "/" + gl.gate
+        return cand.to === own ? "" : gl.gate === "mode" ? INTO_MODE : INTO_CLAIM
+    }
+    var from = state.reverse ? cand.from : state.from
+    var to = state.reverse ? state.into : cand.to
+    var said = pathRefusal(from, to, (state.reverse ? cand.gates : state.gates) || [])
+    if (said !== null)
+        return said
+    var a = checkArgs(state, cand)
+    return a && check ? (check(a[0], a[1], a[2]) || "") : ""
 }
 
 // Over a candidate (null for none) with the refusal sentence checkConnection answered for it
@@ -143,15 +214,21 @@ function finishDraw(state) {
     }
     if (!state.reverse) {
         if (state.to)
-            return { id: "leader.draw", args: { from_box: state.from, from_point: state.point, to_box: state.to,
-                                                to_x: x, to_y: y } }
+            return { id: "leader.draw", args: { from_box: state.from, from_point: _fromPoint(state.from, state.point, state.to),
+                                                to_box: state.to, to_x: x, to_y: y } }
         return state.free ? { id: "leader.draw", args: { from_box: state.from, from_point: state.point,
                                                          to_x: x, to_y: y } } : null
     }
     if (state.to)
-        return { id: "leader.draw", args: { from_box: state.from, from_point: state.point, to_box: state.into,
-                                            from_x: x, from_y: y } }
+        return { id: "leader.draw", args: { from_box: state.from, from_point: _fromPoint(state.from, state.point, state.into),
+                                            to_box: state.into, from_x: x, from_y: y } }
     return state.free ? { id: "leader.draw", args: { to_box: state.into, from_x: x, from_y: y } } : null
+}
+
+// The point a line leaves `from` by: a control's leader into a gate leaves its point "out"
+// (contract 2.1), every other line the point pressed.
+function _fromPoint(from, point, to) {
+    return gateOf(to) && !gateOf(from) ? "out" : point
 }
 
 // The one call an end drag runs (L2, L5): on a box's way in (or out point) `leader.reconnect`
@@ -165,7 +242,7 @@ function finishEnd(state) {
     if (state.to) {
         var args = { id: state.leader, end: state.end, box: state.to, x: x, y: y }
         if (state.end === "output")
-            args.point = state.point
+            args.point = gateLeaderOf(state.leader) ? "out" : state.point
         return { id: "leader.reconnect", args: args }
     }
     return state.free ? { id: "leader.moveEnd", args: { id: state.leader, end: state.end, x: x, y: y } } : null
@@ -177,6 +254,50 @@ function finishSpine(state) {
         return null
     return { id: "leader.spine.move", args: { id: state.leader, index: state.index,
                                               x: Math.round(state.x), y: Math.round(state.y) } }
+}
+
+// A resize of item `id` by its handle `handle` (16 S-resize, G2; flow_hit.js handleAt()): `rect`
+// the item as drawn {x, y, w, h}, `min` its smallest size (flow_values.js minSize()), `origin`
+// a gate's control box's drawn place (its saved place counts from it, as a move's).
+function startResize(id, handle, rect, min, origin, x, y, scale) {
+    return { kind: "resize", id: id, handle: handle, rect0: rect, rect: rect, min: min,
+             origin: origin || { x: 0, y: 0 }, x0: x, y0: y, x: x, y: y, started: false, scale: scale || 1 }
+}
+
+// The pointer at (x, y) during a resize: an edge changes one side, a corner both; the left and
+// top sides move the place too; never smaller than `min`.
+function resizeTo(state, x, y) {
+    var s = pointer(state, x, y)
+    var r = s.rect0
+    var h = s.handle
+    var dx = x - s.x0
+    var dy = y - s.y0
+    var left = r.x, top = r.y, right = r.x + r.w, bottom = r.y + r.h
+    if (h.indexOf("w") >= 0)
+        left = Math.min(r.x + dx, right - s.min.w)
+    if (h.indexOf("e") >= 0)
+        right = Math.max(right + dx, left + s.min.w)
+    if (h.indexOf("n") >= 0)
+        top = Math.min(r.y + dy, bottom - s.min.h)
+    if (h.indexOf("s") >= 0)
+        bottom = Math.max(bottom + dy, top + s.min.h)
+    s.rect = { x: left, y: top, w: right - left, h: bottom - top }
+    return s
+}
+
+// The one `box.resize` a handle drag runs, at release (one Undo step, 31 a): the drawn place
+// (a gate's less its control box's, as box.move) and the sides the handle changed; a click runs
+// none.
+function finishResize(state) {
+    if (state.kind !== "resize" || !state.started)
+        return null
+    var r = state.rect
+    var args = { id: state.id, x: Math.round(r.x - state.origin.x), y: Math.round(r.y - state.origin.y) }
+    if (state.handle.indexOf("e") >= 0 || state.handle.indexOf("w") >= 0)
+        args.w = Math.round(r.w)
+    if (state.handle.indexOf("n") >= 0 || state.handle.indexOf("s") >= 0)
+        args.h = Math.round(r.h)
+    return { id: "box.resize", args: args }
 }
 
 // A move of `ids` (the selection, or the grabbed box alone) by the box
@@ -322,15 +443,25 @@ function handsOver(state, selected, outside) {
 // while running: that removes a connection, 16 S92, S93); on empty chart it
 // starts a band. `modes` are chart_json's.
 function press(hit, running, selection, modes, add, wx, wy, scale) {
+    if (hit.kind === "handle")
+        return { drag: startResize(hit.id, hit.handle, hit.rect, hit.min, hit.origin, wx, wy, scale), call: null }
     if (hit.kind === "point") {
         if (running)
             return { drag: idle(), call: null }
         var n = hit.node
         var pending = n.kind === "pending" ? pendingOf(n, modes) : null
-        return { drag: startDraw(pending ? "" : n.id, hit.point, pending, wx, wy, scale), call: null }
+        var d = startDraw(pending ? "" : n.id, hit.point, pending, wx, wy, scale)
+        // The path's own gates: a line from the control or its gates keeps their order (37 a).
+        d.gates = pathGates(n)
+        return { drag: d, call: null }
     }
-    if (hit.kind === "inpoint")
-        return { drag: running ? idle() : startDrawBack(hit.node.id, wx, wy, scale), call: null }
+    if (hit.kind === "inpoint") {
+        if (running)
+            return { drag: idle(), call: null }
+        var back = startDrawBack(hit.node.id, wx, wy, scale)
+        back.gates = pathGates(hit.node)
+        return { drag: back, call: null }
+    }
     if (hit.kind === "leaderEnd")
         return { drag: running && hit.attached ? idle() : startEnd(hit.leader, hit.end, hit.attached, hit.other, wx, wy, scale),
                  call: null }
@@ -372,6 +503,8 @@ function release(state, add, selected, top, bottom) {
         return finishEnd(state)
     if (state.kind === "spine")
         return finishSpine(state)
+    if (state.kind === "resize")
+        return finishResize(state)
     if (state.kind === "move") {
         if (state.started)
             return finishMove(state)

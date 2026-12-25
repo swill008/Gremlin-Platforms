@@ -146,7 +146,9 @@ TestCase {
                          place: { x: 24, y: 40 },
                          gates: { mode: { text: "Mode: Default · active", state: "active" },
                                   claim: { text: "claimed: T.16000M", state: "active" }, pause: false },
-                         gate_places: { mode: { x: 224, y: 40 }, claim: { x: 424, y: 40 } } }],
+                         gate_places: { mode: { x: 224, y: 40 }, claim: { x: 424, y: 40 } },
+                         // Both gates at home and both gate leaders whole: they fold below 60% (39 a).
+                         gates_fold: true }],
             central: [],
             boxes: [
                 { id: "b1", kind: "tempo", name: "Tempo", line: "short 300 ms", mode: 0, binding: "s1",

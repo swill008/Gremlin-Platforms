@@ -24,14 +24,18 @@ function intersects(a, b) {
 }
 
 // The box's out points, each {name, label, numberShown, x, y} in chart units:
-// down the right edge, evenly spaced. A start (the control's box) and a pending
-// control box have one out point, named "" (the start's out, 13 S172).
+// down the right edge at its drawn width, evenly spaced (a sized item along its drawn height,
+// one point in the middle; one never sized keeps today's spots, 2.8). A start (the control's
+// box) and a pending control box have one out point, named "" (the start's out, 13 S172); a gate
+// (flow_cull.js gateNode()) one named "out" (contract 2.1).
 function outPoints(node, layout) {
     if (!node || !layout)
         return []
-    var w = layout.box.w
-    var h = layout.box.h
-    var list = node.kind === "box" ? (node.box.points || []) : [{ name: "", label: "", number_shown: false }]
+    var w = Values.widthOf(node, layout)
+    var h = Values.pointsHeight(node, layout)
+    var list = node.kind === "box" ? (node.box.points || [])
+             : node.kind === "gate" ? [{ name: "out", label: "", number_shown: false }]
+             : [{ name: "", label: "", number_shown: false }]
     var out = []
     for (var i = 0; i < list.length; i++) {
         out.push({
@@ -45,10 +49,46 @@ function outPoints(node, layout) {
     return out
 }
 
-// Where connections come in: the middle of the left edge (boxes only; a start
-// takes none).
+// Where connections come in: the middle of the left edge (boxes and gates; a start
+// takes none), of its drawn height when the person sized it.
 function inPoint(node, layout) {
-    return { x: node.x, y: node.y + layout.box.h / 2 }
+    return { x: node.x, y: node.y + Values.pointsHeight(node, layout) / 2 }
+}
+
+// The gate points under (px, py) among flow_cull.js gate nodes (a path's own Mode and Claim
+// gates, 2.8): {node, point: "out"} for the right middle, {node, point: ""} with `into` for the
+// left middle; null for none. A gate chip has none.
+function gatePointAt(gateNodes, px, py, layout, radius) {
+    for (var i = gateNodes.length - 1; i >= 0; i--) {
+        var g = gateNodes[i]
+        var o = outPoints(g, layout)[0]
+        var q = inPoint(g, layout)
+        if ((px - o.x) * (px - o.x) + (py - o.y) * (py - o.y) <= radius * radius)
+            return { node: g, point: "out", into: false }
+        if ((px - q.x) * (px - q.x) + (py - q.y) * (py - q.y) <= radius * radius)
+            return { node: g, point: "", into: true }
+    }
+    return null
+}
+
+// The resize handle of `rect` ({x, y, w, h}, the selected item as drawn) within `reach` of
+// (px, py), 16 S-resize (G2): "n", "s", "e", "w", "ne", "nw", "se", "sw", or "" for none. The
+// corners are taken before the edges' middles.
+var HANDLES = ["nw", "ne", "se", "sw", "n", "e", "s", "w"]
+function handleSpot(rect, name) {
+    var x = name.indexOf("w") >= 0 ? rect.x : name.indexOf("e") >= 0 ? rect.x + rect.w : rect.x + rect.w / 2
+    var y = name.indexOf("n") >= 0 ? rect.y : name.indexOf("s") >= 0 ? rect.y + rect.h : rect.y + rect.h / 2
+    return { x: x, y: y }
+}
+function handleAt(rect, px, py, reach) {
+    if (!rect)
+        return ""
+    for (var i = 0; i < HANDLES.length; i++) {
+        var p = handleSpot(rect, HANDLES[i])
+        if (Math.abs(px - p.x) <= reach && Math.abs(py - p.y) <= reach)
+            return HANDLES[i]
+    }
+    return ""
 }
 
 // A point is named beside it only on a box with two or more points (16 S68):
@@ -85,7 +125,7 @@ function nodeAt(nodes, px, py, layout) {
         var n = nodes[i]
         // A box's drawn height (flow_values.js drawnHeight): the connection points stay on
         // `layout.box.h`, so a box that grows lines never moves its points or saved places.
-        if (inRect(px, py, n.x, n.y, layout.box.w, Values.drawnHeight(n, layout)))
+        if (inRect(px, py, n.x, n.y, Values.widthOf(n, layout), Values.drawnHeight(n, layout)))
             return n
     }
     return null
@@ -171,11 +211,11 @@ function chipAt(chips, px, py) {
     return null
 }
 
-// The gate under (px, py) among flow_cull.js gates [{start, gate, x, y, w}].
+// The gate under (px, py) among flow_cull.js gates [{start, gate, x, y, w, h?}].
 function gateAt(gates, px, py, layout) {
     for (var i = gates.length - 1; i >= 0; i--) {
         var g = gates[i]
-        if (inRect(px, py, g.x, g.y, g.w, layout.box.h))
+        if (inRect(px, py, g.x, g.y, g.w, g.h || layout.box.h))
             return g
     }
     return null

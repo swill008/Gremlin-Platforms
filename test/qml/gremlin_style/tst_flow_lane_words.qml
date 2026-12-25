@@ -86,7 +86,8 @@ TestCase {
                  place: { x: 24, y: top },
                  gates: { mode: { text: "active", state: "active" },
                           claim: { text: "claimed: T.16000M", state: "active" } },
-                 gate_places: { mode: { x: 224, y: top }, claim: { x: 424, y: top } } }
+                 gate_places: { mode: { x: 224, y: top }, claim: { x: 424, y: top } },
+                 gates_fold: true }
     }
 
     // The same binding while the profile is paused (16 S75; D-8): its own Pause
@@ -860,7 +861,8 @@ TestCase {
         var chip = find("flowGate:sP/folded")
         verify(chip !== null)
         compare(find("flowGateText", chip).text, "Mode · Claim · Pause")
+        // It keeps its first gate's left edge and is just wide enough for its words (47 a).
         compare(chip.x, 224)
-        compare(chip.width, 624 + 160 - 224)
+        compare(chip.width, find("flowGateText", chip).implicitWidth / 0.35 + 2 * 8 / 0.35)
     }
 }

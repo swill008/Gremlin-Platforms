@@ -96,7 +96,8 @@ TestCase {
                  modes: [{ mode: "Default", parent: "" }], central: [],
                  bindings: [{ mode: 0, tag: "", start: "s9", n: 0, placed: false,
                               control: { device: "dev", device_name: "T.16000M", control: "button 9", label: "Button 9" },
-                              place: { x: 24, y: 40 }, gates: gates, gate_places: places }],
+                              place: { x: 24, y: 40 }, gates: gates, gate_places: places,
+                              gates_fold: true }],
                  boxes: [], leaders: [] }
     }
 
@@ -535,8 +536,13 @@ TestCase {
         var chip = find("flowGate:s9/folded")
         verify(chip !== null)
         compare(find("flowGateText", chip).text, "Mode · Claim · Pause")
+        // The chip keeps its first gate's left edge and is just wide enough for its words,
+        // one line at 10 px drawn at 1/zoom with 8 px each side (47 a): never cut.
         compare(chip.x, 224)
-        compare(chip.width, 624 + 160 - 224)
+        var words = find("flowGateText", chip)
+        compare(words.truncated, false)
+        compare(words.lineCount, 1)
+        compare(chip.width, words.implicitWidth / 0.35 + 2 * 8 / 0.35)
         // An Xbox-only path: no Claim gate.
         win.zoom = 1
         win.chips = false

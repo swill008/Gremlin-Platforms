@@ -100,6 +100,8 @@ Item {
             layout: _items.layout
             opacity: World.opacityOf(modelData.dim)
             pts: modelData.pts
+            // A piece into a gate the path is cut at is drawn as a loose leader (G3, 2.8).
+            outline: modelData.cut ? "dashed" : ""
             selected: _items.canvas.hoverStart === modelData.start
             lit: modelData.prev === "" ? _items.canvas.boxLight(modelData.start) !== ""
                                        : _items.canvas.centralLit(modelData.start, modelData.prev)

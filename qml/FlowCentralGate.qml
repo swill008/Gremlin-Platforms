@@ -98,7 +98,9 @@ Item {
     }
 
     // The state ("claimed: VKBsim Gladiator EVO R") and the count are small notes (G10: the
-    // Small Notes size, 11 at the default), each under the line before.
+    // Small Notes size, 11 at the default), each under the line before. The state wraps to the
+    // box's drawn width on up to two rows (L24, 16 S371; the canvas tells the editor its rows as
+    // `central/<id>`, chart_json's `head_rows`), a longer one ending in "…".
     Text {
         id: _state
         objectName: "flowCentralState"
@@ -110,6 +112,8 @@ Item {
         color: _gate._muted ? Style.fgMuted : Style.fgSoft
         font.pixelSize: Sizes.px(_gate.layout, "note", 11)
         renderType: Text.QtRendering
+        wrapMode: Text.Wrap
+        maximumLineCount: 2
         elide: Text.ElideRight
     }
 
@@ -117,7 +121,7 @@ Item {
         objectName: "flowCentralCount"
         visible: !_gate.chip
         x: 10
-        y: _state.y + Math.ceil(Sizes.px(_gate.layout, "note", 14)) + 2
+        y: _state.y + Math.ceil(Sizes.px(_gate.layout, "note", 14)) * Math.max(1, _state.lineCount) + 2
         width: parent.width - 20
         text: _gate.gate ? (_gate.gate.count || "") : ""
         color: Style.fgMuted

@@ -148,18 +148,13 @@ TestCase {
         }
     }
 
-    // 16 S68, S70, S71 (check CP-11): each gate is on a line: one into the Mode gate from the
-    // control's box and one into the Claim gate from the Mode gate. Fails on the old code: no
-    // such line was drawn, a gate sat on a line only where the first box's connection ran under it.
-    function test_each_gate_has_a_line_into_it() {
-        var mode = find("flowGateLeg", find("flowGate:s1/mode"))
-        var claim = find("flowGateLeg", find("flowGate:s1/claim"))
-        verify(mode.visible)
-        verify(claim.visible)
-        compare(rectOf(mode).x, 24 + layout.box.w)
-        compare(rectOf(mode).x + mode.width, 224)
-        compare(rectOf(claim).x, 224 + layout.box.w)
-        compare(rectOf(claim).x + claim.width, 424)
+    // 16 S68 (gates pass, 2.8): a gate draws no leg of its own; the gate leaders join a control
+    // to its gates (tst_flow_gate_leaders.qml). Fails on the old code: each gate drew a
+    // `flowGateLeg` from the control's box or the gate before it.
+    function test_a_gate_draws_no_leg() {
+        verify(find("flowGate:s1/mode") !== null)
+        compare(find("flowGateLeg", find("flowGate:s1/mode")), null)
+        compare(find("flowGateLeg", find("flowGate:s1/claim")), null)
     }
 
     // The first box's connection leaves the last gate, so a box placed off the row is joined to

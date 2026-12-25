@@ -14,6 +14,7 @@ import "flow_world.js" as Wld
 import "flow_frames.js" as Frames // FRAMES hook (pf9/frames)
 import "flow_leaders.js" as Leaders
 import "flow_snap.js" as Snap
+import "flow_hit.js" as Hit
 
 // Copied from the Device Mapping Editor's world view (rig_coords.js,
 // RigPointerArea.qml, RigGrid.qml) by the user's choice, 2026-12-24
@@ -403,6 +404,18 @@ Item {
             return
         var tell = {}
         var any = false
+        // A path's own gates and the central boxes too (L24, 2.5): the rows their line takes at
+        // the drawn width, against chart_json's `gate_rows` / `head_rows` (told only when given).
+        var heads = _headRows()
+        for (var hid in heads) {
+            var hr = heads[hid]
+            var htold = hr.need + "/" + hr.have
+            if (hr.need === hr.have || _toldRows[hid] === htold)
+                continue
+            _toldRows[hid] = htold
+            tell[hid] = hr.need
+            any = true
+        }
         for (var id in nodes) {
             var n = nodes[id]
             if (n.kind !== "box" && n.kind !== "start")
@@ -419,6 +432,75 @@ Item {
         if (any)
             editor.measuredRows(JSON.stringify(tell))
     }
+    // {id: {need, have}} for every own Mode and Claim gate and central box chart_json gives rows
+    // for: the rows its line takes wrapped at its drawn width (flow_values.js lineRows()).
+    function _headRows() {
+        var out = {}
+        var list = chart ? chart.bindings : []
+        for (var j = 0; j < list.length; j++) {
+            var b = list[j]
+            if (!b.gate_rows)
+                continue
+            var kinds = ["mode", "claim"]
+            for (var k = 0; k < 2; k++) {
+                var g = Cull.gateNode(b, kinds[k], layout)
+                if (g)
+                    out[g.id] = { need: Values.lineRows(b.gates[kinds[k]].text, g.w, layout, _measureValue),
+                                  have: b.gate_rows[kinds[k]] || 0 }
+            }
+        }
+        var cs = chart ? (chart.central || []) : []
+        for (var c = 0; c < cs.length; c++) {
+            if (cs[c].head_rows === undefined || cs[c].kind === "pause")
+                continue
+            var cw = cs[c].size && cs[c].size.w > 0 ? cs[c].size.w : layout.box.w
+            out["central/" + cs[c].id] = { need: Values.lineRows(cs[c].state ? cs[c].state.text : "", cw, layout, _measureValue),
+                                           have: cs[c].head_rows }
+        }
+        return out
+    }
+
+    // ---- resize handles (16 S-resize, G2; contract 2.8) ----
+    // The one selected item as drawn, with what a handle drag needs: {id, rect {x, y, w, h},
+    // min (flow_values.js minSize(): its title on one line), origin (a gate's control box's
+    // place)}, or null: none or several selected, or the chip zoom (a chip is not resized).
+    readonly property var resizable: _resizableOf(selection.boxIds, chips, made)
+    function _resizableOf(ids, chipsNow, madeNow) {
+        if (!layout || chipsNow || !ids || ids.length !== 1)
+            return null
+        var id = ids[0]
+        var n = nodes[id]
+        if (n && (n.kind !== "pending" || !!n.binding.free)) {
+            var c = n.kind === "box" ? null : n.binding.control
+            var title = n.kind === "box" ? n.box.name : c ? (c.label || c.control || "") : ""
+            return { id: id, origin: null, min: Values.minSize(title, layout, _measureValue, 0),
+                     rect: { x: n.x, y: n.y, w: Values.widthOf(n, layout),
+                             h: Values.drawnHeight(n, layout, _measureValue, ownOf(n)) } }
+        }
+        var g = Cull.endNode(nodes, id, layout)
+        if (g && g.kind === "gate") {
+            var gt = g.gate === "mode" ? qsTr("Mode: %1").arg(Cull.modeName(chart, g.mode)) : qsTr("Claim")
+            return { id: id, origin: g.binding.place || { x: 0, y: 0 }, min: Values.minSize(gt, layout, _measureValue, 0),
+                     rect: { x: g.x, y: g.y, w: g.w, h: g.h } }
+        }
+        for (var i = 0; i < madeNow.central.length; i++) {
+            var cg = madeNow.central[i]
+            if ("central/" + cg.id === id)
+                return { id: id, origin: null, min: Values.minSize(cg.title || "", layout, _measureValue, cg.rows.length),
+                         rect: { x: cg.x, y: cg.y, w: cg.w, h: cg.h } }
+        }
+        return null
+    }
+
+    // The resize handle under a world point (the selected item's only; first in the hit order,
+    // 2.8): {kind: "handle", handle, id, rect, min, origin, x, y}, or null.
+    function _handleHit(wx, wy) {
+        var r = resizable
+        var h = r ? Hit.handleAt(r.rect, wx, wy, 6 / zoom) : ""
+        return h ? { kind: "handle", handle: h, id: r.id, rect: r.rect, min: r.min, origin: r.origin, x: wx, y: wy }
+                 : null
+    }
+
     // The value part under a world point (wx, wy), or null: {box, key, rect}.
     function valueHit(hit, wx, wy) {
         if (!hit || !hit.node || (hit.kind !== "box" && hit.kind !== "start") || !layout || chips)
@@ -500,7 +582,7 @@ Item {
     // What is under the world point: the leaders' handles and lines over the boxes' hits
     // (flow_leaders.js hitOver(): point, end handle, spine, box, then leader).
     function hitAt(wx, wy) {
-        return Leaders.hitOver(_baseHit(wx, wy), leaderLines, selection, zoom, wx, wy)
+        return _handleHit(wx, wy) || Leaders.hitOver(_baseHit(wx, wy), leaderLines, selection, zoom, wx, wy)
     }
 
     // What lies under the world point with no leader counted: what a dragged end or a drawn line
@@ -538,11 +620,18 @@ Item {
             var at = cand ? { x: wx, y: wy } : _snapLeader(wx, wy, drag.leader || "")
             var s = FlowDrag.overEmpty(FlowDrag.pointer(drag, at.x, at.y), under.kind === "chart")
             if ((cand ? cand.to : "") !== drag.to || (cand && cand.point !== drag.point)) {
-                var a = FlowDrag.checkArgs(drag, cand)
-                var refused = a && editor ? editor.checkConnection(a[0], a[1], a[2]) : ""
+                // The path's order first (a gate leader's ends, no skipping gates: 37 a), then
+                // checkConnection.
+                var refused = FlowDrag.refusalFor(drag, cand, function(f, pt, t) {
+                    return editor ? editor.checkConnection(f, pt, t) : ""
+                })
                 s = FlowDrag.over(s, cand, refused)
             }
             _setDrag = s
+        } else if (drag.kind === "resize") {
+            // The dragged side or corner snaps as a move does (2.8).
+            var rp = _snapLeader(wx, wy, "")
+            _setDrag = FlowDrag.resizeTo(drag, rp.x, rp.y)
         } else if (drag.kind === "spine") {
             var p = _snapLeader(wx, wy, drag.leader)
             _setDrag = FlowDrag.pointer(drag, p.x, p.y)
@@ -959,6 +1048,13 @@ Item {
                 layout: _canvas.layout
                 chips: _canvas.chips
                 window: _canvas.viewRect
+            }
+
+            // The selected item's resize handles (16 S-resize, G2), hidden while it is moved.
+            FlowResizeHandles {
+                rect: _canvas.drag.kind === "move" && _canvas.drag.started ? null : _canvas.resizable ? _canvas.resizable.rect : null
+                dragRect: _canvas.drag.kind === "resize" && _canvas.drag.started ? _canvas.drag.rect : null
+                zoom: _canvas.zoom
             }
 
             // The line a draw drag shows (16 S78, L5), red over a refused target (16 S79).
