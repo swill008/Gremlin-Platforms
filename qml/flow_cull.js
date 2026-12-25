@@ -59,12 +59,14 @@ function pendingId(mode, n) {
 }
 
 // Every drawn box by id: {id, kind: "start" | "pending" | "box", mode, x, y,
-// box?, binding?}, `mode` an index into chart_json's `modes`. A place is a
+// dim, box?, binding?}, `mode` an index into chart_json's `modes`. A place is a
 // point on the world and a move sends it as it is (D-16-WORLD-CANVAS; 13 S125,
 // answer 3a), a box drawn one column right of its place while paused (16 S75)
 // too: Rust takes that column off.
 // A pending control box never moves, unless it is a free control box
 // (`binding.free`, its id).
+// `dim`: the box is faint (View › Show Only a Mode, D-16-MODE-DIM), as chart_json's
+// binding or box says; every made item carries its entry's `dim` so (dimOf()).
 function nodes(chart) {
     var out = {}
     for (var j = 0; j < chart.bindings.length; j++) {
@@ -73,14 +75,21 @@ function nodes(chart) {
         // its own (`free`), which is selected and moved as a box is.
         var id = b.free ? b.free : b.pending ? pendingId(b.mode, j) : b.start
         out[id] = { id: id, kind: b.pending ? "pending" : "start", mode: b.mode,
-                    x: b.place.x, y: b.place.y, binding: b }
+                    x: b.place.x, y: b.place.y, dim: dimOf(b), binding: b }
     }
     for (var k = 0; k < chart.boxes.length; k++) {
         var bx = chart.boxes[k]
         out[bx.id] = { id: bx.id, kind: "box", mode: bx.mode, x: bx.place.x, y: bx.place.y,
-                       box: bx }
+                       dim: dimOf(bx), box: bx }
     }
     return out
+}
+
+// Whether chart_json's entry (a binding, a box, a gate drawn once, a mode's inherited chip,
+// a connection) is faint: Rust's `dim` (chart::build_with, D-16-MODE-DIM), never worked out
+// here. A binding's own gates and the lines into its gates drawn once are its own.
+function dimOf(entry) {
+    return !!(entry && entry.dim)
 }
 
 // The id of each mode's first binding (a start or a pending control box): what
@@ -209,7 +218,7 @@ function gatesOf(b, mode, layout, chips) {
         var ids = items.map(function(kind) { return b.start + "/" + kind })
         return [{ id: ids.length ? ids[0] : "", ids: ids, origin: origin, start: b.start, gate: "folded",
                   mode: mode, text: "", state: b.gates[kinds[0]].state, names: kinds,
-                  x: first.x, y: first.y, w: last.x + w - first.x, legX: boxRight }]
+                  x: first.x, y: first.y, w: last.x + w - first.x, legX: boxRight, dim: dimOf(b) }]
     }
     var out = []
     var legX = boxRight
@@ -219,21 +228,22 @@ function gatesOf(b, mode, layout, chips) {
         // `joinable`: Make a Central Box can join it (chart_json's binding `joinable`, 16 S70).
         out.push({ id: own, ids: own ? [own] : [], origin: origin, start: b.start, gate: kinds[k], mode: mode,
                    text: g.text, state: g.state, x: pl[kinds[k]].x, y: pl[kinds[k]].y, w: w, legX: legX,
-                   joinable: (b.joinable || []).indexOf(kinds[k]) >= 0 })
+                   joinable: (b.joinable || []).indexOf(kinds[k]) >= 0, dim: dimOf(b) })
         legX = pl[kinds[k]].x + w
     }
     return out
 }
 
 // A mode's inherited chip as an item (16 S74; D-16-MOVE-ANY): {id, x, y, w, h,
-// inherited} at its world place, `inherited` chart_json's mode `inherited`
-// ({text, sub, id, place, tag}), or null when the mode has none. Three boxes
+// inherited, dim} at its world place, `inherited` chart_json's mode `inherited`
+// ({text, sub, id, place, tag, dim?}), or null when the mode has none. Three boxes
 // wide.
 function chipOf(mode, layout) {
     var c = mode ? mode.inherited : null
     if (!c || !c.place || !c.id)
         return null
-    return { id: c.id, x: c.place.x, y: c.place.y, w: layout.box.w * 3, h: layout.box.h, inherited: c }
+    return { id: c.id, x: c.place.x, y: c.place.y, w: layout.box.w * 3, h: layout.box.h, inherited: c,
+             dim: dimOf(c) }
 }
 
 // Nothing made: what visible() answers before the view is known.
@@ -268,6 +278,7 @@ function visible(chart, all, rect, layout, chips) {
         var round = ps.length ? _notPassed(central, list[j]) : []
         for (var pi = 0; pi < ps.length; pi++) {
             ps[pi].pts = Central.routeRound(ps[pi].pts, round)
+            ps[pi].dim = dimOf(list[j])
             if (Hit.intersects(rect, _bounds(ps[pi].pts)))
                 made.pieces.push(ps[pi])
         }
@@ -292,7 +303,7 @@ function visible(chart, all, rect, layout, chips) {
         if (from.kind === "start" && !c.loop_back)
             pts = Central.routeRound(pts, _notPassed(central, from.binding))
         if (seen[c.from] || seen[c.to] || Hit.intersects(rect, _bounds(pts)))
-            made.connections.push({ id: c.id, c: c, pts: pts })
+            made.connections.push({ id: c.id, c: c, pts: pts, dim: dimOf(c) })
     }
     return made
 }
@@ -329,8 +340,24 @@ function inside(view, made) {
 // box ("start", "pending" or "box"), a gate, a connection or empty chart, each
 // with the place under the pointer as x, y. `made` is visible()'s answer; the
 // point and line reach are view pixels at `zoom`. An item is hit wherever it
-// was moved to; any other point is empty chart (16 S337).
+// was moved to; any other point is empty chart (16 S337). A faint item (View ›
+// Show Only a Mode, D-16-MODE-DIM: chart_json's `dim`) takes no hit at all, so
+// it can't be clicked, Ctrl+clicked, dragged, connected or dropped on: the
+// point over it is what lies under it, or empty chart.
 function hitAt(made, layout, zoom, wx, wy) {
+    return _hitAt(_normal(made), layout, zoom, wx, wy)
+}
+
+// What of `made` takes hits: every list less its faint items.
+function _normal(made) {
+    function keep(list) {
+        return (list || []).filter(function(e) { return !dimOf(e) })
+    }
+    return { nodes: keep(made.nodes), gates: keep(made.gates), connections: keep(made.connections),
+             chips: keep(made.chips), central: keep(made.central), pieces: keep(made.pieces) }
+}
+
+function _hitAt(made, layout, zoom, wx, wy) {
     var tol = 5 / zoom
     var p = Hit.pointAt(made.nodes, wx, wy, layout, 8 / zoom)
     if (p)

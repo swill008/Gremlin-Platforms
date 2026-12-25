@@ -45,3 +45,14 @@ function clampPlace(place, contentSize, viewSize) {
 function panned(grab, start, now, contentSize, viewSize) {
     return clampPlace(grab - (now - start), contentSize, viewSize)
 }
+
+// View › Show Only a Mode (D-16-MODE-DIM): an item of a mode not chosen is drawn whole at
+// this opacity, faint but readable (its box, words, mode tag, gates, lines and live lights
+// alike; frames, the grid and the rulers never). Which items are faint is Rust's: chart_json
+// marks each with `dim` (chart::build_with); nothing here works it out.
+var DIM_OPACITY = 0.35
+
+// The opacity an item with chart_json's `dim` is drawn at.
+function opacityOf(dim) {
+    return dim ? DIM_OPACITY : 1
+}
