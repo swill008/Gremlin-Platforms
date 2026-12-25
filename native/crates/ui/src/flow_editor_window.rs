@@ -42,6 +42,8 @@ mod tests_central_select;
 #[cfg(test)]
 mod tests_control_values;
 #[cfg(test)]
+mod tests_follow;
+#[cfg(test)]
 mod tests_frames; // FRAMES (pf9/frames)
 #[cfg(test)]
 mod tests_grid;
@@ -79,6 +81,7 @@ pub use setup::{control_label, Filter, SetupState};
 
 use crate::backends::flow_editor::{FlowEditorEnv, FlowRunState, LiveNews, Stamp};
 use crate::backends::flow_insert::{self, FlowInsertWorld};
+use crate::binding_pages::live_follow;
 use crate::device_map::options::FLOW_PANELS;
 use crate::input_listener::significance;
 
@@ -246,9 +249,8 @@ pub struct FlowEditor {
     setup: SetupState,
     library: LibraryState,
     zoom: i32,
-    follow: bool,
     /// View › Show Only a Mode (D-16-MODE-DIM): the chosen mode, "" for All Modes. A view state
-    /// kept beside `follow`: no edit, no Undo step; `refresh` clears a mode the profile lost.
+    /// kept with the window: no edit, no Undo step; `refresh` clears a mode the profile lost.
     mode_focus: String,
     /// View › Fade Highlights (D-16-LIGHTS-PER-CONTROL): on, QML fades each control's lights;
     /// off, they stay until that control's next event.
@@ -293,7 +295,6 @@ impl FlowEditor {
             setup: SetupState::default(),
             library: LibraryState::default(),
             zoom: 100,
-            follow: false,
             mode_focus: String::new(),
             fade: true,
             refusal: String::new(),
@@ -615,8 +616,10 @@ impl FlowEditor {
         }
     }
 
+    /// Options › Switch the Map to the Control You Move (16 S106): the program's option, read
+    /// at each press, so it is never a copy.
     pub fn follow_presses(&self) -> bool {
-        self.follow
+        self.env.follow_switch()
     }
 
     /// What turned dim leaves the selection at once (D-16-MODE-DIM).
@@ -751,9 +754,9 @@ impl FlowEditor {
         String::new()
     }
 
-    /// View › Follow Presses (16 S106).
+    /// Sets Options › Switch the Map to the Control You Move (16 S106), the program's option.
     pub fn set_follow_presses(&mut self, on: bool) -> String {
-        self.follow = on;
+        self.env.set_follow_switch(on);
         String::new()
     }
 
@@ -1336,8 +1339,12 @@ impl FlowEditor {
         }
     }
 
-    /// Press to find (16 S105, S106): with Follow Presses selected the pressed control is
-    /// shown; with it clear it is found when it is shown (or everything is), else named in the
+    /// Press to find (16 S105, S106; 05 S131): a pressed or moved control is found when the
+    /// chart shows it. When the pages may follow a press (Options "Input highlighting" on and
+    /// nothing holds highlighting, so not while the profile runs: `live_follow::may_follow`, the
+    /// Device Bindings page's rule), its **Setup** row is found even when the chart doesn't show
+    /// it, and with Options › Switch the Map to the Control You Move on the chart shows it
+    /// first (`found_json`'s `switched`). A control the chart still doesn't show is named in the
     /// status bar.
     pub fn press_found(&mut self, device: &str, control: &str) -> String {
         let device = normalize_uuid(device);
@@ -1352,37 +1359,47 @@ impl FlowEditor {
         if !joystick || device == gremlin_core::device_class::UUID_LOGICAL_DEVICE {
             return String::new();
         }
-        if self.follow {
-            let shown = self.show_control(&device, control, "");
-            if !shown.is_empty() {
-                return String::new();
-            }
-        }
-        let is_shown = match &self.view {
-            View::Everything => true,
-            View::Control {
-                device: d,
-                control: c,
-            } => *d == device && (c.is_empty() || c == control),
-        };
-        if is_shown {
-            self.pressed = None;
+        let follows = live_follow::may_follow(self.env.follow_state());
+        let switched = follows
+            && !self.shows(&device, control)
+            && self.env.follow_switch()
+            && self.show_control(&device, control, "").is_empty();
+        let shown = self.shows(&device, control);
+        if shown || follows {
             self.setup.selected = format!("{device}/{control}");
-            self.found = Some(lights::found_json(&device, control));
+            let mut found = lights::found_json(&device, control);
+            if switched {
+                found["switched"] = json!(true);
+            }
+            self.found = Some(found);
             self.out.push(Out::Found);
+        }
+        self.pressed = if shown {
+            None
         } else {
             let known = self.known();
-            let words = self.read(|m| {
+            self.read(|m| {
                 let held = setup::held_name(m.document(), &device);
                 let name = setup::device_name(known.facts(), &device, &held);
                 let label = setup::parse_control(control)
                     .map(|(k, id)| setup::control_label(known.facts(), &device, k, id))
                     .unwrap_or_else(|| control.to_owned());
                 format!("Pressed: {name} · {label} (not shown)")
-            });
-            self.pressed = words;
-        }
+            })
+        };
         String::new()
+    }
+
+    /// Whether the chart shows `control` of `device`: everything, that control, or all of
+    /// that device's controls.
+    fn shows(&self, device: &str, control: &str) -> bool {
+        match &self.view {
+            View::Everything => true,
+            View::Control {
+                device: d,
+                control: c,
+            } => d == device && (c.is_empty() || c == control),
+        }
     }
 
     /// The saved places of items drawn at new places together (R4; a gate keeps its place from a

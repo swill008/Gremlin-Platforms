@@ -21,6 +21,7 @@ use gremlin_core::wiring::path_record::PathRecord;
 
 use crate::action_editor_backend::box_values::ValueFacts;
 use crate::action_editor_backend::RustEditorBackend;
+use crate::binding_pages::live_follow::FollowState;
 
 /// The program's side of the Binding Flow Editor (installed by `app/flow_editor_host.rs`).
 /// No env call while `with_profile` runs (the profile's lock is held).
@@ -33,6 +34,15 @@ pub trait FlowEditorEnv: Send + Sync {
     fn facts(&self) -> Option<Arc<dyn UsageFacts + Send + Sync>>;
     /// R8: the profile's run, pause and the mode the gates read.
     fn run_state(&self) -> FlowRunState;
+    /// Whether a moved control may move the editor to it (16 S105, S106; 05 S131): Options
+    /// "Input highlighting" and what holds highlighting (the Run, Calibration, Listen), the
+    /// state the binding pages follow by (`live_follow::may_follow`).
+    fn follow_state(&self) -> FollowState;
+    /// Options › Switch the Map to the Control You Move (`flow-editor-follow-switch`, on by
+    /// default, 16 S106): a moved control that isn't shown is shown.
+    fn follow_switch(&self) -> bool;
+    /// Sets that option.
+    fn set_follow_switch(&self, on: bool);
     /// The Setup tree (16 S62).
     fn setup_source(&self) -> SetupSource;
     /// `options::side_panel_state`.

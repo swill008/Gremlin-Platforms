@@ -310,18 +310,14 @@ TestCase {
         return { x: a.x, y: a.y, w: b.x - a.x, h: b.y - a.y }
     }
 
-    // Every part the live view draws lies inside the chart's scroll area (the
-    // canvas's world, chartWidth by stackHeight, chart units), so the view
-    // scrolls to all of it and nothing is cut at the chart's edge (16 S105,
+    // Every part the live view draws lies inside the chart's reach (the canvas's
+    // chartWidth by stackHeight, chart units, what the pan keeps in view), so the
+    // view pans to all of it and nothing is cut at the chart's edge (16 S105,
     // S109): the live words as painted, a stop's frame, a Pause gate, the found
     // frame and a loop's uprights.
     function insideTheChart(where) {
         var world = find("flowCanvasWorld")
         var area = { x: 0, y: 0, w: win.canvas.chartWidth, h: win.canvas.stackHeight }
-        // The view scrolls as far as the chart and the margin past it (16 S338).
-        compare(find("flowCanvasView").contentWidth, win.canvas._spanW(win.canvas.zoom) * win.canvas.zoom,
-                where + ": the view scrolls as far as the chart")
-        verify(find("flowCanvasView").contentWidth >= area.w * win.canvas.zoom, where + ": the view reaches the chart")
         var frames = ["flowBoxNoteFrame", "flowGatePause", "flowFoundOutline"]
         var seen = 0
         walkAll(win.contentItem, function(item) {
@@ -688,8 +684,8 @@ TestCase {
                 verify(words.x + words.w > JSON.parse(one.json).bounds.w, where + ": the case is the check's: the words "
                        + JSON.stringify(words) + " end inside the chart's last box")
                 insideTheChart(where)
-                // Scrolled to its right end, the view shows the words whole.
-                view.contentX = Math.max(0, view.contentWidth - view.width)
+                // Panned to its right end, the view shows the words whole.
+                win.canvas.panX = Math.min(0, view.width - win.canvas.chartWidth * win.canvas.zoom)
                 wait(20)
                 var v = rectOf(view)
                 var shown = [paintedOf(find("flowBoxNote", find("flowBox:" + one.box))),
@@ -697,7 +693,7 @@ TestCase {
                 for (var i = 0; i < shown.length; i++)
                     verify(shown[i].x + shown[i].w <= v.x + v.w + 0.5, where + ": scrolled to the right end, "
                            + JSON.stringify(shown[i]) + " runs past the view " + JSON.stringify(v))
-                view.contentX = 0
+                win.canvas.panX = 0
                 wait(20)
             })
         }
@@ -810,8 +806,8 @@ TestCase {
             verify(text.contentHeight <= text.height + 0.5
                    && text.mapToItem(chip, 0, 0).y + text.height <= chip.height + 0.5,
                    zooms[i] + "%: words " + text.contentHeight + " high in a chip " + chip.height + " high")
-            verify(chip.x + chip.width <= win.canvas._spanW(win.canvas.zoom) + 0.5,
-                   zooms[i] + "%: the chip runs past the world")
+            verify(chip.x + chip.width <= win.canvas.chartWidth + 0.5,
+                   zooms[i] + "%: the chip runs past the chart's reach")
         }
         win.ed.zoomPercent = 100
         chip = find("flowInheritedChip")

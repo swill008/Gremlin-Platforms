@@ -27,6 +27,7 @@ use crate::action_editor_backend::box_values::ValueFacts;
 use crate::backends::flow_editor::{
     FlowEditorEnv, FlowRunState, LiveNews, LiveSink, SetupControl, SetupDevice, SetupSource, Stamp,
 };
+use crate::binding_pages::live_follow::FollowState;
 
 pub(super) const STICK: &str = "11111111-1111-4111-8111-111111111111";
 
@@ -148,6 +149,12 @@ pub(super) struct Fake {
     clock: VirtualClock,
     /// What the in-place editors read; a test sets the facts it needs.
     pub(super) value_facts: Mutex<ValueFacts>,
+    /// Options "Input highlighting" (on, as the program's default).
+    pub(super) highlighting: AtomicBool,
+    /// Something holds input highlighting (Calibration, Listen).
+    pub(super) held: AtomicBool,
+    /// Options › Switch the Map to the Control You Move (on, as the program's default).
+    pub(super) follow_switch: AtomicBool,
 }
 
 impl Fake {
@@ -194,6 +201,19 @@ impl FlowEditorEnv for Fake {
             paused: self.paused.load(Ordering::SeqCst),
             mode: self.mode.lock().unwrap().clone(),
         }
+    }
+    fn follow_state(&self) -> FollowState {
+        FollowState {
+            input_highlighting: self.highlighting.load(Ordering::SeqCst),
+            suspended: self.held.load(Ordering::SeqCst),
+            runtime_active: self.running.load(Ordering::SeqCst),
+        }
+    }
+    fn follow_switch(&self) -> bool {
+        self.follow_switch.load(Ordering::SeqCst)
+    }
+    fn set_follow_switch(&self, on: bool) {
+        self.follow_switch.store(on, Ordering::SeqCst);
     }
     fn setup_source(&self) -> SetupSource {
         self.source.clone()
@@ -331,6 +351,9 @@ pub(super) fn fake_from(
         paused: AtomicBool::new(false),
         facts,
         clock: VirtualClock::new(UNIX_EPOCH + Duration::from_secs(1_000_000), Duration::ZERO),
+        highlighting: AtomicBool::new(true),
+        held: AtomicBool::new(false),
+        follow_switch: AtomicBool::new(true),
     })
 }
 
@@ -843,48 +866,6 @@ fn the_editors_panel_ids_are_the_flow_panels() {
     assert_eq!(ed.panel_state("setup"), "{}");
     assert_eq!(ed.panel_state("library"), "{}");
     assert_eq!(parsed(&ed.panel_state("shortcuts")), json!({"width": 333}));
-}
-
-/// 16 S105, S106; USER 11 a): a press finds a shown control; with Follow Presses clear a
-/// control not shown is named in the status bar; a key finds nothing.
-#[test]
-fn press_found_sets_found_json() {
-    let env = fake();
-    let mut ed = editor(&env);
-    assert_eq!(ed.press_found(STICK, "button 1"), "");
-    assert_eq!(
-        parsed(&ed.found_json()),
-        json!({"device": STICK, "control": "button 1"})
-    );
-    assert!(ed.take_out().contains(&Out::Found));
-
-    ed.show_control(STICK, "axis 1", "");
-    ed.press_found(STICK, "button 2");
-    assert_eq!(
-        parsed(&ed.status_json())["pressed"],
-        "Pressed: Stick · Button 2 (not shown)"
-    );
-    assert_eq!(
-        parsed(&ed.found_json())["control"],
-        "button 1",
-        "not found again"
-    );
-
-    ed.set_follow_presses(true);
-    ed.press_found(STICK, "button 2");
-    assert_eq!(
-        *ed.view(),
-        View::Control {
-            device: STICK.to_owned(),
-            control: "button 2".to_owned()
-        }
-    );
-    ed.take_out();
-    ed.press_found(gremlin_core::device_class::UUID_KEYBOARD, "key 30");
-    assert!(
-        ed.take_out().is_empty(),
-        "a key is the editor's own shortcut"
-    );
 }
 
 /// R4, 04 S14 (D-16-NO-BANDS, answer 13 a; new test 3): a Plain action dropped on empty canvas

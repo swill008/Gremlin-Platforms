@@ -57,8 +57,6 @@ TestCase {
                 property int zoomPercent: 100
                 property bool running: false
                 property bool paused: false
-                // The box Before you insert is open (the chart takes no insert meanwhile).
-                property bool insertOpen: false
                 // What checkConnection and checkInsert answer.
                 property string refuse: ""
                 property string insertRefuse: ""
@@ -88,6 +86,30 @@ TestCase {
                 anchors.fill: parent
                 editor: _ed
                 act: function(id, args) { return _win.act(id, args) }
+            }
+
+            // A Setup control row's drag, as FlowSetupPanel.qml makes it: in the window
+            // (Drag.Internal), its source carrying the control.
+            property alias setupSource: _setupSource
+            Item {
+                id: _setupSource
+                width: 10
+                height: 10
+                property var setupControl: ({ device: "dev", control: "button 8" })
+                property string flowControl: "dev/button 8"
+                Drag.dragType: Drag.Internal
+                Drag.keys: ["application/x-gremlin-setup-control"]
+                Drag.supportedActions: Qt.CopyAction
+            }
+            // A drag of the library rows' data type, in the window.
+            property alias rowSource: _rowSource
+            Item {
+                id: _rowSource
+                width: 10
+                height: 10
+                Drag.dragType: Drag.Internal
+                Drag.keys: ["application/x-gremlin-library-item"]
+                Drag.supportedActions: Qt.CopyAction
             }
         }
     }
@@ -478,9 +500,8 @@ TestCase {
         verify(view !== null)
         win.canvas.coveredRight = 400
         win.canvas.bringIntoView(["b4"])
-        var right = (1024 + testCase.layout.box.w) * win.canvas.zoom
-        verify(right <= view.contentX + view.width - 400 + 1,
-               "the box ends at " + right + ", the visible part at " + (view.contentX + view.width - 400))
+        var right = (1024 + testCase.layout.box.w) * win.canvas.zoom + win.canvas.panX
+        verify(right <= view.width - 400 + 1, "the box ends at " + right + ", the visible part at " + (view.width - 400))
     }
 
     // 16 S105, covered left: the box is brought to the right of a left panel. Fails on the old
@@ -490,32 +511,21 @@ TestCase {
         win.ed.zoomPercent = 400
         tryVerify(function() { return win.canvas.zoom === 4 })
         win.canvas.coveredLeft = 300
-        view.contentX = 2300
+        win.canvas.panX = -2300
         win.canvas.bringIntoView(["b1"])
-        var left = 624 * 4
-        verify(left >= view.contentX + 300 - 1, "box at " + left + ", visible part from " + (view.contentX + 300))
-        verify(left + 160 * 4 <= view.contentX + view.width + 1)
+        var left = 624 * 4 + win.canvas.panX
+        verify(left >= 300 - 1, "box at " + left + ", visible part from 300")
+        verify(left + 160 * 4 <= view.width + 1)
     }
 
     // A box already wholly in the visible part does not scroll the chart; with no cover the
     // result is today's.
     function test_a_box_wholly_in_view_does_not_scroll() {
-        var view = find("flowCanvasView")
         win.canvas.bringIntoView(["b1"])
-        compare(view.contentX, 0)
+        compare(win.canvas.panX, 0)
         win.canvas.coveredRight = 300
         win.canvas.bringIntoView(["b1"])
-        compare(view.contentX, 0)
-    }
-
-    // A panel over the right edge grows the scroll range by its width, and gives it back.
-    function test_a_right_panel_grows_the_scroll_range_by_its_width() {
-        var view = find("flowCanvasView")
-        var before = view.contentWidth
-        win.canvas.coveredRight = 300
-        compare(view.contentWidth, before + 300)
-        win.canvas.coveredRight = 0
-        compare(view.contentWidth, before)
+        compare(win.canvas.panX, 0)
     }
 
     // Zoom to Selection centres the selection in the part of the view not under a panel.
@@ -525,8 +535,8 @@ TestCase {
         win.act("select.box", { box: "b2" })
         win.canvas.zoomToSelection()
         var seen = view.width - 300
-        var centre = (824 + 80) * win.canvas.zoom
-        compare(Math.round(centre - (view.contentX + seen / 2)), 0)
+        var centre = (824 + 80) * win.canvas.zoom + win.canvas.panX
+        compare(Math.round(centre - seen / 2), 0)
     }
 
     function test_only_boxes_in_view_are_made() {
@@ -545,29 +555,27 @@ TestCase {
     // (16 S103); before, each one made every box again.
     function test_a_small_scroll_or_resize_remakes_nothing() {
         win.ed.chartJson = bigChart()
-        var view = find("flowCanvasView")
         var box = find("flowBox:s2")
         var items = find("flowItems")
         verify(box !== null)
-        view.contentY = 40
+        win.canvas.panY = -40
         verify(find("flowBox:s2") === box)
         win.height = 660
         verify(find("flowItems") === items)
         verify(find("flowBox:s2") === box)
         // Far away, what is made follows.
-        view.contentY = 20000
+        win.canvas.panY = -20000
         verify(find("flowBox:s2") === null)
     }
 
     // A new view (status_json.shown) brings each mode's first binding into view (2.3).
     function test_a_new_view_brings_its_bindings_into_view() {
         win.ed.chartJson = bigChart()
-        var view = find("flowCanvasView")
-        view.contentY = 20000
+        win.canvas.panY = -20000
         verify(find("flowBox:s0") === null)
         win.ed.statusJson = JSON.stringify({ view: "View 100%", shown: "Showing: Stick · Button 1" })
         tryVerify(function() { return find("flowBox:s0") !== null })
-        compare(view.contentY, 0)
+        compare(win.canvas.panY, 0)
     }
 
     // D-16-NO-BANDS (the user, 2026-12-24: "... with no bands"): the chart is one
@@ -658,7 +666,7 @@ TestCase {
     // (also true of the old code, whose lane scroll was undone; kept as a pin).
     function test_places_sent_are_world_places_after_a_pan() {
         win.ed.chartJson = bigChart()
-        find("flowCanvasView").contentY = 800
+        win.canvas.panY = -800
         // x 700 is empty chart beside the boxes' columns.
         verify(win.canvas.dropAt("Map to vJoy", 700, 300))
         var ins = callsOf("flow.insert")
@@ -723,11 +731,48 @@ TestCase {
         verify(ins[0].args.x >= 0 && ins[0].args.y >= 0)
     }
 
-    // Detail 3.10 g: while the box Before you insert is open the chart takes no other insert.
-    function test_no_drop_while_the_before_box_is_open() {
-        win.ed.insertOpen = true
-        verify(!win.canvas.dropAt("builtIn:3", 500, 300))
-        verify(!win.canvas.dropAt("builtIn:3", 104, 68))
+    // ---- a real in-window drag through Qt's drop delivery (G1.1, 16 S202, S204) -------------
+
+    // Moves a drag source to view point (vx, vy) of the chart: its hot spot is its top left.
+    function dragSourceTo(source, vx, vy) {
+        var p = find("flowCanvasView").mapToItem(win.contentItem, vx, vy)
+        source.x = p.x
+        source.y = p.y
+    }
+
+    // A Setup control dragged in over a box, moved on to empty chart and let go there places
+    // its free control box (16 S63, S204), through Qt's own drag delivery. Fails on ff881a065:
+    // the DropArea refused the DragEnter over the box (no way in there, no empty chart), Qt put
+    // it on its ignore list for as long as the drag stayed inside, so neither the move onto
+    // empty chart nor the drop reached it and no control.place ran.
+    function test_a_setup_drag_that_enters_over_a_box_drops_on_empty_chart() {
+        var s = win.setupSource
+        dragSourceTo(s, 700, 60)
+        compare(win.canvas.hitAt(700, 60).kind, "box")
+        s.Drag.active = true
+        dragSourceTo(s, 600, 200)
+        dragSourceTo(s, 500, 300)
+        verify(find("flowSetupDrop").containsDrag, "the drop area still holds the drag")
+        s.Drag.drop()
+        s.Drag.active = false
+        var placed = callsOf("control.place")
+        compare(placed.length, 1)
+        compare(placed[0].args, { device: "dev", control: "button 8", x: 420, y: 272 })
+    }
+
+    // A drag of the library rows' data type that enters over a box is still the chart's when it
+    // moves on to empty chart (the drop is checked point by point). Fails on ff881a065: the
+    // refused DragEnter over the box put the area on Qt's ignore list, so it lost the drag.
+    // (An in-window drag carries no data offscreen, so the row's insert itself is driven by
+    // the cases above; a system drag can't be driven offscreen.)
+    function test_a_library_drag_that_enters_over_a_box_stays_the_charts() {
+        var s = win.rowSource
+        dragSourceTo(s, 700, 60)
+        s.Drag.active = true
+        verify(find("flowLibraryDrop").containsDrag, "taken where it entered, over a box")
+        dragSourceTo(s, 500, 300)
+        verify(find("flowLibraryDrop").containsDrag, "still the chart's over empty chart")
+        s.Drag.active = false
         compare(callsOf("flow.insert").length, 0)
     }
 
@@ -913,7 +958,7 @@ TestCase {
     function test_found_outlines_the_control_with_no_words() {
         win.ed.foundJson = JSON.stringify({ device: "dev", control: "button 3" })
         win.ed.found()
-        verify(find("flowBox:s1").found)
+        tryVerify(function() { return find("flowBox:s1").found })
         var path = find("flowFoundPath:s1", find("flowItems"))
         verify(path !== null)
         verify(find("flowFoundOutline", path).visible)
@@ -1049,32 +1094,35 @@ TestCase {
         win.canvas._wheel({ modifiers: mods, angleDelta: { x: dx, y: dy }, x: 300, y: 200 })
     }
 
+    // Where the view's top left edge is on the world, times the zoom (the old scroll's place).
+    function scrollX() { return -win.canvas.panX }
+    function scrollY() { return -win.canvas.panY }
+
     // D-16-WHEEL-ZOOM: the plain wheel zooms at the pointer, Ctrl+wheel scrolls
     // up and down, Shift+wheel and a sideways touchpad event scroll across. On
     // the old code the plain wheel scrolled and Ctrl+wheel zoomed.
     function test_the_plain_wheel_zooms_ctrl_scrolls_shift_scrolls_across() {
-        var view = find("flowCanvasView")
         wheel(Qt.NoModifier, 0, 120)
         compare(callsOf("zoom").length, 1)
         verify(win.ed.zoomPercent > 100)
         win.ed.zoomPercent = 200
         wait(50)
         var zooms = callsOf("zoom").length
-        var x0 = view.contentX
-        var y0 = view.contentY
+        var x0 = scrollX()
+        var y0 = scrollY()
         wheel(Qt.ControlModifier, 0, -120)
         compare(callsOf("zoom").length, zooms)
-        verify(view.contentY > y0, "Ctrl+wheel scrolls down: " + view.contentY + " " + view.contentHeight + " " + view.height)
-        compare(view.contentX, x0)
-        var y1 = view.contentY
+        verify(scrollY() > y0, "Ctrl+wheel scrolls down: " + scrollY())
+        compare(scrollX(), x0)
+        var y1 = scrollY()
         wheel(Qt.ShiftModifier, 0, -120)
         compare(callsOf("zoom").length, zooms)
-        verify(view.contentX > x0, "Shift+wheel scrolls across")
-        compare(view.contentY, y1)
-        var x1 = view.contentX
+        verify(scrollX() > x0, "Shift+wheel scrolls across")
+        compare(scrollY(), y1)
+        var x1 = scrollX()
         wheel(Qt.NoModifier, -120, 0)
         compare(callsOf("zoom").length, zooms)
-        verify(view.contentX > x1, "a sideways event scrolls across")
+        verify(scrollX() > x1, "a sideways event scrolls across")
     }
 
     // D-16-NO-EMPTY-MENU: a menu with no rows never opens (the Insert row is
@@ -1148,17 +1196,17 @@ TestCase {
     // A drag of the middle button anywhere pans the view with a closed hand and
     // selects nothing. On the old code there was no pan area and no middle drag.
     function test_a_middle_drag_pans_with_a_closed_hand_and_selects_nothing() {
-        var view = zoomed200()
+        zoomed200()
         var pan = find("flowCanvasPan")
         verify(pan !== null, "the canvas has a pan area")
-        view.contentX = 300
-        view.contentY = 200
+        win.canvas.panX = -300
+        win.canvas.panY = -200
         mousePress(pan, 400, 300, Qt.MiddleButton)
         compare(pan.cursorShape, Qt.ClosedHandCursor)
         mouseMove(pan, 350, 280, 0, Qt.MiddleButton)
         mouseMove(pan, 300, 250, 0, Qt.MiddleButton)
-        compare(view.contentX, 400)
-        compare(view.contentY, 250)
+        compare(win.canvas.panX, -400)
+        compare(win.canvas.panY, -250)
         mouseRelease(pan, 300, 250, Qt.MiddleButton)
         compare(pan.cursorShape, Qt.ArrowCursor)
         compare(win.calls.length, 0)
@@ -1168,12 +1216,12 @@ TestCase {
     // Space a left-drag does not pan (it is a band). On the old code Space did
     // nothing and a left-drag on empty chart only drew a band.
     function test_space_and_a_left_drag_pans_with_an_open_hand() {
-        var view = zoomed200()
+        zoomed200()
         var pan = find("flowCanvasPan")
         verify(pan !== null, "the canvas has a pan area")
         win.canvas.forceActiveFocus()
-        view.contentX = 300
-        view.contentY = 200
+        win.canvas.panX = -300
+        win.canvas.panY = -200
         compare(win.canvas.spaceHeld, false)
         compare(pan.cursorShape, Qt.ArrowCursor)
         keyPress(Qt.Key_Space)
@@ -1183,8 +1231,8 @@ TestCase {
         compare(pan.cursorShape, Qt.ClosedHandCursor)
         mouseMove(pan, 330, 260, 0, Qt.LeftButton)
         mouseMove(pan, 300, 250, 0, Qt.LeftButton)
-        compare(view.contentX, 400)
-        compare(view.contentY, 250)
+        compare(win.canvas.panX, -400)
+        compare(win.canvas.panY, -250)
         mouseRelease(pan, 300, 250, Qt.LeftButton)
         keyRelease(Qt.Key_Space)
         compare(win.canvas.spaceHeld, false)
@@ -1192,27 +1240,24 @@ TestCase {
         compare(win.calls.length, 0)
         // Space let go: a left-drag on empty chart is a band again, no pan.
         var m = mouse()
-        mousePress(m, 1500, 900)
-        mouseMove(m, 1400, 850, 0, Qt.LeftButton)
-        mouseRelease(m, 1400, 850)
-        compare(view.contentX, 400)
+        mousePress(m, 1000, 500)
+        mouseMove(m, 900, 450, 0, Qt.LeftButton)
+        mouseRelease(m, 900, 450)
+        compare(win.canvas.panX, -400)
         compare(callsOf("select.area").length, 1)
     }
 
-    // The canvas reaches past the outermost item by a margin: at 200% the last
-    // box ends at 1184 and the world goes on 120 units past it across and 112
-    // below the chart's foot. On the old code the scroll range ended at the
-    // chart (2416 x 1040).
-    function test_the_scroll_range_reaches_past_the_outermost_item_by_a_margin() {
+    // The view pans past the outermost item (16 S338): at 200% the chart's bottom right corner
+    // (1200 x 520 units) can sit in the view's middle, the empty room right of and below it in
+    // view, and every part of that room takes clicks: a band starts there. Fails on ff881a065:
+    // the canvas had no pan; its scroll stopped a margin past the chart.
+    function test_the_view_pans_past_the_outermost_item_and_its_room_takes_clicks() {
         var view = zoomed200()
-        verify(view.contentWidth >= (1184 + 120) * 2, "across: " + view.contentWidth)
-        verify(view.contentHeight >= (520 + 112) * 2, "down: " + view.contentHeight)
-        // Every part of that room takes clicks: a band starts in the margin.
-        view.contentX = view.contentWidth - view.width
-        view.contentY = view.contentHeight - view.height
+        win.canvas.panX = view.width / 2 - 1200 * 2
+        win.canvas.panY = view.height / 2 - 520 * 2
         var m = mouse()
-        var x = view.contentWidth - 30
-        var y = view.contentHeight - 30
+        var x = view.width - 30
+        var y = view.height - 30
         mousePress(m, x, y)
         mouseMove(m, x - 200, y - 100, 0, Qt.LeftButton)
         mouseRelease(m, x - 200, y - 100)
@@ -1220,17 +1265,18 @@ TestCase {
         compare(areas.length, 1)
         compare(areas[0].args.width, 100)
         compare(areas[0].args.height, 50)
-        compare(areas[0].args.x, (x - 200) / 2)
+        compare(areas[0].args.x, Math.round((x - 200 - win.canvas.panX) / 2))
+        verify(areas[0].args.x > 1200, "the band is right of the chart: " + areas[0].args.x)
     }
 
-    // A right-click in the margin, past every item, opens the
-    // chart's menu (a pin: the old canvas took right-clicks over its whole view too).
+    // A right-click in the room past every item opens the chart's menu (a pin: the old canvas
+    // took right-clicks over its whole view too).
     function test_a_right_click_in_the_margin_opens_the_chart_menu() {
         var view = zoomed200()
         win.ed.kinds = JSON.stringify({ quick: [{ tag: "tempo", name: "Tempo" }], groups: [] })
-        view.contentX = view.contentWidth - view.width
-        view.contentY = view.contentHeight - view.height
-        mouseClick(mouse(), view.contentWidth - 30, view.contentHeight - 30, Qt.RightButton)
+        win.canvas.panX = view.width / 2 - 1200 * 2
+        win.canvas.panY = view.height / 2 - 520 * 2
+        mouseClick(mouse(), view.width - 30, view.height - 30, Qt.RightButton)
         tryVerify(function() { return win.canvas.menu.opened })
         compare(win.canvas.menu.context.kind, "chart")
         win.canvas.menu.close()
@@ -1241,10 +1287,121 @@ TestCase {
     // scrolled and the canvas stayed.
     function test_ctrl_wheel_scrolls_the_canvas_over_a_tall_column_of_items() {
         win.ed.chartJson = bigChart()
-        var view = find("flowCanvasView")
-        var y0 = view.contentY
+        var y0 = scrollY()
         wheel(Qt.ControlModifier, 0, -120)
-        verify(view.contentY > y0, "the canvas scrolled: " + view.contentY)
+        verify(scrollY() > y0, "the canvas scrolled: " + scrollY())
+    }
+
+    // ---- zoom at the pointer and a free pan (G2, question 65 a; 16 S338) -----------------------
+
+    // A plain wheel event at view point (vx, vy): `dy` as a notch's angle, or as a touchpad's
+    // pixels when `pixels` is set.
+    function wheelAt(dy, vx, vy, pixels) {
+        win.canvas._wheel({ modifiers: Qt.NoModifier, angleDelta: { x: 0, y: dy },
+                            pixelDelta: { x: 0, y: pixels ? dy : 0 }, x: vx, y: vy })
+    }
+
+    // The user (question 65 a): "It needs to follow the mouse and not be grabbed and centered
+    // while zooming." A notch keeps the world point under the pointer there, with the chart's
+    // top left well inside the view, all the way out past Zoom to Fit to 10%. Fails on
+    // ff881a065: the view could not go left of or above the chart's start (flow_zoom.js
+    // around's Math.max(0) and the Flickable's own clamp), so each notch out pulled the chart to
+    // the view's top left and the point left the pointer; and there was no pan to set.
+    function test_the_wheel_keeps_the_point_under_the_pointer_past_the_charts_top_left() {
+        win.canvas.panX = 300
+        win.canvas.panY = 200
+        // World (10, 10): just inside the chart's top left corner.
+        var vx = 310
+        var vy = 210
+        for (var i = 0; i < 20; i++) {
+            wheelAt(-120, vx, vy)
+            var w = win.canvas._toWorld(vx, vy)
+            fuzzyCompare(w.x, 10, 0.01)
+            fuzzyCompare(w.y, 10, 0.01)
+        }
+        compare(win.ed.zoomPercent, 10)
+        verify(win.canvas.panX > 300 && win.canvas.panY > 200, "the chart was not pulled to the top left: "
+               + win.canvas.panX + ", " + win.canvas.panY)
+    }
+
+    // The same near the chart's bottom right corner, in and out. Fails on ff881a065: no pan.
+    function test_the_wheel_keeps_the_point_under_the_pointer_near_the_bottom_right_edge() {
+        // The chart's bottom right corner (1200, 520) at view point (900, 500).
+        win.canvas.panX = 900 - 1200
+        win.canvas.panY = 500 - 520
+        var vx = 890
+        var vy = 490
+        var steps = [120, 120, 120, -120, -120, -120, -120, -120, -120, -120]
+        for (var i = 0; i < steps.length; i++) {
+            wheelAt(steps[i], vx, vy)
+            var w = win.canvas._toWorld(vx, vy)
+            fuzzyCompare(w.x, 1190, 0.01)
+            fuzzyCompare(w.y, 510, 0.01)
+        }
+        verify(win.ed.zoomPercent < 100)
+    }
+
+    // The wheel zooms by the Device Mapping Editor's smooth factor, 1.0012^delta
+    // (RigPointerArea.qml): a notch of 120 from 100% gives 115%, and a touchpad's small steps add
+    // up instead of being lost to the whole percents. Fails on ff881a065: every event was a fixed
+    // x1.25 step (125%), however small, so ten small steps went to 400%.
+    function test_the_wheel_zooms_by_a_smooth_factor_and_small_steps_add_up() {
+        wheelAt(120, 300, 200)
+        compare(win.ed.zoomPercent, 115)
+        win.ed.zoomPercent = 100
+        for (var i = 0; i < 10; i++)
+            wheelAt(2, 300, 200, true)
+        compare(win.ed.zoomPercent, 102)
+        // Keys and the menu keep their steps (x1.25).
+        win.canvas.zoomStep(1)
+        compare(win.ed.zoomPercent, 128)
+    }
+
+    // A pan past the chart's edge is kept where it is let go while a fifth of the view still
+    // shows the chart, and comes back only as far as that fifth (the Device Mapping Editor's
+    // clampPan); while the drag goes the chart follows the pointer exactly. Fails on ff881a065:
+    // there was no pan; the scroll was held inside the chart and its margin, so the chart's right
+    // edge could never come left of the view's right part.
+    function test_a_pan_past_the_edge_is_kept_until_only_a_fifth_of_the_view_shows_the_chart() {
+        var view = find("flowCanvasView")
+        var pan = find("flowCanvasPan")
+        var right = win.canvas.chartWidth
+        var fifth = view.width / 5
+        // Dragged left until the chart's right edge is at 30% of the view: kept.
+        var dx = view.width * 0.3 - right
+        mousePress(pan, 1100, 300, Qt.MiddleButton)
+        mouseMove(pan, 1100 + dx / 2, 300, 0, Qt.MiddleButton)
+        mouseMove(pan, 1100 + dx, 300, 0, Qt.MiddleButton)
+        mouseRelease(pan, 1100 + dx, 300, Qt.MiddleButton)
+        fuzzyCompare(win.canvas.panX, dx, 0.5)
+        fuzzyCompare(right + win.canvas.panX, view.width * 0.3, 0.5)
+        // Dragged on until only 5% shows: followed while it drags, back to a fifth when let go.
+        var by = -view.width * 0.25
+        mousePress(pan, 1000, 300, Qt.MiddleButton)
+        mouseMove(pan, 1000 + by, 300, 0, Qt.MiddleButton)
+        fuzzyCompare(win.canvas.panX, dx + by, 0.5)
+        mouseRelease(pan, 1000 + by, 300, Qt.MiddleButton)
+        fuzzyCompare(right + win.canvas.panX, fifth, 0.5)
+        // Down, the chart's top at 70% of the view: kept.
+        var dy = view.height * 0.7
+        mousePress(pan, 600, 100, Qt.MiddleButton)
+        mouseMove(pan, 600, 100 + dy, 0, Qt.MiddleButton)
+        mouseRelease(pan, 600, 100 + dy, Qt.MiddleButton)
+        fuzzyCompare(win.canvas.panY, dy, 0.5)
+        compare(win.calls.length, 0)
+    }
+
+    // A zoom keeps a fifth of the view on the chart: zoomed in at a point far left of the chart,
+    // the chart is pushed off to the right only until its left edge is a fifth from the view's
+    // right edge, and its world point under the pointer goes as far as that lets it. Fails on
+    // ff881a065: no pan.
+    function test_a_zoom_far_from_the_chart_keeps_a_fifth_of_the_view_on_it() {
+        var view = find("flowCanvasView")
+        // The chart's left edge (world 0) a fifth from the view's right edge: the most allowed.
+        win.canvas.panX = view.width * 0.8
+        wheelAt(120, 10, 300)
+        compare(win.ed.zoomPercent, 115)
+        fuzzyCompare(win.canvas.panX, view.width * 0.8, 0.5)
     }
 
     // 16 S21 (FIX-LIST 67): a right-click on a connection's line, or within the line's reach,

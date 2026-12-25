@@ -250,7 +250,7 @@ function list(w) {
               return r
           }),
         // View › Show Only a Mode (D-16-MODE-DIM): the other modes' items faint, nothing hidden and
-        // nothing in the profile changed; kept with the view like Follow Presses. Show Everything
+        // nothing in the profile changed; kept with the view like Fade Highlights. Show Everything
         // leaves it as it is. A mode the profile lacks is Rust's not_found.
         a("show.mode", "Show Only a Mode",
           function(args) {
@@ -287,12 +287,12 @@ function list(w) {
           },
           { args: [ arg("filter", "choice", false, "All, the bound controls, or the controls with no binding.", ["all", "bound", "notBound"]),
                     arg("find", "string", false, "The text in Find a control….") ] }),
+        // The program option Switch the Map to the Control You Move (16 S106): the program
+        // keeps it, not the window's view.
         a("followPresses", "Follow Presses",
           function(args) {
               var on = args.on !== undefined ? !!args.on : !w.editor.followPresses
-              var r = answer(w.editor.setFollowPresses(on))
-              w.keepView()
-              return r
+              return answer(w.editor.setFollowPresses(on))
           },
           { args: [ onArg ], checked: function() { return w.editor.followPresses } }),
         a("fadeHighlights", "Fade Highlights",

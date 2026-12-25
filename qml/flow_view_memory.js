@@ -5,11 +5,12 @@
 
 // What the Binding Flow Editor keeps of its view for the next time it opens (16 S55, S141;
 // WindowPlacement's tool row `binding-flow-editor`, WindowBindingFlowEditor.qml keepView()
-// and _restoreView()): the Setup filter, Follow Presses, Fade Highlights, View › Show Only a
-// Mode (D-16-MODE-DIM: kept for the program like Follow Presses), the grid rows the window
-// holds (View › Grid › Show Grid and Size, Snap to Grid, Snap to Entities and Show Guides,
-// D-16-NO-BANDS, 16 S59: program-wide) and the control shown. Pure: the FlowEditor, the window
-// (`grid`) and the kept object come in as arguments; nothing here is in the profile.
+// and _restoreView()): the Setup filter, Fade Highlights, View › Show Only a Mode
+// (D-16-MODE-DIM: kept for the program), the grid rows the window holds (View › Grid › Show
+// Grid and Size, Snap to Grid, Snap to Entities and Show Guides, D-16-NO-BANDS, 16 S59:
+// program-wide) and the control shown. Switching the map to a moved control is a program
+// option (16 S106), kept by the program, not here. Pure: the FlowEditor, the window (`grid`)
+// and the kept object come in as arguments; nothing here is in the profile.
 
 function _parse(text) {
     try {
@@ -19,14 +20,13 @@ function _parse(text) {
     }
 }
 
-// The view to keep now: {filter, followPresses, fadeHighlights, modeFocus, shown}, `shown`
+// The view to keep now: {filter, fadeHighlights, modeFocus, shown}, `shown`
 // the control shown ({device, control, mode}) or null; `modeFocus` "" for All Modes. With
 // `grid` (the window) also its gridOn, gridSize, snapOn, snapEntOn and guidesOn.
 function kept(editor, shown, grid) {
     var setup = _parse(editor.setupJson) || {}
     var out = {
         filter: String(setup.filter || "all"),
-        followPresses: !!editor.followPresses,
         fadeHighlights: !!editor.fadeHighlights,
         modeFocus: String(editor.modeFocus || ""),
         shown: shown
@@ -48,8 +48,6 @@ function restore(editor, kept, grid) {
     var k = kept || {}
     if (k.filter && k.filter !== "all")
         editor.setupFilter(String(k.filter), "")
-    if (k.followPresses)
-        editor.setFollowPresses(true)
     // On by default (D-16-LIGHTS-PER-CONTROL): only a kept "off" changes it.
     if (k.fadeHighlights === false)
         editor.setFadeHighlights(false)

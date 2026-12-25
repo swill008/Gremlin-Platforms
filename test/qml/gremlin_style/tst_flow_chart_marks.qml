@@ -127,7 +127,7 @@ TestCase {
     // An item's rectangle in chart units (zoom 100%): measured in the chart's own view, not the
     // window, whose left ruler moves everything 26 to the right.
     function rectOf(item) {
-        var p = item.mapToItem(find("flowCanvasView").contentItem, 0, 0)
+        var p = item.mapToItem(find("flowCanvasWorld"), 0, 0)
         return { x: p.x, y: p.y, w: item.width, h: item.height }
     }
 

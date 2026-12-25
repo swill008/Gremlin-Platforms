@@ -296,14 +296,21 @@ pub(crate) fn follow_source(
     suspended: Arc<dyn Fn() -> bool + Send + Sync>,
     running: Arc<dyn Fn() -> bool + Send + Sync>,
 ) -> FollowSource {
-    Arc::new(move || FollowState {
+    Arc::new(move || follow_state(&config, suspended(), running()))
+}
+
+/// The state the pages follow by, read now: Options "Input highlighting" from `config`, and
+/// whether highlighting is held (`suspended`) and a Run is on (`running`). The pages and the
+/// Binding Flow Editor read it here (05 S131, 16 S106).
+pub(crate) fn follow_state(config: &Config, suspended: bool, running: bool) -> FollowState {
+    FollowState {
         input_highlighting: matches!(
             config.value("ui", "general", "input-highlighting"),
             Ok(ConfigValue::Bool(true))
         ),
-        suspended: suspended(),
-        runtime_active: running(),
-    })
+        suspended,
+        runtime_active: running,
+    }
 }
 
 // ---- Logical Device ----------------------------------------------------------------------

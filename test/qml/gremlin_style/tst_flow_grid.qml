@@ -52,7 +52,6 @@ TestCase {
                 property int zoomPercent: 100
                 property bool running: false
                 property bool paused: false
-                property bool insertOpen: false
                 signal found()
                 function checkConnection(from, point, to) { return "" }
                 function checkInsert(name, onto) { return "" }
@@ -285,16 +284,17 @@ TestCase {
 
     // ---- left of and above the origin (16 S104, S339; GRID-ORIGIN) ------------------------------
 
-    // chart() with its bounds' top left at (-400, -300) (an item moved there), the view scrolled
+    // chart() with its bounds' top left at (-400, -300) (an item moved there), the view panned
     // to that top left: the view's (0, 0) is world (-400, -300).
     function leftChart(guides) {
         var c = JSON.parse(chart(guides))
         c.bounds = { x: -400, y: -300, w: 1600, h: 700 }
         win.ed.chartJson = JSON.stringify(c)
-        win.canvas._scrollTo(0, 0)
+        win.canvas.panX = 400
+        win.canvas.panY = 300
         wait(50)
-        compare(find("flowCanvasView").contentX, 0)
-        compare(find("flowCanvasView").contentY, 0)
+        compare(win.canvas._toWorld(0, 0).x, -400)
+        compare(win.canvas._toWorld(0, 0).y, -300)
     }
 
     // A guide dragged out of a ruler is added at the world place it is let go at. Fails on
@@ -348,13 +348,14 @@ TestCase {
         verify(Qt.colorEqual(img.pixel(13, 118), accent), "its mark on the left ruler: " + img.pixel(13, 118))
     }
 
-    // The one world <-> view mapping the rulers and guides read (flow_world.js). Fails on
-    // 922f6a6d0: it had no view places.
+    // The one world <-> view mapping the rulers and guides read (flow_world.js): a view place is
+    // the world place times the zoom plus the pan. Fails on 922f6a6d0: it had no view places;
+    // on ff881a065 it took the content's start and a scroll.
     function test_world_and_view_places_map_back_with_the_content_start() {
-        compare(Wld.toView(-100, -400, 1, 0), 300)
-        compare(Wld.toView(-100, -400, 2, 50), 550)
-        compare(Wld.fromView(550, -400, 2, 50), -100)
-        compare(Wld.fromView(Wld.toView(37, 0, 1.25, 20), 0, 1.25, 20), 37)
+        compare(Wld.toView(-100, 1, 400), 300)
+        compare(Wld.toView(-100, 2, 750), 550)
+        compare(Wld.fromView(550, 2, 750), -100)
+        compare(Wld.fromView(Wld.toView(37, 1.25, -20), 1.25, -20), 37)
     }
 
     function test_the_grid_is_drawn_only_while_show_grid_is_on() {

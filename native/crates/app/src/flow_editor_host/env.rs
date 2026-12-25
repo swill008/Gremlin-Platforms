@@ -13,7 +13,7 @@
 use std::sync::{Arc, Weak};
 
 use gremlin_core::action_library::{ActionLibrary, FlowOscTarget, OscInputRow};
-use gremlin_core::config::Config;
+use gremlin_core::config::{Config, Value as ConfigValue};
 use gremlin_core::device_class::UUID_LOGICAL_DEVICE;
 use gremlin_core::event::InputType;
 use gremlin_core::health::{self, used_twice};
@@ -29,6 +29,7 @@ use gremlin_ui::action_editor_backend::box_values::{self, ValueFacts};
 use gremlin_ui::backends::flow_editor::{
     FlowEditorEnv, FlowRunState, LiveSink, SetupControl, SetupDevice, SetupOutput, SetupSource,
 };
+use gremlin_ui::binding_pages::live_follow::FollowState;
 use gremlin_ui::device_map::options;
 use gremlin_ui::flow_editor_window::{control_label, Known};
 use serde_json::{Map, Value};
@@ -214,6 +215,30 @@ impl FlowEditorEnv for ProgramFlowEnv {
         }
     }
 
+    /// The pages' one reading (`layout_pages::follow_state`) over the program's highlighting
+    /// holds (Calibration, Listen, the Run) and its Run.
+    fn follow_state(&self) -> FollowState {
+        let held = crate::listener_host::program_holds().is_some_and(|holds| holds.suspended());
+        let running = self.engine().is_some_and(|e| e.run_active());
+        crate::layout_pages::follow_state(&self.config, held, running)
+    }
+
+    fn follow_switch(&self) -> bool {
+        registered(FOLLOW_SWITCH)
+            .and_then(|(section, group)| self.config.value(section, group, FOLLOW_SWITCH).ok())
+            .is_none_or(|value| matches!(value, ConfigValue::Bool(true)))
+    }
+
+    fn set_follow_switch(&self, on: bool) {
+        let Some((section, group)) = registered(FOLLOW_SWITCH) else {
+            ::log::warn!(target: "system", "Binding Flow Editor: {FOLLOW_SWITCH} is not registered");
+            return;
+        };
+        if let Err(e) = self.config.set(section, group, FOLLOW_SWITCH, ConfigValue::Bool(on)) {
+            ::log::warn!(target: "system", "Binding Flow Editor: {FOLLOW_SWITCH} not kept: {e}");
+        }
+    }
+
     fn setup_source(&self) -> SetupSource {
         let facts = self.facts();
         let logical = facts
@@ -373,6 +398,19 @@ fn owners_facts() -> (Option<Vec<Doc>>, Vec<LogicalRow>) {
 
 /// The vJoy driver's most devices (vJoy 2.x: 1 to 16).
 const VJOY_DEVICES: u32 = 16;
+
+/// Options › Switch the Map to the Control You Move (16 S106): the option's name in the
+/// program's registry; on when it can't be read.
+const FOLLOW_SWITCH: &str = "flow-editor-follow-switch";
+
+/// The section and group the program's registry (`settings_registry`) keeps the setting
+/// `name` in.
+fn registered(name: &str) -> Option<(&'static str, &'static str)> {
+    gremlin_core::settings_registry::SPECS
+        .iter()
+        .find(|spec| spec.name == name)
+        .map(|spec| (spec.section, spec.group))
+}
 
 #[cfg(test)]
 mod tests;

@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 import QtQuick
-import QtQuick.Controls
 import Gremlin.Style
 import "flow_cull.js" as Cull
 import "flow_select.js" as Select
@@ -75,37 +74,25 @@ Item {
     }
     // The world's bottom edge, chart units (chart_json's `bounds`: every item).
     readonly property real stackHeight: Cull.boundsBottom(chart)
-    // Where the content starts on the world: the bounds' top left, so an item left
-    // of or above the origin is inside the content (16 S104; flow_world.js origin()).
-    // Every world <-> content place goes through flow_world.js toWorld / toContent.
-    readonly property real originX: Wld.origin(chart.bounds).x
-    readonly property real originY: Wld.origin(chart.bounds).y
-    // The origin the view was last placed for (assigned, never bound): when it
-    // moves the view moves with it, so it keeps showing the same part of the world.
-    property real _originWasX: 0
-    property real _originWasY: 0
-    onOriginXChanged: {
-        var was = _originWasX
-        _originWasX = originX
-        if (_ready)
-            _view.contentX = _clampAcross(_view.contentX + (was - originX) * zoom)
-    }
-    onOriginYChanged: {
-        var was = _originWasY
-        _originWasY = originY
-        if (_ready)
-            _view.contentY = Wld.clampPlace(_view.contentY + (was - originY) * zoom, _spanH(zoom) * zoom, _view.height)
-    }
-    // How far the chart scrolls across: as far as anything drawn reaches
-    // (flow_cull.js chartRight(): the boxes, the live words, a found frame, a
-    // loop's moved uprights), so nothing is cut at its right edge
-    // (16 S105, S109), and at least the view.
-    readonly property real chartWidth: _widthAt(zoom)
-    // The area that takes clicks, in the view's pixels: the whole view, and as far as the chart
-    // scrolls (16 S338). The chart's mouse area and Insert › Frame's drawing (16 S341) cover it;
-    // the world itself ends at the lowest item (stackHeight), so it is no measure of that.
-    readonly property real clickWidth: Math.max(_view.width, _view.contentWidth)
-    readonly property real clickHeight: Math.max(_view.height, _view.contentHeight)
+    // How far the chart reaches across, chart units: as far as anything drawn reaches
+    // (flow_cull.js chartRight(): the boxes, the live words, a found frame, a loop's moved
+    // uprights), so the view can be panned to all of it (16 S105, S109).
+    readonly property real chartWidth: Math.max(Cull.boundsRight(chart), _setReach)
+    // The view on the world, copied from the Device Mapping Editor (VkbRigFace.qml panX, panY;
+    // 16 S338): the world's (0, 0) is drawn at the view's pixel (panX, panY), and a world point w
+    // at w * zoom + pan (flow_world.js toView, fromView). Assigned, never bound. The view is not
+    // held inside the chart: it may be panned and zoomed past every edge until only a fifth of
+    // it still shows the chart (_clampPan).
+    property real panX: 0
+    property real panY: 0
+    onPanXChanged: _recull(false)
+    onPanYChanged: _recull(false)
+    // The wheel's smooth zoom (the Device Mapping Editor's wheelBase at its default speed,
+    // VkbRigFace.qml): a notch of 120 zooms by 1.0012^120, about x1.15.
+    readonly property real wheelBase: 1.0012
+    // The zoom the wheel asked for last, before it was rounded to a whole percent (assigned,
+    // never bound): small touchpad steps add up instead of being lost to the rounding.
+    property real _wheelWant: 0
 
     // State the gestures assign is kept in plain properties that are never
     // bound (`_set*`; a binding there would be overwritten by the first
@@ -118,9 +105,8 @@ Item {
     readonly property var made: _madeFor ? Cull.visible(chart, nodes, _madeFor, layout, chips) : Cull.nothingMade()
     readonly property var drag: _setDrag || FlowDrag.idle()
     // The view in chart units of the world: what a Shape is clipped to
-    // (flow_cull.js meets()).
-    readonly property var viewRect: ({ x: Wld.toWorld(_view.contentX, originX, zoom),
-                                       y: Wld.toWorld(_view.contentY, originY, zoom),
+    // (flow_cull.js meets()), the grid's window and Insert › Frame's drawing area.
+    readonly property var viewRect: ({ x: Wld.fromView(0, zoom, panX), y: Wld.fromView(0, zoom, panY),
                                        w: _view.width / zoom, h: _view.height / zoom })
     // Space is held: a left-drag pans (16 S338); the Keys handler below.
     property bool spaceHeld: false
@@ -129,7 +115,7 @@ Item {
     // The window sets them from its panels; a pinned panel narrows the chart itself.
     property real coveredLeft: 0
     property real coveredRight: 0
-    // A panel that closes gives its room back: the scroll comes back inside the chart.
+    // A panel that opens or closes moves the part of the view that counts (_clampPan).
     onCoveredRightChanged: if (_ready) _coverChanged()
     onCoveredLeftChanged: if (_ready) _coverChanged()
     property bool _ready: false
@@ -185,18 +171,14 @@ Item {
     onZoomChanged: {
         var was = _zoomWas
         _zoomWas = zoom
-        if (_ready && was > 0) {
-            var p = Zoom.around(was, zoom, _view.contentX, _view.contentY, _view.width / 2, _view.height / 2)
-            _scrollTo(p.x, p.y)
-        }
+        if (_ready && was > 0)
+            _panAround(was, _view.width / 2, _view.height / 2)
         _recull(true)
     }
     // After the chart is rebuilt (one `changed` sends both).
     onShownTextChanged: Qt.callLater(_showView)
     Component.onCompleted: {
         _zoomWas = zoom
-        _originWasX = originX
-        _originWasY = originY
         _ready = true
         _recull(true)
     }
@@ -219,10 +201,13 @@ Item {
         _zoomTo(Zoom.step(percent, sign, layout), _view.width / 2, _view.height / 2)
     }
 
+    // The whole chart fills the part of the view not under a panel, its top left at that
+    // part's top left (16 S101).
     function zoomFit() {
-        run("zoom", { percent: Zoom.fit(chart.bounds.w, chart.bounds.h, _visibleWidth(), _view.height, layout) })
-        _view.contentX = 0
-        _view.contentY = 0
+        var b = chart.bounds
+        run("zoom", { percent: Zoom.fit(b.w, b.h, _visibleWidth(), _view.height, layout) })
+        panX = coveredLeft - b.x * zoom
+        panY = -b.y * zoom
     }
 
     function zoomToSelection() {
@@ -230,14 +215,13 @@ Item {
         if (!r)
             return
         var pad = layout.box.h
-        // In content units: from the content's start (origin), as centreOn() reads it.
-        var area = { x: r.x - pad - originX, y: r.y - pad - originY, w: r.w + 2 * pad, h: r.h + 2 * pad }
+        var area = { x: r.x - pad, y: r.y - pad, w: r.w + 2 * pad, h: r.h + 2 * pad }
         var seenW = _visibleWidth()
-        var p = Zoom.fit(area.w, area.h, seenW, _view.height, layout)
-        run("zoom", { percent: p })
+        run("zoom", { percent: Zoom.fit(area.w, area.h, seenW, _view.height, layout) })
         // Centred in the part of the view not under a panel (16 S105).
-        var c = Zoom.centreOn(area, p / 100, seenW, _view.height)
-        _scrollTo(c.x - coveredLeft, c.y)
+        var c = Zoom.centreOn(area, zoom, seenW, _view.height)
+        panX = coveredLeft + c.x
+        panY = c.y
     }
 
     // The width of the view not under an open unpinned side panel: what "in view" means.
@@ -269,77 +253,72 @@ Item {
         _bring(r)
     }
 
-    // Scrolls the chart so the rectangle `r` is in view: each way, where it is
+    // Pans the chart so the rectangle `r` is in view: each way, where it is
     // in view already the view stays; else it comes to the middle when it fits,
     // or from its start, with the gap a row leaves above it (its mode tag, a
-    // found frame's edge), when it does not (a new view of everything then starts
-    // at the top left).
+    // found frame's edge), when it does not, and never past the chart's top left
+    // (a new view of everything then starts at the top left).
     function _bring(r) {
         if (!r)
             return null
         var v = _viewRect()
-        // Across, only the part not under a panel counts; the scroll is given back from its left edge.
-        var seen = { x: Wld.toWorld(_view.contentX + coveredLeft, originX, zoom), w: _visibleWidth() / zoom }
-        _scrollTo(Wld.toContent(_along(r.x, r.w, seen.x, seen.w), originX, zoom) - coveredLeft,
-                  Wld.toContent(_along(r.y, r.h, v.y, v.h), originY, zoom))
+        var b = chart.bounds
+        // Across, only the part not under a panel counts: the world place `_along` answers goes
+        // to that part's left edge.
+        var seen = { x: Wld.fromView(coveredLeft, zoom, panX), w: _visibleWidth() / zoom }
+        panX = coveredLeft - _along(r.x, r.w, seen.x, seen.w, b.x) * zoom
+        panY = -_along(r.y, r.h, v.y, v.h, b.y) * zoom
         return r
     }
 
-    function _along(start, size, viewStart, viewSize) {
+    // Where the view's edge goes on the world, one way, to show `start` for `size`; `first`
+    // is the chart's own edge, which a move does not go past.
+    function _along(start, size, viewStart, viewSize, first) {
         if (start >= viewStart && start + size <= viewStart + viewSize)
             return viewStart
         if (size <= viewSize)
-            return start + size / 2 - viewSize / 2
-        return start - Cull.UNDER_ROW
-    }
-
-    // chartWidth at zoom `z`; what a zoom change reads before the binding has
-    // followed it.
-    function _widthAt(z) {
-        return Math.max(Cull.boundsRight(chart), _setReach, _view.width / z)
-    }
-
-    // The world's span at zoom `z`, chart units: the items' extent from the
-    // content's start (origin) and the margin past it, one way (flow_world.js
-    // span(); 16 S104, S338).
-    function _spanW(z) {
-        return Wld.span(Math.max(Cull.boundsRight(chart), _setReach) - originX, layout.box.w, _view.width, z)
-    }
-
-    function _spanH(z) {
-        return Wld.span(stackHeight - originY, layout.box.h, _view.height, z)
+            return Math.max(first, start + size / 2 - viewSize / 2)
+        return Math.max(first, start - Cull.UNDER_ROW)
     }
 
     function _measureReach() {
         _setReach = Cull.chartRight(chart, made, wordRects, foundPaths, layout)
     }
 
-    // The view's place, kept inside the world as it is drawn at this zoom.
-    function _scrollTo(x, y) {
-        _view.contentX = _clampAcross(x)
-        _view.contentY = Wld.clampPlace(y, _spanH(zoom) * zoom, _view.height)
+    // The view may go past every edge of the chart, but not so far that the chart is lost: the
+    // items' rectangle (the bounds, to as far as anything drawn reaches) keeps overlapping a
+    // fifth of the part of the view not under a panel, each way (the Device Mapping Editor's
+    // clampPan, VkbRigFace.qml; 16 S338). Inside that the view is left where it is: nothing pulls
+    // it toward the middle, a corner or the chart's start. Not while a pan drags (_pan).
+    function _clampPan() {
+        if (_view.width < 8 || _view.height < 8)
+            return
+        var b = chart.bounds
+        panX = Wld.clampPan(panX, b.x, chartWidth - b.x, zoom, coveredLeft, _visibleWidth())
+        panY = Wld.clampPan(panY, b.y, stackHeight - b.y, zoom, 0, _view.height)
     }
 
-    // The place across kept inside the world. An open unpinned panel over the left edge makes
-    // room for the view to go that far left of the world's start, so the chart's first boxes can
-    // be brought out from under it (16 S105); a closed panel gives it back.
-    function _clampAcross(x) {
-        return Wld.clampPlace(x + coveredLeft, _spanW(zoom) * zoom + coveredRight + coveredLeft, _view.width)
-               - coveredLeft
+    // The pan that keeps the world point under view point (vx, vy) there after a zoom from
+    // `was` to the zoom now (Zoom.around), then kept by _clampPan.
+    function _panAround(was, vx, vy) {
+        var p = Zoom.around(was, zoom, panX, panY, vx, vy)
+        panX = p.x
+        panY = p.y
+        _clampPan()
     }
 
-    // A panel opened, closed or resized over the chart: the scroll comes back inside the world,
-    // and a found path that has gone under the panel comes out from under it (16 S105).
+    // A panel opened, closed or resized over the chart: the view keeps the chart in the part
+    // not under it, and a found path that has gone under the panel comes out from under it
+    // (16 S105).
     function _coverChanged() {
-        _scrollTo(_view.contentX, _view.contentY)
+        _clampPan()
         var r = Zoom.bounds(foundPaths)
         if (!r)
             return
-        var from = Wld.toContent(r.x, originX, zoom)
-        var to = Wld.toContent(r.x + r.w, originX, zoom)
-        var under = (coveredLeft > 0 && from < _view.contentX + coveredLeft && to > _view.contentX)
-                 || (coveredRight > 0 && to > _view.contentX + _view.width - coveredRight
-                     && from < _view.contentX + _view.width)
+        var from = Wld.toView(r.x, zoom, panX)
+        var to = Wld.toView(r.x + r.w, zoom, panX)
+        var under = (coveredLeft > 0 && from < coveredLeft && to > 0)
+                 || (coveredRight > 0 && to > _view.width - coveredRight && from < _view.width)
         if (under)
             Qt.callLater(_showFound)
     }
@@ -397,9 +376,8 @@ Item {
                 break
             }
         }
-        var wy = n.y + r.y
-        return Qt.rect(_view.x + Wld.toContent(n.x + r.x, originX, zoom) - _view.contentX,
-                       _view.y + Wld.toContent(wy, originY, zoom) - _view.contentY, r.w * zoom, r.h * zoom)
+        return Qt.rect(_view.x + Wld.toView(n.x + r.x, zoom, panX), _view.y + Wld.toView(n.y + r.y, zoom, panY),
+                       r.w * zoom, r.h * zoom)
     }
 
     // The path under the pointer (16 S102, S109): its start lights in the selection colour.
@@ -550,8 +528,7 @@ Item {
     function dropCheck(name, vx, vy) {
         var w = _toWorld(vx, vy)
         var hit = hitAt(w.x, w.y)
-        // While the box Before you insert is open the chart takes no other insert (3.10 g).
-        _dropTarget = FlowDrag.dropTarget(name, hit, editor && (editor.running || editor.insertOpen),
+        _dropTarget = FlowDrag.dropTarget(name, hit, editor && editor.running,
                                           function(n, onto) { return editor ? editor.checkInsert(n, onto) : "x" })
         _dropAt = hit
         return _dropTarget
@@ -586,7 +563,7 @@ Item {
     function setupCheck(control, vx, vy) {
         var w = _toWorld(vx, vy)
         var hit = hitAt(w.x, w.y)
-        var t = FlowDrag.setupTarget(control, hit, editor && (editor.running || editor.insertOpen),
+        var t = FlowDrag.setupTarget(control, hit, editor && editor.running,
                                      function(d, c, to) { return editor ? editor.checkFromSetup(d, c, to) : "x" })
         // The box lights as a library drop's target does (targetOf).
         _dropTarget = { ok: t.ok, onto: t.target }
@@ -648,30 +625,31 @@ Item {
     }
 
     function _viewRect() {
-        return { x: Wld.toWorld(_view.contentX, originX, zoom), y: Wld.toWorld(_view.contentY, originY, zoom),
+        return { x: Wld.fromView(0, zoom, panX), y: Wld.fromView(0, zoom, panY),
                  w: _view.width / zoom, h: _view.height / zoom }
     }
 
-    // The world point at content point (cx, cy): the pointer on the chart.
-    function _contentToWorld(cx, cy) {
-        return { x: Wld.toWorld(cx, originX, zoom), y: Wld.toWorld(cy, originY, zoom) }
+    // The view point of world point (wx, wy): a world place drawn over the view (a tip).
+    function worldToView(wx, wy) {
+        return { x: Wld.toView(wx, zoom, panX), y: Wld.toView(wy, zoom, panY) }
     }
 
-    // The content point of world point (wx, wy): a world place drawn over the view (a tip).
-    function worldToContent(wx, wy) {
-        return { x: Wld.toContent(wx, originX, zoom), y: Wld.toContent(wy, originY, zoom) }
-    }
-
-    // The world point at view point (vx, vy): a drop.
+    // The world point at view point (vx, vy): the pointer on the chart, a drop.
     function _toWorld(vx, vy) {
-        return _contentToWorld(vx + _view.contentX, vy + _view.contentY)
+        return { x: Wld.fromView(vx, zoom, panX), y: Wld.fromView(vy, zoom, panY) }
     }
 
     // Whether a chart place (wx, wy) is outside the chart's view.
     function _outside(wx, wy) {
-        var vx = Wld.toContent(wx, originX, zoom) - _view.contentX
-        var vy = Wld.toContent(wy, originY, zoom) - _view.contentY
-        return vx < 0 || vy < 0 || vx > _view.width || vy > _view.height
+        var v = worldToView(wx, wy)
+        return v.x < 0 || v.y < 0 || v.x > _view.width || v.y > _view.height
+    }
+
+    // A resize keeps a fifth of the view on the chart, once the new size has settled.
+    function _viewResized() {
+        _recull(false)
+        if (_ready)
+            Qt.callLater(_clampPan)
     }
 
     function _recull(force) {
@@ -683,34 +661,46 @@ Item {
         _madeFor = Cull.margin(v)
     }
 
-    function _zoomTo(next, px, py) {
+    // Zooms to `next` percent keeping the world point under view point (vx, vy) there
+    // (the Device Mapping Editor's zoomAt, VkbRigFace.qml): read at the old zoom, put back at
+    // the new one, past the chart's edges too; only _clampPan's fifth holds it.
+    function _zoomTo(next, vx, vy) {
         if (next === percent)
             return
-        var old = zoom
-        var cx = _view.contentX
-        var cy = _view.contentY
+        var was = zoom
+        var p = { x: panX, y: panY }
         run("zoom", { percent: next })
-        var p = Zoom.around(old, next / 100, cx, cy, px, py)
-        _scrollTo(p.x, p.y)
+        // onZoomChanged kept the view's middle; the pointer's point wins.
+        var q = Zoom.around(was, zoom, p.x, p.y, vx, vy)
+        panX = q.x
+        panY = q.y
+        _clampPan()
     }
 
-    // The wheel (16 S336, D-16-WHEEL-ZOOM): plain zooms at the pointer; Shift scrolls
+    // The wheel (16 S336, D-16-WHEEL-ZOOM): plain zooms at the pointer by the smooth factor
+    // wheelBase^delta (the Device Mapping Editor's, RigPointerArea.qml); Shift scrolls
     // across; Ctrl scrolls up and down (the canvas is one plane, 16 S104). A
-    // touchpad's sideways-only event scrolls across.
+    // touchpad's sideways-only event scrolls across. `wheel.x, wheel.y` are view pixels.
     function _wheel(wheel) {
         var sideways = !wheel.angleDelta.y && wheel.angleDelta.x
         if (!(wheel.modifiers & (Qt.ControlModifier | Qt.ShiftModifier)) && !sideways) {
-            _zoomTo(Zoom.step(percent, wheel.angleDelta.y > 0 ? 1 : -1, layout),
-                    wheel.x - _view.contentX, wheel.y - _view.contentY)
+            var dy = wheel.pixelDelta && wheel.pixelDelta.y ? wheel.pixelDelta.y : wheel.angleDelta.y
+            if (!dy)
+                return
+            // From what the wheel asked for last while the zoom is still its rounding.
+            var from = Math.round(_wheelWant * 100) === percent ? _wheelWant : zoom
+            var z = layout.zoom
+            _wheelWant = Math.max(z.min / 100, Math.min(z.max / 100, from * Math.pow(wheelBase, dy)))
+            _zoomTo(Zoom.clamp(_wheelWant * 100, layout), wheel.x, wheel.y)
             return
         }
         var steps = -(wheel.angleDelta.y || wheel.angleDelta.x) / 120
-        var by = steps * layout.box.h
-        if ((wheel.modifiers & Qt.ShiftModifier) || sideways) {
-            _view.contentX = _clampAcross(_view.contentX + by * zoom)
-            return
-        }
-        _view.contentY = Math.max(0, Math.min(_view.contentHeight - _view.height, _view.contentY + by * zoom))
+        var by = steps * layout.box.h * zoom
+        if ((wheel.modifiers & Qt.ShiftModifier) || sideways)
+            panX -= by
+        else
+            panY -= by
+        _clampPan()
     }
 
     Keys.onPressed: function(event) {
@@ -755,7 +745,7 @@ Item {
         width: parent.width - x
         height: 18
         // The rulers read world places: the view's left edge on the world, at the zoom.
-        offset: Wld.toWorld(_view.contentX, _canvas.originX, _canvas.zoom) * _canvas.zoom
+        offset: -_canvas.panX
         zoom: _canvas.zoom
     }
     FlowRulers {
@@ -764,11 +754,13 @@ Item {
         y: _rulerTop.height
         width: 26
         height: parent.height - y
-        offset: Wld.toWorld(_view.contentY, _canvas.originY, _canvas.zoom) * _canvas.zoom
+        offset: -_canvas.panY
         zoom: _canvas.zoom
     }
 
-    Flickable {
+    // The view: a clipped window on the world, with no scroll bars (the Device Mapping Editor's
+    // viewport, VkbRigFace.qml; 16 S338). The whole of it takes clicks at every pan and zoom.
+    Item {
         id: _view
         objectName: "flowCanvasView"
         x: _rulerLeft.width
@@ -776,19 +768,11 @@ Item {
         width: parent.width - x
         height: parent.height - y
         clip: true
-        interactive: false
-        contentWidth: _canvas._spanW(_canvas.zoom) * _canvas.zoom + _canvas.coveredRight
-        contentHeight: _canvas._spanH(_canvas.zoom) * _canvas.zoom
-        onContentXChanged: _canvas._recull(false)
-        onContentYChanged: _canvas._recull(false)
-        onWidthChanged: _canvas._recull(false)
-        onHeightChanged: _canvas._recull(false)
-        ScrollBar.vertical: ScrollBar {}
-        ScrollBar.horizontal: ScrollBar {}
+        onWidthChanged: _canvas._viewResized()
+        onHeightChanged: _canvas._viewResized()
 
         Rectangle {
-            width: _canvas.clickWidth
-            height: _canvas.clickHeight
+            anchors.fill: parent
             color: Style.bgWell
         }
 
@@ -796,13 +780,12 @@ Item {
             id: _mouse
             objectName: "flowCanvasMouse"
             property string noAction: "Each gesture on the chart runs its own declared flowEditor action through act()."
-            width: _canvas.clickWidth
-            height: _canvas.clickHeight
+            anchors.fill: parent
             acceptedButtons: Qt.LeftButton | Qt.RightButton
             hoverEnabled: true
             onPressed: function(mouse) {
                 _canvas.forceActiveFocus()
-                var w = _canvas._contentToWorld(mouse.x, mouse.y)
+                var w = _canvas._toWorld(mouse.x, mouse.y)
                 if (mouse.button === Qt.RightButton) {
                     _canvas.menuAt(w.x, w.y, _mouse, mouse.x, mouse.y)
                     return
@@ -812,7 +795,7 @@ Item {
             onPositionChanged: function(mouse) {
                 // GRID hook (D-16-NO-BANDS): Ctrl held during a drag skips snapping (07 S142).
                 _guides.offHeld = (mouse.modifiers & Qt.ControlModifier) !== 0
-                var w = _canvas._contentToWorld(mouse.x, mouse.y)
+                var w = _canvas._toWorld(mouse.x, mouse.y)
                 if (_canvas.drag.kind !== "") {
                     _canvas.dragTo(w.x, w.y)
                     _tips.leave()
@@ -833,7 +816,7 @@ Item {
                     _canvas.release()
             }
             onDoubleClicked: function(mouse) {
-                var w = _canvas._contentToWorld(mouse.x, mouse.y)
+                var w = _canvas._toWorld(mouse.x, mouse.y)
                 if (mouse.button === Qt.LeftButton)
                     _canvas.doubleAt(w.x, w.y)
             }
@@ -843,10 +826,11 @@ Item {
         Item {
             id: _world
             objectName: "flowCanvasWorld"
-            // The world's (0, 0) in the content: the content starts at the bounds' top
-            // left (origin), so an item left of or above the origin is drawn inside it.
-            x: Wld.toContent(0, _canvas.originX, _canvas.zoom)
-            y: Wld.toContent(0, _canvas.originY, _canvas.zoom)
+            // The world's (0, 0) at the view's (panX, panY), scaled by the zoom from there (the
+            // Device Mapping Editor's world item): an item anywhere on the world, left of or
+            // above the origin too, is drawn at its world point.
+            x: _canvas.panX
+            y: _canvas.panY
             width: _canvas.chartWidth
             height: _canvas.stackHeight
             scale: _canvas.zoom
@@ -868,12 +852,11 @@ Item {
                 selectedIds: Frames.selectedOf(_canvas.editor ? _canvas.editor.selectionJson : "")
                 zoom: _canvas.zoom
                 minSize: _canvas.layout.box
-                // The area that takes clicks on the world: from the content's start
-                // (flow_world.js toWorld, the bounds' top left), as wide and tall as it is.
-                areaX: Wld.toWorld(0, _canvas.originX, _canvas.zoom)
-                areaY: Wld.toWorld(0, _canvas.originY, _canvas.zoom)
-                areaWidth: _canvas.clickWidth / _canvas.zoom
-                areaHeight: _canvas.clickHeight / _canvas.zoom
+                // The area that takes clicks, on the world: the whole view (viewRect).
+                areaX: _canvas.viewRect.x
+                areaY: _canvas.viewRect.y
+                areaWidth: _canvas.viewRect.w
+                areaHeight: _canvas.viewRect.h
             }
 
             // Every item, at its world point (FlowItems.qml), over the frames.
@@ -942,7 +925,9 @@ Item {
     // view; the pointer is a closed hand during the drag and an open hand with
     // Space held before it (copied from the Device Mapping Editor, 07 S14). Only
     // the middle button is taken until Space is held, so a left click, a drag, a
-    // right click and the wheel reach the chart below.
+    // right click and the wheel reach the chart below. The chart follows the pointer
+    // exactly, past its edges too, with no hold while the drag goes (VkbRigFace.qml's pan);
+    // letting go keeps a fifth of the view on the chart (_clampPan).
     MouseArea {
         id: _pan
         objectName: "flowCanvasPan"
@@ -957,24 +942,33 @@ Item {
         property real startY: 0
         onPressed: function(mouse) {
             _canvas.forceActiveFocus()
-            grabX = _view.contentX
-            grabY = _view.contentY
+            grabX = _canvas.panX
+            grabY = _canvas.panY
             startX = mouse.x
             startY = mouse.y
         }
         onPositionChanged: function(mouse) {
             if (!pressed)
                 return
-            _view.contentX = _canvas._clampAcross(grabX - (mouse.x - startX))
-            _view.contentY = Wld.panned(grabY, startY, mouse.y, _view.contentHeight, _view.height)
+            _canvas.panX = grabX + mouse.x - startX
+            _canvas.panY = grabY + mouse.y - startY
         }
+        onReleased: _canvas._clampPan()
+        onCanceled: _canvas._clampPan()
     }
 
+    // A drag is taken whole where it enters (16 S202, S204): the point it enters on lights only
+    // when it can drop there, and each later point takes or refuses it, so a drag that enters
+    // over a box can still drop on empty chart. A refused DragEnter would put the area on Qt's
+    // ignore list for as long as the pointer stays inside it (QQuickDeliveryAgent: no more
+    // moves, no drop). The keys say the drag carries a library row.
     DropArea {
+        objectName: "flowLibraryDrop"
         anchors.fill: _view
         keys: [_canvas.dragKey]
         onEntered: function(drag) {
-            drag.accepted = _canvas.dropCheck(_canvas.dragName(drag), drag.x, drag.y).ok
+            _canvas.dropCheck(_canvas.dragName(drag), drag.x, drag.y)
+            drag.accepted = true
         }
         onPositionChanged: function(drag) {
             drag.accepted = _canvas.dropCheck(_canvas.dragName(drag), drag.x, drag.y).ok
@@ -992,9 +986,10 @@ Item {
         objectName: "flowSetupDrop"
         anchors.fill: _view
         keys: [_canvas.setupKey]
+        // Taken whole where it enters, as the library drop above, when it carries a control.
         onEntered: function(drag) {
-            drag.accepted = _canvas.setupCheck(_canvas.setupControlOf(drag), drag.x, drag.y).ok
-                            || _canvas.controlCheck(drag.x, drag.y)
+            _canvas.setupCheck(_canvas.setupControlOf(drag), drag.x, drag.y)
+            drag.accepted = _canvas.setupControlOf(drag) !== null || _canvas.controlName(drag) !== ""
         }
         onPositionChanged: function(drag) {
             drag.accepted = _canvas.setupCheck(_canvas.setupControlOf(drag), drag.x, drag.y).ok

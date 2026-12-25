@@ -32,20 +32,22 @@ function fit(w, h, viewW, viewH, layout) {
     return clamp(Math.floor(Math.min(viewW / w, viewH / h) * 100), layout)
 }
 
-// The content place that keeps the chart point under the view point (px, py)
-// where it is when the scale goes from oldScale to newScale (the wheel).
-function around(oldScale, newScale, contentX, contentY, px, py) {
-    var wx = (contentX + px) / oldScale
-    var wy = (contentY + py) / oldScale
-    return { x: Math.max(0, wx * newScale - px), y: Math.max(0, wy * newScale - py) }
+// The pan {x, y} (view pixels: where the world's (0, 0) is drawn, FlowCanvas.qml panX,
+// panY) that keeps the world point under the view point (px, py) where it is when the
+// scale goes from oldScale to newScale (the wheel, the Device Mapping Editor's zoomAt).
+// Nothing is clamped here: the point stays put past the chart's edges too.
+function around(oldScale, newScale, panX, panY, px, py) {
+    var wx = (px - panX) / oldScale
+    var wy = (py - panY) / oldScale
+    return { x: px - wx * newScale, y: py - wy * newScale }
 }
 
-// The content place that puts the middle of `rect` (chart units) in the middle
-// of the view.
+// The pan that puts the middle of `rect` (chart units) in the middle of a view
+// viewW x viewH.
 function centreOn(rect, scale, viewW, viewH) {
     return {
-        x: Math.max(0, (rect.x + rect.w / 2) * scale - viewW / 2),
-        y: Math.max(0, (rect.y + rect.h / 2) * scale - viewH / 2)
+        x: viewW / 2 - (rect.x + rect.w / 2) * scale,
+        y: viewH / 2 - (rect.y + rect.h / 2) * scale
     }
 }
 
