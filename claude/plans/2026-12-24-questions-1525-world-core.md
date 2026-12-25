@@ -141,3 +141,7 @@ ANSWERED (~15:33 PC clock): "approved as recommended" = 4 a, 5 a, 18 a, 19 a. Bu
 45. (chat 45, 18:22 PC clock) Dragging a box by its value line (e.g. "Output" on a Map to vJoy box) moves the box AND opens that value's
     editor, which stays open after the move (found by the box's grid test). a) (rec) a press that turns into a drag only moves the box; a value
     opens only on a click without moving / b) keep. ANSWERED: "approved as recommended" = 45 a.
+46-47. (chat, 18:32 PC clock) The picture 11/09 differences (claude/audits/2026-12-24-trial9-picture-compare/, PICTURE11-GAPS.md):
+    items 2 (9 built-in flows) and 3 (Hold to repeat = one Macro) are the user's own later decisions (16 S208 / P34; the 10:22 set's question 10 a); item 4 (the Landing row) is built, the test's flow had no mode test.
+    46 the Action Library window's "Use in Flow Editor" button (spec 16 S164, S189, 13 S179; planned for D2, never added to the window): a) (rec) add it in trial 9 (button first, double-click, Enter, control API action, Help; 6-13 min) / b) leave it out for now. OPEN.
+    47 when "Other actions of this profile use vJoy N too" shows in Before you insert: a) (rec) only when a moved output lands on a button, axis or hat the profile already sends to (S194's rule) / b) whenever the profile uses that vJoy at all (as picture 09 draws it). Either way plan.rs needs one change (it counts the flow's own actions today). OPEN.
