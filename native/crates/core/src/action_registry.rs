@@ -105,6 +105,8 @@ pub struct ActionDeclaration {
     pub tag: &'static str,
     /// The one shown name.
     pub name: &'static str,
+    /// The kind's word on a zoomed-out chip ("Map" for Map to vJoy; 16 S102, 51 a, 52 a); "" shows the full name.
+    pub short_name: &'static str,
     pub heading: Heading,
     /// The accepted inputs.
     pub inputs: &'static [InputType],
@@ -234,6 +236,13 @@ pub fn all() -> &'static [ActionDeclaration] {
 /// The kind's shown name, else the tag itself.
 pub fn shown_name(tag: &str) -> String {
     get(tag).map_or_else(|| tag.to_owned(), |d| d.name.to_owned())
+}
+
+/// The kind's word on a chip: its own short name, else its full shown name (a plugin kind that declares none).
+pub fn chip_name(tag: &str) -> String {
+    get(tag)
+        .filter(|d| !d.short_name.is_empty())
+        .map_or_else(|| shown_name(tag), |d| d.short_name.to_owned())
 }
 
 /// Whether a kind accepts the input. An undeclared tag accepts every input.

@@ -379,6 +379,7 @@ mod tests {
         let flagged = ActionDeclaration {
             tag: "stand-in-state",
             name: "Stand In State",
+            short_name: "",
             heading: Heading::Other,
             inputs: &[InputType::JoystickButton],
             points: Points::Out,

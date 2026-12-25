@@ -75,6 +75,7 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
     ActionDeclaration {
         tag: "map-to-keyboard",
         name: "Map to Keyboard",
+        short_name: "Key",
         heading: Heading::MapTo,
         inputs: &[InputType::JoystickButton, InputType::Keyboard],
         points: Points::None,

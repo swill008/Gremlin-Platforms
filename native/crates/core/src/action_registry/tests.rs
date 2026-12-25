@@ -104,6 +104,7 @@ fn declaration_of(row: &serde_json::Value) -> ActionDeclaration {
     ActionDeclaration {
         tag: text("tag"),
         name: text("name"),
+        short_name: "",
         heading: heading_of(row["heading"].as_str().unwrap_or("")),
         inputs: Box::leak(inputs.into_boxed_slice()),
         points,
@@ -344,6 +345,7 @@ fn a_stand_in_table_replaces_the_golden_one_for_the_closure_only() {
     let one = ActionDeclaration {
         tag: "only-one",
         name: "Only One",
+        short_name: "",
         heading: Heading::Other,
         inputs: &[InputType::JoystickButton],
         points: Points::Out,

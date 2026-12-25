@@ -349,6 +349,7 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
     ActionDeclaration {
         tag: "double-tap",
         name: "Double Tap",
+        short_name: "Double Tap",
         heading: Heading::LogicAndTiming,
         inputs: &[InputType::JoystickButton, InputType::Keyboard],
         points: Points::Named(&["single", "double"]),

@@ -259,6 +259,7 @@ fn declared(tag: &'static str, name: &'static str) -> action_registry::ActionDec
     action_registry::ActionDeclaration {
         tag,
         name,
+        short_name: "",
         heading: action_registry::Heading::Other,
         inputs: &[],
         points: action_registry::Points::Out,

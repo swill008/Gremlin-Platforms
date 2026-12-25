@@ -206,6 +206,7 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
     ActionDeclaration {
         tag: "send-osc",
         name: "Send OSC",
+        short_name: "OSC",
         heading: Heading::Other,
         inputs: &[
             InputType::JoystickAxis,

@@ -1161,6 +1161,7 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
     ActionDeclaration {
         tag: "macro",
         name: "Macro",
+        short_name: "Macro",
         heading: Heading::LogicAndTiming,
         inputs: &[InputType::JoystickButton, InputType::Keyboard],
         points: Points::None,

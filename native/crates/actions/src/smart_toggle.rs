@@ -206,6 +206,7 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
     ActionDeclaration {
         tag: "smart-toggle",
         name: "Smart Toggle",
+        short_name: "Toggle",
         heading: Heading::LogicAndTiming,
         inputs: &[InputType::JoystickButton, InputType::Keyboard],
         points: Points::Out,

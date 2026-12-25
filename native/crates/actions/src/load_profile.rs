@@ -70,6 +70,7 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
     ActionDeclaration {
         tag: "load-profile",
         name: "Load Profile",
+        short_name: "Load",
         heading: Heading::Other,
         inputs: &[InputType::JoystickButton, InputType::Keyboard],
         points: Points::None,

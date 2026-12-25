@@ -76,6 +76,7 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
     ActionDeclaration {
         tag: "split-axis",
         name: "Split Axis",
+        short_name: "Split",
         heading: Heading::AxisAndHat,
         inputs: &[InputType::JoystickAxis],
         points: Points::Named(&["lower", "upper"]),

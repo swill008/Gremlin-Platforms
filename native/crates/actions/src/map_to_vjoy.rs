@@ -472,6 +472,7 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
     ActionDeclaration {
         tag: "map-to-vjoy",
         name: "Map to vJoy",
+        short_name: "Map",
         heading: Heading::MapTo,
         inputs: &[
             InputType::JoystickAxis,

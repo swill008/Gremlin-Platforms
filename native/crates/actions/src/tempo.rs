@@ -605,6 +605,7 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
     ActionDeclaration {
         tag: "tempo",
         name: "Tempo",
+        short_name: "Tempo",
         heading: Heading::LogicAndTiming,
         inputs: &[InputType::JoystickButton, InputType::Keyboard],
         points: Points::Named(&["short", "long"]),

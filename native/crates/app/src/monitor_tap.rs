@@ -112,6 +112,7 @@ mod tests {
         let kind = ActionDeclaration {
             tag: "stand-in",
             name: "Stand In Name",
+            short_name: "",
             heading: Heading::Other,
             inputs: &[InputType::JoystickButton],
             points: Points::Out,

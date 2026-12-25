@@ -210,6 +210,7 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
     ActionDeclaration {
         tag: "map-to-xbox",
         name: "Map to Xbox",
+        short_name: "Xbox",
         heading: Heading::MapTo,
         inputs: &[
             InputType::JoystickAxis,

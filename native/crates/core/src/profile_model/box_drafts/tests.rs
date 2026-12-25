@@ -265,6 +265,7 @@ fn chain_declaration() -> ActionDeclaration {
     ActionDeclaration {
         tag: "chain",
         name: "Chain",
+        short_name: "",
         heading: Heading::LogicAndTiming,
         inputs: &[InputType::JoystickButton, InputType::Keyboard],
         points: Points::FromSettings {

@@ -151,6 +151,7 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
     ActionDeclaration {
         tag: "text-to-speech",
         name: "Text to Speech",
+        short_name: "Speak",
         heading: Heading::Other,
         inputs: &[InputType::JoystickButton, InputType::Keyboard],
         points: Points::None,

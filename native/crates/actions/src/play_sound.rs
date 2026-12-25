@@ -109,6 +109,7 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
     ActionDeclaration {
         tag: "play-sound",
         name: "Play Sound",
+        short_name: "Sound",
         heading: Heading::Other,
         inputs: &[InputType::JoystickButton, InputType::Keyboard],
         points: Points::None,

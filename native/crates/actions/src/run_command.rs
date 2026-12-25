@@ -127,6 +127,7 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
     ActionDeclaration {
         tag: "run-command",
         name: "Run Command",
+        short_name: "Run",
         heading: Heading::Other,
         inputs: &[InputType::JoystickButton, InputType::Keyboard],
         points: Points::None,

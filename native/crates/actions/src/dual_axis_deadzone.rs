@@ -108,6 +108,7 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
     ActionDeclaration {
         tag: "dual-axis-deadzone",
         name: "Dual Axis Deadzone",
+        short_name: "Deadzone",
         heading: Heading::AxisAndHat,
         inputs: &[InputType::JoystickAxis],
         points: Points::Named(&["first", "second"]),

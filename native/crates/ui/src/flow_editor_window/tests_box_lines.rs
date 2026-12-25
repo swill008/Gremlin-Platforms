@@ -518,3 +518,77 @@ fn a_new_binding_lands_where_its_pending_box_was_drawn_on_the_grid() {
     let at = drawn_at(&ed, &start);
     assert_eq!((i64::from(at.x), i64::from(at.y)), (x, y), "{pending}");
 }
+
+/// 16 S102 (51 a, 52 a): a chip reads "<short kind> · <key detail>" with the control names
+/// shortened; a kind that declares no short name shows its full title. Fails on the old code:
+/// the chip said "Map to vJoy · vJoy 1 · Button 7".
+mod chip_text {
+    use crate::action_editor_backend::box_values::NoFacts;
+    use gremlin_core::profile_xml::parse_element;
+
+    use super::super::box_lines::{chip_of, short_controls};
+
+    fn prop(name: &str, value: &str) -> String {
+        format!("<property><name>{name}</name><value>{value}</value></property>")
+    }
+
+    fn vjoy_chip(input_type: &str, id: u32) -> String {
+        let xml = format!(
+            "<action id=\"a\" type=\"map-to-vjoy\">{}{}{}</action>",
+            prop("vjoy-device-id", "1"),
+            prop("vjoy-input-type", input_type),
+            prop("vjoy-input-id", &id.to_string()),
+        );
+        gremlin_actions::registry::install();
+        // The facts know no vJoy device, so the box's own mark for an unsendable target comes first.
+        let chip = chip_of(&NoFacts, &parse_element(&xml).unwrap());
+        chip.replacen("\u{26a0} ", "", 1)
+    }
+
+    #[test]
+    fn the_kind_is_short_and_the_control_names_are_shortened() {
+        assert_eq!(vjoy_chip("button", 7), "Map \u{b7} vJoy 1 B7");
+        assert_eq!(vjoy_chip("axis", 1), "Map \u{b7} vJoy 1 X");
+        assert_eq!(vjoy_chip("axis", 4), "Map \u{b7} vJoy 1 XR");
+        assert_eq!(vjoy_chip("hat", 1), "Map \u{b7} vJoy 1 H1");
+        gremlin_actions::registry::install();
+        let change = format!(
+            "<action id=\"c\" type=\"change-mode\">{}</action>",
+            prop("change-type", "Switch")
+        );
+        assert!(
+            chip_of(&NoFacts, &parse_element(&change).unwrap()).starts_with("Mode"),
+            "a short kind word"
+        );
+    }
+
+    #[test]
+    fn every_control_name_has_its_short_form() {
+        for (full, short) in [
+            ("Button 12", "B12"),
+            ("X Axis", "X"),
+            ("Y Axis", "Y"),
+            ("Z Axis", "Z"),
+            ("X Rotation", "XR"),
+            ("Y Rotation", "YR"),
+            ("Z Rotation", "ZR"),
+            ("Slider 1", "S1"),
+            ("Slider 2", "S2"),
+            ("Hat 3", "H3"),
+            ("vJoy 2 Slider 2", "vJoy 2 S2"),
+            ("Combat", "Combat"),
+        ] {
+            assert_eq!(short_controls(full), short, "{full}");
+        }
+    }
+
+    #[test]
+    fn a_kind_with_no_short_name_shows_its_full_title() {
+        gremlin_actions::registry::install();
+        let plugin = "<action id=\"p\" type=\"plugin-thing\"></action>";
+        let chip = chip_of(&NoFacts, &parse_element(plugin).unwrap());
+        assert!(chip.starts_with("plugin-thing"), "{chip}");
+        let declared = gremlin_core::action_registry::chip_name("map-to-vjoy");
+        assert_eq!(declared, "Map");
+    }
+}

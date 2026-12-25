@@ -503,6 +503,7 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
     ActionDeclaration {
         tag: "map-to-mouse",
         name: "Map to Mouse",
+        short_name: "Mouse",
         heading: Heading::MapTo,
         inputs: &[
             InputType::JoystickAxis,

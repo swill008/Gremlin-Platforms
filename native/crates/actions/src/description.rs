@@ -44,6 +44,7 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
     ActionDeclaration {
         tag: "description",
         name: "Description",
+        short_name: "Note",
         heading: Heading::Other,
         inputs: &[
             InputType::JoystickAxis,

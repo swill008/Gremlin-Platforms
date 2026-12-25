@@ -77,6 +77,7 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
     ActionDeclaration {
         tag: "axis-sensitivity",
         name: "Axis Sensitivity",
+        short_name: "Sensitivity",
         heading: Heading::AxisAndHat,
         inputs: &[InputType::JoystickAxis],
         points: Points::Out,

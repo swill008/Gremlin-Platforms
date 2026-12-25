@@ -242,21 +242,50 @@ pub fn put(entry: &mut Value, (lines, h): (Value, i32)) {
     }
 }
 
-/// A box's chip (LG5, 47 a): its short kind and key detail in the row chips' own words
-/// (`summarize_action`), "Map · vJoy 1 B12"; the one text the chart's box and chips both read, so
-/// a chip is never cut to a part of it.
+/// A box's chip (LG5, 47 a; 51 a, 52 a): its short kind and key detail, "Map · vJoy 1 B12"; the
+/// one text the chart's box and chips both read, so a chip is never cut to a part of it. The kind
+/// word is the kind's own `short_name` (a kind with none shows its full title); the detail is the
+/// box's destination with its control names shortened ([`short_controls`]).
 pub fn chip_of(facts: &dyn UsageFacts, action: &Element) -> String {
-    let (name, line) = binding_summary::summarize_action(facts, action);
-    let name = if name.is_empty() {
+    let tag = action.attribute("type").unwrap_or_default();
+    let name = if tag.is_empty() {
         box_name(action)
     } else {
-        name
+        action_registry::chip_name(tag)
     };
+    let line = short_controls(&binding_summary::action_destination(
+        facts,
+        action,
+        binding_summary::LINE_JOINER,
+    ));
     if line.is_empty() || line == name {
         name
     } else {
-        format!("{name} · {line}")
+        format!("{name} \u{b7} {line}")
     }
+}
+
+/// A chip's control names in their short form: Button 7 to B7, X Axis to X, X Rotation to XR,
+/// Slider 1 to S1, Hat 1 to H1 (51 a, 52 a). Other words stay as they are.
+pub fn short_controls(text: &str) -> String {
+    let words: Vec<&str> = text.split(' ').collect();
+    let mut out: Vec<String> = Vec::new();
+    let mut i = 0;
+    while i < words.len() {
+        let next = words.get(i + 1).copied().unwrap_or("");
+        let numbered = next.chars().next().is_some_and(|c| c.is_ascii_digit());
+        let (short, used) = match (words[i], next) {
+            ("Button", _) if numbered => (format!("B{next}"), 2),
+            ("Hat", _) if numbered => (format!("H{next}"), 2),
+            ("Slider", _) if numbered => (format!("S{next}"), 2),
+            ("X" | "Y" | "Z", "Axis") => (words[i].to_owned(), 2),
+            ("X" | "Y" | "Z", "Rotation") => (format!("{}R", words[i]), 2),
+            _ => (words[i].to_owned(), 1),
+        };
+        out.push(short);
+        i += used;
+    }
+    out.join(" ")
 }
 
 /// A box's lines as one text, " " between lines (the tests' reads that took the old `"line"`).

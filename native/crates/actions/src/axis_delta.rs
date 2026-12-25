@@ -94,6 +94,7 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
     ActionDeclaration {
         tag: "axis-delta",
         name: "Axis Delta",
+        short_name: "Delta",
         heading: Heading::AxisAndHat,
         inputs: &[InputType::JoystickAxis],
         points: Points::Named(&["positive", "negative"]),

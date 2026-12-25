@@ -178,6 +178,7 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
     ActionDeclaration {
         tag: "response-curve",
         name: "Response Curve",
+        short_name: "Curve",
         heading: Heading::AxisAndHat,
         inputs: &[InputType::JoystickAxis],
         points: Points::Out,

@@ -140,6 +140,7 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
     ActionDeclaration {
         tag: "hat-buttons",
         name: "Hat as Buttons",
+        short_name: "Hat Buttons",
         heading: Heading::AxisAndHat,
         inputs: &[InputType::JoystickHat],
         points: Points::FromSettings {

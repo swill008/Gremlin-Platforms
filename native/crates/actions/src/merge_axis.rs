@@ -89,6 +89,7 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
     ActionDeclaration {
         tag: "merge-axis",
         name: "Merge Axis",
+        short_name: "Merge",
         heading: Heading::AxisAndHat,
         inputs: &[InputType::JoystickAxis],
         points: Points::Out,

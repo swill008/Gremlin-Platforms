@@ -370,6 +370,7 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
     ActionDeclaration {
         tag: "map-to-logical-device",
         name: "Map to Logical Device",
+        short_name: "Logical",
         heading: Heading::MapTo,
         inputs: &[
             InputType::JoystickAxis,

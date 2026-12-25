@@ -86,6 +86,7 @@ pub fn install_registry() {
             ActionDeclaration {
                 tag: text("tag"),
                 name: text("name"),
+                short_name: "",
                 heading: match row["heading"].as_str().unwrap_or("") {
                     "map_to" => Heading::MapTo,
                     "axis_and_hat" => Heading::AxisAndHat,

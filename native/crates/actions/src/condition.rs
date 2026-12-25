@@ -897,6 +897,7 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
     ActionDeclaration {
         tag: "condition",
         name: "Condition",
+        short_name: "If",
         heading: Heading::LogicAndTiming,
         inputs: &[
             InputType::JoystickAxis,

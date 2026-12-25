@@ -89,6 +89,7 @@ pub fn declaration() -> gremlin_core::action_registry::ActionDeclaration {
     ActionDeclaration {
         tag: "pause-resume",
         name: "Pause and Resume",
+        short_name: "Pause",
         heading: Heading::Other,
         inputs: &[InputType::JoystickButton, InputType::Keyboard],
         points: Points::None,
