@@ -335,11 +335,14 @@ TestCase {
     function test_guides_left_of_and_above_the_origin_are_drawn_at_their_places() {
         leftChart({ xs: [-100], ys: [-200] })
         win.canvas.guidesOn = true
-        wait(100)
-        var img = grabImage(win.contentItem)
         // x -100 is view x 300 (window 26 + 300); y -200 is view y 100 (window 18 + 100).
         var accent = Style.accent
-        verify(Qt.colorEqual(img.pixel(326, 18 + 400), accent), "the vertical line: " + img.pixel(326, 418))
+        var img = null
+        // The Canvas paints a moment later: wait for the vertical line, then read the rest.
+        tryVerify(function() {
+            img = grabImage(win.contentItem)
+            return Qt.colorEqual(img.pixel(326, 18 + 400), accent)
+        }, 2000, "the vertical line")
         verify(Qt.colorEqual(img.pixel(700, 118), accent), "the horizontal line: " + img.pixel(700, 118))
         verify(Qt.colorEqual(img.pixel(326, 9), accent), "its mark on the top ruler: " + img.pixel(326, 9))
         verify(Qt.colorEqual(img.pixel(13, 118), accent), "its mark on the left ruler: " + img.pixel(13, 118))
