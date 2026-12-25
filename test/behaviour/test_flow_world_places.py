@@ -7,12 +7,12 @@
 
 Two tests, the program in test mode on a test copy, driven only through the
 control API (`action.run` of the editor's declared ids, `window.read`,
-`profile.get`, `profile.save`, `bindings.get`). Nothing here imports the
+`window.click`, `profile.get`, `profile.save`, `bindings.get`). Nothing here imports the
 program's code.
 
   1. WORLD-ABOVE-ORIGIN (box/gaps aea679ede, the map fragment; 16 S104, S338):
-     a box moved to a negative world point is drawn there, the chart's `bounds`
-     reach it, and it can be moved back.
+     a box moved to a negative world point is in the chart, its item is drawn inside
+     the canvas and can be clicked, and it can be moved back.
   2. Question 51 a (the user, 2026-12-24 ~18:38, "lets leave the current program as
      it is and update the spec to match it", box/nobands-core a7e14ab94, 16 S99): an
      item gets its first place when any view first lays it out, shown or not. With
@@ -20,8 +20,9 @@ program's code.
 
 Needs (the base is pf9/t9g de823f331: the grid and `window.read`'s `flowEditor`
 key are merged, the no-bands chart is not):
-  - NOT YET MERGED (box/gaps aea679ede): a negative place reaching the canvas and
-    the chart's `bounds` holding it (test 1).
+  - NOT YET MERGED (box/gaps aea679ede, QML only): the canvas drawing an item left of
+    and above the origin inside its scroll content, so that it is drawn and can be hit
+    (test 1, step 2; the chart steps pass without it).
   - NOT YET MERGED (box/nobands-core a7e14ab94): the chart without `lanes`
     (top-level `bindings`, `boxes`, `bounds`) and the first places of the items a
     view leaves out (both tests read the chart in that shape; test 2).
@@ -32,12 +33,14 @@ Every test fails on a build without its item, the way its docstring says.
 from __future__ import annotations
 
 import re
+import xml.etree.ElementTree as ET
 import time
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
 import pytest
+from parity_ui import wtools
 from parity_ui.harness import POLL_S, WAIT_S, Ui, exit_program, need
 
 from .harness import STICK_ID, AnotherCopyOpen, Program
@@ -200,15 +203,27 @@ def xml(program: Program) -> str:
 # -- the tests ----------------------------------------------------------------
 
 
-def test_a_box_moved_above_and_left_of_the_origin_stays_there_and_comes_back(
+def _item(ui: Ui, title: str, name: str) -> dict[str, Any] | None:
+    found = [i for i in wtools.read(ui, title) if i.get("name") == name]
+    return dict(found[0]) if found else None
+
+
+def test_a_box_moved_above_and_left_of_the_origin_is_drawn_and_can_be_hit(
     ui: Ui, rig: Rig
 ) -> None:
-    """WORLD-ABOVE-ORIGIN (box/gaps aea679ede; 16 S104, S338): `box.move` to the
-    world point (-300, -200) is accepted, the chart read shows the box at exactly
-    that point and its `bounds` reach it (x <= -300, y <= -200); moving it back
-    to where it was shows its old place again and the bounds start at the origin
-    (0, 0) again. Fails on a build that clamps a place at 0: the box reads (0, 0)
-    (or the move is refused) and `bounds.x` stays 0 (NOT YET MERGED, box/gaps)."""
+    """WORLD-ABOVE-ORIGIN (box/gaps aea679ede, QML only: flow_world.js `origin`,
+    `toWorld`, `toContent`; 16 S104, S338). Step 1, the chart (it passes without
+    gaps: the Rust side keeps a negative place): `box.move` to the world point
+    (-300, -200) shows the box there and the chart's `bounds` reach it. Step 2,
+    the canvas (what gaps changes): after Zoom to Fit the box's own item
+    `flowBox:<id>` is drawn inside the `flowCanvas` item's rectangle, and a real
+    click (`window.click` at the item's centre) selects it: Delete, greyed with
+    nothing selected, is then enabled. Step 3: moved back, the chart shows the
+    old place and `bounds` start at (0, 0) again. Fails on a build without gaps:
+    the item lies outside the scroll content, so it is not drawn inside the canvas
+    (or the click lands on the empty map and nothing is selected). Needs the
+    no-bands chart's `bounds` (NOT YET MERGED, box/nobands-core) and gaps (NOT YET
+    MERGED, box/gaps aea679ede)."""
     title = open_editor(ui, everything=True)
     c = chart(ui, title)
     assert c["boxes"], "the binding has an action box"
@@ -221,9 +236,44 @@ def test_a_box_moved_above_and_left_of_the_origin_stays_there_and_comes_back(
     moved = wait_place(ui, title, box, (-300, -200))
     assert moved["bounds"]["x"] <= -300 and moved["bounds"]["y"] <= -200, moved["bounds"]
 
+    # The canvas: bring everything into view, then the box's item is inside it.
+    ran(ui, title, "zoomFit")
+    ran(ui, title, "select.none")
+    assert declared_enabled(ui, title, "flowEditor.delete") is False
+    name = f"flowBox:{box}"
+    deadline = time.monotonic() + WAIT_S
+    while True:
+        item, canvas = _item(ui, title, name), _item(ui, title, "flowCanvas")
+        if item and canvas and _inside(item, canvas):
+            break
+        assert time.monotonic() < deadline, (
+            f"{name} is not drawn inside flowCanvas: item {item}, canvas {canvas}"
+        )
+        time.sleep(POLL_S)
+    wtools.click(ui, title, wtools.centre(item))
+    deadline = time.monotonic() + WAIT_S
+    while declared_enabled(ui, title, "flowEditor.delete") is not True:
+        assert time.monotonic() < deadline, "the click did not select the box"
+        time.sleep(POLL_S)
+
     ran(ui, title, "box.move", box=box, x=old[0], y=old[1])
     back = wait_place(ui, title, box, old)
     assert (back["bounds"]["x"], back["bounds"]["y"]) == (0, 0), back["bounds"]
+
+
+def _inside(item: dict[str, Any], canvas: dict[str, Any]) -> bool:
+    return bool(
+        canvas["x"] <= item["x"]
+        and canvas["y"] <= item["y"]
+        and item["x"] + item["width"] <= canvas["x"] + canvas["width"]
+        and item["y"] + item["height"] <= canvas["y"] + canvas["height"]
+    )
+
+
+def declared_enabled(ui: Ui, title: str, action: str) -> bool | None:
+    found = [a for a in ui.actions(title) if a["id"] == action]
+    assert found, f"{action} is not declared"
+    return found[0].get("enabled")
 
 
 def test_a_binding_added_in_a_one_control_view_moves_none_of_the_hidden_items(
@@ -241,7 +291,12 @@ def test_a_binding_added_in_a_one_control_view_moves_none_of_the_hidden_items(
     ran(ui, title, "show.control", device=STICK_ID, control="button 1")
     chart(ui, title)  # the chart is built: any view lays out the whole chart
     before = places_in(xml(program))
-    assert len(before) >= 2, f"the hidden items have no first place: {before}"
+    hidden = {rig.starts[2]} | {
+        str(b["id"]) for b in need(program, "bindings.get", id=rig.starts[2])["boxes"]
+    }
+    # Assumed: a `<place>` child of the element that carries the item's `id`.
+    held = {e.get("id") for e in ET.fromstring(xml(program)).iter() if e.find("place") is not None}
+    assert hidden <= held, f"no first place in the text for {sorted(hidden - held)}"
 
     made = ran(
         ui, title, "binding.add", device=STICK_ID, control="button 9", mode="Default"
