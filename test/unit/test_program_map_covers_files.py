@@ -33,6 +33,22 @@ _TICKED = re.compile(r"`([^`\n]+)`")
 _PATHLIKE = re.compile(r"^[\w.*-]+(/[\w.*-]+)*(\.\w+|/)$")
 
 
+def fragment_files_entries(folder: Path = _MAP / "fragments") -> list[str]:
+    """The section 2 entries of the fragment files (README.md excluded): a
+    branch that puts its new file's line in its fragment is covered until the
+    map owner applies the fragments (see claude/program-map/fragments/)."""
+    out = []
+    for path in sorted(folder.glob("*.md")):
+        if path.name.lower() == "readme.md":
+            continue
+        text = path.read_text(encoding="utf-8-sig").replace("\r\n", "\n")
+        for block in re.split(r"\n\s*\n", text.strip("\n")):
+            lines = block.split("\n")
+            if len(lines) >= 3 and re.fullmatch(r"section:\s*2", lines[1].strip()):
+                out.append("\n".join(lines[2:]))
+    return out
+
+
 def _files_sections() -> str:
     parts = []
     for page in sorted(_MAP.glob("*.md")):
@@ -43,6 +59,7 @@ def _files_sections() -> str:
         rest = text[found.end():]
         end = _NEXT_HEADING.search(rest)
         parts.append(_LEFTOVERS.sub("", rest[:end.start()] if end else rest))
+    parts.extend(fragment_files_entries())
     return "\n".join(parts)
 
 
@@ -267,3 +284,14 @@ def test_a_trivial_module_file_is_recognised(tmp_path: Path) -> None:
     real.write_text("pub mod a;\nfn f() {}\n", encoding="utf-8")
     assert _is_trivial_mod(trivial)
     assert not _is_trivial_mod(real)
+
+
+def test_section_2_entries_in_fragments_count(tmp_path: Path) -> None:
+    (tmp_path / "README.md").write_text(
+        "page: 01\nsection: 2\n- `readme_only.rs` x\n", encoding="utf-8")
+    (tmp_path / "br-a.md").write_bytes(
+        b"\xef\xbb\xbfpage: 01\r\nsection: 2\r\n- `new_file.rs` a\r\n\r\n"
+        b"page: 01\r\nsection: 10\r\n- `gap_only.rs` g\r\n")
+    found = "\n".join(fragment_files_entries(tmp_path))
+    assert "`new_file.rs`" in found
+    assert "readme_only" not in found and "gap_only" not in found

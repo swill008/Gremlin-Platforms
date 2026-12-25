@@ -8,11 +8,11 @@ a time to the user.
 
 | Kind | Rows | Took vs estimate | Quote |
 |---|---|---|---|
-| Agent fix / feature / docs | 36 (+ ~115 on 2026-12-21) | about 1/4 to 1/3 | 3-8 min per agent; a batch of parallel agents ~10 min. 2026-12-21 Rust fixes without cargo: 1-4 min (est 3-8); with core cargo: 6-16 min (first build ~6 min); Opus new shared owner or feature: 10-16 min |
+| Agent fix / feature / docs | 36 (+ ~115 on 2026-12-21) | about 1/4 to 1/3 | 3-8 min per agent; a batch of parallel agents ~10 min. 2026-12-21 Rust fixes without cargo: 1-4 min (est 3-8); with core cargo: 6-16 min (first build ~6 min); Opus new shared owner or feature: 10-16 min; Opus fixes with cargo: 14-25 min (2026-12-24, work-flow review) |
 | Comment rewording sweep (no cargo), 30-170 files (2026-12-21 COMMENTS-*, OLDNAMES-*, HELD-*, TESTS-*) | ~25 | about 1/4 of the 8-15 min guesses | 2-4 min typical, 1-8 min range (~1 min per 10-25 files for a script-assisted pass; 8 min for 87-115 files read by hand). Round two over leftovers: 1-2 min |
 | Polish pass over a sweep's diff (POLISH-*, TESTS-OP-*) | ~8 | about 1/5 of the 3-10 min guesses | 1-3 min; under 1 min when only ~200 lines are read |
 | Read-only scout (Sonnet) | ~12 | about 1/3 of the 5-10 min guesses | 1-4 min; up to 6 min when tracing callers to the screen or sweeping the whole tree |
-| Independent code review (Opus, read-only) | ~6 | about 2/3 of the 5-10 min guesses | 4-7 min for a few commits; Sonnet reviews 3-7 min |
+| Independent code review (Opus, read-only) | ~6 | about 2/3 of the 5-10 min guesses | 4-7 min for a few commits; Sonnet reviews 3-7 min; an Opus check of a contract or wave item: 5-15 min, up to about 21; an apply 3-15 min; a re-check 2-10 min (2026-12-24, work-flow review) |
 | Merge of N branches, lead (script for conflicts) | 3 (2026-12-21) | no estimate given | ~4 min for 5-8 branches with up to 5 conflicts; add the compile check (fmt + 3 clippy, ~4 min) and 5-20 min per compile or test fix when splits or merges break a crate (FIX-UIQT / FIX-APPOS 20 min each) |
 | Refactor | 12 | about 1/2 | 5-10 min per agent |
 | Review / read-only study | 3 | about 1/10 | 5-10 min with parallel agents |
@@ -20,6 +20,7 @@ a time to the user.
 | Rust port agent (one module + tests, cargo fmt/clippy/test) | 8 (2026-12-11: E-CORE, E-WIRE, R-DRIVERS, R-FINGER, R-INPUT, R-PROFILE, R-HOUSE, R-DENY) | about 1/5 of the 20-40 min guesses | 5-10 min per agent |
 | Stage F Python split (pure move + test re-points) | 9 (2026-12-11, W-* agents) | on target to 2x | 5-10 min small, 10-25 min for 2 splits or 50+ test files |
 | Window/module split, pure move with before/after screenshots (to-do 224) | 11 (2026-12-20 SPLIT-*) | about 1/4 of the 60-90 min guesses | 5-15 min a small window or Rust module, 15-35 min a 3,000-6,000-line window |
+| Planning and build chains (re-measured 2026-12-24, work-flow review; replaces the inflated 45-60 min check and 1.9 times chain factor) | J61-FOLLOW, contract fix rounds, wave rows | the earlier rows overstated spans | Sonnet non-cargo fixes and docs 1-4 min; compile check plus the crate suites 10-15 min; a contract with two fix rounds 55-110 min; a wave 50-85 min; a checked item about 2 times its write time on the wall (2026-12-24, work-flow review) |
 | CI on a push | 3 (2026-10-09); 2026-11-23 runs 23-26 min | on target | ~25 min (3 parts, 2026-11-23) |
 
 Notes on 2026-12-21 rows: agents' own clock readings were sometimes unreliable
@@ -3461,7 +3462,7 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-23 | Lead: gate fixes (FIGURE_ID visibility after the split, a real Windows error in a test, take/restore cfg), each rustfmt-checked and bundled for the box | lead fix | rough 2-5 min each | 4 min in all | 19:00-19:04 |
 | 2026-12-23 | Stage 1 wave 0: FLOW (Opus, 17 min), UNDO (Opus, 21 min), REG (Sonnet, 3 min), FORMAT (Opus, 18 min), TESTKIT and HELP (Sonnet); then two merge batches with the lead's merge-only lines, checkpoint A fixes (merge mem/tools in, put_back rename, Result alias, while_let_loop) | Opus new shared owner / Sonnet contract work | 10-16 min Opus, 5-15 min Sonnet | 3-21 min each; checkpoint A green 19:38 | 19:02-19:38 |
 | 2026-12-23 | SPEC-ANSWERS (Sonnet): the user's 18 Stage 1 answers into pages 04, 05, 06, 08, 13, 16 and the glossary | docs agent | rough 15-25 min | 4 min | 19:09-19:13 |
-| 2026-12-23 | Contract fix round 2: CONTRACT-FIX2 (Opus, 20 min: every old-layout test file owned, question 19) + CONTRACT-CONFIRM2 (Opus: 13 items left, none in wave 0) | planning (contract fix round) | rough 15-25 min + 10-15 min | 20 min + 39 min | 19:00-19:39 |
+| 2026-12-23 | Contract fix round 2: CONTRACT-FIX2 (Opus, 20 min: every old-layout test file owned, question 19) + CONTRACT-CONFIRM2 (Opus: 13 items left, none in wave 0) | planning (contract fix round) | rough 15-25 min + 10-15 min | 20 min + 17 min (corrected 2026-12-24 from the work-flow review: was 39 min; 39 min is the fix and the confirm together, 19:00-19:39; the confirm alone was 19:21-19:39, 17.3 min) | 19:00-19:39 |
 | 2026-12-23 | WCT-CRASH2 (Opus, cargo os_win in j3b): the second crash (a stack sample read an unloaded module's export table; ReadProcessMemory now); a test crashed the old code 5 of 5; proven in the box VM (10/10, 5/5, old code crashed) | native crash root cause + fix with cargo | rough 20-35 min | 25 min (+ box proof 14 min) | 19:08-19:50 |
 | 2026-12-23 | LOGS-TC3 (Opus, cargo app qt in split-rust1): the log-copies test held the lock on the wrong test; test fix | test root cause with cargo | rough 20-35 min | 14 min (first build 3 min) | 19:08-19:22 |
 | 2026-12-23 | Fix questions batch: 10 of 13 groups done (FQ-PRIV, LOGS, DIAG-OSWIN, DIAG-UI, DOCTOR, NAMES, SCROLL, WORDS, MEASURE, SPEC-FIXQ); 3 stopped (read the user's status question as theirs, or needed more files) and were restarted | agent fix batch | 3-8 min each | 1-4 min each | 19:30-19:35 |
@@ -3500,10 +3501,13 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-23 | Box job 70: checkpoint B gate on the VM (core + actions tests, clippy, fmt, native-check) | box checkpoint gate | no timing data yet | about 10 min (native-check 126 s) | 23:43-23:53 |
 | 2026-12-24 | Box job 61: wave 0 fix round 2 (7 items, Opus, with 3 questions to the lead) | box agent fix with cargo | no timing data yet | about 25 min | 23:42-00:07 |
 | 2026-12-24 | MAP-W2: wave 2 + early wave 3 map lines (23 branches) | map batch | rough 30-45 min | about 21 min | 23:45-00:06 |
-| 2026-12-24 | J61-FOLLOW rounds 1-5 (ids canonical on every way in; add_inputs shared set; Device Pack apply on the one id list) + 5 re-checks, cargo | agent fix with cargo, multi-round | rough 20-30 min first round | rounds 5 + 25 + 12 + 23 + 15 min; checks 6 + 6 + 8 + 7 + 4 min | 00:05-01:42 |
+| 2026-12-24 | J61-FOLLOW rounds 1-5 (ids canonical on every way in; add_inputs shared set; Device Pack apply on the one id list) + 5 re-checks, cargo | agent fix with cargo, multi-round | rough 20-30 min first round | rounds 5.5 + 7 + 12 + 24 + 16 min; checks 6 + 6 + 8 + 7 + 4 min (corrected 2026-12-24 from the work-flow review: was rounds 5 + 25 + 12 + 23 + 15 min, which added up to 111 min and cannot fit the chain's 97 min of wall time; round 2 took 7 min, not 25) | 00:05-01:42 |
 | 2026-12-24 | CHECK-PLAN (check-every-function plan) + critic | study, read only | rough 30-40 + 15-20 min | 8 + 7 min | 00:02-00:16 |
 | 2026-12-24 | CHECK-FIX fixtures + review | fixture writing | rough 15-25 + 10-15 min | 2 + 8 min | 00:27-00:37 |
 | 2026-12-24 | SPEC-PASS4 + check + fix + re-check (+ lead's 3 fixes) | spec pass | rough 10-20 min | 2 + 4 + 1 + 3 min (lead 4 min) | 01:07-01:22 |
 | 2026-12-24 | MAP-W2-FIX + re-check | map fix round | rough 10-15 min | 2 + 3 min | 00:15-00:20 |
 | 2026-12-24 | Box job 69: wave 2 batches 8-12 merged (19 groups, checks after each) | box merge | no timing data yet | batch 8 5 min, 9 4 min, 10 12 min, 11 19 min, 12 5 min | 00:07-00:52 |
 | 2026-12-24 | Lead compile check of bf/docs-end (fmt + 4 clippy lines, j3b, box stage1-c + mem/tools) | compile check | 10-20 min (j3b colder for this tree) | 5 min (the app line stopped early at the ui lints) | 02:06-02:11 |
+| 2026-12-24 | Compile check pf/trial2 2366ed668 (fmt + 4 clippy) | compile check | 5-10 min | 5 min, 1 fault (gate test helper expect) | 05:08-05:13 |
+| 2026-12-24 | Lead: queue filler set up (queue_watch.py, queue_filler.js, READY-QUEUE.md, memory) | lead tooling | rough guess 10-15 min | about 6 min | 05:24-05:30 |
+| 2026-12-24 | Compile check pf/trial2 b17566b56 (texts + pf7 live + Q1 merges; fmt + 4 clippy, pf-text folder) | compile check | 5-10 min | 11 min, clean | 06:23-06:34 |

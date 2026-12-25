@@ -104,6 +104,14 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
     Kept: only the user can run these on the real PC, sticks, screens and game (user, 2026-12-21, question 33 l: one hands-on checklist).
 
 ## Planned features and ideas (need the user's decisions)
+251. AFTER STAGE 1 (user 2026-12-24 04:50, "ok, all are approved as recommended") One shared "compare with the stored answer, or write it with a switch" helper, one owner in core behind a test-only feature; the switch reports what it rewrote and fails, a guard stops it in CI; the difference-checking scripts shipped as a shared tool with it. Study: the lead's IDEAS-STUDY (IDEA-GOLDEN); about 40-45 min for the tests the next stage changes.
+252. AFTER STAGE 1 (user 2026-12-24 04:50) A fixed key on every window (one name per window: align the root objectName; window.list reports keys; one lookup; a guard for missing or duplicate keys; 13 S6 reworded to "title or key", the MCP text too). About 15 min.
+253. AFTER STAGE 1 (user 2026-12-24 04:50) One owner for which box settings hold mode names (declarations carry rename and forget; the six hard-coded readers go), only AFTER item 255. About 20-40 min.
+254. AFTER STAGE 1 (user 2026-12-24 04:50) View > Device Bindings with no INPUT card: open the Logical Device page instead, and showPage("bindings") answers false (a spec line, a QML test). About 5-10 min.
+255. AFTER STAGE 1 (user 2026-12-24 04:50) A kind lookup on an empty kinds table fails loudly (tests first; the program installs the table first since 2026-12-24's start-order fix), and the tests that go red get the shared install. About 15-60 min plus a full run.
+256. AFTER STAGE 1 (user 2026-12-24 04:50) One "describe" per box kind feeding the chart line, the row chips and the summary (four per-kind word lists become one); new words for the 12 kinds with no line need the user's approval. About 30-60 min.
+257. AFTER STAGE 1 (lead, 2026-12-24; for the user's next list) A box whose settings can't be read names the reason in Health and the Run's log (e.g. "A property named 'button-inverted' is missing"): the kinds' WriteHook returns Result<Element, String> instead of Option<Element>, in every kind's registration. Tonight it is a fixed text (D3b).
+
 
 234. PLANNED (checked 2026-12-22) Future debugging tools: the picked diagnostic and memory tools not in the current build, to choose from later.
     The list of record is claude/plans/2026-12-22-choices.md, section "THE LIST": rows with Status "Future (picked)" (38) and "Future (to decide)" (5); "Build now" rows are the current build. Each goes through the spec first.
