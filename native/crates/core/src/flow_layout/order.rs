@@ -117,6 +117,29 @@ pub(super) fn plan(input: &LayoutInput, modes: &[ShownMode]) -> Plan {
             walk.walk_from(id, false, &mut plans[mode].rest.visits);
         }
     }
+    // 16 S63 (the one-control view's shown boxes): a box put in this view by its point is in the
+    // mode's rest, in no binding and joined to nothing, and stays drawn where it was put until
+    // it is connected or deleted. Only the view of one control (a hover picture's and How it
+    // flows' views draw their own paths alone), and only a lane box nothing reaches.
+    if matches!(input.shown, Shown::Control { .. }) {
+        for &id in &heads {
+            let unjoined = input
+                .lanes
+                .get(id)
+                .is_some_and(|lane| lane.binding.is_none())
+                && graph.ins(id).is_empty();
+            if !unjoined || walk.drawn.contains(id) {
+                continue;
+            }
+            let at = input
+                .lanes
+                .get(id)
+                .and_then(|lane| modes.iter().position(|shown| shown.mode == lane.mode));
+            if let Some(mode) = at {
+                walk.walk_from(id, false, &mut plans[mode].rest.visits);
+            }
+        }
+    }
     let depth = depths(&plans, &walk.forward);
     Plan {
         modes: plans,

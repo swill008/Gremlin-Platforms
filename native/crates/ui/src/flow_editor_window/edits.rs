@@ -925,7 +925,7 @@ impl FlowEditor {
     /// `id` is a path's Mode or Claim gate that a central box the chart draws joins (16 S70): the
     /// chart's own gates drawn once, so in a view that draws no central box (one control's) the
     /// path's gate is its own and moves.
-    fn joined_gate(&self, id: &str) -> bool {
+    pub(super) fn joined_gate(&self, id: &str) -> bool {
         let flow::Item::Gate { start, gate } = flow::item_of(id) else {
             return false;
         };
