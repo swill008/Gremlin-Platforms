@@ -188,6 +188,7 @@ Item {
             width: modelData.w
             height: modelData.h
             Text {
+                renderType: Text.QtRendering
                 objectName: "flowValue:" + _part.modelData.key
                 visible: _part.modelData.text !== ""
                 width: parent.width
