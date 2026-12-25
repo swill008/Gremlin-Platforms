@@ -4,7 +4,7 @@
 //! input's starts, with their connections, and the library's boxes.
 
 use super::graph::FlowGraph;
-use super::StartRef;
+use super::{Gate, StartRef};
 use crate::profile_xml::Profile;
 
 impl FlowGraph {
@@ -13,6 +13,18 @@ impl FlowGraph {
     pub fn of(profile: &Profile) -> Self {
         #[cfg(any(test, feature = "count-graph-builds"))]
         super::build_count::graph_built();
+        let detached: Vec<(&str, Vec<Gate>)> = profile
+            .inputs
+            .iter()
+            .flat_map(|input| &input.bindings)
+            .map(|binding| {
+                let gates = Gate::ALL
+                    .into_iter()
+                    .filter(|gate| !binding.gate_leaders.is_whole(*gate))
+                    .collect();
+                (binding.id.as_str(), gates)
+            })
+            .collect();
         let starts = profile
             .inputs
             .iter()
@@ -30,7 +42,7 @@ impl FlowGraph {
                 })
             })
             .collect();
-        Self::from_parts(starts, &profile.library)
+        Self::from_parts(starts, &profile.library).with_detached_gates(detached)
     }
 }
 

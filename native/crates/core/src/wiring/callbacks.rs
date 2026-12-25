@@ -33,6 +33,8 @@ pub(super) struct StartRun {
     pub(super) links: Arc<[Link]>,
     /// The boxes it reaches, each once, in run order.
     pub(super) reach: Vec<BoxIndex>,
+    /// The first gate whose leader is detached (a cut): the press follows nothing from it.
+    pub(super) cut: Option<crate::flow::Gate>,
 }
 
 /// One binding at run time (`CallbackObject`).

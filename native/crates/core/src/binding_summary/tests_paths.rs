@@ -433,6 +433,36 @@ fn the_claim_gate_says_claimed_or_not_claimed_and_is_left_out_for_xbox() {
     assert!(json.get("claim").is_none(), "{json}");
 }
 
+/// 16 S71, 40 a: the Claim gate walks the path as the file holds it, so a path cut at its Mode gate
+/// still says "claimed" or "not claimed" and an Xbox-only one still has none. Fails if the walk
+/// is the press's (`reach`): a cut path reaches nothing and every one would say "claimed".
+#[test]
+fn a_cut_path_still_shows_its_claim() {
+    let (mut profile, facts) = (profile(), facts());
+    for binding in profile.inputs.iter_mut().flat_map(|i| &mut i.bindings) {
+        if ["s1", "s7", "s8"].contains(&binding.id.as_str()) {
+            binding.gate_leaders.get_mut(crate::flow::Gate::Mode).cut =
+                Some(crate::flow::GateCut::Gone);
+        }
+    }
+    let claim = |start: &str| {
+        gates(
+            &profile,
+            &start_of(&profile, start),
+            &facts,
+            "Default",
+            false,
+        )
+        .claim
+    };
+    assert_eq!(
+        claim("s1").map(|c| c.text),
+        Some(format!("claimed: {}", facts.device_name(DEV, "")))
+    );
+    assert_eq!(claim("s8").map(|c| c.text), Some("not claimed".to_owned()));
+    assert_eq!(claim("s7"), None);
+}
+
 /// 05 S142: the leaves walk through the boxes that route (a Tempo's points) and a value
 /// changer's out point, each box once.
 #[test]

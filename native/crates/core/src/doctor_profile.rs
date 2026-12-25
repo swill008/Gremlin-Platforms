@@ -17,7 +17,7 @@
 
 use std::collections::HashSet;
 
-use crate::flow::{FlowGraph, InEnd, LooseLeader, OutEnd, StartRef};
+use crate::flow::{FlowGraph, Gate, InEnd, LooseLeader, OutEnd, StartRef};
 use crate::profile_model::{box_name_or, ProfileModel};
 use crate::profile_xml::{Element, Profile};
 
@@ -220,6 +220,32 @@ pub fn loose_leader_line(profile: &Profile, graph: &FlowGraph, leader: &LooseLea
             "Loose leader: both ends are free, so it carries nothing.".to_owned()
         }
     }
+}
+
+/// The line of a binding whose leader into a gate is detached (44 a; G3's status line): "Button 3:
+/// the leader into its Claim gate is detached." None for a whole path, and for a Claim cut while
+/// the path has no Claim gate (an Xbox-only path keeps the cut, unused).
+pub fn cut_gate_line(graph: &FlowGraph, start: &StartRef) -> Option<String> {
+    let gate = graph.gate_cut(&start.start)?;
+    let control =
+        crate::references::control_word(&start.device, &start.input_type, &start.input_id);
+    let name = match gate {
+        Gate::Mode => "Mode",
+        Gate::Claim => "Claim",
+    };
+    Some(format!(
+        "{control}: the leader into its {name} gate is detached."
+    ))
+}
+
+/// One line per cut binding ([`cut_gate_line`]), in the order of the profile's starts.
+pub fn cut_gate_lines(profile: &Profile) -> Vec<String> {
+    let graph = FlowGraph::of(profile);
+    graph
+        .starts()
+        .iter()
+        .filter_map(|start| cut_gate_line(&graph, start))
+        .collect()
 }
 
 /// One line per unfinished box the file holds (to-do 271, L7 a), in the library's order:
