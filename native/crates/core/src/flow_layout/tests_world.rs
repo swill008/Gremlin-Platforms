@@ -54,6 +54,7 @@ fn laid_with(profile: &Profile, placed: &HashMap<BoxId, Place>) -> Laid {
         placed,
         lanes: &lanes,
         heights: &HashMap::new(),
+        sizes: &HashMap::new(),
         central: &[],
         grid: None,
     })
@@ -77,6 +78,7 @@ fn tidy_with(
         placed,
         lanes: &lanes,
         heights: &HashMap::new(),
+        sizes: &HashMap::new(),
         central: &[],
         grid: None,
     };
@@ -329,6 +331,7 @@ fn a_view_of_one_control_draws_its_unplaced_boxes_where_everything_does() {
         placed: &placed,
         lanes: &lanes,
         heights: &HashMap::new(),
+        sizes: &HashMap::new(),
         central: &[],
         grid: None,
     });
@@ -382,6 +385,7 @@ fn a_hover_picture_draws_placed_and_unplaced_boxes_in_one_frame() {
         placed: &placed,
         lanes: &lanes,
         heights: &HashMap::new(),
+        sizes: &HashMap::new(),
         central: &[],
         grid: None,
     };

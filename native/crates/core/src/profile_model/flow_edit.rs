@@ -428,8 +428,8 @@ impl ProfileModel {
     /// [`flow::chip_id`]) and a central box (by [`flow::central_id`], its `<central-box x y>`,
     /// 16 S72), each a point on the chart's world plane (D-16-WORLD-CANVAS), and a
     /// start's gates (by [`flow::gate_id`]), saved from the start's place. A gate put back at its
-    /// home ([`flow_layout::gate_home`]) keeps no place, so the file holds only the gates that
-    /// were moved. It works while the profile is running (04 S49): a place is not part of what
+    /// home ([`flow_layout::gate_home_of`]) keeps no place unless the person sized it, so the file
+    /// holds only the gates that were moved or sized. It works while the profile is running (04 S49): a place is not part of what
     /// runs.
     pub fn move_boxes(&mut self, places: &[(&str, Place)]) -> Result<(), Refusal> {
         let mut changed = false;
@@ -448,8 +448,13 @@ impl ProfileModel {
                 }
                 Item::Gate { start, gate } => {
                     if let Some(at) = self.start_at(start) {
-                        let kept = Some(*place).filter(|p| *p != flow_layout::gate_home(gate));
-                        let places = &mut self.start_mut(at).gate_places;
+                        let binding = self.start_mut(at);
+                        let home = flow_layout::gate_home_of(binding, gate);
+                        // A sized gate keeps its place: its size rides on it (the gates
+                        // contract 2.2).
+                        let sized = !flow_layout::gate_size_of(binding, gate).is_auto();
+                        let kept = Some(*place).filter(|p| sized || *p != home);
+                        let places = &mut binding.gate_places;
                         changed |= places.get(gate) != kept;
                         places.set(gate, kept);
                     }

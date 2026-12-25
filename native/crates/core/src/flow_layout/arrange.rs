@@ -20,9 +20,12 @@
 //! item from the left edge (the first layout, 16 S99), or from Tidy's cursor (16 S100). A mode's
 //! inherited chip with no place goes the same way, first in its mode's rows.
 //!
-//! A block's rows are as tall as its tallest box plus the gap between rows (`row_step`): a box
-//! that shows more value lines (16 S324) moves the rows below it down. Every box sits at the top
-//! of its row, so its way in and a control's way out stay at `BOX.h / 2` from its top.
+//! A block's rows are as tall as its tallest drawn item plus the gap between rows (`row_step`):
+//! a box that shows more value lines (16 S324), a gate whose text wraps (L24) or a box the
+//! person made taller (LG3 answer 31 a) moves the rows below it down. Every item sits at the top
+//! of its row. A block's columns are each as wide as the widest drawn item laid out in it plus
+//! the gap between columns (`Columns`, `COLUMN - BOX.w`): a wider box moves the columns after it
+//! right, and a start's gates stand that gap after its drawn right edge ([`gate_home`]).
 
 use std::collections::{HashMap, HashSet};
 
@@ -30,14 +33,10 @@ use super::lanes::{control_text_of, ShownMode};
 use super::order::{Block, Plan};
 use super::{
     gate_home, Align, Distribute, Laid, LayoutInput, Member, ModeGroup, Size, BOX, CHIP, COLUMN,
-    GATES, LEFT, ROW, TOP, UNDER_ROW,
+    FAR, GATES, LEFT, ROW, TOP, UNDER_ROW,
 };
 use crate::flow::grid::snap_up;
-use crate::flow::{self, BoxId, Gate, Item, Place};
-
-/// A saved place is kept within this many chart units of the origin, so a damaged file's
-/// number can't overflow the sums below.
-const FAR: i32 = 1_000_000;
+use crate::flow::{self, BoxId, Gate, Item, Place, MIN_SIZE};
 /// How far right a box added to a drawn chain looks for a free spot on its row (L16).
 const FAR_COLUMNS: i32 = 4_096;
 
@@ -66,9 +65,17 @@ pub(super) fn place(
         .filter(|mode| !mode.inherited.is_empty())
         .map(|mode| mode.mode.clone())
         .collect();
+    // The central boxes' measured heads (`central/<id>`), for `central::gather`.
+    let heads = input
+        .heights
+        .iter()
+        .filter(|(id, _)| matches!(flow::item_of(id), Item::Central { .. }))
+        .map(|(id, h)| (id.clone(), (*h).clamp(1, FAR)))
+        .collect();
     let mut sheet = Sheet {
         laid: Laid {
             joined: input.central.iter().map(|(p, s)| (near(*p), *s)).collect(),
+            heads,
             ..Laid::default()
         },
         order: Vec::new(),
@@ -78,6 +85,10 @@ pub(super) fn place(
     for mode in modes {
         // The mode's free control boxes (16 S63), each at its place.
         for (id, saved) in free_in(input, &mode.mode) {
+            let size = size_of(input, &id);
+            if size != BOX {
+                sheet.laid.sizes.insert(id.clone(), size);
+            }
             sheet.laid.free.insert(id, saved);
         }
         let inherited_place = (!mode.inherited.is_empty())
@@ -214,10 +225,11 @@ impl Sheet {
                 .or_else(|| input.placed.get(id).map(|place| near(*place)))
         };
         let step = row_step(input, block);
+        let cols = Columns::of(input, plan, block);
         let row_col = |saved: Place| {
             (
                 (saved.y - origin.y + step / 2).div_euclid(step),
-                (saved.x - origin.x + COLUMN / 2).div_euclid(COLUMN),
+                cols.col_at(saved.x - origin.x),
             )
         };
         // The rows the block's drawn boxes use, for a new way out of one of them (L16).
@@ -270,24 +282,26 @@ impl Sheet {
                     } else {
                         Vec::new()
                     };
-                    let (col, make_room) =
-                        self.join(input, &after, cells_of(origin, row, col, 1, step), col);
+                    let cell = |col: i32| cells_of(origin, row, col, 1, step, &cols);
+                    let (col, make_room) = self.join(input, &after, &cell, col);
+                    // The boxes after it move right by its own column's step.
+                    let room = size_of(input, &visit.id).w + (COLUMN - BOX.w);
                     for (id, from) in after.iter().filter(|_| make_room) {
                         let to = Place {
-                            x: from.x.saturating_add(COLUMN),
+                            x: from.x.saturating_add(room),
                             y: from.y,
                         };
-                        self.taken.drawn(box_rect(to, 1, height_of(input, id)));
+                        self.taken.drawn(item_rect(to, size_of(input, id)));
                         self.laid.room.push((id.clone(), to));
                         moved.insert(id.clone(), to);
                     }
                     let drawn = Place {
-                        x: origin.x.saturating_add(col.saturating_mul(COLUMN)),
+                        x: origin.x.saturating_add(cols.left(col)),
                         y: origin.y.saturating_add(row.saturating_mul(step)),
                     };
-                    self.taken.add(cells_of(origin, row, col, 1, step));
+                    self.taken.add(cell(col));
                     next_row = next_row.max(row + 1);
-                    let low = drawn.y.saturating_add(height_of(input, &visit.id));
+                    let low = drawn.y.saturating_add(size_of(input, &visit.id).h);
                     self.taken.reach(low);
                     bottom = Some(bottom.map_or(low, |b| b.max(low)));
                     (row, col, drawn)
@@ -299,7 +313,7 @@ impl Sheet {
                         GATES + plan.depth.get(&visit.id).copied().unwrap_or(1)
                     };
                     let taken = &mut self.taken;
-                    let cells = |row: i32| cells_of(origin, row, col, width, step);
+                    let cells = |row: i32| cells_of(origin, row, col, width, step, &cols);
                     let straight_on = visit
                         .parent
                         .as_deref()
@@ -319,17 +333,16 @@ impl Sheet {
                     taken.add(cells(row));
                     next_row = next_row.max(row + 1);
                     let drawn = Place {
-                        x: origin.x.saturating_add(col.saturating_mul(COLUMN)),
+                        x: origin.x.saturating_add(cols.left(col)),
                         y: origin.y.saturating_add(row.saturating_mul(step)),
                     };
-                    let low = drawn.y.saturating_add(height_of(input, &visit.id));
+                    let low = drawn.y.saturating_add(size_of(input, &visit.id).h);
                     taken.reach(low);
                     bottom = Some(bottom.map_or(low, |b| b.max(low)));
                     if visit.is_start {
                         // A moved gate of a start laid out here keeps the boxes off it too.
-                        for gate in moved_gates(input, &visit.id, drawn) {
-                            taken.add(box_rect(gate, 1, BOX.h));
-                            taken.reach(gate.y.saturating_add(BOX.h));
+                        for rect in moved_gates(input, &visit.id, drawn) {
+                            taken.drawn(rect);
                         }
                     }
                     (row, col, drawn)
@@ -347,26 +360,25 @@ impl Sheet {
     /// The column a box the program added to a drawn chain joins at (L16), and whether the
     /// boxes `after` it in that row move right one column to make room: `col`, the spot right
     /// after the box it comes from, when nothing or only those boxes are there; else the next
-    /// free spot to the right on the same row. Never a row below everything.
+    /// free spot to the right on the same row (`cell` gives a column's cells). Never a row
+    /// below everything.
     fn join(
         &self,
         input: &LayoutInput,
         after: &[(String, Place)],
-        cell: Rect,
+        cell: &dyn Fn(i32) -> Rect,
         col: i32,
     ) -> (i32, bool) {
         let theirs: Vec<Rect> = after
             .iter()
-            .map(|(id, place)| box_rect(*place, 1, height_of(input, id)))
+            .map(|(id, place)| item_rect(*place, size_of(input, id)))
             .collect();
-        if !self.taken.covers_except(cell, &theirs) {
-            return (col, self.taken.covers(cell));
+        if !self.taken.covers_except(cell(col), &theirs) {
+            return (col, self.taken.covers(cell(col)));
         }
         let mut col = col;
-        let mut cell = cell;
-        while self.taken.covers(cell) && col < FAR_COLUMNS {
+        while self.taken.covers(cell(col)) && col < FAR_COLUMNS {
             col += 1;
-            cell.x = cell.x.saturating_add(COLUMN);
         }
         (col, false)
     }
@@ -381,9 +393,17 @@ impl Sheet {
         block: &Block,
     ) {
         self.laid.places.insert(id.to_owned(), drawn);
-        let height = height_of(input, id);
-        if height > BOX.h {
-            self.laid.heights.insert(id.to_owned(), height);
+        let mut sized = |id: &str| {
+            let size = size_of(input, id);
+            if size != BOX {
+                self.laid.sizes.insert(id.to_owned(), size);
+            }
+        };
+        sized(id);
+        if is_start {
+            for gate in Gate::ALL {
+                sized(&flow::gate_id(id, gate));
+            }
         }
         self.laid.members.insert(
             id.to_owned(),
@@ -408,26 +428,119 @@ impl Sheet {
     }
 }
 
-/// A block's row step: its tallest box (a box `heights` doesn't name is `BOX.h`) plus the gap
-/// between rows (`ROW - BOX.h`). A block of boxes of today's size steps by [`ROW`].
+/// A block's row step: its tallest drawn item (its boxes, its start and the start's gates; one
+/// [`size_of`] gives `BOX.h`) plus the gap between rows (`ROW - BOX.h`). A block of items of
+/// today's size steps by [`ROW`].
 fn row_step(input: &LayoutInput, block: &Block) -> i32 {
     let tallest = block
         .visits
         .iter()
-        .map(|visit| height_of(input, &visit.id))
+        .flat_map(|visit| {
+            let gates = visit
+                .is_start
+                .then(|| Gate::ALL.map(|gate| flow::gate_id(&visit.id, gate)))
+                .into_iter()
+                .flatten();
+            std::iter::once(visit.id.clone()).chain(gates)
+        })
+        .map(|id| size_of(input, &id).h)
         .max()
         .unwrap_or(BOX.h);
     tallest + (ROW - BOX.h)
 }
 
-/// A box's height on the chart: `heights`' value, at least `BOX.h` (and kept within [`FAR`]).
-pub(super) fn height_of(input: &LayoutInput, id: &str) -> i32 {
-    input
-        .heights
-        .get(id)
-        .copied()
-        .unwrap_or(BOX.h)
-        .clamp(BOX.h, FAR)
+/// An item's drawn size on the chart (2.4 of the gates contract): its saved width, else
+/// [`BOX`]'s; its saved height, else the height its lines need (`heights`), at least `BOX.h`.
+/// A saved side is kept within [`MIN_SIZE`] and [`FAR`].
+pub(super) fn size_of(input: &LayoutInput, id: &str) -> Size {
+    let saved = input.sizes.get(id).copied().unwrap_or_default();
+    let lines = || {
+        input
+            .heights
+            .get(id)
+            .copied()
+            .unwrap_or(BOX.h)
+            .clamp(BOX.h, FAR)
+    };
+    Size {
+        w: super::drawn_w(saved),
+        h: saved.h.map_or_else(lines, |h| h.clamp(MIN_SIZE.h, FAR)),
+    }
+}
+
+/// A block's columns (16 S99): column `c` starts `lefts[c]` right of the block's origin; each is
+/// as wide as the widest drawn item laid out in it (the start in the first, its Mode and Claim
+/// gates in the next two, each box by its depth after them) plus the gap between columns
+/// (`COLUMN - BOX.w`). Past the last one known they are [`COLUMN`] apart, and left of the
+/// origin too.
+struct Columns {
+    lefts: Vec<i32>,
+}
+
+impl Columns {
+    fn of(input: &LayoutInput, plan: &Plan, block: &Block) -> Self {
+        let first = usize::try_from(1 + GATES).unwrap_or(3);
+        let mut widest: Vec<i32> = vec![BOX.w; first];
+        if let Some(start) = block.start.as_deref() {
+            widest[0] = size_of(input, start).w;
+            for (k, gate) in Gate::ALL.into_iter().enumerate() {
+                widest[1 + k] = size_of(input, &flow::gate_id(start, gate)).w;
+            }
+        }
+        for visit in block.visits.iter().filter(|v| !v.is_start) {
+            let depth = plan.depth.get(&visit.id).copied().unwrap_or(1);
+            let Ok(col) = usize::try_from(GATES.saturating_add(depth)) else {
+                continue;
+            };
+            if col >= FAR_COLUMNS as usize {
+                continue;
+            }
+            if widest.len() <= col {
+                widest.resize(col + 1, BOX.w);
+            }
+            widest[col] = widest[col].max(size_of(input, &visit.id).w);
+        }
+        let mut lefts = vec![0];
+        let mut x = 0i32;
+        for w in widest {
+            x = x.saturating_add(w).saturating_add(COLUMN - BOX.w);
+            lefts.push(x);
+        }
+        Columns { lefts }
+    }
+
+    /// The left of column `col`, from the block's origin.
+    fn left(&self, col: i32) -> i32 {
+        let last = self.lefts.len() - 1;
+        match usize::try_from(col) {
+            Err(_) => col.saturating_mul(COLUMN),
+            Ok(c) if c <= last => self.lefts[c],
+            Ok(c) => {
+                let past = i32::try_from(c - last).unwrap_or(FAR_COLUMNS);
+                self.lefts[last].saturating_add(past.saturating_mul(COLUMN))
+            }
+        }
+    }
+
+    /// The column whose left is nearest `dx` right of the block's origin.
+    fn col_at(&self, dx: i32) -> i32 {
+        let last = self.lefts.len() - 1;
+        let end = self.lefts[last];
+        if dx < 0 {
+            return (dx + COLUMN / 2).div_euclid(COLUMN);
+        }
+        if dx >= end {
+            let past = (dx - end + COLUMN / 2).div_euclid(COLUMN);
+            return i32::try_from(last).unwrap_or(0).saturating_add(past);
+        }
+        let mut best = 0usize;
+        for (c, left) in self.lefts.iter().enumerate() {
+            if (left - dx).abs() < (self.lefts[best] - dx).abs() {
+                best = c;
+            }
+        }
+        i32::try_from(best).unwrap_or(0)
+    }
 }
 
 /// A rectangle on the world plane.
@@ -468,6 +581,7 @@ impl Taken {
     /// the model keeps a deleted item's first place (`ProfileModel::first_places`), so its Undo
     /// brings it back where it was.
     fn of(input: &LayoutInput, chips: &HashSet<String>) -> Self {
+        let size = |id: &str| size_of(input, id);
         let mut taken = Taken {
             by_row: HashMap::new(),
             low: None,
@@ -483,13 +597,13 @@ impl Taken {
             let place = near(*place);
             match flow::item_of(id) {
                 Item::Box(id) if starts.contains(id) => {
-                    taken.drawn(box_rect(place, span(true), height_of(input, id)));
-                    for gate in moved_gates(input, id, place) {
-                        taken.drawn(box_rect(gate, 1, BOX.h));
+                    taken.drawn(start_rect(input, id, place));
+                    for rect in moved_gates(input, id, place) {
+                        taken.drawn(rect);
                     }
                 }
                 Item::Box(id) if boxes.contains(id) => {
-                    taken.drawn(box_rect(place, 1, height_of(input, id)));
+                    taken.drawn(item_rect(place, size(id)));
                 }
                 Item::Chip { mode } if chips.contains(mode) => taken.drawn(Rect {
                     x: place.x,
@@ -497,7 +611,7 @@ impl Taken {
                     w: CHIP.w,
                     h: CHIP.h,
                 }),
-                Item::Free { .. } => taken.drawn(box_rect(place, 1, BOX.h)),
+                Item::Free { .. } => taken.drawn(item_rect(place, size(id))),
                 // A gate with a place is taken with its start, from the start's place.
                 _ => {}
             }
@@ -558,24 +672,39 @@ impl Taken {
 }
 
 /// The cells from column `col`, `width` wide, of row `row` of a block whose rows start at
-/// `origin` and step by `step` ([`row_step`]).
-fn cells_of(origin: Place, row: i32, col: i32, width: i32, step: i32) -> Rect {
+/// `origin` and step by `step` ([`row_step`]) and whose columns are `cols`.
+fn cells_of(origin: Place, row: i32, col: i32, width: i32, step: i32, cols: &Columns) -> Rect {
+    let left = cols.left(col);
     Rect {
-        x: origin.x.saturating_add(col.saturating_mul(COLUMN)),
+        x: origin.x.saturating_add(left),
         y: origin.y.saturating_add(row.saturating_mul(step)),
-        w: width * COLUMN,
+        w: cols.left(col.saturating_add(width)).saturating_sub(left),
         h: step,
     }
 }
 
-/// What an item drawn at `at` covers: a box, or a start with its gates' columns (`width` 3),
-/// `height` tall ([`height_of`]; a gate and a free control box are `BOX.h`).
-pub(super) fn box_rect(at: Place, width: i32, height: i32) -> Rect {
+/// What an item drawn at `at` at its drawn `size` covers.
+pub(super) fn item_rect(at: Place, size: Size) -> Rect {
     Rect {
         x: at.x,
         y: at.y,
-        w: (width - 1) * COLUMN + BOX.w,
-        h: height,
+        w: size.w,
+        h: size.h,
+    }
+}
+
+/// What a start drawn at `at` covers with its gates at home: from its left edge to its Claim
+/// gate's right edge, as tall as the tallest of the three.
+fn start_rect(input: &LayoutInput, start: &str, at: Place) -> Rect {
+    let own = size_of(input, start);
+    let mode = size_of(input, &flow::gate_id(start, Gate::Mode));
+    let claim = size_of(input, &flow::gate_id(start, Gate::Claim));
+    let claim_x = gate_home(Gate::Claim, own.w, mode.w).x;
+    Rect {
+        x: at.x,
+        y: at.y,
+        w: claim_x.saturating_add(claim.w),
+        h: own.h.max(mode.h).max(claim.h),
     }
 }
 
@@ -622,24 +751,37 @@ pub(super) fn shows_free(
     }
 }
 
-/// A start's gate's saved place, from the start's (D-16-MOVE-ANY): its own, else its home.
+/// A start's gate's saved place, from the start's (D-16-MOVE-ANY): its own, else its home after
+/// the start's and the Mode gate's drawn widths.
 fn gate_saved(input: &LayoutInput, start: &str, gate: Gate) -> Place {
     input
         .placed
         .get(&flow::gate_id(start, gate))
-        .map_or_else(|| gate_home(gate), |place| near(*place))
+        .map_or_else(
+            || {
+                gate_home(
+                    gate,
+                    size_of(input, start).w,
+                    size_of(input, &flow::gate_id(start, Gate::Mode)).w,
+                )
+            },
+            |place| near(*place),
+        )
 }
 
-/// The drawn places of a start's gates that have a saved place (one moved off its column: a
-/// gate at home has none), for a start drawn at `start_at`.
-fn moved_gates(input: &LayoutInput, start: &str, start_at: Place) -> Vec<Place> {
+/// What a start's gates that have a saved place cover (one moved off its column, or one the
+/// person sized: a gate at home with neither has none), for a start drawn at `start_at`.
+fn moved_gates(input: &LayoutInput, start: &str, start_at: Place) -> Vec<Rect> {
     Gate::ALL
         .into_iter()
         .filter(|gate| input.placed.contains_key(&flow::gate_id(start, *gate)))
-        .map(|gate| gate_saved(input, start, gate))
-        .map(|saved| Place {
-            x: start_at.x.saturating_add(saved.x),
-            y: start_at.y.saturating_add(saved.y),
+        .map(|gate| {
+            let saved = gate_saved(input, start, gate);
+            let at = Place {
+                x: start_at.x.saturating_add(saved.x),
+                y: start_at.y.saturating_add(saved.y),
+            };
+            item_rect(at, size_of(input, &flow::gate_id(start, gate)))
         })
         .collect()
 }

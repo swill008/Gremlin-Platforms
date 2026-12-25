@@ -51,6 +51,7 @@ fn next_free_row(profile: &ProfileModel) -> i32 {
         placed: &placed,
         lanes: &lanes,
         heights: &Default::default(),
+        sizes: &Default::default(),
         central: &[],
         grid: None,
     });

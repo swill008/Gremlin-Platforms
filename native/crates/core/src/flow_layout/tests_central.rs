@@ -96,7 +96,8 @@ pub(super) struct Chart {
     pub(super) graph: FlowGraph,
     pub(super) placed: HashMap<BoxId, Place>,
     lanes: HashMap<BoxId, Lane>,
-    heights: HashMap<BoxId, i32>,
+    pub(super) heights: HashMap<BoxId, i32>,
+    sizes: HashMap<BoxId, crate::flow::SavedSize>,
     /// Every Mode and Claim gate of every mode joined and placed by the rules, unless a test
     /// sets its own.
     pub(super) joined: Vec<Joined>,
@@ -112,6 +113,7 @@ pub(super) fn every_gate(profile: &Profile) -> Vec<Joined> {
             kind: GateKind::Mode,
             device: None,
             place: None,
+            size: Default::default(),
         });
         let mut devices: Vec<String> = Vec::new();
         for input in profile.inputs.iter().filter(|i| i.mode == mode.name) {
@@ -127,6 +129,7 @@ pub(super) fn every_gate(profile: &Profile) -> Vec<Joined> {
                 kind: GateKind::Claim,
                 device: Some(device),
                 place: None,
+                size: Default::default(),
             });
         }
     }
@@ -140,6 +143,7 @@ impl Chart {
             placed: places_of(&profile),
             lanes: lanes_of(&profile),
             heights: HashMap::new(),
+            sizes: HashMap::new(),
             joined: every_gate(&profile),
             profile,
         }
@@ -153,6 +157,7 @@ impl Chart {
             placed: &self.placed,
             lanes: &self.lanes,
             heights: &self.heights,
+            sizes: &self.sizes,
             central: &[],
             grid: None,
         }

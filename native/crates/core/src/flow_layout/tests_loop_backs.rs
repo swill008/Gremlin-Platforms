@@ -120,6 +120,7 @@ impl Chart {
             placed: &self.placed,
             lanes: &self.lanes,
             heights: &HashMap::new(),
+            sizes: &HashMap::new(),
             central: &[],
             grid: None,
         })

@@ -347,6 +347,7 @@ impl ProfileModel {
             placed: &placed,
             lanes: &lanes,
             heights: &Default::default(),
+            sizes: &Default::default(),
             central: &flow_layout::central::joined_rects(&graph, &self.doc),
             grid: self.new_item_grid(),
         });

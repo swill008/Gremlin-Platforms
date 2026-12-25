@@ -25,6 +25,7 @@ struct Chart {
     placed: HashMap<BoxId, Place>,
     lanes: HashMap<BoxId, Lane>,
     heights: HashMap<BoxId, i32>,
+    sizes: HashMap<BoxId, crate::flow::SavedSize>,
 }
 
 impl Chart {
@@ -35,6 +36,7 @@ impl Chart {
             placed: places_of(&profile),
             lanes: lanes_of(&profile),
             heights: HashMap::new(),
+            sizes: HashMap::new(),
             profile,
         }
     }
@@ -47,6 +49,7 @@ impl Chart {
             placed: &self.placed,
             lanes: &self.lanes,
             heights: &self.heights,
+            sizes: &self.sizes,
             central: &[],
             grid: None,
         }
