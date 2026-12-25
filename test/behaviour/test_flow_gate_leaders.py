@@ -55,8 +55,11 @@ from .test_flow_leaders import (  # noqa: F401  (the fixtures of the leaders fil
     xml_root,
 )
 
-MODE_WORDS = "the leader into its Mode gate is detached"
-CLAIM_WORDS = "the leader into its Claim gate is detached"
+# `binding.explain` gives the cut as the reason `{"kind": "gate_detached", "gate": ...}` (contract 2.7);
+# its words are Health's line and the chart's "stopped here" (lower-case: Health is read lower-cased).
+MODE_WHY = {"kind": "gate_detached", "gate": "mode"}
+CLAIM_WHY = {"kind": "gate_detached", "gate": "claim"}
+CLAIM_WORDS = "the leader into its claim gate is detached"
 RUNNING = "The profile is running."
 SKIP = "A path goes through its Mode and Claim gates."
 OWN_MODE = "A control's leader goes into its own Mode gate."
@@ -131,15 +134,17 @@ def pressed(program: Program, number: int = BUTTON) -> set[int]:
     return seen
 
 
-def explained(program: Program, number: int = BUTTON) -> str:
-    """`binding.explain` of a press, as lower-case text (the words, whatever the key)."""
+def explained(program: Program, number: int = BUTTON) -> dict[str, Any]:
+    """The reason `binding.explain` gives of a press: the one binding's `why`."""
     need(program, "run.start")
     try:
-        return json.dumps(
-            need(program, "binding.explain", device=STICK_ID, control=f"button {number}", value=1)
-        ).lower()
+        answer = need(
+            program, "binding.explain", device=STICK_ID, control=f"button {number}", value=1
+        )
     finally:
         need(program, "run.stop")
+    (row,) = answer["bindings"]
+    return dict(row["why"]) if "why" in row else {}
 
 
 def gate_state(program: Program, start: str) -> dict[str, Any]:
@@ -201,11 +206,11 @@ def test_a_cut_gate_leader_stops_the_press_and_says_why(
     the Mode gate the words name the Mode gate."""
     cut_claim(ui, plain)
     assert VJOY_BUTTON not in pressed(program)
-    assert CLAIM_WORDS in explained(program)
+    assert explained(program) == CLAIM_WHY
     ok(act(ui, "leader.reconnect", id=plain.claim, end="input", box=plain.claim_gate))
     ok(act(ui, "leader.detach", id=plain.mode, end="output"))
     assert VJOY_BUTTON not in pressed(program)
-    assert MODE_WORDS in explained(program)
+    assert explained(program) == MODE_WHY
 
 
 def test_rejoining_a_cut_gate_leader_runs_the_path_again(
@@ -268,7 +273,11 @@ def test_a_gate_leader_goes_only_to_its_own_gate(
     refused(
         act(ui, "leader.reconnect", id=plain.claim, end="input", box=plain.mode_gate), OWN_CLAIM
     )
-    ok(act(ui, "leader.reconnect", id=plain.claim, end="input", box=plain.mode_gate, x=700, y=900))
+    # The refusal is answered and, with x and y, the end is left free there (contract 2.6).
+    refused(
+        act(ui, "leader.reconnect", id=plain.claim, end="input", box=plain.mode_gate, x=700, y=900),
+        OWN_CLAIM,
+    )
     free = leader(ui, plain.claim)
     assert free["loose"] is True and free["to"] == {"x": 700, "y": 900}, free
 
@@ -356,7 +365,7 @@ def test_an_xbox_only_path_does_not_use_its_claim_cut(
     cut_claim(ui, plain)
     ok(act(ui, "box.delete", box=plain.box))
     assert gate_state(program, plain.start)["claim"] is None
-    assert CLAIM_WORDS not in explained(program)
+    assert explained(program).get("kind") != "gate_detached"
     need(program, "profile.save")
     saved = [g for g in xml_root(program).iter("gate-leader") if g.get("into") == "claim"]
     assert saved and saved[0].get("cut") == "input", ET.tostring(xml_root(program))[:400]

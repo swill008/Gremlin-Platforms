@@ -19,7 +19,7 @@ use gremlin_core::profile_xml::Profile;
 use serde_json::{json, Value};
 
 use super::chart::starts_by_id;
-use super::leaders::{look_json, Ends, ALREADY_FREE, NO_FREE_END};
+use super::leaders::{look_json, Ends, ALREADY_FREE, DETACH_OFF, NO_FREE_END};
 use super::{answer, FlowEditor, NO_PROFILE};
 
 /// 37 a: a path is not drawn past its gates.
@@ -314,6 +314,35 @@ impl FlowEditor {
         }))
     }
 
+    /// Where a detached end of a gate leader lands when its gate is joined into a central box (it
+    /// has no item of its own): `DETACH_OFF` units off that path's row point of the central box.
+    fn central_off_point(&self, gate_box: &str, output: bool) -> Option<Place> {
+        let flow::Item::Gate { start, gate } = flow::item_of(gate_box) else {
+            return None;
+        };
+        let point = if output { "right" } else { "left" };
+        self.with_chart(|chart| {
+            let boxes = chart.json["central"].as_array()?;
+            let row = boxes
+                .iter()
+                .filter(|c| c["kind"] == gate.name())
+                .flat_map(|c| c["rows"].as_array().into_iter().flatten())
+                .find(|row| row["start"] == start)?;
+            let at = &row[point];
+            let x = i32::try_from(at["x"].as_i64()?).ok()?;
+            let y = i32::try_from(at["y"].as_i64()?).ok()?;
+            Some(Place {
+                x: if output {
+                    x + DETACH_OFF
+                } else {
+                    x - DETACH_OFF
+                },
+                y,
+            })
+        })
+        .flatten()
+    }
+
     /// `flowEditor.leader.detach {id, end}` on a gate leader: the end lands `DETACH_OFF` units
     /// off its point (a Wiring step).
     pub(super) fn detach_gate_end(&mut self, id: &str, end: End) -> String {
@@ -333,7 +362,10 @@ impl FlowEditor {
         let Some(on) = on else {
             return self.refuse(ALREADY_FREE.to_owned());
         };
-        let Some(at) = self.off_point(&on, output) else {
+        let Some(at) = self
+            .off_point(&on, output)
+            .or_else(|| self.central_off_point(&on, output))
+        else {
             return self.refuse(format!("No box is named {on}."));
         };
         self.gate_step(

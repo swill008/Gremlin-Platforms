@@ -562,18 +562,25 @@ def test_the_gates_fold_into_one_chip_only_while_both_leaders_are_whole(
         entries = c["bindings"] if "bindings" in c else [b for m in c["lanes"] for b in m["bindings"]]
         return {str(b["start"]): bool(b["gates_fold"]) for b in entries}
 
-    assert all(folds().values()), folds()
+    # A path with no Claim gate (Button 7 ends only at an Xbox pad, S71) has no "Mode · Claim" chip
+    # to fold: only it stays unfolded.
+    xbox = rig.stick(7)
+
+    def folded_as_wanted() -> bool:
+        return all(v is (s != xbox) for s, v in folds().items())
+
+    assert folded_as_wanted(), folds()
     cut = rig.stick(2)
     answer = ui.act(title, "flowEditor.leader.detach", id=f"{cut}/into-claim", end="input")
     assert answer["ran"] is True, answer
     now = folds()
-    assert now[cut] is False and all(v for s, v in now.items() if s != cut), now
+    assert now[cut] is False and all(v for s, v in now.items() if s not in (cut, xbox)), now
     answer = ui.act(
         title, "flowEditor.leader.reconnect", id=f"{cut}/into-claim", end="input",
         box=f"{cut}/claim",
     )
     assert answer["ran"] is True, answer
-    assert all(folds().values()), folds()
+    assert folded_as_wanted(), folds()
 
 
 def test_a_cut_path_reads_not_connected_in_the_central_box(ui: Ui, rig: Rig) -> None:

@@ -128,6 +128,18 @@ def _out_point(item: dict[str, Any]) -> list[float]:
     return [item["x"] + item["width"] - 1, item["y"] + item["height"] // 2]
 
 
+def _path_out_point(ui: Ui, title: str, start: str) -> list[float]:
+    """The out point a path's own connection is drawn from: its last gate's (the Claim gate, else
+    the Mode gate), middle of the right edge. A line from the control's own out point straight to
+    a box would skip the gates, so it is refused (gates pass, 37 a)."""
+    items = wtools.read(ui, title)
+    for gate in ("claim", "mode"):
+        found = [i for i in items if i.get("name") == f"flowGate:{start}/{gate}"]
+        if found:
+            return _out_point(dict(found[0]))
+    raise AssertionError(f"no gate is drawn for the path {start}")
+
+
 def test_a_box_drag_is_one_move_step(program: Program, ui: Ui) -> None:
     title, guid = _open(program, ui, "Flow Move Stick")
     got = _binding(program, guid)
@@ -163,6 +175,9 @@ def test_a_drag_onto_empty_chart_makes_no_connection(program: Program, ui: Ui) -
 
 def test_a_drag_onto_a_box_connects_it(program: Program, ui: Ui) -> None:
     title, guid = _open(program, ui, "Flow Connect Stick")
+    # A screen-cut editor is narrow: the Claim gate (where the path's own connection starts) is
+    # drawn right of its chart view, so make the editor as wide as it asks for first.
+    wtools.resize(ui, title, 1500, 860)
     added = _run(
         ui, title, "flowEditor.box.add", kind=_kind(program, "button"), **_EMPTY
     )
@@ -170,12 +185,11 @@ def test_a_drag_onto_a_box_connects_it(program: Program, ui: Ui) -> None:
     new_box = str(added["result"]["box"])
     got = _binding(program, guid)
     before = len(got["connections"])
-    control = _item(ui, title, f"flowBox:{got['id']}")
     target = _item(ui, title, f"flowBox:{new_box}")
     wtools.drag(
         ui,
         title,
-        _out_point(control),
+        _path_out_point(ui, title, got["id"]),
         wtools.inside(ui, title, wtools.centre(target), "flowCanvasView"),
     )
     after = _binding(program, guid)["connections"]
@@ -185,6 +199,7 @@ def test_a_drag_onto_a_box_connects_it(program: Program, ui: Ui) -> None:
 
 def test_a_refused_drag_says_why_and_makes_nothing(program: Program, ui: Ui) -> None:
     title, guid = _open(program, ui, "Flow Refuse Stick")
+    wtools.resize(ui, title, 1500, 860)  # the Claim gate is drawn right of a narrow view
     added = _run(
         ui, title, "flowEditor.box.add",
         kind=_kind(program, "axis", refuses="button", points=True), **_EMPTY,
@@ -193,12 +208,11 @@ def test_a_refused_drag_says_why_and_makes_nothing(program: Program, ui: Ui) -> 
     axis_box = str(added["result"]["box"])
     got = _binding(program, guid)
     before = len(got["connections"])
-    control = _item(ui, title, f"flowBox:{got['id']}")
     target = _item(ui, title, f"flowBox:{axis_box}")
     wtools.drag(
         ui,
         title,
-        _out_point(control),
+        _path_out_point(ui, title, got["id"]),
         wtools.inside(ui, title, wtools.centre(target), "flowCanvasView"),
     )
     assert len(_binding(program, guid)["connections"]) == before
