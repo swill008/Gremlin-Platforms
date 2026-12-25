@@ -516,6 +516,7 @@ flowEditor.option.resetLeaderDefaults
 flowEditor.option.resetTextSizes
 flowEditor.option.showUnbound
 flowEditor.option.textSize
+flowEditor.overview.tick
 flowEditor.panel.fold
 flowEditor.panel.pin
 flowEditor.panel.reset
@@ -542,6 +543,9 @@ flowEditor.tidy.everything
 flowEditor.tidy.selection
 flowEditor.unbound.show
 flowEditor.undo
+flowEditor.view.close
+flowEditor.view.open
+flowEditor.view.switch
 flowEditor.window.close
 flowEditor.zoom
 flowEditor.zoomFit
