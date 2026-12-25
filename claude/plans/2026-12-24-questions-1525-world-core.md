@@ -140,4 +140,4 @@ ANSWERED (~15:33 PC clock): "approved as recommended" = 4 a, 5 a, 18 a, 19 a. Bu
     The box's test-side fix (open the test editor at 1600 x 1000) goes ahead either way.
 45. (chat 45, 18:22 PC clock) Dragging a box by its value line (e.g. "Output" on a Map to vJoy box) moves the box AND opens that value's
     editor, which stays open after the move (found by the box's grid test). a) (rec) a press that turns into a drag only moves the box; a value
-    opens only on a click without moving / b) keep. OPEN.
+    opens only on a click without moving / b) keep. ANSWERED: "approved as recommended" = 45 a.
