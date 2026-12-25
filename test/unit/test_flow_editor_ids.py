@@ -118,6 +118,13 @@ LEADER_IDS = {
 OPTIONS_IDS = {"flowEditor.option.followSwitch", "flowEditor.option.autoAdjust", "flowEditor.option.textSize",
                "flowEditor.option.resetTextSizes"}
 
+# The next batch (the user, 2026-12-25, answers 62 a-65 a, 69 a, 70 a; contract 2.4): Reset Layout, the four
+# layouts, Default Layout, Show Unbound Items and the Setup Unbound row's Show on Map.
+NEXT_IDS = {
+    "flowEditor." + i
+    for i in "layout.apply layout.reset option.defaultLayout option.showUnbound unbound.show".split()
+}
+
 # The docked Action Library's stage 2 ids (13 S176; contract B 4.2, B-Q6 a), declared in
 # qml/flow_library_actions.js beside the two Stage 1 ids it holds.
 LIBRARY_IDS = {
@@ -252,7 +259,7 @@ def _declared() -> list[str]:
 def test_the_actions_are_the_stage_1_ids_once_each() -> None:
     declared = _declared()
     wanted = STAGE1_IDS | INSERT_IDS | LIBRARY_IDS | MAKE_IDS | VALUE_IDS | CENTRAL_IDS | GRID_IDS
-    wanted |= MODE_IDS | OPTIONS_IDS | LEADER_IDS | SIZE_IDS
+    wanted |= MODE_IDS | OPTIONS_IDS | LEADER_IDS | SIZE_IDS | NEXT_IDS
     assert len(declared) == len(set(declared)), [i for i in declared if declared.count(i) > 1]
     assert set(declared) == wanted, (
         f"missing: {sorted(wanted - set(declared))}, not in 3.11 or contract D 4: "
@@ -491,3 +498,46 @@ def test_the_leader_actions_call_the_contracts_editor_names() -> None:
     ):
         assert f"w.editor.{call}(" in src, call
     assert "leaderFormatHeld" in src
+
+
+def test_the_next_batch_modules_are_joined_to_the_one_action_list() -> None:
+    """Contract 2.4, section 3 seam 2: `flow_actions.js` imports the two new modules and
+    concatenates their actions (the only change it gets); each module declares its ids with
+    the editor's helper and answers what the editor's invokable answers. Fails on the base:
+    the modules do not exist."""
+    actions = _code(_text("flow_actions.js"))
+    assert "flow_layout_actions.js" in actions and "as LayoutActions" in actions
+    assert "flow_unbound_actions.js" in actions and "as UnboundActions" in actions
+    assert ".concat(LayoutActions.actions(w, arg, answer))" in actions
+    assert ".concat(UnboundActions.actions(w, arg, answer))" in actions
+    layout = _code(_text("flow_layout_actions.js"))
+    for call in ("applyLayout", "resetLayout", "setOption"):
+        assert f"w.editor.{call}(" in layout, call
+    assert "optionsJson" in layout
+    unbound = _code(_text("flow_unbound_actions.js"))
+    for call in ("showUnboundItem", "setOption"):
+        assert f"w.editor.{call}(" in unbound, call
+    assert "optionsJson" in unbound
+
+
+def test_the_layout_menu_rows_have_the_contracts_words() -> None:
+    """Contract 2.5 and 'New on-screen words': `flow_layout_menu.js` makes `Layout` with the four
+    presets, and `Reset Layout`; the Setup menu and the map menu both render it."""
+    rows = _code(_text("flow_layout_menu.js"))
+    for word in ("Layout", "Reset Layout", "Left to Right", "Top to Bottom", "Bands by Mode",
+                 "Bands by Device"):
+        assert f'"{word}"' in rows, word
+    for key in ("left-to-right", "top-to-bottom", "bands-by-mode", "bands-by-device"):
+        assert f'"{key}"' in rows, key
+    assert "flow_layout_menu.js" in _text("FlowCanvasMenu.qml")
+    assert "flow_layout_menu.js" in _text("FlowSetupMenu.qml")
+
+
+def test_the_canvas_tells_a_failed_gesture_through_the_editors_say_refusal() -> None:
+    """Answer 71 a, contract 2.6: the window gives the canvas `say`, which calls the editor's
+    `sayRefusal`; the canvas's one call runner answers what the action answered."""
+    window = _code(_text("WindowBindingFlowEditor.qml"))
+    assert re.search(r"say:\s*function\(\w+\)\s*\{[^}]*editor\.sayRefusal\(", window)
+    canvas = _code(_text("FlowCanvas.qml"))
+    assert "property var say" in canvas
+    assert re.search(r"function _runCall\(call\)\s*\{[^}]*return run\(", canvas, re.S)

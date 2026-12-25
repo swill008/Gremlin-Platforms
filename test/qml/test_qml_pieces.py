@@ -66,6 +66,7 @@ _AT_LEAST = {
     "gremlin_style/tst_flow_grid.qml": 16,
     "gremlin_style/tst_flow_snap.qml": 8,
     "gremlin_style/tst_flow_chart_marks.qml": 4,
+    "gremlin_style/tst_flow_drop_message.qml": 6,
     "gremlin_style/tst_flow_frames.qml": 12,
     "gremlin_style/tst_flow_live.qml": 9,
     "gremlin_style/tst_flow_text_sizes.qml": 4,

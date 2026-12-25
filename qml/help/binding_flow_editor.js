@@ -79,9 +79,9 @@ function topics() {
                     ["<b>Edit</b>", "<b>Undo</b> (Ctrl+Z) and <b>Redo</b> (Ctrl+Y), each with the change's name; <b>Select All</b> (Ctrl+A); <b>Duplicate</b> (Ctrl+D); <b>Delete</b> (Delete)"],
                     ["<b>View</b>", "<b>Zoom In</b> (Ctrl+=), <b>Zoom Out</b> (Ctrl+-), <b>Reset View</b> (Ctrl+0); <b>Show Everything</b>, <b>Show Only the Picked Control</b>, <b>Show Only a Mode</b>, <b>Fade Highlights</b>. <b>Show Guides</b> (Ctrl+;), <b>Clear Guides</b>, <b>Grid</b> with <b>Show Grid</b> (Ctrl+') and <b>Size</b>, <b>Snap to Grid</b> (Ctrl+Shift+'), <b>Snap to Entities</b> (Ctrl+Shift+;). <b>Setup</b> (F6), <b>Action Library</b> (F7), <b>Reset Panels</b>"],
                     ["<b>Insert</b>", "<b>Action…</b>, <b>Frame</b>"],
-                    ["<b>Arrange</b>", "<b>Tidy Everything</b>, <b>Tidy Selection</b>, <b>Reset All Sizes</b>, every Align and Distribute command, <b>Zoom to Selection</b> (Ctrl+2), <b>Zoom to Fit</b> (Ctrl+1)"],
+                    ["<b>Arrange</b>", "<b>Tidy Everything</b>, <b>Tidy Selection</b>, <b>Reset All Sizes</b>, <b>Layout ›</b>, <b>Reset Layout</b>, every Align and Distribute command, <b>Zoom to Selection</b> (Ctrl+2), <b>Zoom to Fit</b> (Ctrl+1)"],
                     ["<b>Leader</b>", "<b>Leader Color…</b>, <b>Weight</b>, <b>Add Straight Spine</b>, <b>Add Curved Spine</b>, <b>This Segment</b>, <b>All Segments</b>, <b>Clear All Spines</b>, <b>Delete Spine</b>, <b>Delete Leader</b>. <b>Detach Output End</b>, <b>Detach Input End</b>, <b>Outline</b>, <b>Arrowheads</b> (<b>Start</b>, <b>End</b>, <b>Swap Heads</b>), <b>Copy Format</b> (Ctrl+Alt+C) and <b>Paste Format</b> (Ctrl+Alt+V). The same rows are in a leader's right-click menu, and <b>Leader Color…</b> opens the <b>Choose Color</b> box"],
-                    ["<b>Options</b>", "<b>Switch the Map to the Control You Move</b> and <b>Auto-Adjust Items While Resizing</b> (checkboxes), <b>Text Size</b> and <b>Reset Text Sizes</b>. <b>Text Size</b> holds <b>Box Titles</b>, <b>Box Details</b>, <b>Point Labels</b> and <b>Small Notes</b>. <b>Leader Defaults</b> holds <b>Shape</b>, <b>Weight</b>, <b>Color…</b> (the <b>Choose Color</b> box), <b>Outline</b>, <b>Arrowheads</b> (<b>Start</b>, <b>End</b>) and <b>Reset Leader Defaults</b>"],
+                    ["<b>Options</b>", "<b>Switch the Map to the Control You Move</b>, <b>Auto-Adjust Items While Resizing</b> and <b>Show Unbound Items</b> (checkboxes), <b>Default Layout ›</b>, <b>Text Size</b> and <b>Reset Text Sizes</b>. <b>Text Size</b> holds <b>Box Titles</b>, <b>Box Details</b>, <b>Point Labels</b> and <b>Small Notes</b>. <b>Leader Defaults</b> holds <b>Shape</b>, <b>Weight</b>, <b>Color…</b> (the <b>Choose Color</b> box), <b>Outline</b>, <b>Arrowheads</b> (<b>Start</b>, <b>End</b>) and <b>Reset Leader Defaults</b>"],
                     ["<b>Help</b>", "<b>Help</b> (F1), which opens this chapter, and <b>Keyboard Shortcuts…</b> (Ctrl+K), which opens the Keyboard Shortcuts window"]
                 ])
                 + _see([
@@ -112,9 +112,11 @@ function topics() {
                     "Type in <b>Find a control…</b> to narrow the tree. The <b>Keyboard</b> entry lists the keys that have bindings; <b>No actions</b> lists no keys.",
                     "Choose <b>All</b>, <b>Bound</b> or <b>No actions</b> to show every control, the ones with a binding, or the ones with none.",
                     "Click a control. The chart shows its paths in every mode, and the status bar says what is shown, for example \"Showing: T.16000M (4 controls)\".",
-                    "Choose <b>View › Show Everything</b> to show every path again. <b>Show Only the Picked Control</b> does what picking does."
+                    "Choose <b>View › Show Everything</b> to show every path again. <b>Show Only the Picked Control</b> does what picking does.",
+                    "Scroll to the end of the tree for <b>Unbound (N)</b>. It lists every item no binding reaches, by mode. Click a row to find the item on the chart, or right-click it for <b>Show on Map</b>, <b>Delete</b>, <b>Layout ›</b> and <b>Reset Layout</b>."
                 ])
                 + _good([
+                    "The <b>Unbound</b> group is left out when nothing is unbound. See " + _link("unbound-layouts", "Unbound items and layouts") + ".",
                     "A control dropped on empty chart does nothing.",
                     "To start a binding on a control that has none, see " + _link("start-binding", "Start a binding on a control with no binding") + "."
                 ]),
@@ -402,6 +404,7 @@ function topics() {
                     "Choose <b>Arrange › Tidy Everything</b> to lay out every box in rows from the top left. One mode follows the next, with an empty row between them.",
                     "Choose <b>Tidy Selection</b> to line up only the selected boxes in rows, from where they are now.",
                     "Use the Align and Distribute commands on the <b>Arrange</b> menu to line boxes up.",
+                    "To put boxes in a set shape, see " + _link("unbound-layouts", "Unbound items and layouts") + ".",
                     "Zoom with <b>View › Zoom In</b> and <b>Zoom Out</b>, from 10% to 400%. <b>Zoom to Fit</b> shows everything.",
                     "The mouse wheel zooms at the pointer, as in the Device Mapping Editor: the spot under the pointer stays under it. <b>Shift+wheel</b> scrolls across. <b>Ctrl+wheel</b> scrolls up and down.",
                     "To pan, drag with the middle mouse button anywhere, or hold <b>Space</b> and drag with the left button. The pointer is a hand while you pan.",
@@ -411,7 +414,7 @@ function topics() {
                     "A box's place is saved on the box in the profile. It travels with the binding in an export, a Device Library configuration, a restore and a Device Pack.",
                     "A move doesn't write a recovery copy by itself, and it makes no History entry. It is saved with your next ordinary save.",
                     "Tidy is one Undo step named \"Tidy Everything\" or \"Tidy Selection\", however many boxes move.",
-                    "Zoomed out below 60%, a box shrinks to a chip with its title only.",
+                    "Zoomed out below 60%, a box shrinks to a chip with its title only. Press anywhere on a chip to select or move it, and drag a box around chips to select them. The connection points show only at 60% and above.",
                     "A chip says the full name of its box or control on one line.",
                     "A path's two gates become one dashed \"Mode · Claim\" chip while both are at home and both leaders are whole.",
                     "Items from another profile, such as a Device Pack or a Device Library configuration, keep their shape. They land together on the first free rows below everything.",
@@ -419,7 +422,27 @@ function topics() {
                     "The Swap's automatic backup puts everything back where it was, boxes included.",
                     "Moving and tidying boxes still work while the profile is running."
                 ]),
-            related: ["binding-flow-editor-undo", "binding-flow-editor-running", "binding-flow-editor-lanes", "binding-flow-editor-grid"]
+            related: ["binding-flow-editor-undo", "binding-flow-editor-running", "binding-flow-editor-lanes", "binding-flow-editor-grid", "binding-flow-editor-unbound-layouts"]
+        },
+        {
+            id: "binding-flow-editor-unbound-layouts",
+            section: watch,
+            title: "Unbound items and layouts",
+            body: "<p>An <b>unbound item</b> is an item on the map that no binding reaches: a box or flow joined to no control, a box detached from its control, a loop with no way in, or a control box with no binding yet. A layout puts the boxes in a set shape.</p>"
+                + _how([
+                    "Choose <b>Options › Show Unbound Items</b> to show them in the view of one control. It is selected at first. Clear it to see only the control's own paths. <b>Show Everything</b> always shows them.",
+                    "Find them in the <b>Setup</b> panel, under <b>Unbound (N)</b>. Right-click a row and choose <b>Show on Map</b> to bring it into view.",
+                    "Choose <b>Arrange › Layout ›</b> and then <b>Left to Right</b>, <b>Top to Bottom</b>, <b>Bands by Mode</b> or <b>Bands by Device</b>. It lays out the selected boxes, or everything when none is selected.",
+                    "Right-click empty map, a box or a Setup row to see <b>Layout ›</b> and <b>Reset Layout</b> for what you clicked.",
+                    "Choose <b>Arrange › Reset Layout</b> to put the same boxes back as they were first laid out. <b>Options › Default Layout ›</b> sets that shape."
+                ])
+                + _good([
+                    "A layout keeps your sizes and bend points. <b>Reset Layout</b> forgets places, sizes and bend points, and keeps leader looks and connections.",
+                    "The two layouts by mode and by device draw one frame for each mode or device. The next layout of the same boxes replaces those frames. Frames you made stay.",
+                    "Each is one Undo step, named for the layout, and works while the profile is running.",
+                    "When <b>Show Unbound Items</b> is clear, a box you drop in the view of one control is still made. The status bar says it was added as an unbound item."
+                ]),
+            related: ["binding-flow-editor-setup", "binding-flow-editor-move-and-tidy", "binding-flow-editor-undo"]
         },
         {
             // The Device Mapping Editor's grid, snapping and guides, the Flow Editor's own copy
