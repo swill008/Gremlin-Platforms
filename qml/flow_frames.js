@@ -65,11 +65,16 @@ function resized(r, name, dx, dy, min) {
 }
 
 // A frame drag (FlowFrames.qml's `drag`): {kind: "move", id, alone, dx, dy} or
-// {kind: "resize", id, handle, dx, dy}. Where frame `f` is drawn during it.
-function shownRect(drag, f, min) {
+// {kind: "resize", id, handle, dx, dy}. Where frame `f` of `frames` is drawn during it: the
+// dragged frame moved or resized, a frame it carries (in its `inside`, 16 S342) moved with it.
+function shownRect(drag, frames, f, min) {
     var r = f.rect
-    if (!drag || drag.id !== f.id)
+    if (!drag)
         return r
+    if (drag.id !== f.id) {
+        var p = movedPlace(drag, frames, f.id, r.x, r.y)
+        return p ? { x: p.x, y: p.y, w: r.w, h: r.h } : r
+    }
     if (drag.kind === "move")
         return { x: r.x + drag.dx, y: r.y + drag.dy, w: r.w, h: r.h }
     if (drag.kind === "resize")

@@ -8,8 +8,8 @@
 // shows eight handles; a double-click on the label starts its rename and Enter runs
 // flowEditor.frame.rename; Ctrl+drag on the tab runs one frame.move with `alone`; Insert ›
 // Frame's drag runs frame.add, from anywhere on the view (below the lowest item too); while a
-// frame is dragged every item it carries is drawn moved (the boxes too, not only the gates);
-// Delete takes a selection of frames alone while the profile is running. Any
+// frame is dragged every item it carries is drawn moved (the boxes too, not only the gates, and
+// a frame inside it); Delete takes a selection of frames alone while the profile is running. Any
 // QML warning fails the case. Every case fails on the old code: FlowFrames.qml and FlowFrame.qml
 // did not exist and the canvas drew no frame (each later case names its own old fault).
 import QtQuick
@@ -148,6 +148,15 @@ TestCase {
         })
     }
 
+    // carriedChart() with a frame "Inner" round b1, fully inside "Throttle", so Throttle's
+    // `inside` lists it (Rust's chart_frames: what a drag carries, frames too).
+    function nestedChart() {
+        var c = JSON.parse(carriedChart())
+        c.frames[0].inside = c.frames[0].inside.concat(["f2"]).sort()
+        c.frames.push({ id: "f2", label: "Inner", rect: { x: 600, y: 30, w: 190, h: 80 }, inside: ["b1"] })
+        return JSON.stringify(c)
+    }
+
     function init() {
         failOnWarning(/.*/)
         win = createTemporaryObject(harness, testCase)
@@ -175,6 +184,19 @@ TestCase {
         for (var i = 0; i < from.children.length; i++)
             n += count(name, from.children[i])
         return n
+    }
+
+    // The FlowFrame drawing frame `id`.
+    function frameOf(id, from) {
+        var start = from || win.contentItem
+        if (start.objectName === "flowFrame" && start.frameId === id)
+            return start
+        for (var i = 0; i < start.children.length; i++) {
+            var found = frameOf(id, start.children[i])
+            if (found)
+                return found
+        }
+        return null
     }
 
     function callsOf(id) {
@@ -319,6 +341,35 @@ TestCase {
         compare(moves[0].args.alone, false)
         compare(moves[0].args.x, 110)
         compare(moves[0].args.y, 70)
+    }
+
+    // 16 S342: a frame fully inside the dragged one (in its `inside`) is drawn moved with it
+    // during the drag, as its boxes are, not left behind to jump on release. Old code:
+    // flow_frames.js shownRect moved the dragged frame only.
+    function test_a_drag_draws_an_inner_frame_moved() {
+        win.ed.chartJson = nestedChart()
+        tryVerify(function() { return frameOf("f2") !== null && find("flowBox:b1") !== null })
+        var outer = frameOf("f1")
+        var inner = frameOf("f2")
+        var box = find("flowBox:b1")
+        var boxX = box.x
+        compare(inner.x, 600)
+        compare(inner.y, 30)
+        var tab = find("flowFrameTab", outer)
+        var world = find("flowCanvasWorld")
+        var p = tab.mapToItem(world, 10, tab.height / 2)
+        mousePress(tab, 10, tab.height / 2)
+        mouseMove(world, p.x + 20, p.y + 10, -1, Qt.LeftButton)
+        mouseMove(world, p.x + 100, p.y + 50, -1, Qt.LeftButton)
+        compare(outer.x, 110)
+        compare(inner.x, 700, "the inner frame is carried")
+        compare(inner.y, 80)
+        compare(box.x, boxX + 100, "with the box inside it")
+        mouseRelease(world, p.x + 100, p.y + 50, Qt.LeftButton)
+        var moves = callsOf("frame.move")
+        compare(moves.length, 1)
+        compare(moves[0].args.frame, "f1")
+        compare(moves[0].args.alone, false)
     }
 
     // 16 S60, S92, S343 (question 31 a): the Insert menu stays on while the profile is running for

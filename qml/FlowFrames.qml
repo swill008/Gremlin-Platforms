@@ -111,7 +111,7 @@ Item {
         var f = d ? _frameNamed(d.id) : null
         if (!f)
             return
-        var r = Frames.shownRect(d, f, minSize)
+        var r = Frames.shownRect(d, frames, f, minSize)
         if (d.kind === "move")
             act("frame.move", { frame: d.id, x: Math.round(r.x), y: Math.round(r.y), alone: !!d.alone })
         else
@@ -146,7 +146,7 @@ Item {
             delegate: FlowFrame {
                 required property int index
                 frame: _layer.frames[index] || _layer._none
-                shown: Frames.shownRect(_layer.drag, frame, _layer.minSize)
+                shown: Frames.shownRect(_layer.drag, _layer.frames, frame, _layer.minSize)
                 selected: _layer.isSelected(frameId)
                 renaming: _layer.renaming !== "" && _layer.renaming === frameId
                 zoom: _layer.zoom

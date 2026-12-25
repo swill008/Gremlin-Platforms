@@ -188,6 +188,45 @@ fn the_chart_lists_the_frames_and_holds_them() {
     assert!(right >= 6300 && bottom >= 4200, "{bounds}");
 }
 
+/// The ids the chart JSON lists inside frame `id`.
+fn inside_of(ed: &FlowEditor, id: &str) -> Vec<String> {
+    let chart = parsed(&ed.chart_json());
+    chart["frames"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|f| f["id"] == id)
+        .unwrap()["inside"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|v| v.as_str().map(str::to_owned))
+        .collect()
+}
+
+/// 16 S342, S345: a frame fully inside another is in the outer frame's `inside` (what a drag
+/// carries now, so the drag's picture moves it with the boxes), and the outer frame's move
+/// carries it; the outer frame is not inside the inner one. Old code: `inside` listed the drawn
+/// items only, so the inner frame stayed put on screen and jumped when the mouse was let go.
+#[test]
+fn an_inner_frame_is_listed_inside_and_carried() {
+    let env = fake();
+    let mut ed = editor(&env);
+    let (outer, (x, y, _, _)) = frame_round_button_1(&mut ed);
+    let inner = parsed(&ed.add_frame(x + 5, y + 5, BOX.w, BOX.h, "Inner"))["frame"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    assert!(
+        inside_of(&ed, &outer).contains(&inner),
+        "the outer frame lists the inner one"
+    );
+    assert!(!inside_of(&ed, &inner).contains(&outer));
+    assert_eq!(ed.move_frame(&outer, x + 300, y + 500, false), "");
+    let moved = frames(&ed).into_iter().find(|f| f.id == inner).unwrap();
+    assert_eq!(rect(&moved), (x + 305, y + 505, BOX.w, BOX.h));
+}
+
 /// 16 S342 (decided by the writer): a frame carries what is fully inside it on the world plane
 /// in every view, so in the view of one control it still carries a binding that view doesn't
 /// draw.

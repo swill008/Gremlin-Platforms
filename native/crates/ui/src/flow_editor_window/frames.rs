@@ -34,10 +34,15 @@ fn carried_items<'a>(
     })
 }
 
+/// The frames of `frames` a drag of `frame` carries: fully inside it ([`Frame::holds_frame`]).
+fn carried_frames<'a>(frame: &'a Frame, frames: &'a [Frame]) -> impl Iterator<Item = &'a Frame> {
+    frames.iter().filter(move |f| frame.holds_frame(f))
+}
+
 /// The chart JSON's `frames` (hooked into `chart::build_with`): each frame's `id`, `label`,
-/// `rect {x, y, w, h}` (a world rectangle) and `inside`, the ids of the drawn items a drag would
-/// carry now, with the gates of a carried control box (they move with it), for the drag's
-/// picture. Drawn in this order, behind every box and connection.
+/// `rect {x, y, w, h}` (a world rectangle) and `inside`, the ids of the drawn items and the frames
+/// a drag would carry now, with the gates of a carried control box (they move with it), for the
+/// drag's picture (16 S342, S345). Drawn in this order, behind every box and connection.
 pub(super) fn chart_frames(frames: &[Frame], items: &[(String, Place, Size)]) -> Value {
     Value::Array(
         frames
@@ -56,6 +61,7 @@ pub(super) fn chart_frames(frames: &[Frame], items: &[(String, Place, Size)]) ->
                     })
                     .collect();
                 inside.extend(gates);
+                inside.extend(carried_frames(frame, frames).map(|f| f.id.clone()));
                 inside.sort();
                 json!({
                     "id": frame.id,
@@ -203,9 +209,7 @@ impl FlowEditor {
             .unwrap_or_default();
         let frames = self
             .read(|m| {
-                m.frames()
-                    .iter()
-                    .filter(|f| frame.holds_frame(f))
+                carried_frames(frame, m.frames())
                     .map(|f| f.id.clone())
                     .collect()
             })
