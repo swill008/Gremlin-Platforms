@@ -433,3 +433,35 @@ fn an_unmoved_inherited_chip_stays_when_a_binding_is_added() {
         Some(&first["inherited/Combat"])
     );
 }
+
+/// 16 S99 (the user, question 51 a: "lets match the current program"): an item gets its first
+/// place when any view first lays it out, shown or not. Opened on one control (Button 1), the
+/// chart keeps first places for the items it leaves out too (Combat's Button 2 and its Smart
+/// Toggle), the save text holds them, and a binding added in that view moves none of them.
+/// Fails without the chart's keeping of the unshown items' first places (chart.rs, the view of
+/// everything's `fresh`): they had none, so the added binding laid them out again lower.
+#[test]
+fn a_view_of_one_control_gives_the_items_it_leaves_out_their_first_places() {
+    use super::tests::STICK;
+    let env = fake();
+    let mut ed = editor(&env);
+    assert_eq!(ed.show_control(STICK, "button 1", ""), "");
+    let _ = ed.chart_json();
+    let first = ed.read(|m| m.first_places().clone()).unwrap();
+    for id in ["s3", "st1"] {
+        assert!(first.contains_key(id), "{id} has no first place: {first:?}");
+    }
+    let saved = gremlin_core::profile_xml::read(&ed.read(|m| m.xml_text()).unwrap()).unwrap();
+    let st1 = saved.action("st1").unwrap();
+    assert_eq!(
+        flow::place_of(st1),
+        first.get("st1").copied(),
+        "the save holds it"
+    );
+    let made = parsed(&ed.add_binding(STICK, "button 9", "Default", "", "map-to-keyboard"));
+    assert!(made["binding"].is_string(), "{made}");
+    assert_eq!(ed.show_everything(), "");
+    let after = drawn(&ed, &["s3", "st1"]);
+    assert_eq!(after["s3"], first["s3"], "Button 2 moved");
+    assert_eq!(after["st1"], first["st1"], "its Smart Toggle moved");
+}
