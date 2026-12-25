@@ -1,6 +1,6 @@
 page: 16
 section: 2
-- `qml/FlowConnection.qml`, `qml/FlowGate.qml`, `qml/FlowCanvas.qml`, `qml/FlowLane.qml`, `qml/flow_cull.js` (branch pf9/chart; check items 25 and 26): an order number sits past its point's name (`pointLabel`, `pointLabelOf`); each gate draws the short line into it (`flowGateLeg`, `gatesOf` `legX`) and a control's connections leave the last gate (`lastGateOut` in `pathOf`).
+- `qml/FlowConnection.qml`, `qml/FlowGate.qml`, `qml/FlowCanvas.qml`, `qml/FlowLane.qml` (gone since pf9/nbqml: renamed `qml/FlowItems.qml`), `qml/flow_cull.js` (branch pf9/chart; check items 25 and 26): an order number sits past its point's name (`pointLabel`, `pointLabelOf`); each gate draws the short line into it (`flowGateLeg`, `gatesOf` `legX`) and a control's connections leave the last gate (`lastGateOut` in `pathOf`).
 
 page: 16
 section: 10
