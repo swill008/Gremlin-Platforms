@@ -26,9 +26,8 @@ Item {
     property var minSize: ({ w: 160, h: 56 })
     // Insert › Frame was chosen: the next drag on the chart draws a frame (Esc drops it).
     property bool drawing: false
-    // Where that drag may start, chart units: the canvas's whole area that takes clicks
-    // (FlowCanvas.qml clickWidth, clickHeight; 16 S338) from the content's start (areaX, areaY:
-    // the bounds' top left, at or left of and above this layer's (0, 0), 16 S104), which reaches
+    // Where that drag may start, chart units: the whole view on the world (FlowCanvas.qml
+    // viewRect; 16 S338), wherever it is panned, left of and above this layer's (0, 0) too, and
     // past this layer (the world ends at the lowest item).
     property real areaX: 0
     property real areaY: 0
@@ -187,8 +186,8 @@ Item {
         property string noAction: "Draws the new frame; letting go runs flowEditor.frame.add."
         x: _layer.areaX
         y: _layer.areaY
-        width: Math.max(_layer.width - _layer.areaX, _layer.areaWidth)
-        height: Math.max(_layer.height - _layer.areaY, _layer.areaHeight)
+        width: _layer.areaWidth
+        height: _layer.areaHeight
         visible: _layer.drawing
         enabled: _layer.drawing
         preventStealing: true

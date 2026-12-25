@@ -207,6 +207,13 @@ TestCase {
 
     function view() { return find("flowCanvasView") }
 
+    // The view's top left edge at world place (x, y) times the zoom (the world's (0, 0) at the
+    // view's (-x, -y)): the old scroll place, for a chart that starts at the origin.
+    function scrollTo(x, y) {
+        win.canvas.panX = -x
+        win.canvas.panY = -y
+    }
+
     // An item's rectangle in the view's pixels.
     function inView(item) {
         var a = item.mapToItem(view(), 0, 0)
@@ -310,7 +317,7 @@ TestCase {
     function test_a_found_path_comes_into_view_outlined_at_35_percent() {
         win.ed.chartJson = chart(60, 4, false)
         win.ed.zoomPercent = 35
-        win.canvas._scrollTo(0, 100000)
+        scrollTo(0, 100000)
         verify(find("flowBox:s0_2") === null, "Button 3 starts out of view")
         win.ed.foundJson = JSON.stringify({ device: "dev", control: "button 3" })
         win.ed.found()
@@ -362,34 +369,35 @@ TestCase {
     }
 
     // A new view of everything starts at the top left (2.3, D-16-NO-BANDS), and a
-    // zoom from outside (the menu, another program) keeps the view inside the
-    // chart: in the trial the 35% overview kept the 100% scroll and hid the
-    // first rows.
+    // zoom from outside (the menu, another program) at the chart's foot keeps the
+    // view's middle and the chart in view (16 S101, S338).
     function test_a_new_view_and_a_zoom_from_outside_keep_the_top_left_in_view() {
         win.ed.chartJson = chart(60, 10, false)
-        view().contentY = 900
+        scrollTo(0, 900)
         win.ed.statusJson = JSON.stringify({ shown: "Showing: everything (1 device, 2 modes, 70 bindings)" })
         wait(50)
-        compare(view().contentX, 0)
-        compare(view().contentY, 0)
+        compare(win.canvas.panX, 0)
+        compare(win.canvas.panY, 0)
         verify(wholeInView(find("flowBox:s0_0")))
-        view().contentY = view().contentHeight - view().height
-        verify(view().contentY > 100)
+        // The chart's foot at the view's foot, then 35% from outside.
+        win.canvas.panY = view().height - win.canvas.stackHeight
+        var middle = win.canvas._toWorld(view().width / 2, view().height / 2)
         win.ed.zoomPercent = 35
-        verify(view().contentY <= Math.max(0, view().contentHeight - view().height),
-               view().contentY + " past " + (view().contentHeight - view().height))
+        fuzzyCompare(win.canvas._toWorld(view().width / 2, view().height / 2).y, middle.y, 0.5)
+        var foot = win.canvas.stackHeight * win.canvas.zoom + win.canvas.panY
+        verify(foot >= view().height / 5 && foot <= view().height, "the chart's foot at " + foot)
     }
 
     function test_a_zoom_from_outside_keeps_the_middle_of_the_view() {
         win.ed.chartJson = chart(3, 1, true)
-        view().contentX = 500
+        scrollTo(500, 0)
         var middle = (500 + view().width / 2) / 1
         win.ed.zoomPercent = 200
-        fuzzyCompare((view().contentX + view().width / 2) / 2, middle, 1)
-        // The wheel's own zoom still keeps the point under the pointer.
+        fuzzyCompare((-win.canvas.panX + view().width / 2) / 2, middle, 1)
+        // The keys' own zoom keeps the view's middle too.
         win.canvas.zoomStep(-1)
         compare(win.ed.zoomPercent, 160)
-        fuzzyCompare((view().contentX + view().width / 2) / 1.6, middle, 1)
+        fuzzyCompare((-win.canvas.panX + view().width / 2) / 1.6, middle, 1)
     }
 
     // ---- N2: nothing is drawn outside the view (16 S103) ----------------------
@@ -411,7 +419,7 @@ TestCase {
 
     function test_nothing_is_drawn_outside_the_view() {
         win.ed.chartJson = chart(60, 10, false)
-        win.canvas._scrollTo(0, 2000)
+        scrollTo(0, 2000)
         wait(50)
         // Made but out of view: rows above and below the view.
         verify(find("flowGate:s0_20/mode") !== null)
@@ -419,7 +427,8 @@ TestCase {
         var bad = bandsClean(grabImage(win.contentItem))
         compare(bad, [], "drawn over the bands at 100%")
         win.ed.zoomPercent = 35
-        win.canvas._scrollTo(0, 2500)
+        // The view's foot at the chart's foot.
+        scrollTo(0, Math.max(0, win.canvas.stackHeight * win.canvas.zoom - view().height))
         wait(50)
         bad = bandsClean(grabImage(win.contentItem))
         compare(bad, [], "drawn over the bands at 35%")
@@ -443,19 +452,21 @@ TestCase {
         win.canvas.coveredLeft = 300
         tryVerify(function() { return inView(path).x >= 299.5 }, 2000, "the path starts at " + inView(path).x)
         verify(inView(path).x + inView(path).w <= view().width + 0.5)
-        // The panel folding gives the room back: the view stays inside the world.
+        // The panel folding leaves the path where it is, in view.
         win.canvas.coveredLeft = 0
-        tryVerify(function() { return view().contentX >= 0 })
+        wait(50)
+        verify(wholeInView(path), JSON.stringify(inView(path)))
     }
 
-    // The view may go as far left of the world's start as a panel covers, and no farther.
-    // Fails on the old code: the scroll was kept at 0 or more.
-    function test_the_view_goes_left_of_the_start_by_what_a_left_panel_covers() {
+    // A panel over the left edge counts for the fifth of the view the chart keeps (16 S105,
+    // S338): panned far off to the left, a scroll brings the chart's right edge back only to a
+    // fifth of the part not under the panel. Fails on ff881a065: there was no pan.
+    function test_the_fifth_the_chart_keeps_is_of_the_part_not_under_a_left_panel() {
         win.canvas.coveredLeft = 260
-        win.canvas._scrollTo(-1000, 0)
-        compare(view().contentX, -260)
-        win.canvas.coveredLeft = 0
-        compare(view().contentX, 0)
+        win.canvas.panX = -100000
+        win.canvas._wheel({ modifiers: Qt.ShiftModifier, angleDelta: { x: 0, y: -120 }, x: 300, y: 200 })
+        var right = win.canvas.chartWidth * win.canvas.zoom + win.canvas.panX
+        fuzzyCompare(right, 260 + (view().width - 260) / 5, 0.5)
     }
 
     // ---- the canvas grows up and left too (16 S104; WORLD-ABOVE-ORIGIN) ---------------------
@@ -479,15 +490,19 @@ TestCase {
         return JSON.stringify(c)
     }
 
-    // An item left of and above the origin is inside the scroll content: the view's top left
-    // reaches it, a bring-into-view reaches it, and the rulers read its world places. Fails on
+    // The view's top left at the negative chart's top left (-376, -260), at 100%.
+    function showNegativeTopLeft() {
+        win.canvas.panX = 376 * win.canvas.zoom
+        win.canvas.panY = 260 * win.canvas.zoom
+    }
+
+    // An item left of and above the origin is drawn at its place: the view's top left reaches
+    // it, a bring-into-view reaches it, and the rulers read its world places. Fails on
     // 4107ded5a: the content started at the origin, so the view stopped at world (0, 0).
     function test_an_item_left_of_and_above_the_origin_is_in_the_scroll_content() {
         win.ed.chartJson = negativeChart()
-        win.canvas._scrollTo(0, 0)
+        showNegativeTopLeft()
         wait(50)
-        verify(view().contentWidth >= 1160 && view().contentHeight >= 750,
-               view().contentWidth + " x " + view().contentHeight)
         var box = find("flowBox:s0_0")
         verify(box !== null)
         verify(wholeInView(box), JSON.stringify(inView(box)))
@@ -496,9 +511,8 @@ TestCase {
         compare(find("flowRulerTop").offset, -376)
         compare(find("flowRulerLeft").offset, -260)
         // From the far end, a bring-into-view comes back to it.
-        win.canvas._scrollTo(100000, 100000)
+        scrollTo(100000, 100000)
         wait(50)
-        verify(view().contentX > 0 && view().contentY > 0)
         var far = find("flowBox:s0_0")
         verify(far === null || !wholeInView(far))
         win.canvas.bringIntoView(["s0_0"])
@@ -512,15 +526,13 @@ TestCase {
     function test_a_drag_and_a_drop_left_of_the_origin_send_their_world_points() {
         win.ed.chartJson = negativeChart()
         win.ed.selectionJson = JSON.stringify({ boxes: ["s0_0"], connections: [] })
-        win.canvas._scrollTo(0, 0)
+        showNegativeTopLeft()
         wait(50)
         var m = find("flowCanvasMouse")
-        var cx = view().contentX
-        var cy = view().contentY
-        mousePress(m, cx + 80, cy + 28)
+        mousePress(m, 80, 28)
         for (var i = 1; i <= 5; i++)
-            mouseMove(m, cx + 80 + 6 * i, cy + 28 + 4 * i, 0, Qt.LeftButton)
-        mouseRelease(m, cx + 110, cy + 48)
+            mouseMove(m, 80 + 6 * i, 28 + 4 * i, 0, Qt.LeftButton)
+        mouseRelease(m, 110, 48)
         var moves = win.calls.filter(function(c) { return c.id === "box.move" })
         compare(moves.length, 1)
         compare(moves[0].args, { box: "s0_0", x: -346, y: -240 })
@@ -537,7 +549,7 @@ TestCase {
     // point, not a clamp at 0 and not "no point". Fails on 0013c4124: finishDrop clamped both to 0.
     function test_a_library_drop_left_of_and_above_the_origin_sends_its_negative_point() {
         win.ed.chartJson = negativeChart()
-        win.canvas._scrollTo(0, 0)
+        showNegativeTopLeft()
         wait(50)
         verify(win.canvas.dropAt("Map to vJoy", 300, 200))
         var ins = win.calls.filter(function(c) { return c.id === "flow.insert" })
@@ -545,57 +557,58 @@ TestCase {
         compare(ins[0].args, { item: "Map to vJoy", x: -156, y: -88, onto: "" })
     }
 
-    // The wheel zooms at the pointer with the content offset: the world point under it stays
-    // under it. Fails on 4107ded5a: the box was not under the pointer to begin with.
+    // The wheel zooms at the pointer left of the origin: the world point under it stays under
+    // it. Fails on 4107ded5a: the box was not under the pointer to begin with.
     function test_the_wheel_keeps_the_point_under_the_pointer_left_of_the_origin() {
         win.ed.chartJson = negativeChart()
-        win.canvas._scrollTo(0, 0)
+        showNegativeTopLeft()
         wait(50)
         var box = find("flowBox:s0_0")
         var before = box.mapToItem(view(), 80, 28)
         fuzzyCompare(before.x, 80, 0.5)
         fuzzyCompare(before.y, 28, 0.5)
-        win.canvas._wheel({ modifiers: Qt.NoModifier, angleDelta: { x: 0, y: 120 },
-                            x: view().contentX + 80, y: view().contentY + 28 })
-        compare(win.ed.zoomPercent, 125)
+        win.canvas._wheel({ modifiers: Qt.NoModifier, angleDelta: { x: 0, y: 120 }, x: 80, y: 28 })
+        compare(win.ed.zoomPercent, 115)
         wait(50)
         var after = find("flowBox:s0_0").mapToItem(view(), 80, 28)
         fuzzyCompare(after.x, 80, 1)
         fuzzyCompare(after.y, 28, 1)
-        compare(win.canvas._toWorld(80, 28).x, -296)
+        fuzzyCompare(win.canvas._toWorld(80, 28).x, -296, 1e-6)
     }
 
-    // When a move grows the content left and up, the scroll follows the content's new start, so
-    // the view keeps showing the same part of the world. Fails on 4107ded5a: the content never
-    // grew left, so the scroll stayed at 200 (the box stayed put only for that reason).
+    // When a move grows the chart left and up, the view keeps showing the same part of the
+    // world: nothing moves it (the world's (0, 0) stays at the pan). Fails on ff881a065: there
+    // was no pan (the scroll was moved by the content's new start to the same effect).
     function test_the_view_stays_on_the_world_when_the_content_grows_left() {
         win.ed.zoomPercent = 200
-        win.canvas._scrollTo(200, 100)
+        scrollTo(200, 100)
         wait(50)
-        compare(view().contentX, 200)
-        compare(view().contentY, 100)
         var was = inView(find("flowBox:s0_2"))
         win.ed.chartJson = negativeChart()
         wait(50)
-        compare(view().contentX, 200 + 376 * 2)
-        compare(view().contentY, 100 + 260 * 2)
+        compare(win.canvas.panX, -200)
+        compare(win.canvas.panY, -100)
         var now = inView(find("flowBox:s0_2"))
         fuzzyCompare(now.x, was.x, 0.5)
         fuzzyCompare(now.y, was.y, 0.5)
     }
 
-    // The one world <-> content mapping (flow_world.js; the rulers and the grid read it).
-    // Fails on 4107ded5a: it had no content start.
-    function test_world_and_content_places_map_back_with_the_bounds_top_left() {
-        var o = Wld.origin({ x: -376, y: -260, w: 1000, h: 800 })
-        compare(o.x, -376)
-        compare(o.y, -260)
-        compare(Wld.toContent(-296, o.x, 2), 160)
-        compare(Wld.toWorld(160, o.x, 2), -296)
-        fuzzyCompare(Wld.toWorld(Wld.toContent(-12.5, o.y, 0.35), o.y, 0.35), -12.5, 1e-9)
-        // Bounds that hold the origin start at it.
-        compare(Wld.origin({ x: 0, y: 0, w: 10, h: 10 }).x, 0)
-        compare(Wld.origin({ x: 40, y: 20, w: 10, h: 10 }).y, 0)
+    // The one world <-> view mapping (flow_world.js; the rulers, guides and grid read it), and
+    // the fifth the chart keeps. Fails on ff881a065: toView took the content's start and a
+    // scroll, and there was no clampPan.
+    function test_world_and_view_places_map_back_and_the_pan_keeps_a_fifth() {
+        compare(Wld.toView(-296, 2, 752), 160)
+        compare(Wld.fromView(160, 2, 752), -296)
+        fuzzyCompare(Wld.fromView(Wld.toView(-12.5, 0.35, 91), 0.35, 91), -12.5, 1e-9)
+        // A 1000-unit chart from 0 at 100% in a 1000-pixel view: its edges stay a fifth (200)
+        // inside the view's far edges; between them the pan is left as it is.
+        compare(Wld.clampPan(-900, 0, 1000, 1, 0, 1000), -800)
+        compare(Wld.clampPan(900, 0, 1000, 1, 0, 1000), 800)
+        compare(Wld.clampPan(123, 0, 1000, 1, 0, 1000), 123)
+        compare(Wld.clampPan(-123, 0, 1000, 1, 0, 1000), -123)
+        // A panel over the first 300 pixels: the fifth is of the 700 seen.
+        compare(Wld.clampPan(-5000, 0, 1000, 1, 300, 700), 300 + 140 - 1000)
+        compare(Wld.clampPan(5000, 0, 1000, 1, 300, 700), 300 + 700 - 140)
     }
 
     // ---- a control box's mode tag in view (16 S69, S105) ----------------------------------
@@ -609,7 +622,7 @@ TestCase {
         var tag = find("flowModeTag", find("flowBox:s0_2"))
         verify(tag.visible)
         // The frame's top (Button 3's row at 200, foundTop() above it) at the view's top.
-        win.canvas._scrollTo(0, 200 - Cull.foundTop(1))
+        scrollTo(0, 200 - Cull.foundTop(1))
         wait(50)
         win.ed.foundJson = JSON.stringify({ device: "dev", control: "button 3" })
         win.ed.found()

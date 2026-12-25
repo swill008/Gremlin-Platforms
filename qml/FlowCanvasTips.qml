@@ -8,11 +8,11 @@ import Gremlin.Style
 // The two tips at the pointer over the Binding Flow Editor's chart: the
 // refusal sentence while a connection is dragged over a refused target
 // (16 S79) and a lit connection's step time on hover (16 S111). Both texts are
-// Rust's. Fills the FlowCanvas; `view` is its Flickable.
+// Rust's. Fills the FlowCanvas; `view` is its view (flowCanvasView).
 Item {
     id: _tips
 
-    // The FlowCanvas and its Flickable.
+    // The FlowCanvas and its view.
     property var canvas: null
     property var view: null
 
@@ -20,10 +20,10 @@ Item {
     property string _hoverTip: ""
     property point _hoverAt
 
-    // Over the chart at content point (cx, cy) with this tip ("" for none).
-    function hover(tip, cx, cy) {
+    // Over the chart at view point (vx, vy) with this tip ("" for none).
+    function hover(tip, vx, vy) {
         _hoverTip = tip
-        _hoverAt = Qt.point(cx - view.contentX, cy - view.contentY)
+        _hoverAt = Qt.point(vx, vy)
     }
 
     function leave() {
@@ -34,11 +34,10 @@ Item {
         objectName: "flowRefusalTip"
         readonly property var drag: _tips.canvas.drag
         visible: drag.kind === "connect" && drag.refused !== ""
-        // The drag's world point in the content (the canvas's worldToContent: the content
-        // starts at the bounds' top left, 16 S104).
-        readonly property var at: _tips.canvas.worldToContent(drag.x || 0, drag.y || 0)
-        x: _tips.view.x + at.x - _tips.view.contentX + 14
-        y: _tips.view.y + at.y - _tips.view.contentY + 14
+        // The drag's world point in the view (the canvas's worldToView).
+        readonly property var at: _tips.canvas.worldToView(drag.x || 0, drag.y || 0)
+        x: _tips.view.x + at.x + 14
+        y: _tips.view.y + at.y + 14
         width: Math.min(_refusal.implicitWidth + 12, Math.max(80, _tips.width / 2))
         height: _refusal.implicitHeight + 8
         radius: 4

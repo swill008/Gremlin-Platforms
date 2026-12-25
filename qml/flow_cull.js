@@ -543,9 +543,9 @@ var RIGHT_ROOM = 8
 // How far right the chart reaches, in chart units (16 S105, S109): its boxes
 // (chart_json's bounds), the live words drawn (`words`, wordRects()), the found
 // frames (`found`, pathRect()s), and the lines made (`made`, visible(); a
-// loop's uprights where loopClearOf() moves them), with RIGHT_ROOM past them. The chart
-// scrolls this far (FlowCanvas.qml chartWidth), so nothing drawn is cut at its
-// right edge: live words are never cut (16 S109).
+// loop's uprights where loopClearOf() moves them), with RIGHT_ROOM past them. The view
+// pans to this far (FlowCanvas.qml chartWidth, _clampPan), so nothing drawn is cut at
+// its right edge: live words are never cut (16 S109).
 function chartRight(chart, made, words, found, layout) {
     var right = boundsRight(chart)
     for (var i = 0; i < words.length; i++)

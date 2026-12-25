@@ -53,7 +53,6 @@ ApplicationWindow {
     readonly property alias valueEditor: _valueEditor
     readonly property alias valueList: _valueList
     readonly property alias boxesDialog: _boxesDialog
-    readonly property alias insertBefore: _insertBefore
     readonly property alias libraryPanel: _libraryPanel
     readonly property alias makeFlows: _makeFlows
     readonly property alias setupSide: _setupSide
@@ -340,9 +339,6 @@ ApplicationWindow {
             _boxDialog.closeNow()
             _boxesDialog.closeNow()
         }
-        // The box Before you insert "<name>" (16 S194): opened, shown again or closed by Rust.
-        function onOpenInsertBefore(json) { _insertBefore.show(json) }
-        function onCloseInsertBefore() { _insertBefore.hide() }
         // With Follow Presses on, a press shows its control (16 S106): kept as shown.
         function onFound() {
             var f = _win._parse(_editor.foundJson)
@@ -567,11 +563,5 @@ ApplicationWindow {
         parent: _win.contentItem
         z: 200
         editor: _editor
-    }
-
-    // Before you insert "<name>" (16 S194-S197): modal on the chart.
-    FlowInsertBefore {
-        id: _insertBefore
-        parent: _win.contentItem
     }
 }

@@ -83,7 +83,6 @@ TestCase {
                 // What FlowMenuBar.qml reads since the split menus (Save as Flow…, Fade Highlights).
                 property string saveFlowReason: ""
                 property bool fadeHighlights: false
-                property bool insertOpen: false
                 signal found()
                 function checkConnection(from, point, to) { return "" }
                 function checkInsert(name, onto) { return "" }
@@ -322,10 +321,9 @@ TestCase {
         verify(!find("flowBand").visible, "no selection band")
     }
 
-    // 16 S341 with S104 (the canvas grows to wherever its items are; flow_world.js origin()):
-    // with a box left of and above the origin the content starts at the bounds' top left, and
-    // Insert › Frame's drag may start there; frame.add gets the press's world point, left of and
-    // above the origin. Old code (pf9/t9c with box/gaps merged): the drawing started at the
+    // 16 S341 with S104, S338 (the view pans anywhere on the world): with a box left of and above
+    // the origin and the view at the bounds' top left, Insert › Frame's drag may start there;
+    // frame.add gets the press's world point, left of and above the origin. Old code (pf9/t9c with box/gaps merged): the drawing started at the
     // world's (0, 0), so a press in the content's top-left strip went to the chart's own mouse
     // area, which started a selection band and ran no frame.add.
     function test_insert_frame_draws_left_of_and_above_the_origin() {
@@ -335,10 +333,10 @@ TestCase {
         win.ed.chartJson = JSON.stringify(c)
         var world = find("flowCanvasWorld")
         var view = find("flowCanvasView")
+        win.canvas.panX = 400
+        win.canvas.panY = 300
         tryCompare(world, "x", 400)
         tryCompare(world, "y", 300)
-        view.contentX = 0
-        view.contentY = 0
         win.canvas.startFrame()
         var draw = find("flowFrameDraw")
         tryVerify(function() { return draw.visible })
@@ -357,7 +355,7 @@ TestCase {
     // ---- a frame left of and above the origin (16 S104, S342; box/originfix) ------------------
 
     // One frame "Throttle" at (-350, -250), left of and above the origin, on an empty chart whose
-    // bounds hold it; the view scrolled to the bounds' top left (-400, -300).
+    // bounds hold it; the view panned to the bounds' top left (-400, -300).
     function leftOfOriginChartBox() {
         win.ed.chartJson = JSON.stringify({
             layout: layout,
@@ -366,7 +364,8 @@ TestCase {
             bindings: [], central: [], boxes: [], connections: [],
             frames: [{ id: "f1", label: "Throttle", rect: { x: -350, y: -250, w: 300, h: 200 }, inside: [] }]
         })
-        win.canvas._scrollTo(0, 0)
+        win.canvas.panX = 400
+        win.canvas.panY = 300
         wait(50)
     }
 

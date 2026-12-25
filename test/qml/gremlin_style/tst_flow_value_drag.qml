@@ -53,7 +53,6 @@ TestCase {
                 property int zoomPercent: 100
                 property bool running: false
                 property bool paused: false
-                property bool insertOpen: false
                 signal found()
                 function checkConnection(from, point, to) { return "" }
                 function checkInsert(name, onto) { return "" }
