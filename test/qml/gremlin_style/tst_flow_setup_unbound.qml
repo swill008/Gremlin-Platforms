@@ -222,16 +222,18 @@ TestCase {
         compare(m.quick[4].enabled, true)
     }
 
-    // 62 a, 65 a (scopes): a control, a group and a device have the layout rows alone.
+    // 62 a, 65 a (scopes): a control, a group and a device have the layout rows; a control and a
+    // device start with Open View and a divider (89 a-99 a).
     function test_a_control_a_group_and_a_device_have_only_the_layout_rows() {
         menu.win = win
         var control = menu.modelFor({ kind: "control", controls: ["dev/button 1"] })
-        compare(textsOf(control), ["Layout", "Reset Layout"])
-        control.quick[1].run()
+        compare(textsOf(control), ["Open View", "-", "Layout", "Reset Layout"])
+        control.quick[3].run()
         compare(JSON.parse(win.calls[0].args.scope), { controls: ["dev/button 1"] })
         win.calls = []
         var device = menu.modelFor({ kind: "device", device: "dev" })
-        device.quick[1].run()
+        compare(textsOf(device), ["Open View", "-", "Layout", "Reset Layout"])
+        device.quick[3].run()
         compare(JSON.parse(win.calls[0].args.scope), { device: "dev" })
     }
 

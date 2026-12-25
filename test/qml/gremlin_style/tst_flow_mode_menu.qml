@@ -94,7 +94,6 @@ TestCase {
             function pickedControl() { return null }
             function offeredKinds() { return { quick: [], groups: [] } }
             function keepView() { kept++ }
-            function rememberShown(shown) {}
             // The window's act(): the declared action's run, as Commands.runOwn calls it.
             function act(id, args) {
                 calls.push({ id: id, args: args })
@@ -409,24 +408,22 @@ TestCase {
         compare(ViewMemory.kept(ed, null).modeFocus, "")
         ed.setModeFocus("Combat")
         ed.followPresses = true
-        var k = ViewMemory.kept(ed, { device: "dev", control: "button 3", mode: "" })
+        var k = ViewMemory.kept(ed, null)
         // The map switching (16 S106) is a program option, not kept with the window's view.
-        // Fails on the code before G7: the view kept followPresses.
-        compare(k, { filter: "all", fadeHighlights: true, modeFocus: "Combat",
-                     shown: { device: "dev", control: "button 3", mode: "" } })
+        // Fails on the code before G7: the view kept followPresses. The views (the control shown) are
+        // the profile's now (89 a-99 a): the window's memory holds no `shown`.
+        compare(k, { filter: "all", fadeHighlights: true, modeFocus: "Combat" })
     }
 
     function test_a_kept_mode_is_put_back_and_a_lost_one_is_all_modes() {
         var ed = createTemporaryObject(editorComp, testCase)
-        var shown = ViewMemory.restore(ed, { filter: "bound", fadeHighlights: false,
-                                             modeFocus: "Combat", shown: { device: "dev", control: "button 3" } })
+        ViewMemory.restore(ed, { filter: "bound", fadeHighlights: false, modeFocus: "Combat" })
         compare(ed.modeFocus, "Combat")
         compare(ed.fadeHighlights, false)
         compare(JSON.parse(ed.setupJson).filter, "bound")
-        compare(shown, { device: "dev", control: "button 3" })
         // A mode the profile no longer has: refused, so the editor stays at All Modes.
         var other = createTemporaryObject(editorComp, testCase)
-        compare(ViewMemory.restore(other, { modeFocus: "Gone" }), null)
+        compare(ViewMemory.restore(other, { modeFocus: "Gone" }), undefined)
         compare(other.focusCalls, ["Gone"])
         compare(other.modeFocus, "")
         // All Modes kept, or nothing kept: setModeFocus is not called at all.

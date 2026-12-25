@@ -8,7 +8,8 @@ import "flow_layout_menu.js" as LayoutMenu
 // The right-click menu of the Binding Flow Editor's Setup tree (16 S62; the user, 2026-12-25,
 // 70 a), on the program's shared ContextMenu. An Unbound row has Show on Map and Delete, then
 // Layout › and Reset Layout; a control, a group of controls (Axes, Buttons...) and a device row
-// have Layout › and Reset Layout alone. Layout and Reset Layout are N-LAYOUT's rows
+// have Layout › and Reset Layout; a control and a device row start with Open View and a divider
+// (89 a-99 a, picture V2). Layout and Reset Layout are N-LAYOUT's rows
 // (flow_layout_menu.js `rows(w, scope)`), here with the scope the row names: `{"ids": [...]}`
 // for an Unbound row's boxes, `{"controls": ["<device>/<control>", ...]}` for a control or a
 // group, `{"device": "<uuid>"}` for a device. Each row runs a declared id through the window's
@@ -51,6 +52,15 @@ ContextMenu {
         return JSON.stringify({ controls: ctx.controls || [] })
     }
 
+    // The view.open arguments of a control row (its id "<device>/<control>") or a device row.
+    function openArgs(ctx) {
+        if (ctx.kind === "device")
+            return { device: String(ctx.device || "") }
+        var id = String((ctx.controls || [""])[0])
+        var at = id.indexOf("/")
+        return { device: id.substring(0, at), control: id.substring(at + 1) }
+    }
+
     // Layout › and Reset Layout, from N-LAYOUT's rows.
     function layoutRows(ctx) {
         var scope = scopeOf(ctx)
@@ -86,6 +96,12 @@ ContextMenu {
                       { danger: true, shownOff: true, hint: "Delete",
                         tip: _editing() ? "" : qsTr("The profile is running."),
                         actionId: "flowEditor.delete" }))
+            rows.push(MenuModel.separator())
+        }
+        // Open View, first (picture V2): a control's or a device's own view.
+        if (ctx.kind === "control" || ctx.kind === "device") {
+            rows.push(MenuModel.action(qsTr("Open View"), _run("view.open", openArgs(ctx)), true,
+                                       { actionId: "flowEditor.view.open" }))
             rows.push(MenuModel.separator())
         }
         rows = rows.concat(layoutRows(ctx))

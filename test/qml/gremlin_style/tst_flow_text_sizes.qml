@@ -28,8 +28,8 @@ TestCase {
     // A control box s1 with three value lines (Rust's h at the default sizes, 104) and a Map to
     // vJoy box b2 with its one settings line; `text` is the chart's layout.text (or none). The
     // boxes are 240 wide, so each line fits one row (16 S371: a longer one wraps).
-    function chart(text) {
-        var layout = { box: { w: 240, h: 56 }, chip_below: 0.6, zoom: { min: 10, max: 400 } }
+    function chart(text, boxW) {
+        var layout = { box: { w: boxW || 240, h: 56 }, chip_below: 0.6, zoom: { min: 10, max: 400 } }
         if (text)
             layout.text = text
         return JSON.stringify({
@@ -181,10 +181,10 @@ TestCase {
         failOnWarning(/.*/)
     }
 
-    function canvas(text) {
+    function canvas(text, boxW) {
         win = createTemporaryObject(canvasHarness, testCase)
         verify(win !== null)
-        win.ed.chartJson = chart(text)
+        win.ed.chartJson = chart(text, boxW)
         win.requestActivate()
         tryVerify(function() { return win.active })
         wait(50)
@@ -233,7 +233,9 @@ TestCase {
     // the block still in the middle; the title keeps its own size. Fails on d754d96c8: the lines
     // were 11 px whatever layout.text said and the box stayed 104.
     function test_a_larger_box_details_size_grows_the_box_and_keeps_its_lines_inside() {
-        canvas({ title: 13, detail: 14, label: 10, note: 10 })
+        // 300 wide: the build VM's runner font is wider than the PC's, and at 240 the "Activate between"
+        // line wrapped, so its last value sat on a row of its own and the note fell below the box.
+        canvas({ title: 13, detail: 14, label: 10, note: 10 }, 300)
         var control = find("flowBox:s1")
         verify(control.height > 104, "the box is " + control.height)
         var keys = ["treat_as", "between_low", "between_high", "note"]

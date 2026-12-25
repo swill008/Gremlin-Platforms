@@ -84,6 +84,7 @@ _AT_LEAST = {
     "gremlin_style/tst_flow_mode_menu.qml": 12,
     "gremlin_style/tst_flow_setup_panel.qml": 3,
     "gremlin_style/tst_flow_setup_unbound.qml": 10,
+    "gremlin_style/tst_flow_view_picker.qml": 10,
     "gremlin_style/tst_library_details.qml": 21,
     "gremlin_style/tst_library_flow_chart.qml": 7,
     "gremlin_style/tst_library_mine_drop.qml": 5,
