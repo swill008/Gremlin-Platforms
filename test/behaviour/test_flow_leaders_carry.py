@@ -114,6 +114,16 @@ def looks_of(made: dict[str, Any]) -> tuple[Any, ...]:
     return (made["first"], made["spines"], made["style"])
 
 
+def looks_from_box(ui: Ui, made: dict[str, Any]) -> tuple[Any, ...]:
+    """`looks_of` with each spine measured from the leader's output box: a Device Pack
+    import moves the incoming boxes as one block below everything (16 S97, 08 S148)
+    and their spines by the same offset (contract 2.2)."""
+    box = next(b for b in chart(ui)["boxes"] if b["id"] == made["from"]["box"])
+    x, y = box["place"]["x"], box["place"]["y"]
+    spines = [{**s, "x": s["x"] - x, "y": s["y"] - y} for s in made["spines"]]
+    return (made["first"], spines, made["style"])
+
+
 def walk_strings(value: Any) -> Iterator[str]:  # noqa: ANN401
     if isinstance(value, str):
         yield value
@@ -186,16 +196,17 @@ def test_importing_a_device_pack_brings_the_look_back_and_restore_import_undoes_
 ) -> None:
     """16 S181: export with the look, then change the profile (a new box, the look
     changed), import the file onto the device: the leader has the exported look
-    and spines again; Restore Import puts the device back as it was just before."""
+    and spines again (moved with its boxes, which land as one block); Restore Import
+    puts the device back as it was just before."""
     line = between(ui, rig.a, rig.b, "short")
-    wanted = looks_of(give_look(ui, line))
+    wanted = looks_from_box(ui, give_look(ui, line))
     need(program, "profile.save")
     target = exported(ui, program)
 
     _box(ui, "map-to-vjoy", after={"box": rig.a, "point": "short"})
     ok(act(ui, "leader.spine.clear", ids=csv(line)))
     ok(act(ui, "leader.style", ids=csv(line), weight=40, color="#112233"))
-    changed = looks_of(leader(ui, line))
+    changed = looks_from_box(ui, leader(ui, line))
     assert changed != wanted
     need(program, "profile.save")
 
@@ -204,14 +215,14 @@ def test_importing_a_device_pack_brings_the_look_back_and_restore_import_undoes_
     ph.press_import(ui)
     ui.act(T, "devicePack.warn.confirm")
     ph.wait_message(ui, "the import", lambda m: "Replaced" in m["text"])
-    assert looks_of(leader(ui, line)) == wanted
+    assert looks_from_box(ui, leader(ui, line)) == wanted
 
     # Restore Import is offered until the window is closed or another file opened.
     ui.act(T, "devicePack.restoreImport")
     ph.wait_message(ui, "the restore", lambda m: m["text"].startswith("Restored"))
     ui.close(T)
     ui.close(T)
-    assert looks_of(leader(ui, line)) == changed
+    assert looks_from_box(ui, leader(ui, line)) == changed
 
 
 # -- Save as Flow --------------------------------------------------------------
@@ -230,20 +241,32 @@ def test_save_as_flow_keeps_a_leaders_look_and_leaves_loose_leaders_out(
     ui: Ui, program: Program, rig: Rig
 ) -> None:
     """16 S180, S181: the flow's file has the leader's look and spine (its `<connect>`
-    is copied whole); a loose leader (one free end) is not saved in the flow."""
+    is copied whole; the flow measures its places from its own corner, the spine moved
+    with the boxes); a loose leader (one free end) is not saved in the flow."""
     line = between(ui, rig.a, rig.b, "short")
     give_look(ui, line)
+    a_place = next(b for b in chart(ui)["boxes"] if b["id"] == rig.a)["place"]
     loose_beside(ui, rig)
     for index, box in enumerate((rig.a, rig.b, rig.c)):
         ok(act(ui, "select.box", box=box, add=index > 0))
     saved = ok(act(ui, "flow.save", name="Leader look"))
     assert saved["result"]["item"]["name"] == "Leader look", saved
     text = flow_text(program, "Leader look")
+    root = ET.fromstring(text)
+    tempo = next(e for e in root.iter("action") if e.get("type") == "tempo")
     looks = [e for e in ET.fromstring(text).iter("look")]
     assert len(looks) == 1, text
     assert looks[0].get("weight") == "25" and looks[0].get("head-end") == "solid"
-    spines = list(looks[0].iter("spine"))
-    assert [(s.get("x"), s.get("y")) for s in spines] == [("640", "420")], text
+    place = tempo.find("place")
+    assert place is not None, text
+    spines = [
+        (
+            int(str(s.get("x"))) - int(str(place.get("x"))),
+            int(str(s.get("y"))) - int(str(place.get("y"))),
+        )
+        for s in looks[0].iter("spine")
+    ]
+    assert spines == [(SPINE[0] - a_place["x"], SPINE[1] - a_place["y"])], text
     assert "<leaders" not in text and "in-x" not in text, "a loose leader was saved"
 
 
@@ -288,19 +311,21 @@ def test_inserting_the_saved_flow_gives_the_copy_the_look_and_moved_spines(
 def test_history_restore_brings_back_the_look_spines_and_loose_leader_of_that_save(
     ui: Ui, program: Program, rig: Rig
 ) -> None:
-    """16 S97, contract 2.2: a History snapshot is the whole profile, so a Restore
-    gives back the look and spines of a connection and a loose leader as they were
-    when that entry was saved. (A look alone makes no entry: each save here also
-    changes the wiring.)"""
+    """16 S97, contract 2.2: the input's entry of a save goes back into the open
+    profile with the look and spines of its connections; the save's own entry is the
+    whole profile, and its Restore writes it as a file beside the profile, the loose
+    leader in it. (A look alone makes no entry: each save here also changes the
+    wiring.)"""
     line = between(ui, rig.a, rig.b, "short")
     give_look(ui, line)
     free = loose_beside(ui, rig)
     extra = _box(ui, "map-to-vjoy", after={"box": rig.a, "point": "short"})
     want_line = looks_of(leader(ui, line))
-    want_free = looks_of(leader(ui, free))
     need(program, "profile.save")
-    entry = need(program, "history.list", area="profile", limit=50)["entries"][0]
-    assert entry["can_restore_after"] is True, entry
+    entries = need(program, "history.list", area="profile", limit=50)["entries"]
+    saved, change = entries[:2]
+    assert saved["kind"] == "profile" and change["kind"] == "input", (saved, change)
+    assert saved["can_restore_after"] is True and change["can_restore_after"] is True
 
     ok(act(ui, "leader.spine.clear", ids=csv(line)))
     ok(act(ui, "leader.style", ids=csv(line), weight=40, color="#112233"))
@@ -310,11 +335,27 @@ def test_history_restore_brings_back_the_look_spines_and_loose_leader_of_that_sa
     need(program, "profile.save")
     assert free not in leaders(ui)
 
-    need(program, "history.restore", id=entry["id"], which="after", discard=True)
+    need(program, "history.restore", id=change["id"], which="after", discard=True)
     ui.act(editor_title(ui), "flowEditor.show.everything")
     assert looks_of(leader(ui, line)) == want_line
-    assert looks_of(leader(ui, free)) == want_free
-    assert leader(ui, free)["loose"] is True
+    assert free not in leaders(ui), "a loose leader travels only with the whole profile"
+
+    answer = need(
+        program, "history.restore", id=saved["id"], which="after", discard=True
+    )
+    found = re.search(r"Written as (.+?\.xml)\. ", str(answer.get("message", "")))
+    assert answer.get("ok") is True and found, answer
+    root = ET.parse(found.group(1)).getroot()
+    connect = next(c for c in root.iter("connect") if c.get("id") == line)
+    look = connect.find("look")
+    assert look is not None, ET.tostring(connect)
+    assert look.get("weight") == str(LOOK["weight"]), ET.tostring(connect)
+    assert [(s.get("x"), s.get("y")) for s in look.iter("spine")] == [
+        (str(SPINE[0]), str(SPINE[1]))
+    ], ET.tostring(connect)
+    section = root.find("leaders")
+    assert section is not None and [x.get("id") for x in section] == [free]
+    assert section[0].get("in-x") == "1000", ET.tostring(section)
 
 
 # -- the Swap backup -------------------------------------------------------------
