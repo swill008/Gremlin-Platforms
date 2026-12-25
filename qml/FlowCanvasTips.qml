@@ -34,8 +34,11 @@ Item {
         objectName: "flowRefusalTip"
         readonly property var drag: _tips.canvas.drag
         visible: drag.kind === "connect" && drag.refused !== ""
-        x: _tips.view.x + drag.x * _tips.canvas.zoom - _tips.view.contentX + 14
-        y: _tips.view.y + drag.y * _tips.canvas.zoom - _tips.view.contentY + 14
+        // The drag's world point in the content (the canvas's worldToContent: the content
+        // starts at the bounds' top left, 16 S104).
+        readonly property var at: _tips.canvas.worldToContent(drag.x || 0, drag.y || 0)
+        x: _tips.view.x + at.x - _tips.view.contentX + 14
+        y: _tips.view.y + at.y - _tips.view.contentY + 14
         width: Math.min(_refusal.implicitWidth + 12, Math.max(80, _tips.width / 2))
         height: _refusal.implicitHeight + 8
         radius: 4
