@@ -180,3 +180,4 @@
 - 2026-12-25-leaders-contract.md - leaders (to-do 272) split contract: file owners for CORE, EDITOR, CANVAS, MENUS, TESTS, SPEC; shapes, calls, ids, saved form
 - 2026-12-25-leaders-gripes.md - the user's gripe list from testing the installed leaders build (LG1: gates moved apart still run)
 - 2026-12-25-gates-as-boxes-study.md - LG1 study: what making the Mode and Claim gates real boxes with leaders entails (why it still ran, design, Run, 11 questions, 8-writer split)
+- 2026-12-25-gates-contract.md - gates design pass split contract (LG1 gate leaders, LG3 central layout + resizable boxes, LG5 chips): owners CORE-DATA, CORE-RUN, CORE-LAYOUT, UI-RUST, QML, TESTS+SPEC+MENUS
