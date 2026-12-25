@@ -313,7 +313,7 @@ function topics() {
                     "Zoom with <b>View › Zoom In</b> and <b>Zoom Out</b>, from 10% to 400%. <b>Zoom to Fit</b> shows everything.",
                     "The mouse wheel zooms at the pointer, as in the Device Mapping Editor. <b>Shift+wheel</b> scrolls across. <b>Ctrl+wheel</b> scrolls up and down.",
                     "To pan, drag with the middle mouse button anywhere, or hold <b>Space</b> and drag with the left button. The pointer is a hand while you pan.",
-                    "The chart reaches past the outermost box, so you can drag a box into empty space."
+                    "The chart reaches past the outermost box on every side. You can drag a box into empty space, above and left of where the rows start too."
                 ])
                 + _good([
                     "A box's place is saved on the box in the profile. It travels with the binding in an export, a Device Library configuration, a restore and a Device Pack.",
@@ -348,6 +348,7 @@ function topics() {
                     "Boxes you move snap their edges or middles to a guide before anything else.",
                     "<b>View › Show Guides</b> (<b>Ctrl+;</b>) hides and shows them. <b>View › Clear Guides</b> removes them all.",
                     "With <b>Snap to Grid</b> on, a box you drop and a new binding land on the grid.",
+                    "Guides work above and left of where the rows start too. A guide is added where you let go of it, and drawn at its place.",
                     "The guides are saved with the profile, as box places are. Each change is one Undo step, and History doesn't list them.",
                     "The grid settings and Show Guides are the same for every profile, and the editor keeps them as you left them."
                 ]),
@@ -368,6 +369,7 @@ function topics() {
                 ])
                 + _good([
                     "Nothing is put into a frame for you. A box belongs to a frame only while it sits fully inside it.",
+                    "You can draw and move a frame anywhere on the chart, above and left of where the rows start too.",
                     "Each change to a frame is one Undo step. Moving, resizing, renaming and deleting a frame also work while the profile is running. So does drawing a frame with <b>Insert › Frame</b>, but the rest of the Insert menu is grayed then.",
                     "A frame is saved with the profile's layout. It makes no History entry, and Compare doesn't count it.",
                     "<b>Tidy Everything</b> and <b>Tidy Selection</b> never move a frame.",
@@ -419,6 +421,7 @@ function topics() {
                 + "<p>With the editor open, press a control on a device, whether or not the profile is running.</p><p>The editor selects it in <b>Setup</b> and scrolls the tree to it, with a green edge round its row. It brings its path into view in every mode that has one, and outlines it in green. It finds joystick buttons, axes and hats only, not keys or the Logical Device.</p>"
                 + _good([
                     "If its paths don't fit the view, the editor zooms out until they all show, and stays there.",
+                    "A found path comes into view whole, with its control box's mode tag.",
                     "It switches what is shown to that control only while <b>View › Follow Presses</b> is selected. It is clear at first.",
                     "With it clear, pressing a control that isn't shown names it in the status bar. It finds it only when everything is shown."
                 ]),
