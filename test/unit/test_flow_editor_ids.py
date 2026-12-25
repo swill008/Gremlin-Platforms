@@ -95,6 +95,9 @@ VALUE_IDS = {
 # The person's central boxes (16 S70; the user, 2026-12-24: "make a central box only when I
 # choose it"): Make a Central Box, Split into Gates and a central box's move.
 CENTRAL_IDS = {"flowEditor.gate.joinCentral", "flowEditor.central.split", "flowEditor.central.move"}
+# D-16-GATES-RESIZE (the user, 2026-12-25: questions 31 a and 33 a): the resize handles' call, Reset Size (the
+# first row of a box's right-click menu) and Arrange > Reset All Sizes (16 S372-S374).
+SIZE_IDS = {"flowEditor.box.resize", "flowEditor.box.resetSize", "flowEditor.size.resetAll"}
 # View › Show Only a Mode (D-16-MODE-DIM; the user, 2026-12-24: "lets add them
 # all", "approved as recommended", questions 24 a, 25 a, 32 a): a mode's row and
 # All Modes.
@@ -160,6 +163,7 @@ MENUS: dict[str, list[tuple[str, str | None, str]]] = {
     "flowMenuArrange": [
         ("flowEditor.tidy.everything", "Tidy Everything", ""),
         ("flowEditor.tidy.selection", "Tidy Selection", ""),
+        ("flowEditor.size.resetAll", "Reset All Sizes", ""),
         ("flowEditor.align", None, ""),
         ("flowEditor.distribute", "Distribute Across", ""),
         ("flowEditor.distribute", "Distribute Down", ""),
@@ -245,7 +249,7 @@ def _declared() -> list[str]:
 def test_the_actions_are_the_stage_1_ids_once_each() -> None:
     declared = _declared()
     wanted = STAGE1_IDS | INSERT_IDS | LIBRARY_IDS | MAKE_IDS | VALUE_IDS | CENTRAL_IDS | GRID_IDS
-    wanted |= MODE_IDS | OPTIONS_IDS | LEADER_IDS
+    wanted |= MODE_IDS | OPTIONS_IDS | LEADER_IDS | SIZE_IDS
     assert len(declared) == len(set(declared)), [i for i in declared if declared.count(i) > 1]
     assert set(declared) == wanted, (
         f"missing: {sorted(wanted - set(declared))}, not in 3.11 or contract D 4: "

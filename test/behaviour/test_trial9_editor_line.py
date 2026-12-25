@@ -704,3 +704,27 @@ def test_d6_a_guide_moves_while_the_run_is_going_and_writes_no_history_line(
     need(program, "run.stop")
     need(program, "profile.save")
     assert len(need(program, "history.list", limit=500)["entries"]) == entries
+
+
+# -- GATES: sizes and chips in the chart (16 S102, S368, S372) ------------------------------------
+
+
+def test_c11_every_box_and_start_has_a_size_and_a_chip_and_the_gates_have_no_leg(
+    ui: Ui, program: Program, base: Path
+) -> None:
+    """GATES (16 S368 (47 a), S68): each box and each start gives `size {w, h, saved}` (not
+    saved until a resize) and a `chip` with the full name ("Button 1", "Map · vJoy 1 B1"); a
+    binding gives `gate_sizes`, `gate_rows` and `gates_fold` (true at home, unsized, whole); the
+    gate leaders are in `leaders` (the gates draw no leg). Fails on a build before the gates pass:
+    none of these keys exists."""
+    start_box = add_binding(program, 1, 1)
+    title = open_editor(ui)
+    c = chart(ui, title)
+    entry = bindings_of(c)[0]
+    assert entry["chip"] == "Button 1", entry.get("chip")
+    assert entry["size"]["saved"] is False and entry["gates_fold"] is True, entry
+    assert set(entry["gate_sizes"]) >= {"mode"} and "gate_rows" in entry, entry
+    found = box(c, start_box)
+    assert found["chip"] == "Map · vJoy 1 B1" and found["size"]["saved"] is False, found
+    ids = {str(x["id"]) for x in c["leaders"]}
+    assert {f"{entry['start']}/into-mode", f"{entry['start']}/into-claim"} <= ids, ids

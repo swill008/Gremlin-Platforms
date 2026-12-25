@@ -1,3 +1,4 @@
+ok
 // -*- coding: utf-8; -*-
 // SPDX-License-Identifier: GPL-3.0-only
 
@@ -121,6 +122,47 @@ function canDuplicate(w, box) {
 function canTidySelection(w) {
     return _selected(w).boxes > 0
 }
+// Resize and Reset Size (16 S372-S374): a size the person gave is in the chart as `size.saved`
+// (a binding's gates as `gate_sizes.<gate>.saved`). Reset Size and Reset All Sizes are greyed when
+// nothing named has one; all three are layout and work while the profile is running (16 S93).
+function _sizedId(item, saved) {
+    // A box and a central box have an `id`; a binding entry (a start) has its `start`.
+    var id = item && typeof item === "object" ? (typeof item.id === "string" ? item.id : item.start) : undefined
+    if (typeof id !== "string")
+        return
+    if (item.size && item.size.saved)
+        saved[id] = true
+    var g = item.gate_sizes || {}
+    if (g.mode && g.mode.saved)
+        saved[id + "/mode"] = true
+    if (g.claim && g.claim.saved)
+        saved[id + "/claim"] = true
+}
+function sizedIds(w) {
+    var c = _json(String(w.editor.chartJson || "{}")) || {}
+    var saved = {}
+    for (var key in c) {
+        var list = c[key]
+        if (Array.isArray(list))
+            list.forEach(function(item) { _sizedId(item, saved) })
+    }
+    return saved
+}
+function hasSizes(w) {
+    return Object.keys(sizedIds(w)).length > 0
+}
+function canResetSize(w, ids) {
+    var saved = sizedIds(w)
+    var named = ids.length > 0 ? ids : (_json(String(w.editor.selectionJson || "{}")) || {}).boxes || []
+    return named.some(function(id) { return saved[id] === true || saved["central/" + id] === true })
+}
+function _idList(text) {
+    return String(text === undefined || text === null ? "" : text).split(",")
+        .map(function(s) { return s.trim() }).filter(function(s) { return s.length > 0 })
+}
+function whyResetSize() { return "That box already has its normal size." }
+function whyResetAllSizes() { return "Every box already has its normal size." }
+
 function canAlign(w) {
     return _selected(w).boxes > 1
 }
@@ -419,6 +461,27 @@ function list(w) {
         a("tidy.everything", "Tidy Everything", function() { return answer(w.editor.tidyEverything()) }),
         a("tidy.selection", "Tidy Selection", function() { return answer(w.editor.tidySelection()) },
           { enabled: function() { return canTidySelection(w) }, reason: whyTidySelection }),
+        // Resizing (16 S372-S374; one drag is one Undo step, a layout step that works while the
+        // profile is running). -1 is a side not given: the other stays as it was.
+        a("box.resize", "Resize a Box",
+          function(args) {
+              return _withBox(w, args.id, function(id) {
+                  var side = function(v) { return v === undefined || v === null ? -1 : Math.round(Number(v)) }
+                  return answer(w.editor.resizeItem(id, Math.round(Number(args.x)), Math.round(Number(args.y)),
+                                                    side(args.w), side(args.h)))
+              })
+          },
+          { args: [ arg("id", "string", true, "The item's id: a box, a start, a gate as \"<start>/mode\" or \"<start>/claim\", a central box as \"central/<id>\" or a free control box."),
+                    arg("x", "number", true, "Its left as drawn on the world plane after the resize."),
+                    arg("y", "number", true, "Its top as drawn after the resize."),
+                    arg("w", "number", false, "Its width; left out, the width stays as it was."),
+                    arg("h", "number", false, "Its height; left out, the height stays as it was.") ] }),
+        a("box.resetSize", "Reset Size",
+          function(args) { return answer(w.editor.resetSizes(String(args.ids || ""))) },
+          { args: [ arg("ids", "string", false, "Item ids joined by commas (\"b1,b2\"); left out, the selected boxes.") ],
+            enabled: function(args) { return canResetSize(w, _idList(args ? args.ids : "")) }, reason: whyResetSize }),
+        a("size.resetAll", "Reset All Sizes", function() { return answer(w.editor.resetAllSizes()) },
+          { enabled: function() { return hasSizes(w) }, reason: whyResetAllSizes }),
         // The ruler guides (16 S339, D-16-NO-BANDS): each one Undo step, saved with the layout.
         a("guide.add", "Add a Guide",
           function(args) { return answer(w.editor.guideAdd(String(args.axis), Math.round(Number(args.at)))) },

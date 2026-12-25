@@ -616,3 +616,46 @@ def test_a_mode_switch_shows_on_the_open_chart_without_a_press(
     finally:
         need(program, "run.stop")
         need(program, "modes.switch", mode="Default", wait=True)
+
+
+# -- GATES: a cut shows at once (16 S109, S376) ---------------------------------------------------
+
+
+def test_a_cut_gate_leader_shows_on_the_open_chart_without_a_press(
+    ui: Ui, program: Program, base: Path
+) -> None:
+    """GATES (16 S376, 13 S161; as A15): with the editor open, detaching a path's Claim leader
+    lists it on the chart as loose with `cut` "input", unfolds that path's gates (`gates_fold`)
+    and makes `bindings.get` say "detached", all with NO control pressed; the rejoin takes it all
+    back. Fails on a build before the gates pass: the leader is refused, no gate leader is listed."""
+    two_bindings(program)
+    start = starts_of(program, 1)[0]
+    title = open_editor(ui)
+    answer = ui.act(title, "flowEditor.leader.detach", id=f"{start}/into-claim", end="input")
+    assert answer["ran"] is True, answer
+    wait_chart(
+        ui,
+        title,
+        lambda c: any(
+            x["id"] == f"{start}/into-claim" and x["cut"] == "input" and x["loose"]
+            for x in c["leaders"]
+        )
+        and not box_of_start(c, start)["gates_fold"],
+        "the cut Claim leader on the open chart",
+    )
+    assert need(program, "bindings.get", id=start)["gate_leaders"]["claim"] == "detached"
+    answer = ui.act(
+        title, "flowEditor.leader.reconnect", id=f"{start}/into-claim", end="input",
+        box=f"{start}/claim",
+    )
+    assert answer["ran"] is True, answer
+    wait_chart(
+        ui,
+        title,
+        lambda c: box_of_start(c, start)["gates_fold"],
+        "the gates folded again after the rejoin",
+    )
+
+
+def box_of_start(c: dict[str, Any], start: str) -> dict[str, Any]:
+    return next(b for b in bindings_of(c) if b["start"] == start)

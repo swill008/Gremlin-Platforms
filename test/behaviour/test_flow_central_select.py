@@ -483,3 +483,21 @@ def test_undo_brings_the_central_box_back_and_redo_splits_again(
     )
     need(program, "profile.save")
     assert 'id="j-mode"' in rig.path.read_text(encoding="utf-8")
+
+
+def test_a_resized_central_box_keeps_its_place_and_selection_and_reset_size_puts_it_back(
+    ui: Ui, rig: Rig
+) -> None:
+    """GATES (16 S72, S372 (31 a)): `box.resize` on `central/j-mode` gives it the new width at
+    its place, it stays selectable (a click selects it alone), and `box.resetSize` puts its
+    drawn size back, one step each. Fails on a build before the gates pass: no `box.resize`."""
+    title = open_editor(ui)
+    x, y, w, h = mode_box_drawn(ui, title)
+    run(ui, title, "box.resize", id=MODE_BOX, x=x, y=y, w=w + 60)
+    wait_for("the wider box", lambda: central_rects(ui, title).get("j-mode", (0, 0, 0, 0))[2] == w + 60)
+    assert mode_box_drawn(ui, title)[:2] == (x, y), "a resize moved the box"
+    run(ui, title, "select.none")
+    run(ui, title, "select.box", box=MODE_BOX)
+    assert picked(ui, title) == {MODE_BOX}
+    run(ui, title, "box.resetSize", ids=MODE_BOX)
+    wait_for("the box back", lambda: mode_box_drawn(ui, title) == (x, y, w, h))

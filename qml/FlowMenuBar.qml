@@ -389,6 +389,12 @@ ThemedMenuBar {
             enabled: FlowActions.canTidySelection(_win)
             onTriggered: _win.act("tidy.selection", {}, "menu-item")
         }
+        ThemedMenuItem {
+            actionId: "flowEditor.size.resetAll"
+            text: "Reset All Sizes"
+            enabled: FlowActions.hasSizes(_win)
+            onTriggered: _win.act("size.resetAll", {}, "menu-item")
+        }
         ThemedMenuSeparator {}
         Repeater {
             model: [["Align Left", "left"], ["Align Center", "center"], ["Align Right", "right"],
