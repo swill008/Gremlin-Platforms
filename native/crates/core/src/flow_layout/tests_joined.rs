@@ -90,7 +90,11 @@ fn a_joined_claim_gate_is_for_its_device_only() {
     let claim = only(&laid, 0, GateKind::Claim);
     assert_eq!(starts(claim), vec!["s1", "s2", "s3"]);
     assert_eq!(claim.device.as_deref(), Some(DEV));
-    assert_eq!(claim.place.x, LEFT + 2 * COLUMN);
+    // With no Mode box, after the paths' own Mode gates and the left trunk (LG3 29 a).
+    assert_eq!(
+        claim.place.x,
+        LEFT + COLUMN + BOX.w + 3 * super::central::TRUNK_GAP
+    );
     assert_eq!(claim.size.h, HEAD + 3 * POINT_GAP + FOOT);
     let outs = (at(&laid, "s1").y + BOX.h / 2, at(&laid, "s3").y + BOX.h / 2);
     let points = (claim.rows[0].left.y, claim.rows[2].left.y);

@@ -27,8 +27,8 @@ fn model() -> ProfileModel {
 fn step<T>(
     m: &mut ProfileModel,
     label: &str,
-    f: impl FnOnce(&mut ProfileModel) -> Result<T, Refusal>,
-) -> Result<T, Refusal> {
+    f: impl FnOnce(&mut ProfileModel) -> std::result::Result<T, Refusal>,
+) -> std::result::Result<T, Refusal> {
     m.record_step(StepPlace::FlowEditor, StepKind::Move, label, f)
 }
 
@@ -111,7 +111,10 @@ fn reset_puts_sizes_back_and_keeps_places() {
     let mut m = model();
     step(&mut m, "Resize", |m| m.resize_item("b1", AT, wide(240))).unwrap();
     step(&mut m, "Resize", |m| m.resize_item("s1", AT, wide(300))).unwrap();
-    assert_eq!(step(&mut m, "Reset Size", |m| m.reset_sizes(&["b1"])), Ok(1));
+    assert_eq!(
+        step(&mut m, "Reset Size", |m| m.reset_sizes(&["b1"])),
+        Ok(1)
+    );
     assert_eq!(m.saved_size("b1"), Some(SavedSize::default()));
     assert_eq!(
         crate::flow_layout::places_of(m.document()).get("b1"),
@@ -125,7 +128,11 @@ fn reset_puts_sizes_back_and_keeps_places() {
     let edits = m.own_edit_count();
     assert_eq!(m.reset_sizes(&["b1", "s1"]), Ok(0));
     assert_eq!(m.reset_all_sizes(), 0);
-    assert_eq!(m.own_edit_count(), edits, "nothing to reset changes nothing");
+    assert_eq!(
+        m.own_edit_count(),
+        edits,
+        "nothing to reset changes nothing"
+    );
 }
 
 /// An id that names no sizable item is refused and changes nothing; a mode's inherited chip has

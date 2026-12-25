@@ -95,7 +95,11 @@ fn a_wider_box_moves_the_next_column_right() {
     );
     assert_eq!(laid.size_of("a"), Size { w: 300, h: BOX.h });
     assert!(!laid.sizes.contains_key("b"));
-    assert_eq!(at(&laid, "c"), at(&today, "c"), "another block keeps its columns");
+    assert_eq!(
+        at(&laid, "c"),
+        at(&today, "c"),
+        "another block keeps its columns"
+    );
 }
 
 /// 2.4: a wider control box puts its gates the gap after its drawn right edge, and its first
@@ -131,7 +135,9 @@ fn a_taller_gate_moves_the_next_row_down() {
 /// last line with "…"), and never below `MIN_SIZE`; a saved width alone keeps the lines' height.
 #[test]
 fn a_saved_height_wins_over_the_lines() {
-    let mut chart = Chart::new().sized("a", None, Some(30)).sized("b", Some(220), None);
+    let mut chart = Chart::new()
+        .sized("a", None, Some(30))
+        .sized("b", Some(220), None);
     chart.heights.insert("a".to_owned(), 88);
     chart.heights.insert("b".to_owned(), 88);
     let laid = chart.laid();

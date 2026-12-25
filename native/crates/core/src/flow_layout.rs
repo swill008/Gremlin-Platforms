@@ -47,10 +47,10 @@ use crate::flow::{
 };
 use crate::profile_xml::{Binding, Mode, Profile};
 
-pub use arrange::{align, distribute};
-pub use arrival::{arrival_shift, Arriving};
 /// A size in chart units (`flow::Size`, where the saved form keeps it).
 pub use crate::flow::Size;
+pub use arrange::{align, distribute};
+pub use arrival::{arrival_shift, Arriving};
 
 /// The Device Mapping Editor's Align choices (`deviceMap.align.*`, 16 S101): to the left, right,
 /// top or bottom edge of the selection, or to its middle across (`Center`) or down (`Middle`).
@@ -293,8 +293,11 @@ impl Laid {
             .iter()
             .flat_map(|(start, (mode, claim))| {
                 [
-                    mode.y.saturating_add(tall(&flow::gate_id(start, Gate::Mode))),
-                    claim.y.saturating_add(tall(&flow::gate_id(start, Gate::Claim))),
+                    mode.y
+                        .saturating_add(tall(&flow::gate_id(start, Gate::Mode))),
+                    claim
+                        .y
+                        .saturating_add(tall(&flow::gate_id(start, Gate::Claim))),
                 ]
             })
             .chain(
@@ -683,9 +686,12 @@ pub fn sizes_of(profile: &Profile) -> HashMap<BoxId, SavedSize> {
         .clone()
         .map(|binding| (binding.id.clone(), binding.size));
     let gates = bindings.flat_map(|binding| {
-        Gate::ALL
-            .into_iter()
-            .map(move |gate| (flow::gate_id(&binding.id, gate), gate_size_of(binding, gate)))
+        Gate::ALL.into_iter().map(move |gate| {
+            (
+                flow::gate_id(&binding.id, gate),
+                gate_size_of(binding, gate),
+            )
+        })
     });
     let boxes = profile.library.iter().filter_map(|action| {
         Some((
@@ -762,11 +768,11 @@ mod tests;
 #[cfg(test)]
 mod tests_central;
 #[cfg(test)]
+mod tests_central_concept;
+#[cfg(test)]
 mod tests_items;
 #[cfg(test)]
 mod tests_joined;
-#[cfg(test)]
-mod tests_central_concept;
 #[cfg(test)]
 mod tests_loop_backs;
 #[cfg(test)]

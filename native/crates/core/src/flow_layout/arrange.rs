@@ -336,7 +336,13 @@ impl Sheet {
                         x: origin.x.saturating_add(cols.left(col)),
                         y: origin.y.saturating_add(row.saturating_mul(step)),
                     };
-                    let low = drawn.y.saturating_add(size_of(input, &visit.id).h);
+                    // A start reaches as low as the tallest of it and its gates.
+                    let tall = if visit.is_start {
+                        start_rect(input, &visit.id, drawn).h
+                    } else {
+                        size_of(input, &visit.id).h
+                    };
+                    let low = drawn.y.saturating_add(tall);
                     taken.reach(low);
                     bottom = Some(bottom.map_or(low, |b| b.max(low)));
                     if visit.is_start {
@@ -754,19 +760,16 @@ pub(super) fn shows_free(
 /// A start's gate's saved place, from the start's (D-16-MOVE-ANY): its own, else its home after
 /// the start's and the Mode gate's drawn widths.
 fn gate_saved(input: &LayoutInput, start: &str, gate: Gate) -> Place {
-    input
-        .placed
-        .get(&flow::gate_id(start, gate))
-        .map_or_else(
-            || {
-                gate_home(
-                    gate,
-                    size_of(input, start).w,
-                    size_of(input, &flow::gate_id(start, Gate::Mode)).w,
-                )
-            },
-            |place| near(*place),
-        )
+    input.placed.get(&flow::gate_id(start, gate)).map_or_else(
+        || {
+            gate_home(
+                gate,
+                size_of(input, start).w,
+                size_of(input, &flow::gate_id(start, Gate::Mode)).w,
+            )
+        },
+        |place| near(*place),
+    )
 }
 
 /// What a start's gates that have a saved place cover (one moved off its column, or one the

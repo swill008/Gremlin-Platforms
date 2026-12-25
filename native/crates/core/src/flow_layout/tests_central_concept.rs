@@ -35,7 +35,13 @@ fn a_new_mode_box_stands_after_the_left_trunk() {
     let mode = only(&laid, 0, GateKind::Mode);
     assert_eq!(mode.place.x, FEED + 3 * TRUNK_GAP);
     assert_eq!(mode.trunk_left, Some(FEED + TRUNK_GAP));
-    assert_eq!(mode.size, Size { w: BOX.w, h: HEAD + 3 * POINT_GAP + FOOT });
+    assert_eq!(
+        mode.size,
+        Size {
+            w: BOX.w,
+            h: HEAD + 3 * POINT_GAP + FOOT
+        }
+    );
     let ys: Vec<i32> = mode.rows.iter().map(|r| r.left.y).collect();
     assert_eq!(ys[1] - ys[0], POINT_GAP);
     assert_eq!(ys[2] - ys[1], POINT_GAP);
@@ -134,13 +140,14 @@ fn plan_of(chart: &Chart, new: &str) -> central::JoinPlan {
 }
 
 /// G1: making the Mode and Claim boxes moves the paths' boxes right to `TRUNK_GAP` after the
-/// right trunk, all by one step, stamped with their new places; a binding below the region
-/// stays.
+/// right trunk, all by one step, stamped with their new places; a binding of another mode below
+/// the region stays.
 #[test]
 fn make_a_central_box_moves_the_boxes_clear() {
+    let other = vec![(OTHER, 1, "Other", "t1".to_owned())];
     let mut chart = chart_of(
-        &[of(DEV, "s", 1, 3), of(OTHER, "t", 1, 1)],
-        "<mode>Default</mode>",
+        &[of(DEV, "s", 1, 3), other],
+        "<mode>Default</mode><mode>Other</mode>",
     );
     chart
         .joined
@@ -166,7 +173,10 @@ fn make_a_central_box_moves_the_boxes_clear() {
         );
     }
     assert!(!moved.contains_key("bt1"), "a box below the region stays");
-    assert!(!moved.keys().any(|id| id.starts_with('s')), "the controls stay");
+    assert!(
+        !moved.keys().any(|id| id.starts_with('s')),
+        "the controls stay"
+    );
 }
 
 /// G1: with only a Mode box, the paths' own Claim gates stand in its region: they move right by
@@ -212,5 +222,8 @@ fn make_a_mode_box_moves_the_own_claim_gates_clear() {
 #[test]
 fn the_same_chart_gives_the_same_plan() {
     let chart = three(&[GateKind::Mode, GateKind::Claim]);
-    assert_eq!(plan_of(&chart, "mode-Default"), plan_of(&chart, "mode-Default"));
+    assert_eq!(
+        plan_of(&chart, "mode-Default"),
+        plan_of(&chart, "mode-Default")
+    );
 }

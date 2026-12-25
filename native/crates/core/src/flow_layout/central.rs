@@ -88,7 +88,8 @@ pub struct CentralGate {
     /// box (straight parallel lines): the leaders draw their own elbows.
     pub trunk_left: Option<i32>,
     /// The same after its right edge (`2 * TRUNK_GAP` after it), towards the paths' boxes (or
-    /// their own Claim gates); None on a Mode box that a Claim box drawn once stands beside.
+    /// their own Claim gates); None on a Mode box that a Claim box drawn once stands beside,
+    /// and on a Claim box while its Pause box drawn once stands beside it.
     pub trunk_right: Option<i32>,
 }
 
@@ -277,7 +278,7 @@ fn lay_mode(laid: &mut Laid, mode: usize, paths: &[Path], chosen: &[&Joined], pa
         // Stage 1's gates: nothing drawn once, nothing moved.
         if paused {
             for path in paths {
-                own_pause(laid, path, &mut Vec::new());
+                own_pause(laid, path, &mut Vec::new(), None);
             }
         }
         return;
@@ -304,7 +305,17 @@ fn lay_mode(laid: &mut Laid, mode: usize, paths: &[Path], chosen: &[&Joined], pa
             y: centred_top(&outs, head, size.h),
         };
         let at = put(joined, natural, size, &mut Vec::new());
-        let mut gate = gate(GateKind::Mode, mode, joined, None, at, size, head, &all, &slots);
+        let mut gate = gate(
+            GateKind::Mode,
+            mode,
+            joined,
+            None,
+            at,
+            size,
+            head,
+            &all,
+            &slots,
+        );
         gate.trunk_left = trunk_before(&gate, &ends);
         if claims.is_empty() {
             let ends: Vec<End> = all.iter().filter_map(|p| after_end(p, true)).collect();
@@ -348,8 +359,12 @@ fn lay_mode(laid: &mut Laid, mode: usize, paths: &[Path], chosen: &[&Joined], pa
                         let ends: Vec<End> = group.iter().map(|p| p.own_mode_end()).collect();
                         gate.trunk_left = trunk_before(&gate, &ends);
                     }
-                    let ends: Vec<End> = group.iter().filter_map(|p| after_end(p, false)).collect();
-                    gate.trunk_right = trunk_after(&gate, &ends);
+                    // While paused its Pause box drawn once stands right after it (straight lines).
+                    if !paused {
+                        let ends: Vec<End> =
+                            group.iter().filter_map(|p| after_end(p, false)).collect();
+                        gate.trunk_right = trunk_after(&gate, &ends);
+                    }
                     claim_places.push((index, gate.place, gate.size));
                     laid.central.push(gate);
                 }
@@ -402,7 +417,7 @@ fn lay_mode(laid: &mut Laid, mode: usize, paths: &[Path], chosen: &[&Joined], pa
             h: claim_size.h,
         };
         let head = head_of(laid, joined);
-        let pause = gate(
+        let mut pause = gate(
             GateKind::Pause,
             mode,
             joined,
@@ -413,17 +428,22 @@ fn lay_mode(laid: &mut Laid, mode: usize, paths: &[Path], chosen: &[&Joined], pa
             group,
             &slots,
         );
+        let ends: Vec<End> = group.iter().filter_map(|p| after_end(p, false)).collect();
+        pause.trunk_right = trunk_after(&pause, &ends);
         laid.central.push(pause);
     }
-    let keep_clear = !placed.is_empty();
+    let column = placed.first().map(|rect| rect.x);
     for path in paths
         .iter()
         .filter(|p| !in_pause.contains(&p.start.as_str()))
     {
-        if keep_clear {
-            own_pause(laid, path, &mut placed);
+        if column.is_some() {
+            // A path with no Claim gate (16 S71) has no own Claim gate to follow: its Pause gate
+            // stands in the column of the ones drawn once, clear of them.
+            let column = column.filter(|_| !path.claim);
+            own_pause(laid, path, &mut placed, column);
         } else {
-            own_pause(laid, path, &mut Vec::new());
+            own_pause(laid, path, &mut Vec::new(), None);
         }
     }
 }
@@ -570,10 +590,7 @@ fn size_for(joined: &Joined, head: i32, places: i32) -> Size {
         .saturating_add(FOOT);
     Size {
         w: drawn_w(joined.size),
-        h: joined
-            .size
-            .h
-            .map_or(compact, |h| h.clamp(MIN_SIZE.h, FAR)),
+        h: joined.size.h.map_or(compact, |h| h.clamp(MIN_SIZE.h, FAR)),
     }
 }
 
@@ -644,12 +661,13 @@ fn put(joined: &Joined, natural: Place, size: Size, placed: &mut Vec<Rect>) -> P
     }
 }
 
-/// A path's own Pause gate, one column after its own Claim gate's place.
-fn own_pause(laid: &mut Laid, path: &Path, placed: &mut Vec<Rect>) {
+/// A path's own Pause gate, one column after its own Claim gate's place, or at `column` (the
+/// Pause gates drawn once), kept clear of what `placed` holds.
+fn own_pause(laid: &mut Laid, path: &Path, placed: &mut Vec<Rect>, column: Option<i32>) {
     let Some((_, claim)) = laid.gates.get(&path.start).copied() else {
         return;
     };
-    let x = claim.x.saturating_add(COLUMN);
+    let x = column.unwrap_or_else(|| claim.x.saturating_add(COLUMN));
     let y = settle(
         Rect {
             x,
