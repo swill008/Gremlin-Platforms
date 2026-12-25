@@ -629,3 +629,62 @@ fn a_connection_to_a_missing_box_is_kept_but_leads_nowhere() {
     assert!(g.loops_without_wait().is_empty());
     assert!(g.loop_returns().is_empty());
 }
+
+/// 16 S70 (gates as leaders): a start whose gate leader is not whole is cut. The press reaches
+/// nothing from it, what the file holds still goes past it, and the Mode gate counts before the
+/// Claim gate. Fails without the cut: `reach` followed every connection.
+#[test]
+fn a_cut_start_reaches_nothing_but_its_boxes_are_still_held() {
+    let nodes = [
+        node("a", "test-box", &["b"]),
+        node("b", "test-box", &[]),
+        node("c", "test-box", &[]),
+    ];
+    let whole = graph(
+        vec![start_to("s1", 1, &["a"]), start_to("s2", 2, &["c"])],
+        &nodes,
+    );
+    assert_eq!(whole.gate_cut("s1"), None);
+    assert_eq!(whole.reach(&["s1"]), ids(&["a", "b"]));
+    let g = whole.with_detached_gates([("s1", vec![Gate::Claim, Gate::Mode])]);
+    assert_eq!(g.gate_cut("s1"), Some(Gate::Mode));
+    assert_eq!(g.gate_cut("s2"), None);
+    assert!(g.reach(&["s1"]).is_empty());
+    assert_eq!(g.reach(&["s2"]), ids(&["c"]));
+    assert_eq!(g.covered_by(&["s1"]), ids(&["a", "b"]));
+    assert!(g.is_covered("b"));
+    assert!(g.on_paths_to("s1", &|_: &str| true).is_empty());
+}
+
+/// 16 S71, 40 a: a Claim cut counts only while the path has a Claim gate. An Xbox-only path keeps
+/// the cut but unused; a vJoy output on it brings the cut back.
+#[test]
+fn a_claim_cut_counts_only_while_the_path_has_a_claim_gate() {
+    let detached = [("s1", vec![Gate::Claim])];
+    let xbox = graph(
+        vec![start_to("s1", 1, &["x"])],
+        &[node("x", "map-to-xbox", &[])],
+    )
+    .with_detached_gates(detached.clone());
+    assert!(!xbox.has_claim_gate("s1"));
+    assert_eq!(xbox.gate_cut("s1"), None);
+    assert_eq!(xbox.reach(&["s1"]), ids(&["x"]));
+    let both = graph(
+        vec![start_to("s1", 1, &["x", "v"])],
+        &[node("x", "map-to-xbox", &[]), node("v", "map-to-vjoy", &[])],
+    )
+    .with_detached_gates(detached);
+    assert!(both.has_claim_gate("s1"));
+    assert_eq!(both.gate_cut("s1"), Some(Gate::Claim));
+    assert!(both.reach(&["s1"]).is_empty());
+}
+
+/// The Xbox-only rule needs outputs: a path with none has its Claim gate.
+#[test]
+fn a_path_with_no_output_has_a_claim_gate() {
+    let g = graph(
+        vec![start_to("s1", 1, &["a"])],
+        &[node("a", "test-box", &[])],
+    );
+    assert!(g.has_claim_gate("s1"));
+}

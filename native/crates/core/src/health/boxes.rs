@@ -239,7 +239,11 @@ fn unfinished_lines(
     graph: &FlowGraph,
     rules: Option<&ActionRules>,
 ) -> Vec<BoxLine> {
-    if profile.leaders.is_empty() && rules.is_none() {
+    let any_cut = graph
+        .starts()
+        .iter()
+        .any(|s| graph.gate_cut(&s.start).is_some());
+    if profile.leaders.is_empty() && rules.is_none() && !any_cut {
         return Vec::new();
     }
     let first_problem = |id: &str| {
@@ -261,6 +265,11 @@ fn unfinished_lines(
             let mut boxes = Vec::new();
             let mut names = Vec::new();
             let mut words = Vec::new();
+            // A cut path says so first (44 a); its leader into the gate carries nothing.
+            if let Some(line) = crate::doctor_profile::cut_gate_line(graph, start) {
+                words.push(line);
+                names.push(format!("gate leader of {}", start.start));
+            }
             for id in &reached {
                 if let Some((name, first)) = first_problem(id) {
                     words.push(format!("Unfinished box: {name} - {first}"));

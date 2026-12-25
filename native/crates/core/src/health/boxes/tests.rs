@@ -228,3 +228,29 @@ fn parts_no_binding_reaches_are_one_line_on_their_modes_row() {
     let found = crate::health::box_findings(&lines);
     assert_eq!(found.len(), lines.len());
 }
+
+/// 44 a: a cut binding is one "Unfinished and loose parts" line on its own row, with no rules
+/// and no loose leader needed (G3's status line). Fails without the line: a cut was no finding.
+#[test]
+fn a_cut_binding_is_a_line_on_its_row() {
+    let mut profile = crate::profile_xml::read(FILE).unwrap();
+    assert!(box_lines_of(&profile, None, &|_| false, &|_| Vec::new()).is_empty());
+    profile.inputs[1].bindings[0]
+        .gate_leaders
+        .get_mut(crate::flow::Gate::Claim)
+        .cut = Some(crate::flow::GateCut::Gone);
+    let lines = box_lines_of(&profile, None, &|_| false, &|_| Vec::new());
+    assert_eq!(
+        lines.len(),
+        1,
+        "{:?}",
+        lines.iter().map(|l| &l.words).collect::<Vec<_>>()
+    );
+    let line = &lines[0];
+    assert_eq!(line.check, UNFINISHED);
+    assert_eq!(line.start().map(|s| s.input_id.as_str()), Some("2"));
+    assert_eq!(
+        line.words,
+        ["Button 2: the leader into its Claim gate is detached."]
+    );
+}

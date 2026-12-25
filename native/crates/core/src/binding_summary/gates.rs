@@ -7,7 +7,7 @@
 //! A gate's `text` is its line under the gate's title (the chart writes the titles: "Mode:
 //! <mode>" from the path's mode, and "Claim"); `state` is how it is drawn.
 
-use crate::action_registry::{self, Heading};
+use crate::_registry::{self, Heading};
 use crate::event::InputType;
 use crate::flow::{FlowGraph, StartRef};
 use crate::health::Facts;
@@ -28,8 +28,6 @@ const PAUSED: &str = "paused";
 /// The Pause gate of a path that reaches a box running while paused (draft words).
 const RUNS_WHILE_PAUSED: &str = "runs while paused";
 
-/// The Map to Xbox kind: Xbox outputs have no claims (03 S36; 16 S71).
-const XBOX: &str = "map-to-xbox";
 /// The Map to vJoy kind: its output module's claim decides what it may send (03 S158).
 const VJOY: &str = "map-to-vjoy";
 
@@ -157,17 +155,19 @@ fn claim_gate(
     start: &StartRef,
     facts: &dyn Facts,
 ) -> Option<GateText> {
+    // The Claim gate's words walk the path as the file holds it (`covered_by`), so a path cut
+    // at a gate still shows its claim (16 S71; the Xbox-only rule is `has_claim_gate`'s).
+    if !graph.has_claim_gate(&start.start) {
+        return None;
+    }
     let outputs: Vec<&Element> = graph
-        .reach(&[start.start.as_str()])
+        .covered_by(&[start.start.as_str()])
         .iter()
         .filter_map(|id| profile.action(id))
         .filter(|action| {
             action_registry::get(tag_of(action)).is_some_and(|d| d.heading == Heading::MapTo)
         })
         .collect();
-    if !outputs.is_empty() && outputs.iter().all(|action| tag_of(action) == XBOX) {
-        return None;
-    }
     let unclaimed = outputs
         .iter()
         .filter(|action| tag_of(action) == VJOY)

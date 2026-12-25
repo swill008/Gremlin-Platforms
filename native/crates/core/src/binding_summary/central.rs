@@ -8,7 +8,7 @@
 //! The words are drafts for the words round.
 
 use super::GateText;
-use crate::flow::BoxId;
+use crate::flow::{BoxId, Gate};
 use crate::flow_layout::GateKind;
 use crate::wiring::path_record::Reason;
 
@@ -104,11 +104,12 @@ fn most_common(rows: &[(&str, &GateText)]) -> (GateText, usize) {
     }
 }
 
-/// 16 S109: the gate that holds a binding's "not run" reason: Pause for `Reason::Paused`, else
-/// Mode.
+/// 16 S109: the gate that holds a binding's "not run" reason: Pause for `Reason::Paused`, the
+/// detached leader's own gate for `Reason::GateDetached` (the leader into it), else Mode.
 pub fn holding_gate(reason: &Reason) -> GateKind {
     match reason {
         Reason::Paused => GateKind::Pause,
+        Reason::GateDetached { gate: Gate::Claim } => GateKind::Claim,
         _ => GateKind::Mode,
     }
 }

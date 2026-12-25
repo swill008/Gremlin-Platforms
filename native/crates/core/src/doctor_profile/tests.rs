@@ -330,3 +330,62 @@ mod leaders_and_unfinished {
         );
     }
 }
+
+/// 44 a: Health's "Unfinished and loose parts" names each cut binding, by its control and the
+/// gate the detached leader goes into. Fails without the line: a cut was no finding at all.
+#[test]
+fn each_cut_binding_is_one_health_line() {
+    use crate::flow::{Gate, GateCut};
+    let mut p = Profile::default();
+    modes(&mut p, &["Default"]);
+    p.library = vec![action(
+        "v1",
+        "map-to-vjoy",
+        &[
+            ("vjoy-device-id", "1"),
+            ("vjoy-input-type", "button"),
+            ("vjoy-input-id", "1"),
+        ],
+    )];
+    bind(&mut p, "Default", "1", &["v1"]);
+    bind(&mut p, "Default", "2", &["v1"]);
+    bind(&mut p, "Default", "3", &["v1"]);
+    assert!(cut_gate_lines(&p).is_empty());
+    p.inputs[0].bindings[0]
+        .gate_leaders
+        .get_mut(Gate::Claim)
+        .cut = Some(GateCut::Gone);
+    p.inputs[2].bindings[0].gate_leaders.get_mut(Gate::Mode).cut = Some(GateCut::Gone);
+    let lines = cut_gate_lines(&p);
+    assert_eq!(lines.len(), 2, "{lines:?}");
+    assert!(
+        lines[0].ends_with(": the leader into its Claim gate is detached."),
+        "{lines:?}"
+    );
+    assert!(lines[0].starts_with(&crate::references::control_word(STICK, "button", "1")));
+    assert!(
+        lines[1].ends_with(": the leader into its Mode gate is detached."),
+        "{lines:?}"
+    );
+}
+
+/// 40 a: a Claim cut on an Xbox-only path (no Claim gate) has no line while the gate is gone.
+#[test]
+fn a_claim_cut_on_an_xbox_only_path_has_no_line() {
+    use crate::flow::{Gate, GateCut};
+    let mut p = Profile::default();
+    modes(&mut p, &["Default"]);
+    p.library = vec![action(
+        "x1",
+        "map-to-xbox",
+        &[("xbox-device-id", "1"), ("xbox-target", "a")],
+    )];
+    bind(&mut p, "Default", "1", &["x1"]);
+    p.inputs[0].bindings[0]
+        .gate_leaders
+        .get_mut(Gate::Claim)
+        .cut = Some(GateCut::Gone);
+    assert!(cut_gate_lines(&p).is_empty());
+    p.inputs[0].bindings[0].gate_leaders.get_mut(Gate::Mode).cut = Some(GateCut::Gone);
+    assert_eq!(cut_gate_lines(&p).len(), 1);
+}

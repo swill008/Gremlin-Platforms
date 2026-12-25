@@ -19,10 +19,13 @@
 
 use std::collections::{HashMap, HashSet};
 
-use super::{xml, BoxConnection, BoxId, ConnectionId, Lane, StartRef, OUT};
-use crate::action_registry::{self, WAIT};
+use super::{xml, BoxConnection, BoxId, ConnectionId, Gate, Lane, StartRef, OUT};
+use crate::action_registry::{self, Heading, WAIT};
 use crate::profile_model::normalize_uuid;
 use crate::profile_xml::Element;
+
+/// The Map to Xbox kind: Xbox outputs have no claims (03 S36; 16 S71).
+const XBOX: &str = "map-to-xbox";
 
 /// One point of a box or start and the connections leaving it, lowest number first.
 #[derive(Debug, Clone)]
@@ -62,6 +65,8 @@ pub struct FlowGraph {
     ins: HashMap<String, Vec<BoxConnection>>,
     /// The boxes (by [`key`]) that pass nothing on (see [`FlowGraph::passing_nothing_on`]).
     stops: HashSet<String>,
+    /// The gates whose leader is not whole, by start ([`key`]); only starts that have one.
+    detached: HashMap<String, Vec<Gate>>,
 }
 
 /// What keeps a box in the file (04 S14; 05 S65; 3.1): a binding start, or a box with a
@@ -129,6 +134,53 @@ impl FlowGraph {
     pub fn passing_nothing_on<'a>(mut self, ids: impl IntoIterator<Item = &'a str>) -> Self {
         self.stops.extend(ids.into_iter().map(key));
         self
+    }
+
+    /// The same graph where the starts that have a gate leader that is not whole (`detached`:
+    /// start id and the gates) are told ([`gate_cut`](Self::gate_cut)). A cut start is a start the
+    /// press follows nothing from: [`reach`](Self::reach) goes nowhere from it, while what the
+    /// file holds ([`held`](Self::held), [`covered_by`](Self::covered_by)) still goes past it.
+    pub fn with_detached_gates<'a>(
+        mut self,
+        detached: impl IntoIterator<Item = (&'a str, Vec<Gate>)>,
+    ) -> Self {
+        for (start, gates) in detached {
+            if !gates.is_empty() {
+                self.detached.insert(key(start), gates);
+            }
+        }
+        let cut: Vec<String> = self
+            .starts
+            .iter()
+            .filter(|s| self.gate_cut(&s.start).is_some())
+            .map(|s| key(&s.start))
+            .collect();
+        self.stops.extend(cut);
+        self
+    }
+
+    /// 16 S71 (the one owner of the Xbox-only rule): a path has a Claim gate unless it holds
+    /// outputs and every one of them is a Map to Xbox. The path is what the start covers
+    /// ([`covered_by`](Self::covered_by)), so a cut path still has its Claim gate.
+    pub fn has_claim_gate(&self, start: &str) -> bool {
+        let mut outputs = self
+            .covered_by(&[start])
+            .into_iter()
+            .filter_map(|id| self.kind(&id).map(str::to_owned))
+            .filter(|kind| action_registry::get(kind).is_some_and(|d| d.heading == Heading::MapTo))
+            .peekable();
+        outputs.peek().is_none() || outputs.any(|kind| kind != XBOX)
+    }
+
+    /// The first gate of `start` whose leader is not whole, the Mode gate before the Claim gate
+    /// (16 S70). A Claim cut counts only while the path has a Claim gate ([`has_claim_gate`]
+    /// (Self::has_claim_gate)): it comes back if a vJoy output returns. A cut start runs nothing.
+    pub fn gate_cut(&self, start: &str) -> Option<Gate> {
+        let gates = self.detached.get(&key(start))?;
+        if gates.contains(&Gate::Mode) {
+            return Some(Gate::Mode);
+        }
+        (gates.contains(&Gate::Claim) && self.has_claim_gate(start)).then_some(Gate::Claim)
     }
 
     /// The box's kind; None for a start and for an id that is no box.

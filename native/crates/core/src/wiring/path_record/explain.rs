@@ -13,7 +13,7 @@ use super::{not_run_reason, BindingReason, PathRecord, PathStep, Reason, TakenCo
 use crate::event::{normalize_guid, Event, InputId, InputType, InputValue, ModeType, Value};
 use crate::flow::OUT;
 use crate::wiring::actions::Explain;
-use crate::wiring::callbacks::CallbackKind;
+use crate::wiring::callbacks::{CallbackKind, StartRun};
 use crate::wiring::context::BoxIndex;
 use crate::wiring::graph::{Link, RunPoint, Walk};
 use crate::wiring::observe::BindingId;
@@ -58,6 +58,15 @@ impl Dispatch {
             for &cb in &self.lists[list] {
                 let binding = &self.binding_ids[cb];
                 if bindings.iter().any(|b| &b.binding == binding) {
+                    continue;
+                }
+                // A cut binding (a detached gate leader) runs nothing, paused or not.
+                if let CallbackKind::Start(StartRun {
+                    cut: Some(gate), ..
+                }) = &self.callbacks[self.start_of(cb)].kind
+                {
+                    let why = Reason::GateDetached { gate: *gate };
+                    bindings.push(not_run_reason(self, cb, why));
                     continue;
                 }
                 // While paused, what the press would reach: the way to a box that runs while

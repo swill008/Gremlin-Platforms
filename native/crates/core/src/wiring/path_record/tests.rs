@@ -1455,6 +1455,7 @@ fn a_path_observer_with_an_axis_rate_gets_one_record_per_window_and_the_last_val
 }
 
 mod axis_window;
+mod gate_cut;
 mod wait_rounds;
 
 /// 16 S109 (PF fault 9): where a press stopped at a false Condition, the words name the empty

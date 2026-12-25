@@ -9,11 +9,11 @@ use std::panic::{self, AssertUnwindSafe};
 use std::time::Duration;
 
 use super::actions::Request;
-use super::callbacks::{plain_texts, CallbackKind, MonitorBinding};
+use super::callbacks::{plain_texts, CallbackKind, MonitorBinding, StartRun};
 use super::context::{ActionContext, ModeChange};
 use super::modes::Mode;
 use super::observe::RunObserver;
-use super::path_record::{self, PathBuilder, PathRecord};
+use super::path_record::{self, PathBuilder, PathRecord, Reason};
 use super::runtime::Dispatch;
 use super::state::{ControlId, InputState};
 use super::MAX_HOPS;
@@ -669,6 +669,15 @@ impl Dispatch {
         let Some(walk) = self.walk_for(cb, event) else {
             return Ok(false);
         };
+        // A cut binding (a detached gate leader) runs nothing; its record says why.
+        if let CallbackKind::Start(StartRun {
+            cut: Some(gate), ..
+        }) = &self.callbacks[cb].kind
+        {
+            let gate = *gate;
+            path_record::note_reason(|| Reason::GateDetached { gate });
+            return Ok(true);
+        }
         let mut event = event.clone();
         if mode_type == ModeType::Foreign && event.event_type == InputType::JoystickHat {
             // The press mode's binding is centred (06 S38c).

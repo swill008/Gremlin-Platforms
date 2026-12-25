@@ -29,6 +29,7 @@ use super::observe::BindingId;
 use super::runtime::Dispatch;
 use crate::clock::Clock;
 use crate::event::Event;
+use crate::flow::Gate;
 use crate::trace;
 use crate::usages::ConditionWords;
 
@@ -112,6 +113,19 @@ pub enum ClaimStep {
     NoClaimStep,
 }
 
+/// A gate's name as the file and the chart write it ("mode", "claim").
+fn gate_name<S: serde::Serializer>(gate: &Gate, out: S) -> std::result::Result<S::Ok, S::Error> {
+    out.serialize_str(gate.name())
+}
+
+/// A gate's name in words ("Mode", "Claim").
+fn gate_title(gate: Gate) -> &'static str {
+    match gate {
+        Gate::Mode => "Mode",
+        Gate::Claim => "Claim",
+    }
+}
+
 /// One binding of the control and why it ran or not.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct BindingReason {
@@ -139,6 +153,12 @@ pub enum Reason {
     },
     /// The profile is paused and the binding leads to no box that runs while paused (06 S36).
     Paused,
+    /// The leader into `gate` is detached (a cut, 16 S70): the Run follows nothing from the
+    /// binding's control.
+    GateDetached {
+        #[serde(serialize_with = "gate_name")]
+        gate: Gate,
+    },
     /// An axis or hat used as a button: the value is outside its range.
     OutOfRange,
     /// The profile leaves these boxes out (a loop without a Wait box, 16 S26; an unfinished
@@ -182,6 +202,9 @@ impl Reason {
             }
             Self::ConditionFalse { condition } => condition.clone(),
             Self::Paused => "paused".to_owned(),
+            Self::GateDetached { gate } => {
+                format!("the leader into its {} gate is detached", gate_title(*gate))
+            }
             Self::OutOfRange => "out of range".to_owned(),
             Self::LeftOut { boxes } => format!("left out ({})", boxes.join(", ")),
             Self::Failed { text } => format!("failed: {text}"),

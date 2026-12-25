@@ -155,3 +155,13 @@ fn paused_is_held_by_the_pause_gate() {
         assert_eq!(holding_gate(reason), GateKind::Mode, "{reason:?}");
     }
 }
+
+/// 16 S109, 43 a: a detached leader's reason sits on the gate that leader goes into.
+#[test]
+fn a_detached_leader_is_held_by_its_own_gate() {
+    use crate::flow::Gate;
+    let claim = Reason::GateDetached { gate: Gate::Claim };
+    assert_eq!(holding_gate(&claim), GateKind::Claim);
+    let mode = Reason::GateDetached { gate: Gate::Mode };
+    assert_eq!(holding_gate(&mode), GateKind::Mode);
+}

@@ -38,6 +38,8 @@ pub(in crate::wiring) struct BuiltStart {
     pub(in crate::wiring) links: Arc<[Link]>,
     /// The boxes it reaches, each once, in run order.
     pub(in crate::wiring) reach: Vec<BoxIndex>,
+    /// The first gate whose leader is detached: the start has no links and runs nothing.
+    pub(in crate::wiring) cut: Option<crate::flow::Gate>,
     /// The boxes on a path to a box that runs while paused (16 S40); empty when none.
     pub(in crate::wiring) paused_path: Arc<HashSet<BoxIndex>>,
     /// The boxes its connections lead to, as the Input Monitor names them.
@@ -428,9 +430,13 @@ fn starts(
         .filter_map(|start| {
             let input = inputs.get(&start.start)?;
             let at = |id: &String| index.get(id).copied();
+            // A cut start builds no links (38 a: it is still its mode's own binding of the
+            // control, so a child mode's cut binding keeps the parent's out).
+            let cut = graph.gate_cut(&start.start);
             let links: Vec<Link> = graph
                 .out(&start.start, crate::flow::OUT)
                 .iter()
+                .filter(|_| cut.is_none())
                 .map(|c| link_of(c, index, &no_returns, &input.place, told))
                 .collect();
             let monitor = links
@@ -462,6 +468,7 @@ fn starts(
                     .iter()
                     .filter_map(at)
                     .collect(),
+                cut,
                 paused_path: Arc::new(paused_path),
                 monitor,
             })

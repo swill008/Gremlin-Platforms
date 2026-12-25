@@ -220,6 +220,7 @@ impl Wiring {
                     start: start.start,
                     links: start.links,
                     reach: start.reach,
+                    cut: start.cut,
                 }),
                 paused_path: Arc::clone(&start.paused_path),
                 monitor: MonitorBinding::Actions(start.monitor),

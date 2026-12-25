@@ -12,7 +12,7 @@ use crate::event::{Event, InputType};
 use crate::flow::BoxId;
 use crate::keys::KeyTables;
 use crate::profile_xml::{Element, Profile};
-use crate::wiring::callbacks::{action_property, monitor_action, CallbackKind};
+use crate::wiring::callbacks::{action_property, monitor_action, CallbackKind, StartRun};
 use crate::wiring::graph::LeftOut;
 use crate::wiring::observe::EventSeen;
 use crate::wiring::runtime::Dispatch;
@@ -209,7 +209,16 @@ impl Dispatch {
             .copied();
         if let Some(list) = current {
             for &cb in &self.lists[list] {
-                if !listed(out, cb) && self.walk_for(cb, event).is_none() {
+                if listed(out, cb) {
+                    continue;
+                }
+                if let CallbackKind::Start(StartRun {
+                    cut: Some(gate), ..
+                }) = &self.callbacks[self.start_of(cb)].kind
+                {
+                    let why = Reason::GateDetached { gate: *gate };
+                    out.push(not_run_reason(self, cb, why));
+                } else if self.walk_for(cb, event).is_none() {
                     out.push(not_run_reason(self, cb, Reason::Paused));
                 }
             }
