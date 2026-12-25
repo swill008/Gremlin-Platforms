@@ -365,6 +365,7 @@ pub(crate) fn no_facts() -> Known {
         values: Default::default(),
         text: Default::default(),
         wraps: Default::default(),
+        names: None,
     }
 }
 

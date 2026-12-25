@@ -51,6 +51,7 @@ fn an_unfinished_box_has_the_red_mark_with_its_first_problem() {
         values: Default::default(),
         text: Default::default(),
         wraps: Default::default(),
+        names: None,
     };
     let chart = build(&model, &known, &View::everything(), "").json;
     let found = chart["boxes"]

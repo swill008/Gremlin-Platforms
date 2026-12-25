@@ -13,6 +13,7 @@ use gremlin_core::device_match::{self, Candidate};
 use gremlin_core::event::{InputId, InputType};
 use gremlin_core::flow::Hidden; // V-CORE-SAVE (view contract 2.2)
 use gremlin_core::health::Facts;
+use gremlin_core::modules;
 use gremlin_core::profile_model::{normalize_uuid, ProfileModel};
 use gremlin_core::profile_xml::Profile;
 use gremlin_core::pytext;
@@ -21,6 +22,8 @@ use gremlin_core::usages::UsageFacts;
 use serde_json::{json, Value};
 
 use crate::backends::flow_editor::{SetupControl, SetupSource};
+use crate::backends::hardware_layout::{ControlNames, NamedControl};
+use crate::binding_pages::keyboard_layout::DEVICE_NAME as KEYBOARD_DEVICE_NAME;
 
 /// The Setup tree's filters (13 S169: `all`, `bound`, `notBound`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -335,6 +338,10 @@ fn unbound_ticks(unbound: &mut Value, hidden: &Hidden) {
 }
 
 /// A device's (or the Logical Device's) groups of rows, after the filter and Find.
+#[allow(
+    clippy::too_many_arguments,
+    reason = "one device's tree, as the panel reads it"
+)]
 fn groups(
     state: &SetupState,
     guid: &str,
@@ -342,6 +349,7 @@ fn groups(
     controls: &[SetupControl],
     keyboard: bool,
     bound: &HashSet<(String, String)>,
+    renamed: &HashSet<String>,
     ticks: Option<&Hidden>,
 ) -> Vec<Value> {
     let mut rows: Vec<(usize, &'static str, Value)> = Vec::new();
@@ -366,6 +374,8 @@ fn groups(
                 "control": control,
                 "label": c.label,
                 "bound": is_bound,
+                "nameable": owned_control(guid, device_name, c.input_type, i64::from(c.index), &c.label).is_some(),
+                "renamed": renamed.contains(&control),
                 "kind": kind_word(c.input_type),
                 "index": c.index,
             }),
@@ -419,6 +429,7 @@ pub fn setup_json(
     source: &SetupSource,
     model: &ProfileModel,
     facts: &dyn UsageFacts,
+    own: Option<&ControlNames>,
     ticks: Option<&Hidden>,
 ) -> Value {
     let profile = model.document();
@@ -426,14 +437,9 @@ pub fn setup_json(
     let devices: Vec<Value> = tree_devices(source, model, facts)
         .iter()
         .filter_map(|d| {
+            let (controls, renamed) = with_own_names(own, &d.guid, &d.name, &d.controls);
             let groups = groups(
-                state,
-                &d.guid,
-                &d.name,
-                &d.controls,
-                d.keyboard,
-                &bound,
-                ticks,
+                state, &d.guid, &d.name, &controls, d.keyboard, &bound, &renamed, ticks,
             );
             (!groups.is_empty()).then(|| {
                 let mut device = json!({
@@ -461,6 +467,7 @@ pub fn setup_json(
             &source.logical,
             false,
             &bound,
+            &HashSet::new(),
             ticks,
         ),
     });
@@ -620,4 +627,82 @@ pub fn mode_heading(model: &ProfileModel, mode: &str) -> String {
         Some(parent) => format!("Mode {mode} · inherits from {parent}"),
         None => format!("Mode {mode}"),
     }
+}
+
+/// LG19: a control as the one owner of names knows it (`names`: a joystick's button, axis or
+/// hat, or a Keyboard key); None for anything the owner keeps no name for. `device_name` is the
+/// name the device is shown by, `system` the control's system name ("Button 3").
+pub fn owned_control(
+    device: &str,
+    device_name: &str,
+    kind: InputType,
+    id: i64,
+    system: &str,
+) -> Option<NamedControl> {
+    let guid = normalize_uuid(device);
+    let (guid, device_name, key) = match kind {
+        InputType::JoystickButton | InputType::JoystickAxis | InputType::JoystickHat
+            if guid != UUID_KEYBOARD
+                && guid != UUID_LOGICAL_DEVICE
+                && guid != normalize_uuid(modules::UUID_OSC)
+                && !guid.is_empty() =>
+        {
+            (
+                guid,
+                device_name.to_owned(),
+                format!("{}:{id}", kind_word(kind)),
+            )
+        }
+        InputType::Keyboard => {
+            // The profile's key id is `extended << 8 | scan code`; the owner's is the claim's.
+            let key = modules::key_id(u32::try_from(id & 0xFF).unwrap_or(0), (id >> 8) & 1 == 1);
+            (
+                UUID_KEYBOARD.to_owned(),
+                KEYBOARD_DEVICE_NAME.to_owned(),
+                format!("key:{key}"),
+            )
+        }
+        _ => return None,
+    };
+    Some(NamedControl {
+        guid,
+        key,
+        device_name,
+        system: system.to_owned(),
+    })
+}
+
+/// The Setup tree's controls with the name the person gave each laid over its system name, and
+/// which ones are renamed (their control text).
+fn with_own_names(
+    own: Option<&ControlNames>,
+    guid: &str,
+    device_name: &str,
+    controls: &[SetupControl],
+) -> (Vec<SetupControl>, HashSet<String>) {
+    let mut renamed = HashSet::new();
+    let Some(own) = own else {
+        return (controls.to_vec(), renamed);
+    };
+    let named = controls
+        .iter()
+        .map(|c| {
+            let mut c = c.clone();
+            let found = owned_control(
+                guid,
+                device_name,
+                c.input_type,
+                i64::from(c.index),
+                &c.label,
+            )
+            .map(|n| own.name(&n))
+            .filter(|n| !n.is_empty());
+            if let Some(name) = found {
+                renamed.insert(control_text(c.input_type, i64::from(c.index)));
+                c.label = name;
+            }
+            c
+        })
+        .collect();
+    (named, renamed)
 }

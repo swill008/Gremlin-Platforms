@@ -79,6 +79,15 @@ pub trait ModulesBackend: Status + Cards + Send + Sync {
     fn claim_path(&self, name: &str, guid: &str) -> Result<String, String>;
     /// `saveClaim`'s write and read back: the written document and its size.
     fn write_claim(&self, args: &Value) -> Option<(Value, u64)>;
+    /// The one owner of a device's names (LG19): the names that wait for File > Save Profile,
+    /// key by key (`""`: waiting to be removed). Configure Module shows them over its file's.
+    fn waiting_names(&self, _guid: &str, _name: &str) -> Vec<(String, String)> {
+        Vec::new()
+    }
+    /// Holds one name with the owner, as a rename on the map or on Device Bindings does.
+    fn hold_name(&self, _guid: &str, _name: &str, _key: &str, _text: &str) {}
+    /// A Save wrote the device's waiting names into its module file: they wait no more.
+    fn names_written(&self, _guid: &str, _name: &str) {}
     // Module file watch
     /// The module file's path and (mtime_ns, size), `None` when it can't be read.
     fn module_stamp(&self, name: &str, guid: &str) -> (String, Option<(i64, i64)>);

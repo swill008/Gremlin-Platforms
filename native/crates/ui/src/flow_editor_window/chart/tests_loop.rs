@@ -67,6 +67,7 @@ fn the_loop_mark_is_on_the_connection_the_shown_view_draws_going_back() {
         values: Default::default(),
         text: Default::default(),
         wraps: Default::default(),
+        names: None,
     };
     let button2 = View::Control {
         device: STICK.to_owned(),

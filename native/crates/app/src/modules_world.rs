@@ -22,6 +22,7 @@ use gremlin_core::usages::{iter_usages, Ref};
 use gremlin_ui::backends::hardware_host::RustHardwareHost;
 use gremlin_ui::backends::hidhide::SplitShares;
 use gremlin_ui::backends::modules::ModulesWorld;
+use gremlin_ui::driver_input_names::NameOwner;
 use gremlin_ui::driver_input_window::{DeviceInfo, Key, OscItem};
 use gremlin_ui::module_window::{CantSend, PhysicalDevice, UsageReport, VJoyDevice, VJoyUse, Wire};
 use serde_json::{json, Value};
@@ -67,6 +68,8 @@ pub(crate) struct ProgramModulesWorld {
     /// What the store slots (Import from, Delete Device, Start Fresh) run over; none when the
     /// start could not install the Device Library.
     store: Option<store_calls::StoreParts>,
+    /// The program's one owner of names (LG19), made when the binding pages are installed.
+    held: crate::layout_pages::HeldSlot,
 }
 
 impl ProgramModulesWorld {
@@ -97,6 +100,7 @@ impl ProgramModulesWorld {
             seams,
             feed: Mutex::default(),
             store: None,
+            held: crate::layout_pages::HeldSlot::default(),
         }
     }
 
@@ -104,6 +108,12 @@ impl ProgramModulesWorld {
     /// over.
     pub(crate) fn with_store(mut self, parts: store_calls::StoreParts) -> Self {
         self.store = Some(parts);
+        self
+    }
+
+    /// The owner of names Configure Module shows and renames through (LG19).
+    pub(crate) fn with_held(mut self, held: crate::layout_pages::HeldSlot) -> Self {
+        self.held = held;
         self
     }
 
@@ -257,6 +267,27 @@ impl ModulesWorld for ProgramModulesWorld {
 
     fn device_connected(&self, guid: &str, _name: &str) -> bool {
         self.connected(guid).is_some()
+    }
+
+    /// The one owner of names (LG19) answers Configure Module: [`NameOwner`] is how the window
+    /// asks it, the held layouts its answer.
+    fn waiting_names(&self, guid: &str, name: &str) -> Vec<(String, String)> {
+        self.held
+            .get()
+            .map(|h| h.waiting(guid, name))
+            .unwrap_or_default()
+    }
+
+    fn hold_name(&self, guid: &str, name: &str, key: &str, text: &str) {
+        if let Some(held) = self.held.get() {
+            held.hold(guid, name, key, text);
+        }
+    }
+
+    fn names_written(&self, guid: &str, name: &str) {
+        if let Some(held) = self.held.get() {
+            held.written(guid, name);
+        }
     }
 
     /// `module_model._profile_wire_maps()`: (source id key, "vjoy" | "xbox", vJoy id or pad)

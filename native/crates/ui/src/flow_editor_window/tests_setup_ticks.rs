@@ -49,7 +49,7 @@ fn source() -> SetupSource {
 fn tree(ed: &FlowEditor, ticks: Option<&Hidden>) -> Value {
     let source = ed.env().setup_source();
     let known = ed.known();
-    ed.read(|m| setup::setup_json(&ed.setup, &source, m, known.facts(), ticks))
+    ed.read(|m| setup::setup_json(&ed.setup, &source, m, known.facts(), None, ticks))
         .expect("tree")
 }
 

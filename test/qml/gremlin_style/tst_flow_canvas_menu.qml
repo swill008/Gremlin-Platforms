@@ -45,6 +45,8 @@ TestCase {
             function insertMenu() { return "{}" }
             function connectionMoveReason() { return "" }
             function bindingMoveReason() { return "" }
+            property string ownName: ""
+            function controlName() { return ownName }
         }
         function act(id, args) { testCase.ran.push({ id: id, args: args }) }
     }
@@ -76,6 +78,23 @@ TestCase {
         return out
     }
 
+    // Every row of a menu model, its submenus and sections too.
+    function rowsOf(m) {
+        var out = []
+        var walk = function(list) {
+            (list || []).forEach(function(r) {
+                if (!r)
+                    return
+                out.push(r)
+                walk(r.quick)
+                ;(r.sections || []).forEach(function(sec) { walk(sec.items) })
+            })
+        }
+        walk(m.quick)
+        ;(m.sections || []).forEach(function(sec) { walk(sec.items) })
+        return out
+    }
+
     function test_every_kind_shows_the_rows_of_what_it_can_do() {
         var box = { id: "b1", kind: "box", mode: 0, x: 424, y: 40,
                     box: { id: "b1", name: "Tempo", points: [{ name: "out", label: "" }] } }
@@ -90,9 +109,10 @@ TestCase {
                      "box.pasteSettings", "select.sameKind"] },
             { name: "control box", ctx: { kind: "start", node: start }, resize: "s1",
               own: ["flowEditor.box.edit", "flowEditor.binding.moveEarlier", "flowEditor.binding.moveLater"],
-              rows: ["box.copyFormat", "box.pasteFormat", "select.sameKind", "setup.reveal", "control.history"] },
+              rows: ["box.copyFormat", "box.pasteFormat", "select.sameKind", "setup.reveal", "control.history",
+                     "control.rename"] },
             { name: "free control box", ctx: { kind: "pending", node: free }, resize: "f1", own: [],
-              rows: ["select.sameKind", "setup.reveal"] },
+              rows: ["select.sameKind", "setup.reveal", "control.rename"] },
             { name: "gate", ctx: { kind: "gate", gate: { id: "s1/mode", start: "s1", gate: "mode", joinable: false } },
               resize: "s1/mode", own: ["flowEditor.gate.joinCentral"], rows: ["select.sameKind"] },
             { name: "central box", ctx: { kind: "central", gate: { id: "j1", kind: "mode", rows: [] } },
@@ -102,7 +122,8 @@ TestCase {
             { name: "empty chart", ctx: { kind: "chart", x: 10, y: 20 }, own: [], rows: ["paste"] }
         ]
         var every = ["cut", "copy", "paste", "box.copyFormat", "box.pasteFormat", "box.copySettings",
-                     "box.pasteSettings", "select.sameKind", "setup.reveal", "control.history"]
+                     "box.pasteSettings", "select.sameKind", "setup.reveal", "control.history", "control.rename",
+                     "control.clearName"]
         for (var i = 0; i < kinds.length; i++) {
             var k = kinds[i]
             var can = menu.abilitiesOf(k.ctx)
@@ -181,5 +202,35 @@ TestCase {
         var picked = { id: "p0", kind: "pending", mode: 0, x: 24, y: 400,
                        binding: { pending: true, mode: 0, control: control("Button 8") } }
         compare(menu.modelFor({ kind: "pending", node: picked }), null)
+    }
+
+    // LG19 (the user 2026-12-25: "it should show the the system name unless its been renamed, then the
+    // custom name."): a control box has Rename…; Clear Name only when it has a name of its own; a
+    // control the owner keeps no name for (the Logical Device's) has neither. Fails on the old code:
+    // the menu had neither row.
+    function test_a_control_box_has_rename_and_clear_name_only_when_renamed() {
+        var plain = { id: "s1", kind: "start", mode: 0, x: 24, y: 40,
+                      binding: { start: "s1", mode: 0, control: control("Button 1") } }
+        var idsPlain = idsOf(menu.modelFor({ kind: "start", node: plain }))
+        verify(idsPlain.indexOf("flowEditor.control.rename") >= 0, "Rename… is there")
+        verify(idsPlain.indexOf("flowEditor.control.clearName") < 0, "no Clear Name without a name of its own")
+        var named = control("Fire")
+        named.renamed = true
+        named.system_label = "Button 1"
+        var renamed = { id: "s2", kind: "start", mode: 0, x: 24, y: 40,
+                        binding: { start: "s2", mode: 0, control: named } }
+        var m = menu.modelFor({ kind: "start", node: renamed })
+        verify(idsOf(m).indexOf("flowEditor.control.clearName") >= 0, "Clear Name for a renamed control")
+        var clear = rowsOf(m).filter(function(r) { return r.actionId === "flowEditor.control.clearName" })[0]
+        ran = []
+        clear.run()
+        compare(ran[0].id, "control.clearName")
+        compare(ran[0].args.control, "fire")
+        var logical = control("Button 3")
+        logical.nameable = false
+        var other = { id: "s3", kind: "start", mode: 0, x: 24, y: 40,
+                      binding: { start: "s3", mode: 0, control: logical } }
+        verify(idsOf(menu.modelFor({ kind: "start", node: other })).indexOf("flowEditor.control.rename") < 0,
+               "a control with no owner of names has no Rename…")
     }
 }

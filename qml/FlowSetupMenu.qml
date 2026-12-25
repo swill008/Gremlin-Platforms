@@ -35,6 +35,11 @@ ContextMenu {
         return true
     }
 
+    // Rename… asks for the name here (LG19): the one rename editor.
+    FlowRenameDialog {
+        id: _renameDlg
+    }
+
     function _run(id, args) {
         return function() { _menu.win.act(id, args) }
     }
@@ -102,6 +107,18 @@ ContextMenu {
         if (ctx.kind === "control" || ctx.kind === "device") {
             rows.push(MenuModel.action(qsTr("Open View"), _run("view.open", openArgs(ctx)), true,
                                        { actionId: "flowEditor.view.open" }))
+            rows.push(MenuModel.separator())
+        }
+        // LG19: Rename… and Clear Name of a control (Clear only when it has a name of its own).
+        if (ctx.kind === "control" && ctx.nameable) {
+            var at = openArgs(ctx)
+            rows.push(MenuModel.action(qsTr("Rename…"), function() {
+                _renameDlg.ask(function(id, args) { return _menu.win.act(id, args) }, at.device, at.control,
+                               String(_menu.win.editor.controlName(at.device, at.control) || ""))
+            }, true, { actionId: "flowEditor.control.rename" }))
+            if (ctx.renamed)
+                rows.push(MenuModel.action(qsTr("Clear Name"), _run("control.clearName", at), true,
+                                           { actionId: "flowEditor.control.clearName" }))
             rows.push(MenuModel.separator())
         }
         rows = rows.concat(layoutRows(ctx))

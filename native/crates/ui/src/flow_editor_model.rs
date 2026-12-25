@@ -408,6 +408,23 @@ pub mod qobject {
         fn show_in_setup(self: Pin<&mut FlowEditor>, row: &QString) -> QString;
         #[qinvokable]
         fn frame_from_selection(self: Pin<&mut FlowEditor>) -> QString;
+        /// Rename… and Clear Name of a control (LG19): the one owner of names (device, control).
+        #[qinvokable]
+        fn rename_control(
+            self: Pin<&mut FlowEditor>,
+            device: &QString,
+            control: &QString,
+            text: &QString,
+        ) -> QString;
+        #[qinvokable]
+        fn clear_control_name(
+            self: Pin<&mut FlowEditor>,
+            device: &QString,
+            control: &QString,
+        ) -> QString;
+        /// A control's own name, "" when it has none (what the Rename editor starts from).
+        #[qinvokable]
+        fn control_name(self: &FlowEditor, device: &QString, control: &QString) -> QString;
         /// Import Flow… (16 S185): a JSON list of local paths.
         #[qinvokable]
         fn import_flows(self: Pin<&mut FlowEditor>, paths_json: &QString) -> QString;
@@ -540,11 +557,13 @@ use std::sync::Arc;
 use cxx_qt::{CxxQtType, Threading};
 use cxx_qt_lib::QString;
 use gremlin_core::flow::Place;
+use gremlin_core::held_layouts::ListenerId;
 use gremlin_core::notices::{Delivery, Notice, NoticeHub, SubscriptionId, Topic};
 use gremlin_core::profile_model::ItemRef;
 use gremlin_core::wiring::observe::ObserverId;
 
 use crate::backends::flow_editor::{self as env_mod, LiveNews, Stamp};
+use crate::backends::hardware_layout::ControlNames;
 use crate::flow_editor_window::{ControlEdits, FlowEditor as Rules, Out};
 use crate::profile_qml::bindings::BindingAt;
 
@@ -580,6 +599,8 @@ pub struct FlowEditorRust {
     hub: Option<Arc<dyn NoticeHub>>,
     subscriptions: Vec<SubscriptionId>,
     watch: Option<ObserverId>,
+    /// The one owner of control names and what it told this window with (LG19).
+    names: Option<(Arc<ControlNames>, ListenerId)>,
 }
 
 impl Drop for FlowEditorRust {
@@ -594,6 +615,9 @@ impl Drop for FlowEditorRust {
         };
         if let Some(id) = self.watch.take() {
             rules.env().unwatch(id);
+        }
+        if let Some((names, id)) = self.names.take() {
+            names.unlisten(id);
         }
         // A forced close: the open dialog closes as Cancel does (2.1).
         rules.closing();
@@ -630,8 +654,18 @@ impl cxx_qt::Initialize for qobject::FlowEditor {
             let at = Stamp::of(&*clock);
             let _ = handle.queue(move |model| model.live(news, at));
         }));
+        // A name changed anywhere (Device Bindings, Keyboard, Configure Module, a save, an Undo):
+        // the chart is made again.
+        let names = env.control_names().map(|owner| {
+            let handle = self.qt_thread();
+            let id = owner.listen(Arc::new(move |_, _| {
+                let _ = handle.queue(|model| model.names_changed());
+            }));
+            (owner, id)
+        });
         let mut rust = self.as_mut().rust_mut();
         rust.rules = Some(Rules::new(env));
+        rust.names = names;
         rust.hub = Some(hub);
         rust.subscriptions = subscriptions;
         rust.watch = Some(watch);

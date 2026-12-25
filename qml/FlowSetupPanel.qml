@@ -122,6 +122,8 @@ Item {
                 for (var r = 0; r < rows.length; r++)
                     out.push({ kind: "control", id: String(rows[r].id), text: String(rows[r].label), depth: 2,
                                bound: !!rows[r].bound,
+                               renamed: !!rows[r].renamed,
+                               nameable: !!rows[r].nameable,
                                device: rows[r].control !== undefined ? String(rows[r].device) : "",
                                control: rows[r].control !== undefined ? String(rows[r].control) : "",
                                tick: _tickOf(rows[r].tick), tickId: String(rows[r].id) })
@@ -219,7 +221,7 @@ Item {
         if (m.kind === "unbound")
             return { kind: "unbound", id: m.id, boxes: m.boxes || [] }
         if (m.kind === "control" && m.id.length)
-            return { kind: "control", controls: [m.id] }
+            return { kind: "control", controls: [m.id], renamed: !!m.renamed, nameable: !!m.nameable }
         if (m.kind === "group" && m.controls)
             return { kind: "group", controls: m.controls }
         if (m.kind === "device")

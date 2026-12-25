@@ -275,7 +275,8 @@ pub(crate) fn install_modules(
             .sharing_import_undo(device_pack::PackOwners::import_undo(&*library.pack_owners)),
         ),
         _ => world,
-    };
+    }
+    .with_held(runtime.held().clone());
     // Live presses (03 S41): Home from the module feed, Configure Module's list from the
     // program bus's raw streams, each queued to the models' thread (the modules feed).
     let deliver: crate::modules_feed::Deliver = Arc::new(|class, kind, a, b, n| {

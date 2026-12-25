@@ -131,12 +131,13 @@ VIEW_IDS = {"flowEditor." + i for i in "view.open view.switch view.close overvie
 
 # The right-click rows (LG17, the user 2026-12-25, answers 78 a, 79 a; 13 S194): Cut, Copy, Paste
 # Here, a box's Copy and Paste Format and Copy and Paste Settings, Select Same Kind, Show in Setup,
-# New Frame from Selection and a control box's History… (qml/flow_clipboard_actions.js).
+# New Frame from Selection, a control box's History…, and its Rename… and Clear Name (LG19, the user 2026-12-25:
+# "so this wuld need one owner.") (qml/flow_clipboard_actions.js).
 MENU_ROW_IDS = {
     "flowEditor." + i
     for i in (
         "cut copy paste box.copyFormat box.pasteFormat box.copySettings box.pasteSettings select.sameKind "
-        "setup.reveal frame.fromSelection control.history"
+        "setup.reveal frame.fromSelection control.history control.rename control.clearName"
     ).split()
 }
 

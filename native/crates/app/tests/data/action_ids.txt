@@ -455,8 +455,10 @@ flowEditor.central.split
 flowEditor.connection.fromSetup
 flowEditor.connection.moveEarlier
 flowEditor.connection.moveLater
+flowEditor.control.clearName
 flowEditor.control.history
 flowEditor.control.place
+flowEditor.control.rename
 flowEditor.copy
 flowEditor.cut
 flowEditor.delete

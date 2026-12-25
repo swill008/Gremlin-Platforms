@@ -62,3 +62,39 @@ impl qobject::FlowEditor {
         self.step(Rules::frame_from_selection)
     }
 }
+
+impl qobject::FlowEditor {
+    /// Rename… on a control (LG19): `text` is the name; blank, or its system name, clears it.
+    pub(super) fn rename_control(
+        self: Pin<&mut Self>,
+        device: &QString,
+        control: &QString,
+        text: &QString,
+    ) -> QString {
+        let (device, control, text) = (device.to_string(), control.to_string(), text.to_string());
+        self.step(|r| r.rename_control(&device, &control, &text))
+    }
+
+    pub(super) fn clear_control_name(
+        self: Pin<&mut Self>,
+        device: &QString,
+        control: &QString,
+    ) -> QString {
+        let (device, control) = (device.to_string(), control.to_string());
+        self.step(|r| r.clear_control_name(&device, &control))
+    }
+
+    pub(super) fn control_name(&self, device: &QString, control: &QString) -> QString {
+        let (device, control) = (device.to_string(), control.to_string());
+        qs(&self.read(|r| r.control_name(&device, &control)))
+    }
+
+    /// Another window changed a name the map draws (Device Bindings, Keyboard, Configure Module,
+    /// a save): the chart is made again.
+    pub(super) fn names_changed(self: Pin<&mut Self>) {
+        self.step(|r| {
+            r.refresh();
+            String::new()
+        });
+    }
+}

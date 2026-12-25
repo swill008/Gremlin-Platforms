@@ -349,6 +349,18 @@ impl ModulesBackend for RustModulesBackend {
         self.world.device_info(guid, name)
     }
 
+    fn waiting_names(&self, guid: &str, name: &str) -> Vec<(String, String)> {
+        self.world.waiting_names(guid, name)
+    }
+
+    fn hold_name(&self, guid: &str, name: &str, key: &str, text: &str) {
+        self.world.hold_name(guid, name, key, text);
+    }
+
+    fn names_written(&self, guid: &str, name: &str) {
+        self.world.names_written(guid, name);
+    }
+
     fn device_connected(&self, guid: &str, name: &str) -> bool {
         self.world.device_connected(guid, name)
     }

@@ -113,6 +113,24 @@ impl HeldSlot {
     }
 }
 
+/// The program's one owner of a joystick control's own name, as the map's Rename reaches it
+/// (LG19): made with the held layouts when the binding pages are installed.
+static CONTROL_NAMES: Mutex<Option<Arc<gremlin_ui::backends::hardware_layout::ControlNames>>> =
+    Mutex::new(None);
+
+#[cfg(feature = "qt")]
+fn set_control_names(names: Arc<gremlin_ui::backends::hardware_layout::ControlNames>) {
+    *CONTROL_NAMES.lock().unwrap_or_else(|e| e.into_inner()) = Some(names);
+}
+
+/// The owner of names; None before the binding pages are installed.
+pub(crate) fn control_names() -> Option<Arc<gremlin_ui::backends::hardware_layout::ControlNames>> {
+    CONTROL_NAMES
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .clone()
+}
+
 // ---- the module files ------------------------------------------------------------------
 
 /// The module files the held layouts read (the store's layout path, its read path and file check).

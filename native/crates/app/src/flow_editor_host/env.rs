@@ -79,6 +79,7 @@ fn label(
         values: Default::default(),
         text: Default::default(),
         wraps: Default::default(),
+        names: None,
     };
     control_label(known.facts(), guid, kind, i64::from(n))
 }
@@ -324,6 +325,10 @@ impl FlowEditorEnv for ProgramFlowEnv {
             .set(OPTIONS.0, OPTIONS.1, name, value)
             .map_err(|e| ::log::warn!(target: "system", "Binding Flow Editor: option {name} not kept: {e}"))
             .is_ok()
+    }
+
+    fn control_names(&self) -> Option<Arc<gremlin_ui::backends::hardware_layout::ControlNames>> {
+        crate::layout_pages::control_names()
     }
 
     fn announce(&self) {

@@ -56,6 +56,18 @@ pub fn input_key(kind: &str, number: i64) -> String {
     format!("{kind}:{number}")
 }
 
+/// Rename's rule for a control's own name (S129): the text stripped; the system name, or
+/// nothing, is no name of its own (""). The page's Rename and the Binding Flow Editor's (LG19)
+/// both go by it.
+pub fn own_name(text: &str, system_name: &str) -> String {
+    let cleaned = pytext::strip(text);
+    if cleaned == system_name {
+        String::new()
+    } else {
+        cleaned.to_owned()
+    }
+}
+
 /// What the page reads of a connected device (`dill.DeviceSummary`).
 #[derive(Debug, Clone, PartialEq)]
 pub struct DeviceInfo {
@@ -579,10 +591,7 @@ impl HardwareStore {
         let Some(item) = self.get(identifier) else {
             return;
         };
-        let mut cleaned = pytext::strip(text).to_owned();
-        if cleaned == item.system_name {
-            cleaned.clear();
-        }
+        let cleaned = own_name(text, &item.system_name);
         if cleaned.is_empty() {
             self.names.retain(|(k, _)| k != identifier);
         } else {

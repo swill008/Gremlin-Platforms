@@ -246,6 +246,7 @@ fn known(sendable: bool) -> Known {
         values: Default::default(),
         text: Default::default(),
         wraps: Default::default(),
+        names: None,
     }
 }
 
@@ -257,6 +258,7 @@ fn vjoy_not_found() -> Known {
         values: Default::default(),
         text: Default::default(),
         wraps: Default::default(),
+        names: None,
     }
 }
 
