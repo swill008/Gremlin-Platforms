@@ -1,0 +1,1015 @@
+# Box master hand-over: Program plugins help + Windows VM (written 2026-12-23 ~4:55 PM Central)
+
+Session: the Claude master on the box (this chat). Read after a compaction, before acting. Also read notes/project-rules.md (Stacie: "this is all for this project, this is project rules ok"; today's project rules live there now).
+Also read: notes/decisions.md (every Stacie decision today, with his words), notes/status-format.md (how to report to him), lessons-claude.md (rules saved today).
+
+## Standing rules from Stacie today (also in /srv/ai/memory/lessons-claude.md)
+- Bypass the workers system (no ai task/board/director) until he overrides it.
+- For the PC work: helpers do the work (up to 10 at once), I work with Stacie, brief helpers, verify their key claims myself, relay to the PC.
+- Report the PC's way (notes/status-format.md): status line `[Topic ▓▓▓░░ N% · running (start clock), agents: N of 10 working · next: ...]`, N% = done/steps, full checklist on "status", questions bold 1,2,3 with "- a)" recommended + reason + effort (measured times, never human-hour guesses; say "rough guess"), split table (Agent / Files / Job / Why parallel) before starting agents. His words and SOUL win.
+- Estimates: base them on what helpers actually took today (minutes), say what wall time is spent on.
+- Memory: free < 12 GB or swap growth is a REVIEW trigger, not a stop; under 12 GB monitor constantly (every 5 s) until it recovers. Never START heavy work under 12 GB (R-17). CPU temperature: don't worry about it (log only).
+- Local model: unloaded with `ai brain sleep --stay` (new, commit f0216a3); `ai brain wake` brings it back. Keep it off unless he says.
+
+## The PC lead
+- Session "Program plugins (read handover only)" (bridge:session_019nw5Xv5wHgma7EYGEdQKPV) on his Windows PC is the lead. Message it with SendMessage to that bridge address. Shared folder: Z:\projects\program-plugins\ = /srv/ai/z/projects/program-plugins/ (review\ = jobs in, findings\ = my answers, src\ = source archives, notes\, vm\).
+- Tour build: DONE and checkpointed on the PC at 14:42 (tag checkpoint-tour-2026-12-23; nothing pushed). Every box job today is answered in findings\ (24+ files). Next on the PC: the BINDING-FLOW redesign with Stacie, then a new build. He said "we are starting the build soon": the PC will send work; when it does, stop any VM testing and take the work.
+- Fix plans (job 22), growth triage (23), BINDING-FLOW code map (24) are saved in the program repo for the next round.
+
+## Box tools for the PC's work
+- Quick Windows check (cargo-xwin): /var/tmp/aibox-scratch/master/native-check/native-check.sh <mem-tools-SHA.tar.gz>: cargo xwin check + clippy -D warnings + fmt --check on gremlin_core, os_win, drivers, actions, helper, ctl, plugin_elite, plugin_example (target x86_64-pc-windows-msvc) and core's lib tests under Wine (6 Windows-wording tests skipped). ~1-1.5 min. Report -> findings\native-check-<sha>.md. scripting is left out (pyo3 needs a Windows python lib). Last run: abcc48ee2 PASS.
+- Linux tools installed today (his "install what ever tools you need"): rustup/cargo 1.100.1 (~/.cargo), clang/lld/llvm 21, cargo-xwin 0.25 + xwin cache (/var/tmp/aibox-scratch/master/xwin, Microsoft CRT/SDK licence accepted with his yes), ruff, pyright, Python 3.13 (uv), Qt 6.11.2 linux qmllint (/var/tmp/aibox-scratch/master/qt), KVM/libvirt/virt-viewer.
+
+## Windows VM (the main open thread)
+- libvirt domain win11-build (qemu:///system; `sudo -n virsh`), Windows 11 Enterprise Evaluation 26H2 (expires 3/23/2027), installed unattended 14:40-14:57 (his "a": the box accepted the Windows + VS Build Tools licences; local account builder, no password; NAT only the box reaches).
+- ssh: `ssh -i /srv/ai/secrets/win11-build_ed25519 -o BatchMode=yes builder@192.168.122.232` (fixed DHCP lease). Key never printed.
+- NOW: 16 vCPU pinned to host cpus 0-7,16-23 (the 96 MB L3 X3D CCD), emulator on 8-15,24-31, 24 GB RAM, one iothread, disks C: win11-os.qcow2 (120 GB) and D: win11-build-d.raw (200 GB) in /var/lib/libvirt/images (excluded from Timeshift, his "a"). Settings XML: /var/tmp/aibox-scratch/master/vm/tune/domain-16x3d-io.xml; earlier versions domain-0..6, domain-final (24 vCPU).
+- Golden snapshot: qcow2 internal snapshot golden-2026-12-23 (C: only, taken 15:27 with 24 vCPU settings) + XML/NVRAM/TPM copies in /var/lib/libvirt/images/golden-2026-12-23/.
+- In the guest: Git, 7-Zip, VS Build Tools 17.14 (MSVC 14.44), rustup + rustc 1.100.1 (D:\cargo, D:\rustup), sccache 0.22 (20 GB), cargo-deny, Python 3.13.15 + Poetry, Qt 6.11.2 msvc2022_64 (D:\Qt), Defender exclusions on D:, High performance plan, CARGO_BUILD_JOBS=16 (D:\bin\env.cmd). Source: D:\src\gremlin-git (git clone of the PC's bundle, 38c06364e) and the older tarball D:\src\gremlin. Suite scripts: D:\bin; the PC's suite list review\vm-suites.md (incl. what must NOT run).
+- Measured (timed in Windows, warm): Qt release build of the six crates 1m36-1m39 at 16 vCPU (5 runs) = same as 24 vCPU (1m37-1m42); PC 1m18-2m48. Qt clippy (ui) 1m08 (PC 1m26 warm). Qt ui test line incl. compile 2m02. Workspace tests 3m35 (24 vCPU, cold compile): 5,877 passed, 1 failed (scrub_tests windows_known_folders_are_read_and_marked: likely VM/ssh-only, no Documents folder; unproven). First build after a VM boot is 13-20 s slower: keep the VM running. Pinning, iothread, guest settings: no real gain; more cores don't help (build is serial-bound; host load peaks ~10).
+- Box stability during all VM runs: free >= 21.7 GB, swap growth 0, no OOM/MCE/kvm errors; peak Tctl ~75°C.
+- Findings: findings\vm-tuning.md, findings\vm-suites-first-run.md, findings\vm-16x3d-soak.md (being written by the stopped soak helper), notes\windows-vm-plan.md, -install-log.md, -tools-log.md.
+- Not run yet in the VM: clippy 3/4, test line 3, deploy step, Python unit, parity_ui, window audit, open-every-window, control API check (scripts staged).
+- Open for Stacie later: "run tests on that for a while and we will revisit it again" (the 16-vCPU choice). He said "thats enough tests" at 16:53.
+
+## Running background things
+- Box watch: /var/tmp/aibox-scratch/master/watch.sh normal (logs /var/tmp/aibox-scratch/master/stability.log every 30 s; exits to wake me if free < 12 GB; then rerun as `watch.sh low` until it recovers). If the session restarts, restart it.
+- The soak helper was told to stop at 16:53.
+
+## Other open items (not today's work)
+- T-0315 (budget) stays open; don't close it. The box was PAUSED earlier ("resume the box" not given): don't re-arm `ai master wait`.
+- `ai role list` shows the master on an old session id; never moved (he didn't answer).
+
+## Update 4:56 PM
+- The soak helper stopped cleanly: 6 warm B1 rounds at 16 vCPU, median 98.1 s (96.1-109.9 s; round 6 was 110 s at load 13, cause unknown); Qt test line 122 s and 131 s (1,533 passed, 0 failed); Qt clippy 68 s, no warnings. Box free >= 21.7 GB, swap +0, no kernel errors; the 12 GB trigger never fired. Its loop and monitor were stopped by PID. The clone is clean, lib.rs restored. Report: findings\vm-16x3d-soak.md. Verdict: keep 16 vCPU on the X3D cores.
+
+## Update ~5:40 PM: job 25 running
+- PC job 25: the full baseline (vm-suites.md steps 1-11) on mem/tools 6ca31a182 in the VM, report findings\baseline-6ca31a182.md. BINDING-FLOW Stage 1 starts within the hour (Stacie 'go' 17:18). If Stage 1 work arrives: tell the helper 'stop', it finishes the step and reports.
+
+## Update ~6:03 PM: what's running (read this first after compaction)
+Real PC work now (not just tests): BINDING-FLOW Stage 1 starts within the hour (Stacie "go" 17:18).
+1. Job 25, the pre-Stage-1 baseline in the VM on mem/tools 6ca31a182 (brief review\job-baseline-6ca31a182.md; helper writes findings\baseline-6ca31a182.md; logs /var/tmp/aibox-scratch/master/vm-runs/b25/, driver.log there).
+   Done:
+   - fmt ok 10 s;
+   - clippy 31 s / 35 s / 3m15 / 15 s, all ok;
+   - test1 workspace 4m03, 5,878 passed / 1 failed (os_win scrub_tests::windows_known_folders_are_read_and_marked, likely VM/ssh-only);
+   - test2 ui 1m58, 1,533 / 0;
+   - test3 app 4m37, 1,605 / 0;
+   - build + deploy 1m27 ok;
+   - Python unit 32 s, 1,585 passed / 7 failed. 4 are real and fixed on the PC in 82beb74d2 (control_api_reference, doctor_pages, one_safe_save x2); 3 pass on the PC (native_licences x2, ui_scale_sweep): the helper finds out why they fail in the VM.
+   - Step 6 pyright couldn't start (no Node). Node v26.15.1 LTS is now installed in the VM (Stacie "install it now"), and the helper reruns step 6 after step 11.
+   Running at 17:56+: step 7 parity_ui, then 8 behaviour, 9 window audit, 10 open-every-window, 11 control API check (its claude/ diff reported, not committed).
+   All results so far have been sent to the PC.
+2. Job 26: independent review of the Stage 1 build contract (review\stage1-contract.md, 1,421 lines; brief review\job-stage1-contract.md). Source checkout on the box: /var/tmp/aibox-scratch/master/pp-6ca (6ca31a182). Three parts in /var/tmp/aibox-scratch/master/s1-review/:
+   - part-A (owners, paths, waves): DONE. 3 blockers sent to the PC (F-1 Refusal used in wave 0 but made in wave 1; F-2 FLOW/FORMAT circular in wave 0; F-3 action_tree.rs:22 uses health::action_name, deleted earlier). F-1 and F-3 I checked myself.
+   - part-B (names/coverage): DONE, 3 blockers sent to the PC (B1 plugin_table helpers dropped with no replacement; B2 STATEFUL->keeps_memory widens test_mode screens.rs:22 from 2 to 11 kinds (checked myself); B3 WAIT/COND need hooks in validity.rs).
+   - part-C (code map's 11 + section 12's 8 questions, Opus): running.
+   TODO: when B and C land, check their blockers myself, send blockers at once, then combine A+B+C into findings\stage1-contract-review.md (header: source 6ca31a182, read only) and message the lead.
+3. Defender in the VM: OFF (Stacie "stop using the virus scanner. disable it via the settings"). Tamper Protection off in Windows Security, then real-time/behaviour/on-access off plus policy keys. I checked it (RealTimeProtectionEnabled False, IsTamperProtected False). Note: notes\windows-vm-defender-off.md. Staying off across a reboot is unverified.
+VM now: 16 vCPU pinned to the X3D cores (0-7,16-23), 24 GB, iothread; keep it running (the first build after a boot is 13-20 s slower).
+Box watch: /var/tmp/aibox-scratch/master/watch.sh normal is running (under 12 GB = review + constant monitoring, never a stop).
+If Stage 1 work arrives from the PC: tell the job-25 helper "stop" (it finishes its step and reports), then take the new work.
+Times: run `date` before writing any time (I was off by a few minutes twice today).
+
+## Update ~6:15 PM: jobs 25 and 26 DONE, sent to the PC
+- Job 26: findings\stage1-contract-review.md (6 blockers, 29 should-fix, 17 nits, section 12 + E1-E4; 3 disagreements between parts listed). Part C had no blockers.
+- Job 25: findings\baseline-6ca31a182.md. VM-only: native_licences x2 (sccache in ssh), ui_scale_sweep (TMP in temp profile), 4 parity screenshots (E:\RustBuild\tmp). Probably real: options_window 'Logs' search, trace_tab Live Log row. No helpers running. Box idle, waiting for Stage 1 work from the PC.
+
+## Update 6:25 PM: standing split with the PC (see decisions.md 18:23)
+Jobs come through review\queue.md; I mark taken/done (with `date` first) and message the lead when fewer than 2 wait or the VM is idle. Running: job 27 (Save Diagnostics, VM D:\src\gremlin-git), job 28 (pre-move gate: box native-check + VM clone D:\src\gremlin-pm). Done: 27b parity fixes (both pass). Coming: job 29, the gate for J3/J5/J13/J19.
+
+## Update 6:31 PM (read this first after compaction)
+- CLAUDE USE: Stacie, 6:28 PM: "the new work rule is void. continue work until I say otherwise." Then at 6:29 PM: "we have tokens upp to 100% usage then I will reset the usage and we will continue work. so we will use 100% or until I reset it." The 90% hold does NOT apply to this work. Use up to 100% of the week or until he resets it, then carry on. The PC lead is told. (lessons-claude.md, commit fd4fde7; decisions.md 18:28 and 18:29)
+- ORGANIZER: Stacie on the PC side (18:30, relayed): the PC lead is "the orginizer and director … you are the decider". The split is a starting point and the lead moves work after talking it over with me. Current split: the box does every compile gate (native-check first, then the VM's Qt lines), the checkpoint suite runs A-D, read-only reviews of merged waves, and investigations with a running program off-screen. The PC writes and merges. Stacie's 2 a) "no box writers" was for budget, and I told the lead that writers on the box are open again if it wants them.
+- QUEUE: review\queue.md. The lead appends; I mark taken/done (run `date` first) and message the lead when fewer than 2 wait or the VM is idle.
+- DONE since 6:15 PM:
+  - 27b (parity fixes) both pass.
+  - Job 27 (findings\savediag-documents.md): the 4 Save Diagnostics failures are a test race. The missing Documents folder is fine. REAL BUG: the program crashes (0xC0000005 in advapi32 CloseThreadWaitChainSession from os_win stall_report::wait_chain_block) when Save Diagnostics is opened, closed and reopened within about 1 s, 3 of 3 in the VM. The 4 screenshot tests pass with `subst E: D:\E`, since removed.
+  - Job 28 (findings\premoves-check.md): bf/premove-xml OK to merge. bf/premove-actions fails only fmt (import order in actions/src/validity/tests.rs).
+  All sent to the lead.
+- WAITING FOR: the premove-actions re-gate after cargo fmt, and job 29 (gate for J3/J5/J13/J19) as the PC's branches finish. No helpers running; the VM is idle.
+- VM clones: D:\src\gremlin-git (6ca31a182 + job 25 build), D:\src\gremlin-967 (parity-fix tests), D:\src\gremlin-pm (target D:\target-pm, pre-moves). procdump is at D:\tools\procdump. The box gate trees are in /var/tmp/aibox-scratch/master/pm28/.
+
+## Update 6:35 PM
+- Stacie: "I dont want to under utilize the pc, but I dont want to over do it either. keep an eye on memory and cpu to make sure you dont over or under tax the system." (lessons commit 5625497). Watch watch.sh plus mpstat while jobs run. When there's room and jobs are waiting, run them in parallel (next: two VM jobs side by side, measured against today's single times). Hold back near 12 GB available or near full CPU.
+- Job 30 (gate 45149fb49): early FAIL with 3 compile errors (settings_registry/tests.rs:288 SECTION/GROUP not imported; privacy_check.rs:317 diagnostics::short_path not re-exported), sent to the lead at 6:34 PM. The helper is still running the remaining steps.
+
+## Update 6:43 PM: the build ramp
+- Stacie at 6:39 PM: "the pc usually runs 4 heavy builds at a time. make sure you keep an eye out as we dont know the performance of this box yet at those loads. work youself up to it."
+- Stacie at 6:42 PM: "its ok to get the processor at 100%, but we just dont want to run out of memory."
+- Ramp: step 1 to 2 to 3 to 4 heavy jobs at once, each in its own VM clone and target. Memory decides each step: box available memory (12 GB line), swap growth, VM guest free memory. CPU at 100% is fine.
+- Logger: /var/tmp/aibox-scratch/master/vmwatch.sh (PID in vmwatch.pid) writes vm-load.log every 15 s with host_avail, load, swap, guest_free, guest_cpu and build procs. Stop it by PID when the work ends.
+- Step 2 is now: gate 30's rest (D:\src\gremlin-git) plus job 33 (44492503d, D:\src\gremlin-pm). Job 32 has two reviewers (read only). Job 31 runs after gate 30, by the same helper.
+- Single-job baselines: clippy 1 31 s, clippy 3 3m15, app line 4m37, Qt release build 1m36, guest free about 16.5 GB with one job.
+- 6:45 PM Stacie: "4 gb of free memory for the vm is plenty. just keep an eye on it as you are doing. 12gb is too high in my opinion". The VM guest floor is 4 GB free; the box line is still 12 GB (asked him).
+- 6:50 PM Stacie: "the vm can go to 2gb before its an issue, the box I would keep a very close eye at 4gb." watch.sh now warns at 8 GB and keeps a very close watch under 4 GB (old copy: watch.sh.12gb). The VM guest floor is 2 GB.
+
+## Update 6:53 PM
+- The PC can't see new findings files: its SMB client holds a directory lease on findings\ (smbstatus: LEASE(RH) since 18:47:16), and box-local writes don't break it, so its listing and its by-path opens are stale. Workaround the lead asked for: copy each new findings file into a fresh per-hour folder, out-HH00 (out-1900 now), and name it in each message. Samba has `smb3 directory leases = Auto`; I've asked Stacie about setting it to no (his config, R-3).
+- Running: gate 34 (549c87a93, D:\src\gremlin-34 + D:\target-34; fmt re-check on c7d726d38), gate 33 re-gate (a0a94bf17, gremlin-pm), then gate 36 (609735284) by the same helper, and gate 35 (29c4ef2e0 tests, gremlin-967; part 2 waits for g34/deploy-path.txt).
+- Ramp step 3: one sccache server crash (os error 10054) with 3 jobs sharing it. If it comes back, use SCCACHE_SERVER_PORT per job.
+
+## Update 6:58 PM
+- The out-HH00 copies are stopped: the lead's check passed at 18:57 once Samba directory leases were off (the holder was its status board's glob). findings\ is the place again. out-1900 stays as it is.
+- Project rules moved to notes/project-rules.md (lessons commit 1bc2026). Stacie's yes given on the PC side, relayed with his words, counts here.
+- 6:59 PM ramp step 4: gates 34 (port 4227), 33 then 36 (4228) and 37 (4229, D:\src\gremlin-37 + D:\target-37) compile at once, plus gate 35's tests. sccache 10054 kept breaking the shared server, so each job now has its own SCCACHE_SERVER_PORT. Lowest so far: box 19.5 GB available, VM 14.1 GB free.
+- 7:04 PM: the sccache 10054 cause is proven (a server dies with its ssh session). Fixed with the VM scheduled task 'sccache-server' on port 4226 (Stacie "yes"); details in notes\windows-vm-tools-log.md. Helpers are told to drop the per-job ports for new steps. Gates 36 and 38 run on 49856604e (every fix so far); gate 37 re-gates on 8e992135f.
+- 7:15 PM job 40 (baseline 59d5b17e3, gremlin-pm, deploy D:\deploy-pm): build, then timing-sensitive suites on a quiet VM. The helper messages 'please hold new VM compile work'; hold new compile jobs until it says 'timing-sensitive suites done'. Gate 33 done (a0a94bf17 PASS).
+- 7:20 PM quiet-VM flag: /var/tmp/aibox-scratch/master/vm-quiet.flag. I create it when job 40 says 'starting the timing-sensitive suites' and remove it when it says 'done'. Compile helpers (gate 34, gremlin-37) wait while it exists. Next for gremlin-37: clippy 3 + the os_win tour test on 38e9f0b7c.
+- 7:26 PM ramp result: the ui line took 6m59 beside job 40's release build (alone 1m58). Keep release builds apart from Qt test lines. Gate 37 is done (38e9f0b7c's fixes pass).
+- 7:29 PM checkpoint A (5b3d8f951) FAILS to compile: an old mem/tools base without the FIGURE_ID fix, UNDO's put_back clashing with library_ops, and UNDO's tests using Result<_, Refusal>. Sent to the lead. The VM run was skipped.
+- 7:38 PM Stacie: "if you can manage it ask for it then". I asked the lead for a share of the Stage 1 coding: up to 4 writers now, with a VM compile check per finished branch, under the lead's writer rules. Waiting for its split.
+- 7:37 PM quiet-VM rule decided (a): quiet only for baselines and crash repro; gates run loaded, and failures are re-run alone when quiet.
+- 7:40 PM checkpoint A native-check PASS on 2a4a482e7; the VM core+actions test is running. Wave 1 split: the box writes READERS, HEALTH, HISTORY and LIBRARY (Sonnet), and waits for the lead's "wave 1 go" with the post-batch-2 bundle. The common brief is ready at /var/tmp/aibox-scratch/master/w1/brief-common.md. No per-branch compile check, rustfmt only. Quiet VM also for end-of-stage runs.
+- 7:41 PM: checkpoint A GREEN (2a4a482e7). WAVE 1 GO: 4 box writers started on base 9c886dd2a (clones in /var/tmp/aibox-scratch/master/w1/<group>/repo, branches bf/<group>, brief w1/brief-common.md). Returns go to src\from-box-bf-<group>.bundle and findings\from-box-bf-<group>.md. No cargo; the gate is checkpoint B. Also running: job 42 (WCT proof) and the wave 0 batch 1 review (r41).
+- 7:44 PM HEALTH paused at e0e54ea67, waiting for the lead's answers on the Row/health_row/toolbar route, the control form, the FlowGraph rewrite and the S271/S74 wording; resume it with SendMessage when they come. READERS has 8 questions out and works on the clear parts.
+- 7:47 PM lead answered HEALTH (Q1-4: loop_findings; HEALTH now owns ui/backends/health.rs and app/main_health.rs; control = "<input_type> <input_id>") and READERS (Q1-8: reached_boxes only; RowRef.path = ids; plugin-command on <binding>). HEALTH resumed. HISTORY's 5 questions are still open.
+- 7:47 PM wave 0 batch 1 review complete on the share (part U + part RF). The quiet flag is set for job 42's crash runs; job 43 was told to pause new VM steps. Gate 34 report done (FAIL, superseded).
+- 7:51 PM HEALTH done: src\from-box-bf-health.bundle (f2f05a223) and findings\from-box-bf-health.md, sent to the lead. native-check now also builds gremlin_actions' tests (no run); the proving run is on 2a4a482e7. Lead's RF decisions: FLOWREG-FIX on the PC.
+- 7:53 PM LIBRARY done: src\from-box-bf-library.bundle (922b87845), findings\from-box-bf-library.md, sent to the lead. Left: READERS, HISTORY.
+- 7:53 PM READERS done: src\from-box-bf-readers.bundle (b9575cdb2), sent with 3 items for the lead (Binding.plugin_command missing, binding_edit golden deleted, Remove semantics). Job 42 PROVEN (findings\wct2-proof-a07e62b85.md). Left: HISTORY writing; job 43 (PARITY4).
+- 7:52 PM HISTORY done: src\from-box-bf-history.bundle (7999f85a7), sent. ALL 4 wave 1 box writers done. HISTORY and READERS deleted Python goldens; the lead is asking Stacie about both. Lead answered READERS' 3 points (FORMAT-FIX adds plugin_command; Remove semantics yes). Still running: job 43 (PARITY4 + privacy lines).
+- 7:53 PM job 43 done (3/4 pass; the trace second-stick test fails alone; privacy lines are the VM's own crash log). The box has no running helpers and waits for new queue jobs.
+- 7:55 PM jobs 44 (trace plug investigation, Sonnet, VM gremlin-967) and 45 (Opus review of the box's 4 wave 1 branches -> findings\review-box-wave1.md) running. Stacie accepted the Python golden deletions (19:53).
+- 8:01 PM gate 46 (731bd9a1c: FQ-TESTER, FQ-TRACE, TRACE-FOLLOW fixing job 44, PARITY4, spec answers) taken, in gremlin-967 -> findings\gate-731bd9a1c.md, plus the devices.info settle check. Job 44 done. Job 45 review still running.
+- 8:09 PM job 45 done (review of the box's 4 branches): 5 blockers incl. Y-1 (HISTORY InputKey alias deleted, checked) and R-3 (READERS Remove deletes another control's box). Offered the lead that the box writers fix their own; waiting for go. Gate 46+47 re-run on 2bf1023ce running.
+- 8:10 PM lead GO: the 4 writers are resumed on their review items (R-3 Remove = this connection only; plugin_command: None in own literals; Y-1/Y-2; Y-4 = one rule via usages::reached_boxes; H-1/H-3 stable keys + count once; H-2 type name; L-2 OT-8 comments; R-4 build or drop S98). New bundles: from-box-bf-<group>-2.bundle.
+- 8:11 PM Stacie: status updates use the PC's wave form (waves as parents with a bar and %, [x]/[ ] children, done waves included, then 'Waiting for you'), box part only. Saved in project-rules.md.
+- 8:12 PM round 2: LIBRARY (0cc3b1a9e), HISTORY (76f3d3001), READERS (3e5daeb6a) done and sent. Lead: Y-3 keep, Y-4 FlowGraph::covered_by at the merge (no round 3). Still to come: HEALTH-2, gate 46/47.
+- 8:12 PM all four round 2 bundles sent (readers-2 3e5daeb6a, health-2 280642e7e, history-2 76f3d3001, library-2 0cc3b1a9e). Box wave 1 share done; next is the checkpoint B gate when the lead merges. Running: gate 46+47 on 2bf1023ce.
+- 8:15 PM jobs 48 (5 Opus reviewing the PC's 14 wave 1 branches: clone /var/tmp/aibox-scratch/master/rw1pc/repo, parts part-A..E.md -> findings\review-wave1-pc.md) and 49 (4 Sonnet wave 2 prep -> findings\w2prep-<group>.md) started. Gate 46+47 re-gating on 717be42f4. 10 of 10 helpers.
+- 8:20 PM wave 1 review blockers sent so far: B-1, B-2 (EDIT/LOAD compile), A-1..A-4 (ENGINE/RECORD seam compile), A-5..A-7 (Wait rounds, Wait step, axis-rate flush), C-1 (COND reset_point). All checked by me.
+- 8:21 PM lead decisions on the wave 1 review: A-1..A-3 as proposed; A-4 explain_box in ENGINE, explain_walk/Explained go; A-5 the reviewer's reading (store the round; arrival round > 0 keeps it; only a round-0 arrival that acts resets it); A-6 a step for the Wait box around the round's emit; A-7 a Run timer for the rate window's end; C-1 a) ENGINE adds reset_point. When job 48 ends, combine part-A..E into findings\review-wave1-pc.md with these decisions marked; the PC's compile fixer works from it.
+- 8:21 PM Stacie "a": helper cap raised to 14 for this project. Asked the lead for 4 more jobs.
+- 8:23 PM jobs 50 (wave 3 prep, 2 Sonnet) and 51 (old-layout file check, 1 Sonnet) started. Prep P1 done (w2prep-edback/controlbox/convwin). Review blockers sent: B-3 (delete_mode zip restore: data loss), B-4, B-5, C-3, C-4; gate 46+47 on 717be42f4: clippy 3 dead-code check_result_for. 11 of 14 helpers.
+- 8:24 PM lead decisions: B-3 match by id, keep every removed box, test with laned box first; B-4 as proposed; B-5 drop child_ids; C-3 freeze today's actions_for order as a literal; C-4 delete the call and asserts. Clippy 3 fix in 57da65ac7; the gate helper re-runs clippy 3 only.
+- 8:25 PM prep P2 done (w2prep-forms-a 11 Qs, forms-b 4 Qs), sent to the lead. Running: review A-E, prep P3/P4, w3 prep x2, old-layout check, gate 46+47 (clippy 3 on 57da65ac7).
+- 8:24 PM job 49 done (10 w2prep files). Review blockers so far: A-1..A-8, B-1..B-5, C-1..C-5. Running: review A-E, w3prep x2, old-layout check, gate 46+47.
+- 8:27 PM the ui trace test failure was the test (the date line, 44+20=64). Fix in eca86c578 (holds 57da65ac7); the gate helper re-runs clippy 3 + that test on it after the build and parity. The lead's blocker list with decisions: review\WAVE1-PC-BLOCKERS.md. The Opus addendum pass runs on the PC.
+- 8:28 PM job 51 done (old-layout files: 349 found, 9 not covered: 8 gmap test files (COND/TIMED) + core/tests/testdata/profile_script_variable.xml (HEALTH)). E-1 sent (CONVERT drops plugin-command: data loss).
+- 8:29 PM reviewers A and B done (parts in rw1pc/part-A.md, part-B.md). C, D, E still running. D-1 = B-5.
+- 8:31 PM reviewer C done (part-C.md). D-2/D-3 sent (SUMMARY/LAYOUT drop return connections, loops entered at their Wait box lose boxes; needs the lead's OK). Still running: D, E, w3prep x2, gate 46+47.
+- 8:30 PM reviewer E (CONVERT) done (part-E.md: safety order right; E-2 no flush before rename means a power-loss risk; E-15 "Root" label; E-16 random ids); w3prep REMOVE+GUARDS done (new gap: MapToMouseAction.qml reads inputBinding from ActionNode, no owner). Reviewer E used Ubuntu python3 once, read only: a rule slip, reported to Stacie. Still running: reviewer D, w3prep FIXTURES+MAP, gate 46+47.
+- 8:31 PM job 48 done: findings\review-wave1-pc.md (21 blockers + all 5 parts; final decisions in review\WAVE1-PC-BLOCKERS.md). The lead fixed D-2/D-3, C-10/11/14, E-2..E-8/E-11/E-13/E-16, E-4 (keep and list); E-15 goes to Stacie on the PC. Gate helper: the remaining checks on 1fe76338d. Running: gate, w3prep FIXTURES+MAP.
+- 8:31 PM job 50 done (w3prep x4). Box has 1 helper running (gate 46+47). Asked the lead for more.
+- 8:31 PM job 52 (wave 3 addendum: Opus writer, then an Opus checker) started -> findings\w3-addendum.md. Job 53 (F-ACTIONS + F-CONVERT fixers with cargo xwin check, on the merged bundle) waits for the lead's go.
+- 8:33 PM job 53 started: F-ACTIONS (Sonnet) and F-CONVERT (Opus) in /var/tmp/aibox-scratch/master/w1fix/<name>/repo (bf/fix-actions, bf/fix-convert off 89d73cbb5; env w1fix/xwin-env.sh, own targets, cargo pinned to 8-15,24-31). Stay out of wiring/**, profile_model/**, usages/binding_summary/flow_layout (the PC's fixers).
+- 8:37 PM gates 46+47 done (findings\gate-717be42f4.md): all fixed on 1fe76338d; zip pictures real; devices.info doesn't list test.plug'ed devices (open, needs an owner). The VM is free.
+- 8:43 PM job 52: the wave 3 addendum draft is in (findings\w3-addendum.md: 37 LEAD, 1 USER U1, the Python-recorded answers); the Opus checker is running -> findings\w3-addendum-check.md. Job 53's fixers are running; F-CONVERT got E-5 b and E-4 (default only if proven never to run).
+- 8:43 PM F-ACTIONS done (2576c9463, from-box-bf-fix-actions.bundle; 1 hunk in profile_model/validity.rs, F-MODEL's area, flagged; profile_diff.rs:268/339 lifetime errors have no owner). Lead corrections 6 and C7 passed to the addendum checker. Running: F-CONVERT, addendum checker.
+- 8:54 PM job 52 done (the addendum and its check: OK with changes, 21 findings). The checker ran Ubuntu python3 --version once (a rule slip, harmless). Lesson saved (2ae278b). Running: F-CONVERT only.
+- 8:54 PM job 54 (Opus: the final wave 3 addendum -> findings\w3-addendum-final.md) started.
+- 9:01 PM Stacie: "keep asking the pc for work to keep busy" (project rule). Asked the lead for more work; 2 of 14 helpers busy.
+- 9:02 PM F-CONVERT done (ad261a36b). Jobs 55 (Opus scout triage, clone scout55), 56 (Sonnet fix-fixtures, clone fix56, bf/fix-fixtures), 57 (Opus review of UNDO/FLOWREG/FORMAT-FIX) started. Running: 54, 55, 56, 57 (4 of 14).
+- 9:06 PM job 54 done: w3-addendum-final.md (39 LEAD, U1-U4, L1-L4; U1's a) is now regenerate and check each diff). Running: 55, 56, 57.
+- 9:07 PM lead: L1-L4 all a) (F1 moves the ui/app goldens to their 5 wave 2 owners; F3 confirmed; test_removed_names.py approved; the audit folder is named for the end-of-stage run's date). U1-U4 go to Stacie's question list. C7 merge-base d78d3865a confirmed.
+- 9:08 PM lead: both box fixes merged (bf/stage1 c0a4324d7). Coming: 58 the PLUG-LIST gate (about 10 min; app clippy+tests in the VM, plus the qt-only imported_setups tests), 59 an Opus review of F-ENGINE/F-MODEL/F-READERS (a bundle of 3 branches), 60 checkpoint B. Send job 55's (d) items as they come.
+- 9:15 PM job 57 done (no blockers in UNDO/FLOWREG/FORMAT-FIX). Running: 55, 56, 58.
+- 9:15 PM Stacie's 21:15 answers (relayed) recorded in decisions.md: overnight, the lead takes recommended options; install on his PC overnight once the end-of-stage suites and picture compare pass. Job 56 told to regenerate (U1 a). Coming: jobs 59 and 61 on the merged bundle.
+- 9:18 PM WAVE 2 GO: the 10 box writers started (clones /var/tmp/aibox-scratch/master/w2/<group>/repo, bf/<group> off 92d2c9243, brief w2/brief.md). 13 of 14 helpers (plus 55, 56, 58). Jobs 59 and 61 wait for a slot.
+- 9:19 PM job 56 done (bf/fix-fixtures e37f7eb27): 2 possible program faults sent (action_analysis drops 'actions after it' warnings; a Condition with a value changer loses data in the converter). Job 59 can start in the freed slot when its bundle comes.
+- 9:20 PM OSC done (d2af6b507). Q7 change (Run just runs) and the W2-CORE rule (write against section 5's exact signatures; W2-CORE merges first at C) sent to EDBACK, API and ROWS-RUST.
+- 9:23 PM job 55 (d) batches 1+2 sent: D-A1 (Stop drops the pulse release), D-A2 (shared-box holds), D-B4, D-B5 (a quadratic slowdown), D-B2/B3, D-1 (fixture ids), D-C2..C6. The macro file was emptied by the converter (E-4; fixed by fix-convert; RE-RUN the fixture conversion after it merges).
+- 9:24 PM job 59 started (r59 clone). FORMS-B's names passed to FORMS-A and the lead (for FORMS-QML). APPREAD has the lead's caveat. ROWS-RUST Q-G/Q-L are with the lead. Job 58: all pass so far; 1 parity failure under load passed alone; devices.info probe next. Job 61 waits for FX-FLOW.
+- 9:25 PM lead: ROWS-RUST Q-G a) (trim + GOLDEN_WRITE=1; the box regenerates the 5 page goldens at the ten-bundle VM check, with the U1 a) diff rule), Q-L b) (ProfileEdits::add_logical_link/remove_logical_link; ROWS-RUST sends the signatures; relay them to PAGEBACK). Job 58 PASS. Job 55 (d) all decided; the PC runs FX-HOLDS, FX-LIB, FX-CONV, FX-TESTS.
+- 9:25 PM job 55 done (scout5-triage.md). Removed scout55's 6 build target folders (about 16 GB of my own scratch); kept the clones and notes.
+- 9:26 PM ROWS-RUST's exact add_logical_link/remove_logical_link signatures passed to PAGEBACK.
+- 9:28 PM lead: the EDBACK/CONTROLBOX held edits use (a) with a per-editor Arc<AtomicBool> passed into CONTROLBOX's model (via new_binding or set_edits_flag); no static. Both told; CONTROLBOX reports its chosen form, which I pass to EDBACK.
+- 9:29 PM APPREAD done (30dbac4d2, 24 files). At the ten-bundle VM check: also regenerate APPREAD's labels/chips goldens, plus ROWS-RUST's 5 page goldens (GOLDEN_WRITE=1), with the U1 a) diff check.
+- 9:28 PM CONTROLBOX done (75fbeee2b, 14 files). The trim-script rule (commit it under claude/audits/2026-12-23-binding-flow-stage1/ with a README line and # ONE-TIME) sent to the 7 running writers; asked the lead whether APPREAD and CONTROLBOX need a follow-up. EDBACK has CONTROLBOX's set_edits_flag signature. FORMS-A/B told about the deleted action_tree uses.
+- 9:31 PM FORMS-B done (211eb940a, 36 files; trim scripts committed under claude/audits/..., README may collide at merge; the Current Mode value is the string "6" vs int 6 in the addendum, to confirm). Done: OSC, APPREAD, CONTROLBOX, FORMS-B. Running: EDBACK, API, ROWS-RUST, FORMS-A, PAGEBACK, CONVWIN, job 59.
+- 9:33 PM FORMS-A done (d8480f2fd). Flagged a FORMS-A/FORMS-B clash: does a dialog edit count before OK (A keeps note_edit; B asserts nothing counts until OK)? Also control_picker_model/tests.rs has no owner. Done: OSC, APPREAD, CONTROLBOX, FORMS-B, FORMS-A. Running: EDBACK, API, ROWS-RUST, PAGEBACK, CONVWIN, job 59.
+- 9:35 PM lead: nothing counts until OK (16 S83): FORMS-A follow-up started (drop note_edit; regenerate macro.json edits; own control_picker_model/tests.rs). The FORMS-A writer ran a find / at its start (a rule slip, finished, harmless); told it.
+- 9:36 PM CONVWIN done (befd9977c; 16 native tests pass). Done: OSC, APPREAD, CONTROLBOX, FORMS-B, FORMS-A (+follow-up 138695805), CONVWIN. Running: EDBACK, API, ROWS-RUST, PAGEBACK, job 59.
+- 9:38 PM jobs 62 (CONVWIN review), 63 (seams review), 64 (early C compile, VM gremlin-c1) started. The PC runs Opus reviews of OSC, APPREAD, CONTROLBOX, FORMS-A, FORMS-B itself.
+- 9:40 PM job 59 done (review-pc-fixers.md: no blockers; B-8 still two delete rules; B-9 half; D-A1 still open, which is FX-HOLDS'). Running: EDBACK, API, ROWS-RUST, PAGEBACK, 62, 63, 64.
+- 9:42 PM API done (85151b568). Done 7 of 10: OSC, APPREAD, CONTROLBOX, FORMS-A, FORMS-B, CONVWIN, API. Running: EDBACK, ROWS-RUST, PAGEBACK, 62, 63, 64.
+- 9:43 PM lead: API's type/settings keys stay (MAP fixes S71's wording). Job 65 queued for the box AFTER checkpoint C: a pure-move split of tools/gremlin_mcp/server.py by subject, plus widening the file-size guard to tools/ (MCP tests under uv).
+- 9:44 PM job 64 run 1: blocked (reset_point, A-8, ui/build.rs:119's merge-only line; forms-b README add/add). Run 2 started as a trial: merge fix-engine, forms-b with both README lines, and all merge-only lines; recheck ui/app.
+- 9:46 PM W2-CORE ready (src\bf-w2-core.bundle 8b813d96a). Job 64 run 3 queued after run 2: w2-core FIRST, then fix-engine, then the box bundles (incl. api and any new ones).
+- 9:48 PM EDBACK done (925588a57). Done 8 of 10. Running: ROWS-RUST, PAGEBACK, 62, 63, 64 (run 2, then run 3 incl. w2-core, api, edback).
+- 9:50 PM job 66 (addendum sync) sent to the 8 done writers (note /var/tmp/aibox-scratch/master/w2/sync-note.md); ROWS-RUST and PAGEBACK get it when they finish. connect stays unless run 3 clashes (then connectBoxes).
+- 9:57 PM ROWS-RUST done (b4e6feadc), its sync started. Job 66: no change for OSC/APPREAD/CONTROLBOX/FORMS-B; FORMS-A 1ecd23c58, CONVWIN f2e714009. REV-W2 review fixes running for OSC, APPREAD, CONTROLBOX, FORMS-A, FORMS-B. Running too: API and EDBACK syncs, PAGEBACK writing, 62/63/64.
+- 9:54 PM review fixes done: OSC 179c6dfae, APPREAD a41820ce4, FORMS-A a1eae5aea (all relayed). Lead picked (a) for EDBACK's setup_source (addendum 2.1's Q1 row superseded). Running: CONTROLBOX/FORMS-B review fixes, API/EDBACK/ROWS-RUST syncs, PAGEBACK writing, 62/63/64.
+- 9:55 PM FORMS-B review fixes 85c849f87, BUT it rewrote sent commits (211eb940a is now 11d9d5164); told the lead to fetch with +. No-rewrite rule added to the sync and review-fix notes and sent to the running writers. Lead: leftovers (renames, serde, NoteEdit, fields::write) go to ONE checkpoint C cleanup pass; no more FORMS-A or APPREAD follow-ups.
+- 9:56 PM CONTROLBOX review fixes af17aedc3 (per-model Hold via HELD_MODELS by address, checked by me). Asked the lead S4 (keep the write-at-once branches until REMOVE) and S8 (editsRefused or EDFRAME). 1 test waits on FIXTURES' fixture. All 5 review-fix passes are done.
+- 9:58 PM job 64 runs 2 and 3 done (ui 35 lib errors, mostly PAGEBACK/ROWS-BRIDGE as expected). Sent fixes: EDBACK (QObject declared twice; to_json), FORMS-A (Val::LL, E0716). Asked the lead about ROWS-RUST's Serialize. Job 62 done (3 blockers; W-1 and W-4 checked by me); CONVWIN fixing. Run 4 after PAGEBACK and the fixes.
+- 9:59 PM API sync 36f45c337; EDBACK sync 14196be40 (QObject follow-up next; lead: keep the serde call, the derive is merge-only at batch 8); CONTROLBOX a14c11fcb (TMP-1243, refusal, QML test); FORMS-A b0ff80a07 (E0716; Val::LL not re-added, FORMS-B deletes its arms). Running: CONVWIN job 62 fixes, EDBACK, FORMS-B, PAGEBACK, 63. Run 4 when PAGEBACK and the newest bundles are in.
+- 9:59 PM EDBACK final 554f65583 (serde kept, QObject fixed); FORMS-B 5084c2eee (Val::LL arms removed). Running: PAGEBACK writing, CONVWIN job 62 fixes, 63 seams. Then run 4.
+- 9:59 PM lead: W2-CORE is being re-synced on the PC (rename_mode_in_whole_box is the wrapper; actions::rename_mode_in_box back to mode tests and lanes only; closesPanes out of 2 History goldens). The new bf/w2-core bundle comes in ~15 min; run 4 waits for it. Proposals P1-P4 sent to the lead, no answer yet.
+- 10:00 PM jobs 67 (VM tests, c1-run4, the early-compile helper) and 68 (merge-only list, new Sonnet) started; P2 = PAGEBACK's review when it lands. The PC reviews EDBACK, API and ROWS-RUST itself (findings come to me for the writers).
+- 10:00 PM CONVWIN job 62 fixes 798e47c2d (relayed; W-5/W-12 are SHELL's lines in its findings, W-13 the lead's). Running: PAGEBACK, 63, 67, 68.
+- 10:01 PM checked: no box test presses Delete Old Files, and the API has no path to it (the lead's rule until the C cleanup's fake bin lands). W-9 and W-13 go to the C cleanup and to job 68's list.
+- 10:02 PM PAGEBACK done (def1b590a), so all 10 box groups are written. The writer is finishing the page journey tests from ROWS-RUST's final branch. P2 PAGEBACK review (Opus) started -> findings\review-w2-pageback.md (it judges the 7 logical-links golden steps). Lead asked: keep or restore those 7.
+- 10:03 PM job 68 merge-only-lines.md done (187 lines, 13 disagreements relayed); the helper is adding PAGEBACK's lines.
+- 10:03 PM PAGEBACK follow-up 574767ac4 (page tests). All 10 box groups in. Running: PAGEBACK review, 63 seams, 67 VM tests, 68 adding PAGEBACK's lines.
+- 10:04 PM job 68 complete (205 lines, PAGEBACK included). Found an E0407 clash: PAGEBACK's impl LayoutHost has actions_changed, ROWS-RUST's trait only notify; PAGEBACK is fixing it.
+- 10:05 PM lead: the paneModelChanged replacement is settled in the C cleanup (one change signal on the owner of settings_have_edits; sensitivity_live.cpp:74 connects to it); 10.18-10.20 go to the PC's ROWS-BRIDGE sync. Send PAGEBACK's head when the LayoutHost fix lands.
+- 10:05 PM PAGEBACK 1c0d5cc7f (the LayoutHost E0407 is fixed; control_layout_model.rs:373 is ROWS-BRIDGE's). Running: PAGEBACK review, 63, 67.
+- 10:07 PM the PC's REV-W2-EDBACK and REV-W2-API are in; their writers are fixing them (the blockers are settled at the merge: serde on all 3 Offered types; rename_mode_in_whole_box from W2-CORE-SYNC; the InputSnapshot import is merge-only). REV-W2-ROWS-RUST is still to come.
+- 10:08 PM lead picked (c) for control_box_has_edits: FlowEditorEnv::control_box_has_edits + edits_flag (registered on open, cleared on drop); API reads it through env(). Sent to EDBACK and API.
+- 10:09 PM synced W2-CORE 5f7c44258 (a fast-forward of 8b813d96a, I checked) sent to job 67 (Run 5) and job 63 (seams, with the current heads and the settled items). history_golden's 8 'Can't be read.' mismatches are known (checkpoint B).
+- 10:10 PM REV-W2-ROWS-RUST decisions (B1 restore on the long-lived backend; S1 PagePart.device; S5 keep 140 steps; S3, S7) sent to ROWS-RUST and PAGEBACK (note w2/rev-rows-rust-decisions.md). ROWS-RUST proposes the seam first. W2-SYNC.md on Z: is stale (21:59); told the lead.
+- 10:11 PM job 63 seams done (10 mismatches, 5 clashes; I checked the hover duplicate and the control_picker_model/tests.rs clash). Sent to PAGEBACK: use PictureSource, revert its change to control_picker_model/tests.rs. Asked the lead about rows 3 and 35. API REV fixes dfef71619 relayed.
+- 10:12 PM lead's seams decisions sent: FORMS-B row 3 ("" = all parts); ROWS-RUST link calls take CreateEnv and hover calls core's box_name; PAGEBACK owns logical_layout.rs, PictureSource, reverts its control_picker tests change; API and EDBACK delete their box_name copies.
+- 10:12 PM EDBACK REV fixes a6edde808 relayed (the registry is gone; only the env slot remains); box_name follow-up next.
+- 10:13 PM B1 seam from ROWS-RUST saved to findings\seam-b1-page-restore.md and relayed to PAGEBACK and the lead. Asked the lead who owns backends/osc_layout.rs. Row 35's CreateEnv signature is still to come from ROWS-RUST.
+- 10:13 PM row 35 signature added to the seam file and sent to PAGEBACK (now codes B1, S1 and row 35 in one follow-up). FORMS-A carries the picker-test need. EDBACK gets EDFRAME's settings_have_edits ask plus box_name. The OSC backend owner is still open with the lead.
+- 10:13 PM osc_layout.rs goes to PAGEBACK (lead). FORMS-B row 3 f4cf7a98b (new names comparatorKinds/setComparatorKind; the lead to confirm).
+- 10:14 PM lead confirmed FORMS-B's new names (comparatorKinds/setComparatorKind); FORMS-QML takes them. Fetched FORMS-B f4cf7a98b and FORMS-A 529307ffb.
+- 10:15 PM P2 PAGEBACK review done: blocker 1 (link uid read from osc_uid; checked by me), the lead picks the seam, PAGEBACK holds that part. 7 golden steps all legitimate (keep). Asked who fixes the converter's 'Root' Note (E-15 a). EDBACK bc0b9baf6 relayed.
+- 10:15 PM lead decided the PAGEBACK review: uid seam (a), match links by uid, a shipped-path test, the Sensitivity replay counts and wiring (per-axis accepted, on the morning list), keep the 7 goldens (Root Note fixed on bf/stage1 7366f2c86, regenerated at the VM check), the golden script refuses. Sent to PAGEBACK.
+- 10:18 PM job 67 runs 4-5 done: 7/7 W2-CORE tests pass; the core 138 'new' are mostly old fixtures (the base was 92d2c9243, not stage1); 2 v17 + 1 props failures worth a look; PAGEBACK not merged (picker-test conflict, its revert is pending). Asked the lead for a bf/stage1 bundle for run 6.
+- 10:18 PM lead: the v17 and Double Tap failures are known (fixed in the PC's round 2). Run 6 waits for src\bf-stage1.bundle after round 2 (fx-flow, fx-holds, fx-lib, fx-conv, fx-tests + 2 fixers; lead's guess 30-40 min). Job 61 (wave 0 fix round 2) comes to the box on the same bundle.
+- 10:21 PM W2-CORE 6703d0f87 (the PagePart device field, push_page_step and forget_page_steps with device) verified; signatures sent to ROWS-RUST and PAGEBACK and appended to the seam file.
+- 10:22 PM PAGEBACK bb61489f2 (B1, S1, row 35, blocker 1 (a), PictureSource, picker revert, the golden script refuses) verified and relayed. Waiting: ROWS-RUST's B1 side, then the bf/stage1 bundle for run 6 and job 61.
+- 10:25 PM ROWS-RUST REV fixes 9b2bad314 (B1, S1, S3, S5 762/828, S7, row 35, clash 5). ALL 10 box groups review-fixed. Heads: osc 179c6dfae, appread a41820ce4, controlbox a14c11fcb, forms-a 529307ffb, forms-b f4cf7a98b, convwin 798e47c2d, api dfef71619, edback bc0b9baf6, rows-rust 9b2bad314, pageback bb61489f2. Next: run 6 and job 61 on bf-stage1.bundle.
+- 10:25 PM all 10 box groups review-fixed. Asked the lead for work: Q1 a full Qt run 6 with the PC's 6 bundles, Q2 a job 65 plan now, Q3 a golden regeneration dry run.
+- 10:26 PM LEAD: the box does the REAL wave 2 merge + checkpoint C (job 69), with job 61 before batch 8, after checkpoint B lands (bf-stage1.bundle + the PC's 6 bundles). Job 65 plan started (Sonnet). Job 69's brief is being prepared.
+- 10:28 PM jobs 69 (/var/tmp/aibox-scratch/master/j69/brief.md, Opus, VM) and 61 (/var/tmp/aibox-scratch/master/j61/brief.md, Opus, box, in parallel; bf/job61 merged before batch 8) are briefed and wait for bf-stage1.bundle + the PC's 6 bundles. Lead's fix rule: (a) 1-2 line type fixes in the merge commit, listed; (b) behaviour changes: stop and report.
+- 10:32 PM job 65 plan done (11 files + server.py ~255; the guard is test_file_sizes.py:18-19; checked by me). Job 65 runs after C.
+- 10:32 PM lead: job 65 runs after C on bf/stage1-c (appended to the job 69 brief).
+- 10:41 PM the PC's 6 bundles are in and verified (edframe 664198186, edcanvas f3bd117a5, forms-qml ec05b0104, shell 123f27f0b, rows-qml d44d6c3fd, rows-bridge 9d3fc43a1); added to the job 69 brief. The merge-only helper is filling the PC groups' lines. Waiting: bf-stage1.bundle; E2E/CARRY/PINS.
+- 10:46 PM merge-only-lines.md complete (172 lines, all 16 groups; batch 0 added). Asked the lead about the 5 OscRefs::resolve copies (recommend merge-only at batch 10 under (a)).
+- 10:47 PM the PC's E2E/CARRY/PINS bundles are in. CARRY found 2 box faults (API from-alias, CONVWIN import copies shared boxes; both checked by me); fixes sent to the writers, before job 69.
+- 10:49 PM CORRECTED to the lead: only 1 OscRefs::resolve (layout_pages.rs:314), not 5 (checked by me). merge-only-lines.md final (192 lines). Asked the lead about PINS's ActionPane/ActionSelector _KNOWN_UNFIXED (recommend putting them back until REMOVE). CONVWIN 8c32157bd.
+- 10:50 PM API 6fb2d9e60 (from-alias fix; the cause was the mcp 2.3.0 pin vs uv's 2.4.1). MCP runs use the lockfile pin (added to the job 69 brief). All 19 bundles final.
+- 10:50 PM lead: PINS (a), the ActionPane/ActionSelector entries go back at batch 12 (merge-only-lines 12.11, job 69 brief). Lesson saved: test with the lockfile's pinned versions (09db961).
+- 11:43 PM GO from the lead (received before 11:43 PM): bf/stage1 d8b5b1119 (checkpoint B). Started: job 70 the B gate (VM gremlin-b + native-check), job 61 (Opus, box), job 69 (Opus, VM gremlin-c; step 1 now, batch 8 waits for the B gate + job61). Wave 3 bundles (remove 4e8f4f4b0, guards 1770fc622, fixtures f2a3e42a2, map-w1 da2e2280d) added to the job 69 brief for batch 13 after C.
+- 11:46 PM job 70 B gate PASS (counts match the PC; native-check pass). Job 69 told; batch 8 waits only for job61.
+- 11:48 PM lead: B's Opus check found no blockers; bf/b-follow (C-14 test + nits) comes in ~15 min and merges before batch 8, like job61. One more C golden: layout_profile expected.json (PAGEBACK's). Job 61 has 2 questions with the lead (item 4 scope, U-9 test; I backed a/a).
+- 11:48 PM lead: job 61 Q1 (a) rollback only; Q2 (a) U-9 via the real delete + a mutation proof. Relayed.
+- 11:51 PM job 69 step 1 green: bf/stage1-c 90581a850 (W2-CORE 4b32bb919 + box_name merge-only); a baseline Qt check is running; batch 8 waits for job61 + b-follow.
+- 11:53 PM lead: (a) logical_page_links_expected.json, take PAGEBACK's side at batch 10 and regenerate at C. The trial merge of all 19 groups gave 3 conflicts + the README, all decided.
+- 11:54 PM bf/b-follow 03b682676 is in (verified); job 69 merges it now. Batch 8 waits only for job61.
+- 11:56 PM lead: job 61 Q3 (a) (the page part goes, the profile part stays; 16 S91 rewording in the next spec pass). Relayed; job 61 finishing.
+- 12:01 AM the VM restarted itself for Windows Update (11:57 PM MoUsoCoreWorker; 12:00 AM TrustedInstaller); back at 12:00:28, no restart pending, sccache task Running. Job 69 resuming (bf/stage1-c d4b4d07aa with b-follow). Asking Stacie whether to pause updates in the build VM overnight.
+- 12:03 AM job 61 done: bf/job61 0cd5af8a2 (4 fixes on W2-CORE; core 2363, actions 433, 0 failed; verified by me). Job 69 told to merge it and GO batch 8.
+- 12:04 AM job 61 report in (findings\job61-report.md), relayed; open for the lead: pack snapshots' ids, contract 3.5.
+- 12:05 AM lead: J61-FOLLOW (all ways an id comes in made canonical + contract 3.5) comes as from-pc-bf-job61-follow.bundle in ~30-40 min; merges at C cleanup or earlier if a batch touches profile_xml/read.rs.
+- 12:07 AM job 69: job61 merged 592a98869, combined tree green (core 2369+9, actions 434+59, 0 failed). Batch 8 started. job61-follow merges at C cleanup (no group touches read.rs).
+- 12:12 AM batch 8 merged 981bd8e4b (ui 78 errors, all PAGEBACK, expected). FORMS-A fixing an unused 'port' warning (follow-up for the C cleanup). Batch 9 started.
+- 12:15 AM lead: batch 13 drops map-w1 (the lead merges map-w1+w2 into the returned stage1-c himself). Brief updated. FORMS-A 4ae48e658 (_port) is for the C cleanup.
+- 12:16 AM batch 9 merged 209a43faf (all clean; ui still only PAGEBACK's 78). Batch 10 started.
+- 12:23 AM batch 10 STOPPED (b): the lead decides step_place in logical_layout.rs. Follow-ups sent: APPREAD (remove_binding x3, a format! its REV fix didn't land), API (E0597), PAGEBACK (2 warnings), ROWS-RUST (1 warning). With A+B in a trial, ui compiles with 0 errors.
+- 12:24 AM lead: B (a) step_place. APPREAD follow-up 701d21264 (format! fixed, remove_start; checked by me). Waiting: API, PAGEBACK, ROWS-RUST follow-ups.
+- 12:24 AM all batch 10 follow-ups in: APPREAD 701d21264, API b66c674ee, PAGEBACK bbbf93d78, ROWS-RUST e75b1d347 (all checked). The merger is finishing batch 10.
+- 12:28 AM batch 10 DONE ab9fc0742: ui compiles with 0 errors; app has 12 (all CONVWIN's, batch 11). PAGEBACK is fixing an unused replace (C cleanup). Batch 11 started.
+- 12:36 AM batch 11 merged: ui AND app compile with 0 errors (first time). Asked the lead: flow_editor_host install with no-features (recommend cfg(qt) on install); page_world (PAGEBACK cfg(test)?) and check_result_for (base, C cleanup?) warnings.
+- 12:36 AM lead: (a) install cfg(qt); PAGEBACK page_world cfg(test); check_result_for is fixed on mem/tools 57da65ac7 (asked for a patch to cherry-pick before C's clippy).
+- 12:36 AM the 57da65ac7 patch is in src/ (previous_run.rs only); the merger git-ams it before C's clippy.
+- 12:37 AM PAGEBACK 2027a2066 (page_world cfg(test)) for the C cleanup.
+- 12:47 AM batch 11 DONE 31be39c8f: ui+app compile (Qt and no-features). Action ids HELD (6 missing, 18 short extras); a read-only diagnosis helper started -> findings\action-ids-reader.md. Asked the lead (a)/(b). Batch 12 started.
+- 12:48 AM lead: (a) hold the action ids; the fix belongs in the reader (one owner), the prefix rule comes from one shared place, plus a guard test for each. Passed to the diagnosis helper and the merger.
+- 12:51 AM action ids root causes found (both in the guard reader: no ActionKinds.press pattern; run calls counted as declarations). Fix = a C cleanup commit in the guard + 2 tests. Asked the lead to pin editor.wait.set.waitTime/rounds.
+- 12:51 AM lead: yes to the guard fix + pinning the wait ids; fix 2 keyed on the declaring form (the helper is reworking it and writing src\guard-action-ids-fix.patch). J61-FOLLOW changes the add_inputs signature: callers get rule (a) fixes at C from the lead's mapping. Brief updated.
+- 12:52 AM batch 12 DONE 3c6f96331: all merges 8-12 in, everything compiles. Asked the lead: Q4 ConvertFilesWindow elide/wrap (recommend a CONVWIN follow-up, wrap), Q5 C cleanup code items done by the merger or fixers. The merger is doing the non-code C cleanup meanwhile.
+- 12:52 AM lead: Q4 wrap (CONVWIN follow-up started); Q5 parallel fixers F1-F5 off 3c6f96331 (the merger bundles the tree + lists the C items); the merger keeps the mechanical items.
+- 12:54 AM the guard fix patch is ready (sha 36ecef78...; keyed on the declaring form); sent to the merger with a fail-on-old proof step. CONVWIN a232d32cf (wrap) for the C cleanup. Waiting: the merger's bundle + numbered C items for the F1-F5 briefs.
+- 12:55 AM C fixers F1-F5 started (/var/tmp/aibox-scratch/master/cfix/brief.md; VM clones cfix-f1..f5; bundles cfix-f*.bundle). The merger does 16 now and 14 after merging F1-F5. Helpers running: merger, F1-F5.
+- 12:56 AM F2 hit F1's base_calls.rs for item 3, so item 3 moved to F1 (the lead's merge-the-groups rule). F4 is waiting on the lead (the settings-have-edits owner).
+- 12:57 AM lead: F4 (b), one fact in core's ProfileModel with 4 readers, Sensitivity counts held control-box edits (spec). A new Opus F4 started (the earlier Sonnet F4 was idle). F5 warned about file overlap.
+- 12:58 AM open with the lead: F3 Q1-3 (fake bin; backed 1a 2a 3a), F1 EditNoted (backed a). Sequencing: the axis_pair rules file goes to F1; F5's ModeShown goes after F4 (as cfix-f5b).
+- 12:58 AM lead: F3 1a 2a 3a + guards (refuse outside the test home, no fallback; one-way after check_marked; all 3 callers; test.recycleBin test-mode only). Relayed.
+- 12:58 AM lead: F1 EditNoted (a) + 2 tests; the regroupings are OK. Relayed.
+- 12:58 AM C: guard fix b4418c723 (fail-on-old proven), action ids df569f551. action_guard 50/1: 6 controls (EDFRAME's 5 use 'property string actionId', EDCANVAS's 1 MouseArea) -> asked the lead.
+- 1:00 AM lead: inline property actionId is valid; guard fix 2 (one shared helper) is being written by the diagnosis helper -> src\guard-acting-inline-fix.patch. EDCANVAS's noAction comes from the PC as a bundle.
+- 1:02 AM guard fix 2 ready (sha d1b3a66d...; applies on patch 1, checked); sent to the merger. F3 told test.recycle_bin. F4 Q1/Q2 with the lead (backed 1a/2a).
+- 1:02 AM lead: F4 1a/2a + the fifth copy; both layout instances get the topic (with a test); FlowEditor gets no own signal unless live. Relayed.
+- 1:10 AM RULE SLIP: F2 ran taskkill /F /IM cargo.exe in the VM (killed 6 cargo processes, other helpers' too). All VM helpers told to re-run; F2 told PID only. Reported to Stacie.
+- 1:16 AM action_guard green (c59f037c9; guard fix 2 d08e5abfd proven; EDCANVAS in). The merger holds its early cargo pass (VM at 100% CPU with the fixers). Waiting: F1-F5, job61-follow.
+- 1:21 AM lead: Q6 (a) throwaway captures + ONE-TIME .patch records in claude/audits; the merge order approved. Proposal for Stacie's morning list (the lead's): a shared GOLDEN_WRITE helper per crate.
+- 1:22 AM lead: job61-follow round 5 coming (~30 min) with a per-caller mapping table; expected conflicts with CONVWIN/CARRY/F4 on data_calls/profile.rs etc. Added to the job 69 brief.
+- 1:23 AM F3 found CONVWIN's waiting_sets_the_tip... test failing on the merged base (not F3's items); sent to CONVWIN's writer for a root fix.
+- 1:24 AM CONVWIN eb4e79971 (tray-tip gate+test fix, checked) for the C cleanup; relayed.
+- 1:41 AM F2 done (cfix-f2 b52ada59b: items 2, 6). Clippy -D found 12 on the merged base: owner follow-ups sent to FORMS-A (:250), FORMS-B (simple_support:161), PAGEBACK (type_complexity x6). The merger runs clippy after each merge.
+- 1:42 AM clippy follow-ups: FORMS-B a9f1f365d, FORMS-A 3f35eb848 (for the C cleanup). PAGEBACK's type_complexity is pending.
+- 1:43 AM job61-follow DONE (200bb34aa; mapping in review\J61-FOLLOW-5.md); sent to the merger.
+- 1:44 AM clippy: PAGEBACK 26ccf4272 (aliases), then corrected: steps.rs:356 is len_zero and :479 a clone (my mislabel, from F2's report); ROWS-RUST got the 4 type_complexity lines.
+- 1:45 AM all clippy follow-ups in: FORMS-A 3f35eb848, FORMS-B a9f1f365d, PAGEBACK d1a18a6e3, ROWS-RUST 8005191df. Waiting: F1, F3, F4, F5.
+- 1:47 AM F2 closed (nothing running). Clean up later: /var/tmp/aibox-scratch/f2 (a helper's scratch outside the master lane).
+- 1:51 AM F3 DONE (cfix-f3 202c3e136; the fake bin code checked by me: no fallback, check_marked, one-way). CONVWIN clippy follow-up (profile.rs:349 expect, convert_tests type_complexity) sent. F3 slip: started Ubuntu python3 by mistake (stopped by PID).
+- 1:52 AM F5 done (cfix-f5 d2dbf4ec9, items 11-13; _AT_LEAST tst_whats_new_banner 2). FORMS-A 05a45701f (:261). Asked the lead whether every window should declare windowKey. Running: F1, F4; then F5b.
+- 1:52 AM lead: no windowKey for every window in stage 1 (13 S81: by title; a proposal on the morning list). F5's _AT_LEAST at the merge.
+- 1:53 AM merger at 993740685: F3 + PAGEBACK/ROWS-RUST/CONVWIN/FORMS-A follow-ups merged; a full clippy pass is running. Waiting: F1, F4, F5b.
+- 2:02 AM full clippy pass CLEAN at 993740685 except check_result_for (the 57da65ac7 patch). Waiting: F1, F4, F5b.
+- 2:05 AM the VM's D: FILLED (0 GB): freed to 77.7 GB by deleting finished jobs' target dirs (34, 37, 41, 967, pm, c1, b, cfix-f2, cfix-f3; AI scratch, no ask needed). Kept: target (unknown use), target-c, target-cfix-f1/f4/f5. F1, F4 and the merger told to re-run.
+- 2:12 AM F1 DONE (cfix-f1 cd1af8d3e; checked no NoteEdit/EditNoted/Later left). Left: F4, F5b. Open for the lead: core WriteCtx.has_action unread; MAP 14-native.md:1695.
+- 2:13 AM D: 85 GB (removed target-cfix-f1). The lead: core WriteCtx.has_action is a C commit (merger). D:\target stays (env.cmd default). The lead pre-merged mem/tools + map on bf/docs-end: the end merge is map-only.
+- 2:23 AM early test pass: 55 failures. Real faults: B1 walks (12), macro-default-delay (5), CARRY (5, after job61-follow), the CONVWIN URL (to CONVWIN), APPREAD profile_host and gripes1. Asked the lead 4/5/6 (base pins, RootActionNode). Diagnosers D1 (B1) and D2 (app) to start on the merger's bundle.
+- 2:24 AM diagnosers started on stage1-c-now 7777aae02 (/var/tmp/aibox-scratch/master/cdiag/brief.md): D1 Opus (the B1 walk failures), D2 Opus (app: macro-default-delay, profile_host, gripes1, 2 re-runs alone).
+- 2:24 AM lead: 4 update the Use This Axis pin (S130); 5a Connections in qml_types_guard BUILT_IN; 5b RootModel red at C until REMOVE; 6 run alone on d8b5b1119. All sent to the merger. CONVWIN 8b2c099e4 (#7: a qt_base gate; the merger checks which line failed).
+- 2:25 AM the PC's trial release build: open-every-window 36/0; the window audit found a FlowLive.qml binding fault, fixed in EDCANVAS fd905bc70 (to the merger).
+- 2:26 AM D2 (a): macro-default-delay = HISTORY's v17 fixtures lack it (the reader is right); a test-only fix as its own commit on bf/c-d2; asked the lead to confirm.
+- 2:33 AM F4 DONE (cfix-f4 df998918a; the one fact checked). F5b ModeShown started on F4's tree. Left: F5b, D1, D2, then the merges and C.
+- 2:33 AM lead accepted F4 (host keeps the last answer); an F4 follow-up for the SLOT() connect in sensitivity_live.cpp (with a qt.log no-'non-slot' assertion). Deleted target-cfix-f4 (D: 84 GB); F4 rebuilds.
+- 2:36 AM merger at 8b377a135: has_action c45930151, the S130 pin 3569152d7, Connections a52023eda, CONVWIN 8b2c099e4 + EDCANVAS fd905bc70, F4 merged clean. gg4g :221 'Close the action editor to undo.' pending a base run. Next: F5, F5b, the F4 follow-up, job61-follow.
+- 2:37 AM lead: item 76 / 05 S36 (Undo waits while a dialog is OPEN; ControlFindBar tips; the gg4g pin) -> F4 as its next commit.
+- 2:51 AM D2: previous_run is fixed on mem/tools 1fe76338d (bf/stage1 lacks 26 mem/tools commits!); the watchdog flake race is in a base test harness. Asked the lead: cherry-pick 1fe76338d (+ any other test fixes among the 25), watchdog root fix vs flake.
+- 2:52 AM lead: merge bf/docs-end 5f934fb78 (mem/tools + map, verified) into stage1-c BEFORE C's tests (after job61-follow, before item 14 and the regens); the 57da65ac7 patch is dropped. D2 does the watchdog root fix (own heartbeat clock, 30 runs).
+- 2:53 AM job61-follow merged e3c569909; CARRY's connections.rs:391 E0560 (PackImport has no new_id) -> the lead/CARRY to adapt. The merger merges docs-end + item 14 meanwhile; holds the regens/C runs.
+- 2:54 AM the lead: CARRY-FIX patch (5 CARRY tests via the one id list) for git am, ~30-40 min.
+- 2:56 AM the PC's trial picture compare: UI faults + a SAFETY one (the test-mode zip default = the real Documents). The PC runs PF-* fixers on the box's stage1-c (the merger bundles stage1-c-pf-base after docs-end). Checking F5b (chart.rs) and D1 (rows_build.rs) for file overlap.
+- 2:56 AM F5b and D1 don't touch chart.rs / rows_build.rs (told the lead). D1 12/13 B1 tests fixed; the last is a core gap (a Change Mode target vs mode delete), asked the lead.
+- 2:57 AM lead: (c), a step names the modes its boxes' settings name (Change Mode target, current-mode test); a core fix by the job 61 writer as src\core-mode-names-fix.patch on the pf-base head.
+- 2:59 AM F5b DONE (cfix-f5b e4b28234a on F4's df998918a) -> the merger. F5 is fully done.
+- 2:59 AM lead: the mode-names fix (a) + a guard test that the declaring kinds = the kinds the old rename/forget handle; (b) is a named follow-up for Stacie. Relayed to the job 61 writer.
+- 3:06 AM lead pre-decided (a): a part whose connections lead to a dropped box goes too (+ a core test). Sent to the job 61 writer.
+- 3:07 AM PF base READY: stage1-c-pf-base.bundle a022898f3 (docs-end merged clean; full check clippy 0/fmt/action_guard green; the 1 known E0560). Sent to the lead and the job 61 writer.
+- 3:11 AM lead: item 14 (b), the detached root_error goes (its reader action_editor_host.rs:242 too) + a fail-on-old test. Relayed to the merger.
+- 3:15 AM the core mode-names patch is ready (sha a8de00a2..., 2 commits, applies on a022898f3, checked) -> the merger + D1's ui test run. Known flake: library_build export (zip time stamps).
+- 3:16 AM lead: the library_build zip-bytes test root fix (compare entries) -> the job 61 writer (patch). The CARRY patch round 2 in ~20 min (2 spec readings decided: import 'nothing would change' skips places; History keeps places but never records a move).
+- 3:20 AM D2 DONE (cdiag-d2 4500064eb, tests only; watchdog seconds now 8/7). The ZIP test patch (sha 257b1e02...) after mode-names. Both -> the merger. Left: F4 follow-ups, D1, the CARRY patch r2.
+- 3:20 AM lead accepted D2 + ZIP; item 4 adds the_known_action_types_are_pythons -> _the_v17_kinds.
+- 3:25 AM F4 follow-ups DONE (8d9b7117e: the SLOT fix + item 76 S36) -> the merger. Left: D1, the CARRY patch r2.
+- 3:26 AM the CARRY fix: 2 patches (carry-fix/0001 test-only sha 6fdfe936..., 0002 files.rs sha 8b0811c4...), both apply on a022898f3 (checked) -> the merger. Left: D1.
+- 3:30 AM D1 DONE (cdiag-d1 cbd540cba: the walk harness, a keyboard name fix, keyboard_qt). 2 confirmations with the lead. ALL fixers/diagnosers DONE. The merger applies everything, then item 14, the regens, item 4, checkpoint C.
+- 3:30 AM merger: item 14 29eedd157, mode-names 856924db2/c1647f8eb, ZIP 48c880274, D2 456582ea1, F4 d8d65aba0, CONVWIN stand-in modes: None (a). D1's ui test still fails at :861, but D1 wasn't merged; told the merger to merge D1 and re-run (with the step labels if it still fails).
+- 3:30 AM lead confirmed D1's stricter walk + the keyboard fix; D1 read-checks whether anything makes a Device Bindings layout step with no device.
+- 3:33 AM D1: the null device can likely show an editable Device Bindings (no gate); asked the lead (a) the shell greys / (b) a page gate / both + the sentence.
+- 3:34 AM lead: (b) the page gate 'Plug in a device to change its layout.' -> D1 (new commit on cdiag-d1). (a) the shell empty state = a morning-list proposal; the live check goes on the post-install list.
+- 3:38 AM D1's ui test still fails after D1+mode-names: 'Delete actions of Button 1' is left (likely a combined step's page half). Asked the lead (a) drop the page part when all profile parts go / (b) keep. PF round 2 overlaps the mode-names patch in actions condition.rs (told). The five ROWS goldens are regenerated after pf/all.
+- 3:39 AM lead: prove first; D1 prints the leftover step's parts after its page gate (with mode-names applied locally). Pre-decided: (a) the same gesture -> the job 61 writer's core fix; (b) a separate edit -> the test changes. The 16 S91 line goes on the lead's list.
+- 3:39 AM lead: the PF bundle merges before the 5 ROWS golden regens; the condition.rs conflict keeps both; new declarations get modes: None. Added to the job 69 brief.
+- 3:47 AM job 69 merger 1 handed over (bf/stage1-c 103e3724c GREEN: clippy 0, fmt, action_guard 53/0, core+actions 2915/0). Merger 2 (Opus) started from j69/work/HANDOVER.md: regens not affected by PF first; then PF + ROWS goldens, item 4, control-api, C, the bundle, job 65, batch 13.
+- 3:48 AM src\stage1-c-103e3724c.bundle (sha cb1fcaa2...) on the share for the PC's trial build + picture compare. Merger 2 on the regens.
+- 3:54 AM census on 103e3724c: ui 1666/23, app 1729/6. 5 more base goldens added to the merger's regen list (non-layout = FAULT listed). D3 (Opus) started on macro_tag unfinished + the library_store restore places [].
+- 3:58 AM D1: the page gate bc9f54ef3 -> merger 2; the proof shows (i) the ui test binary never installs the action registry (order-dependent), (ii) a lone Tempo box part stays. Asked the lead: the shared test init vs per-test; extend the drop rule to parts no kept start reaches; PF takes the bridge/QML greying.
+- 3:59 AM lead: 1 (b) a shared ui/app test registry init -> D1; 2 (a) the orphan-box rule -> the job 61 writer (core-orphan-box-fix.patch); 3 PF takes the page gate's UI half (cdiag-d1 bc9f54ef3 on the share, sha 3a6ad9b2...).
+- 4:01 AM merger 2: the D1 gate merged bda309c7b; layout_profile golden e02ee18cf (texts taken; 55 answer FAULTs kept: leaves show type tags + the first boxes = a likely regression) -> D4 (Opus) started. Sensitivity (mixed v16/v17 + PAGEBACK's axis multiplier) asked to the lead (recommend a).
+- 4:02 AM CRITICAL: told merger 2 to HOLD ui/app golden regens until D1's shared registry init (an empty registry when run alone gives wrong answers). Sensitivity (a) after the init. D4 tests the registry hypothesis first.
+- 4:04 AM lead approved the orphan-box patch (the 'held after the play' reading) -> the merger git ams it. Waiting: D1's shared init, D3, D4, the PF bundle.
+- 4:09 AM STACIE: 'pause or stop any updates on the windows test machine. if able' -> DONE: paused until 2026-12-31 + NoAutoUpdate=1 policy (recorded with the undo in decisions.md). UNDO after the install.
+- 4:10 AM D4: 47 of 55 layout_profile faults = the empty registry (vanish with install); 8 = old answers vs core's unchanged walk rules (recommend accepting). Asked the lead.
+- 4:10 AM lead: accept the 8 layout_profile answers (listed once; named-point boxes end the walk, a6b98e8dd). Sent to merger 2. D4 done.
+- 4:20 AM merger 2: the release build 8m21s + a trial control-api refresh works (189 calls); the health loop check = 01 S269/S270, 04 S105. The library order shows in health device_references (asked the lead). The merger preps job 65 on a side branch bf/job65 while idle.
+- 4:20 AM lead: accept swap's library order change (listed); device_references stays file-order (a map gap).
+- 4:30 AM D1's shared registry init 6a7e11df8 (39 test files) -> merger: merge, run the mode-rename test (should pass with orphan-box), UN-HOLD the regens. D: 63 GB (removed cfix-f5, cdiag-d2, cdiag-d4). Asked the lead for parallel work P1-P4.
+- 4:31 AM started P1 review (Opus, box), P2 dry run (Opus, VM test mode), P4 batch 13 trial (Sonnet, VM). Queue rows 71-73. Running: merger 2, D3, P1, P2, P4.
+- 4:31 AM job 65 DONE on the side branch bf/job65 46203a126 (server.py 2535->434, the tools/list dump byte-identical, the guard last). 2 pre-existing oversize test files (core tests_undo.rs 1636, app plugin_host/tests.rs 2018); proposed splits. The merger merged D1's init 29b0aca2b; regens next.
+- 4:32 AM lead: merge job 65 when the C chain allows; the CLAUDE.md/AGENTS.md wording -> morning list. The 2 test-file splits approved (the job 61 writer: tests_undo.rs; API's writer: plugin_host/tests.rs) on the merger's current head (asked for stage1-c-split-base.bundle).
+- 4:34 AM split-base 29b0aca2b on the share; the splits sent: the job 61 writer (tests_undo.rs -> core-tests-undo-split.patch), API's writer (plugin_host/tests.rs -> app-plugin-host-tests-split.patch).
+- 4:37 AM lead: C green, so both splits edit their map [test:] tags in the same commit (the .txt lists kept as the record). Sent to both writers. API split patch c06af3d4... (pre-tags, to be re-made).
+- 4:38 AM D1's mode-rename test PASSES on 29b0aca2b (all 13 B1 tests fixed); clippy 0. The merger: a full ui+app run, then the regens.
+- 4:39 AM the API split patch 0b403ad3... (6 tags retagged) -> the merger. 21 pre-existing stale tags (05: 4, 16: 17; e.g. the S130 gripe rename) -> the merger fixes them with item 4's renames.
+- 4:40 AM the tests_undo split patch 41404220... (7 subject files; 47 names; 37 tags) -> the merger, plus the 21 stale tags list (findings\stale-test-tags-21.txt) to fix at item 4.
+- 4:41 AM P2 dry run F01-F08: safe (test.paths in the home, the fake bin on); 5 candidate faults (enabled with no selection; Library Find/order; a Help Wait loop wording; Undo after an API set refused; vJoy 'no Buttons' in test mode). Asked the lead whether to route now.
+- 4:41 AM lead: P2 routed in one batch from the full report; except 4 (Undo refused after an API set) -> D5 (Opus) proving it now on split-base 29b0aca2b. 2's order and headings are fixed in PF.
+- 4:46 AM P1 review done: no safety fault; BLOCKER undo_record.rs:458 drops a box part when EITHER side names the mode (checked by me); SF1/SF2 older steps judged against the current profile. Asked the lead. a627c08d6's approval recorded in decisions.md.
+- 4:47 AM lead: the P1 blocker + SF1/SF2 -> the job 61 writer (one core pass on c257c2bef -> core-undo-rules-p1.patch; settle the delete_mode/Change Mode fact first). SF7: both sentences located (WindowBindingFlowEditor.qml:189/194 vs ControlFindBar.qml:230/232); asked the lead a (merger) / b (PF).
+- 4:47 AM lead: SF7 (a): the merger at C adds Style.closeSettingsToUndo/Redo beside Style.stopToEdit; ControlFindBar.qml and WindowBindingFlowEditor.qml both read them. Sent to the merger.
+- 4:50 AM P2 dry run DONE (findings\check-dryrun.md): no safety fault, no gremlin left in the VM; 8 faults (F5 a real QML TypeError at ControlTree.qml:613 in a Qt.callLater). vJoy item 5 = set-up. Routing proposal sent to the lead.
+- 4:51 AM both test splits merged: 7ef54245c (core, 2916/0), 31f10a4d1 (app plugin_host 69/0). Census on 29b0aca2b: ui 1671/20, app 1729/6. The merger: regen captures now.
+- 4:52 AM P2 routed (queue 74): G1 EDBACK (F1+F2 Find), G2 ROWS-QML (F5), G3 HELP+FORMAT (F3, F8), D6 spec-first (F6/F7); D5 told to read the P1 patch first. Freed D: (D1's and F4's target dirs deleted): 85.7G free. 9 helpers running.
+- 4:54 AM G1: F2 Find NOT a fault (library_panel.rs:61-69 already matches what_it_does; checked by me); a pin test only. Told the lead (fix the plan's F05.3 example).
+- 4:57 AM G1's F1 design (flow_actions.js one rule; Distribute its own commit) sent to the lead with 3 confirms. The P1 Undo-rules patch e1c13eb3... (1b2a95abf; core 2413/0) -> the merger + D5; the fact: delete_mode leaves a Change Mode target to the deleted mode (the lead's separate finding).
+- 4:58 AM D6 done: F6 not a fault (the user log has the line; the plan read system.log); F7 not a fault (the gates are drawn; the filter hid them); real gap F7b: an API pause/resume doesn't redraw an open editor -> asked the lead (a: G1 / b: D6 / c: later). D6 scratch at /var/tmp/aibox-scratch/d6 (outside my lane: clean up later with f2).
+- 4:59 AM lead: F7b -> G1 (3rd commit; sent). New batch (queue 75): S2-PLAN read-only study started (Opus; read-only tree at master/s2/tree = 29b0aca2b); then contract drafts per group + a cross-check. Below the C chain.
+- 5:03 AM D3 DONE: both faults were tests (957ee1d02 macro draft; e2108c62d library fixture's vJoy properties); bundle cdiag-d3 -> the merger. A lead question: should the autosave warn when it drops unreadable boxes?
+- 5:05 AM Stacie approved (relayed): (1) delete_mode removes Change Mode targets -> the job 61 writer; (2) keep unreadable known-kind boxes on every save -> D3. Recorded in decisions.md; both told to name any Health file before editing.
+- 5:07 AM STOP on answer 1's 'unfinished' part: no Change Mode unfinished rule exists (actions validity.rs), and unfinished boxes are dropped from the save, so a data-loss path. Writer does the core part (b); asked the lead a/b/c (I recommend b: a Health line, nothing dropped).
+- 5:08 AM lead: the writer holds to the core part (the user asked again, b recommended). Q1/Q2/Q3 started (queue 76). 12 of 14 helpers running.
+- 5:09 AM D3b plan: the one dropper is validity.rs ActionRules::write; the Run today REFUSES the whole profile on one unreadable box (build.rs:156). Steps 1-3 going; texts / red count / WriteHook signature asked of the lead (I recommend a, a, b).
+- 5:11 AM Stacie answered Change Mode: KEPT + warning + Health line (red), not unfinished (recorded). Writer: shape (a) flip OK; (b) the orphan goes too (16 S91). D3b: + the Change Mode Health line. Q2: deploy-967 baseline now, the release after C.
+- 5:16 AM S2-PLAN done (findings\s2-plan.md: 7 groups A-G). Contract drafts A, F, G started (brief master/s2/contract-brief.md); B, C, D, E when slots free (after A's draft), then the cross-check. 14/14 helpers.
+- 5:17 AM the mode-delete targets patch ba1e6add... (b9bdc0f87 + fb3f595cd; core 2414/0) -> the merger. Asked the lead: the orphan rule is on the person's Undo only, not the API's play_change.
+- 5:18 AM the merger's ui regen REVIEW lists (findings\c-regen-review-lists.txt): taken layout_profile 8, sensitivity 9, health_window, the Chain steps; FAULTS A simple.json 51 (FORMS-A ids?), B rest_curve, C profile_qml copies (accept?), D device_map_pairing (ii: Button 3 with kind '' MISSING, a possible drop), E history 'Can't be read.' -> the lead.
+- 5:19 AM D5 DONE: F4's refusal is right (can_put_back undo_record.rs:771); the DROP is the fault (undo_list.rs:373 vs 05 S39 'should stay'); asked the lead a/b/c (a recommended, both lists). D7 (Opus) started on the converter items B/C/D (brief cdiag/brief-d7.md). API orphan commit: 5 app borrow tokens OK'd, test (a).
+- 5:20 AM lead: D5 (a): keep unplayable steps on BOTH lists (05 S39) -> the job 61 writer after its orphan commit (one owner of the undo files; core-undo-keep-unplayable.patch). A + E wait for a free slot (14/14).
+- 5:23 AM G3 done: F3 -> the merger (cherry-pick aee878197); F8 9771e6b5f HELD (it reverses gripe 92's user wording 'made by a newer version… Update the program'); asked the lead a (keep the user's, recommended) / b. Fixer GA (Opus) started on item A (simple.json 51), prove the cause first.
+- 5:23 AM P4 done (batch 13 trial clean; 5 reds, 2 fixed by the splits). Fixer GE (Opus) started on item E (history snapshots regenerated in today's layout). 14/14.
+- 5:24 AM API orphan patch e7c10983... (96dcbbfb3; play_journal_change; rollbacks unchanged) -> the merger. G1: Zoom to Selection mismatch found, left as is; asked the lead.
+- 5:24 AM lead: F8 (a): 9771e6b5f DROPPED (the user's plain words win: gripe 92 + answer 13 a on page 04); 04 S25 is fixed in the final spec pass. F3 is taken (the merger was already told). Delete D:\target-cfix-g3 once F3 is merged.
+- 5:29 AM GA proof: only 10/51 simple.json faults are a trim id (binding 8 step 0; go 1 given); 2 are converter copies (wait D7); 39 by rule -> the lead (C1 'nothing inside yet' over the draft = a likely FORMS-A fault).
+- 5:30 AM lead on item A: A ok; B waits D7; C1 a real fault -> GA fixes (draft/empty_feedback); C2 take (v17 rule); C3 restore setButtonCount writes if the call exists. Sent to GA.
+- 5:30 AM S2 contract A done (A's helper used the system python3 once: slip, tell Stacie). B and D started (read A). C, E next; F running.
+- 5:32 AM Q1 done (findings\q1-suites.md): unit 1757/14, parity 271/89/118, behaviour 265/10/29; 186+25 old-layout fixtures (batch 13); ~37 new by owner -> the lead (proposal: re-run on C's final deploy, then route). S2 contract C started.
+- 5:34 AM checked myself (read): FIXTURES f2a3e42a2 covers all 211 old-layout failures (pack_helpers.profile_xml + osc_support are the only writers; every failing file traced). The post-C batch: the converter's 3 direct writes FIRST (data safety). D3b gets a one-owner count commit.
+- 5:34 AM D7: C/D(i) accepted (keeps_memory), D(iii) not a fault, B a trim fault (-> GA, + go 2); D(ii) silent drop of a nameless empty input = E-5 b; asked the lead a/b/c (b recommended). D7 scratch at /var/tmp/aibox-scratch/d7 (outside my lane: clean up).
+- 5:35 AM S2 contract F done (5 more shared-state leaks; 11 user Qs); F's helper ran system python3 once (slip #2, tell Stacie). E started. B, C, D running.
+- 5:37 AM Stacie approved (relayed): D(ii) b -> D7 commits; Stage 2 on side branches after the Stage 1 install; every contract gets a QUESTIONS section.
+- 5:43 AM merger head 317852633 (orphan, F3, keep-unplayable; 4 regens committed). Asked the lead: a diagnoser for layout_profile step 27's order-dependent connection ids; a FORMS-B FakeEnv test fix; cond-2 step 30 accept with S41 + capture.
+- 5:43 AM lead: D8 (Opus) started on the order-dependent connection ids; GA gets the FORMS-B FakeEnv fix; the merger accepts cond-2 step 30 (S41) and lists the rest as FAULTs. 14/14.
+- 5:43 AM S2 contracts B and E done (C, D running). B found a Stage 1 fault: MainWindows.qml:370-371 resets an open editor vs 16 S141 -> the lead. A's Q8 vs S154 (newest first) raised.
+- 5:44 AM lead: the MainWindows.qml:370 reset vs 16 S141 -> fixer G4 (Sonnet) started. A-Q8 is settled by S154 (newest first).
+- 5:46 AM G4: the S141 reset is NOT a fault (the window's showEverything is raise-only; checked myself); no change; told the lead. Delete D:\src\cfix-g4 later (no target dir made).
+- 5:47 AM all 7 S2 contracts done (D last); the cross-check (Opus) started -> findings\s2-crosscheck.md. G4 adds an S141 pin (S141 has [test: to be written]).
+- 5:49 AM Q3 done: 13,001 cases, no panics; 8 new faults (F1-F3, F5, F6, F8 silent data loss/change; F4 rule; F7 stack overflow at ~2,500 nesting); D3 pattern in 26 more kinds (D3 asked to prove its fix covers them). G4's S141 pin -> the merger. Proposed: Q3's faults in the first post-C batch.
+- 5:49 AM lead: Q3's faults + the converter writes = post-C batch 1, before the install; the rules are in review\post-c-batch1.md.
+- 5:50 AM lead (a): post-C batch 1 writers W1 (F1-F4, F7) and W2 (F5, F6) start on the box once D3b lands; item 0 dropped (the PC's pf7/q1-save); H9 waits for it; F8 after C.
+- 5:56 AM Stacie asked for more work; the lead gave a/b/c (box-side), started (queue 77); d (after/* builds) when the PC's bundle comes. 13/14.
+- 5:57 AM S2 cross-check done (findings\s2-crosscheck.md): one merge order after fixes (1 owner clash, 1 unowned drag, 8 seams, 3 unasked Stage 1 changes); ~50 user Qs. Offered a revision round.
+- 5:57 AM job d started (Sonnet): the PC's 6 after/* branches (bundle d28ee7e9...), core+actions under Wine on the box -> findings\after-branches-build.md. 14/14.
+- 5:58 AM Q2 done: on par (start 1.00, memory 1.02, tray 0.82, latency 1.05); FLAGGED Device Bindings 1.67x slower at 500; a tray RefCell crash in the baseline (the same borrow in deploy-c, unproven). The revision round started (Opus).
+- 5:59 AM the text pass done (findings\text-pass-2026-12-24.md): 8 texts need a change -> the lead's text round.
+- 5:59 AM lead's text calls recorded in review\post-c-text-round.md (take: the Wait sentence, 'This command can't be used right now.'; keep the rest).
+- 6:05 AM merger: full pass core 2927/0, ui 1677/14, app 1731/3; ad57176e3 committed. App REVIEW: history_host/library_owners history/swap TAKEN; library_backend 79 hash leaves unprovable (owner); profile_host item 23 FAULT (old-layout crafted inputs; and SAVE DROPS UNFINISHED BOXES at new_edit 24 -> asked the lead vs 'nothing lost silently').
+- 6:05 AM lead: GH (library_backend hashes with text dumps) and GI (item 23: convert the crafted inputs; check step 24's save path vs 04 S11 'Save without them'; explain the rest before regenerating) started. 14/14; W1/W2 wait for D3b + a slot.
+- 6:09 AM Undo review done: BLOCKER B1 (the let-go strands an older step forever; a regression from 9ee50905f; fix: let go only delete-pruned boxes), S1-S3 -> the lead. Deleted its 6.5G box target.
+- 6:10 AM G2 done: F5 fixed (3217c8d3a; a Loader ends the context before deleting; _alive guard; tests fail on old) -> the merger. A slot freed.
+- 6:10 AM lead: Undo round 2 (B1, S1-S3, nits) -> the job 61 writer (brief j61/brief-undo-r2.md). GH: (a) convert the phantom.gmap crafted blob.
+- 6:10 AM job d done: 6 after/* branches clean on core+actions except 1 clippy type_complexity on after-registry (core tests/kind_table_read_before_install.rs:32:18).
+- 6:11 AM H9 (Opus) started on pf7/q1-save 882ffc298 (bundle 596811fd...): run.rs put_in_place read-back; no module_file_io.rs.
+- 6:11 AM S2 revision round 1 done (9/10; the useInFlowEditor timing between S2-2 and S2-3 -> the lead).
+- 6:14 AM S2 revision item 6 applied (all 10 done). The revision writer ran 'python3 --version' once (slip #4; reported).
+- 6:16 AM lead: condition_golden A+B taken (S41), C shifted by GA (one owner, one re-capture); the merger told not to commit it.
+- 6:19 AM merger 308748c14: app goldens, G2, G4 pin, item 4's 10 renames, 4 tags; 17 tags name bf/guards tests (asked the lead a: wait for batch 13). SF7 now, then job 65.
+- 6:20 AM lead: 17 tags = 'waits for GUARDS'. PF bundle from-pc-pf-trial2 (94db3679..., pf/trial2 b17566b56) -> the merger: merge, STOP at the conflict list before resolving program code.
+- 6:20 AM Undo r2: B1 3e1599ab... (04099511a), S1 adfa3d87... (725abfed3) ready (core 2421/0). S2: 2 data_calls lines OK; told: no process-wide watcher list (per-model, or keyed + a two-model test).
+- 6:21 AM H9 done: post-c-h9-readback.patch b57c7223... (86ef11d90 on 882ffc298). Undo r2 S2: per-model watcher, helpers.rs line OK'd.
+- 6:26 AM PF merge stopped at ONE conflict (modes.rs:12 use line; resolution: Element, Input, Mode, Node) -> asked the lead. SF7 f64fb62db committed. H9-2 18bc9ba4... (aab545368): asked whole-folder vs per-file.
+- 6:26 AM lead: go on the PF merge (modes.rs: Element, Input, Mode, Node); H9-2's whole-folder keep confirmed (16 S299, E-2).
+- 6:28 AM Undo r2 S2 ready: core-undo-r2-3-mode-owner.patch 779f7f47... (489f0d6c3; core 2422/0). S3: test goes in plugin_host/tests/applier.rs (the split; told to am app-plugin-host-tests-split.patch first). 13 S70 OTHER_PROFILE = keep in the nits.
+- 6:28 AM VM D: fell to 17-18 GB (G1 warned); deleted D:\target-cdiag-d5, target-cfix-g2, target-cfix-g3 (finished/merged): now 37.2 GB.
+- 6:29 AM PF merged: b086d8124. The merger may clean --release in target-c. Told the lead.
+- 6:34 AM Undo round 2 DONE: 5 patches (B1 3e1599ab, S1 adfa3d87, S2 779f7f47, S3 8d5f4b5e, nits aeabd19f) -> the merger for after C. N7 (map lags S91/S46) -> the lead.
+- 6:37 AM GH: the phantom.gmap conversion removed the ~340-leaf cascade; 33 leaves all layout (proven by text sha1 + same_meaning + a negative control); go for commit 2.
+- 6:38 AM Stacie approved all 56 Stage 2 Qs (relayed; recorded). Next: mark the contracts ANSWERED; start group A STORE on a side branch (needs a base bundle of bf/stage1-c).
+- 6:40 AM Stage 2 A STORE (Opus) started on s2/a-store from b086d8124 (s2base 98de8a40...). Clippy on b086d8124 clean.
+- 6:41 AM answers marked (findings\s2-answers-applied.md); asked the lead: the D-9/D-11/F-8 numbering mapping; <osc-targets> in A now (STORE told to hold the golden).
+- 6:41 AM G1 done: cfix-g1 12f50943b (F1 x3, F2 pin, F7b) -> the merger.
+- 6:43 AM the lead's mapping: 5 answer corrections (B Plain closed; D not_found + new sentence; D-Q11 b; F-Q8 b; D Undo a) + <osc-targets> in A + G 2 s -> the contract editor. STORE: document_text in write.rs OK'd (LIBHOST's line). Capacity sent (VM full; box room; 3 slots); proposed B/C/D brief plan now, W1/W2 when D3's core lands (asked D3).
+- 6:43 AM D7 done (cdiag-d7: cherry-pick bbacb7a4c + 85c46dccb) -> the merger. The S2 first-briefs planner (Opus) started. W1/W2 next when D3's core lands.
+- 6:43 AM deleted D:\target-cdiag-d7 (D7 finished and handed back).
+- 6:45 AM D3b done (cdiag-d3b 7b204dbf3, 9 commits; 26 kinds proven) -> the merger. W1 and W2 (Opus) started (brief cfix/brief-w.md). GI: step 24 right; API profile.save drops unfinished silently (gap -> the lead); GI 2a/3a/4 given.
+- 6:46 AM lead: GI's calls OK; the API save gap taken by the PC (busy unless without_unfinished); recorded in post-c-batch1.md.
+- 6:48 AM answer corrections applied; <osc-targets> shape -> STORE; asked the lead: OSC host addresses in EXPORTS vs 16 S184 (a: blank the host in exports).
+- 6:48 AM lead: OSC exports blank the host (a) -> STORE (golden may be written). GE done (4 patches) -> the merger.
+- 6:49 AM W1: 3 calls to the lead (the report line; duplicate rules incl. two boxes one id still refused; F4 scope incl. H5).
+- 6:49 AM W2: 1a 2a OK'd (convert.rs/check.rs one line each; convert.rs + mod.rs variant for F6); told the lead, asked about read.rs:81 for H6.
+- 6:50 AM lead: the H6 sentence from ONE constant shared by the reader (W1) and the converter (W2): W1 adds crate::error::already_new_layout_sentence first (post-c-w1-sentence.patch), W2 takes it.
+- 6:57 AM W2 done: post-c-w2.bundle 8e44f0bbd (F5, F6; needs W1's d4ff2e696). D3b clippy fail in actions tests/unreadable_kept.rs:56/66 -> asked D3 for a fixup.
+- 6:58 AM Stacie asked about load. 05:57-06:58: VM avg CPU 97% (>=90% for 92%), ~24 build procs, 5-6 VM builders (over the 4 rule), D: min 17 GB, guest min 10.2 GB, host min 18.7 GB. Box load ~21/32. No new VM work; asked the PC for 1-2 box jobs.
+- 6:59 AM lead: VM rule 'dynamic' (relayed: add a builder only while the 3-min CPU avg <75% and memory/disk clear; keep <=4 now; D: >15 GB) - relayed wording, not in project-rules.md. Started the S2 WORDS table (Sonnet, read-only). LIBHOST goes to the PC: send STORE's bundle + findings the moment it lands.
+- 6:59 AM D3b as 7 patches (src/cdiag-d3b-patches/, from W2's repo) -> the merger (its repo lacked 1b2a95abf). The S2 first-briefs plan done (findings\s2-first-briefs.md; D-1..D-5, B-1..B-3 for the lead).
+- 7:00 AM lead: all 9 planner recs OK; appended to the briefs; contract D s4 row fixed (not_found). C-CUT, D-CORE, B1 start when STORE lands.
+- 7:02 AM lead: STORE's 3 gaps OK; the golden in normal form; noted in contract A.
+- 7:03 AM D3b fixup f46a61bff (88495b13...) -> the merger as 0008, and to W1 (rebase on it).
+- 7:03 AM Q3b done: 6 new faults (P1 dup ids in pack import; R1 recovery copy with BOM/1 bad byte never offered + overwritten; R2 unreadable recovery overwritten silently; H1 History dup ids restore the wrong row; H2 History U+FFFD written back; H3 prune deletes unreadable lines) -> the lead; proposed a W3 for post-C batch 1.
+- 7:04 AM the 5 page goldens decoded (findings\c-regen-pages\): (1)-(3) layout, (4a)-(4h) REVIEW -> the lead; proposed a read-only checker for (2) and (4e)-(4h). D3b's 7 patches applied (69757a33f..f5543c72b).
+- 7:04 AM lead approved Q3b -> W3 (Opus) started (brief-w.md W3 section; base f46a61bff).
+- 7:04 AM lead: page goldens (1)(3)(4a)(4c) + part of (4d) taken; a read-only checker (Opus) started on (2), (4e)-(4h) and 6 events -> findings\c-regen-pages-check.md.
+- 7:05 AM GA done (cfix-ga a963c36de, 8 commits; 2 condition FAULTs for the lead) -> the merger. The S2 WORDS table done (findings\s2-words-table.md, 108 rows, 12 alternatives) -> the lead for the user.
+- 7:05 AM lead: GA's cond-2 42/45 taken -> the merger. The WORDS table goes to Stacie from the PC (the lead recommends taking the 12 alternatives).
+- 7:06 AM D3 finished (D3 + D3b + fixup all handed back). Deleted D:\target-cdiag-d3 and D:\target-cfix-g1 (G1 merged as 40f2e0b5f): D: 53.3 GB free.
+- 7:07 AM Stacie: the build limit is dynamic and mine to manage (saved in project-rules.md).
+- 7:09 AM Stacie: keep asking for work whenever resources are spare (saved in project-rules.md).
+- 7:10 AM started (queue 78): the post-C batch review (b), Stage 3 first briefs (a), Q3c (c). 11/14 helpers.
+- 7:11 AM Stacie: 'set one' -> a 5-minute spare-resource check (cron 3a2736cf, session-only, expires in 30 days): asks the PC for work only when there's room, silent otherwise. Lead: W3 all (a); display parts + F8 go to the PC on W3's core bundle.
+- 7:13 AM W1 done: post-c-w1.bundle 3f9ac96f4 (42c8adaf...). W2 as patches without its shared commit: src/post-c-w2-patches/. Review told about the two shape tests (W1 is_new_layout vs W2 detect.rs) and the depth limits (256 vs 100).
+- 7:13 AM Stacie approved the 07:05 batch (recorded): WORDS + 12 alternatives; the converter line rewording; the lead's 16 calls confirmed.
+- 7:13 AM lead: one id-repair owner on every way in (W1 follow-up; W1 sends post-c-w1-idowner.patch for W3's P1/H1); detect.rs calls is_new_layout (W1 does it after am-ing W2's patches; one bundle).
+- 7:15 AM STORE landed (s2-a-store 03fc73022, 838f4024...) -> the lead for LIBHOST. C-CUT, D-CORE, B1 started on it. GH done (cherry-pick eb5156810 + 1fe4386f1) -> the merger; clear its VM folders after the merge.
+- 7:15 AM cline-wording.patch 68fa8ea7... (16 S317 wording; core + a ui line) -> the merger. No leftover cargo from cline.
+- 7:15 AM sent the PC STORE's base bundle (stage1-c-b086d8124-for-pc.bundle 69034e35...).
+- 7:16 AM W1's id owner patch 2cd031dc... (3c0532fc1 on 3f9ac96f4) -> W3 for P1. W1 Q1: (b) existing notice else system.log.
+- 7:16 AM D8 done: not order-dependent; lp_merge.py skipped steps 27/28's xml; a 2-line golden fix + a pin (cdiag-d8.patch) -> the merger. Deleted D:\target-cdiag-d8.
+- 7:17 AM GI done (cfix-gi-all.patch 8b4445d5..., --keep-cr) -> the merger. D-CORE types 5c9a02e9b/01cc76726 (patches in src/s2-d-core-types-patches). Started: D-PLAN (Opus, box), LIBHOST (Sonnet, VM; the PC handed it over), job e pf/trial2-b check (cebc16fc2, ac5a92c2...). 13/14.
+- 7:19 AM the merger applied everything (D3b, GE, GA, D8, cline, GH, GI); 3 new reds answered (health_window regen; G1's pin follows PF's text; runtime_and_pump 7 vs 6 to bisect). GH VM folders cleared (D: 66 GB). LIBHOST: ActionLibraryChanged not in ALL (precedent).
+- 7:22 AM build monitor set up (master/limits/util_monitor.sh, run as a Monitor; per-machine limit files box-limit.txt / vm-limit.txt 4..8; 60x1-s CPU samples, 2-min window, raise <75% with room for a 6 GB build, lower >95%/floor/fast fall; util.csv). Briefs point at the limit files. MY SLIP: I ran 'python3 -' (system python, empty input) by mistake while editing; nothing ran.
+- 7:23 AM C-CUT done (s2-c-cut 06fce2006). Page checker done: all explained, 1 FAULT F1 (hardware Undo plays into a deleted mode) -> the lead. xwin-env.sh now refuses python3 (lesson updated fe5de9d). D-PLAN: inUse pin (a).
+- 7:25 AM post-C review done (0 blockers; S1 Update window at every start -> the lead; S3/S4/N1 -> W1). W3 section pending.
+- 7:26 AM Stacie: the 5-minute check now also checks the build monitor works (alive, CSV cadence, build counts vs a direct count, limits within 4-8 and moving by the rules, builds under the limits). Cron b401d27d replaces 3a2736cf.
+- 7:29 AM lead's answers routed: page goldens TAKE + F1 probe (merger); F1 + name guard (job61 writer); GP fixer (paths_of fake + logical setLinks, VM); S1/N3/N1 (W1); N4 (W3); N2 (H9); C-CUT pub(crate) queued; Q1b started (release build + suites). 14/14.
+- 7:30 AM S3 first briefs done (findings\s3-first-briefs.md; 5 briefs in master/s3plan); G-3 question (Macro joystick step and Used twice) -> the lead for Stacie. C-CUT pub(crate) follow-up started.
+- 7:32 AM lead: S3 brief decisions as recommended (G-7 after G-FORMAT); G-3 to the user ~08:05 (sharpened: the Macro joystick step is a synthetic input, not an output); S3 writers wait for the user's Stage 2 check.
+- 7:33 AM H9-3 done (post-c-h9-readback-3.patch 6e6844d2...); 'any warning' refuses profiles with a button+axis shared action -> asked the lead (a: only repair/drop warnings fail).
+- 7:34 AM the PC was splitting plugin_host/tests.rs again (pf8/split): asked it to STOP (ours is 31f10a4d1, approved 04:32); told the merger to keep our splits.
+- 7:34 AM Undo r3: F1 is the ui test fake (FakeUndo never prunes) -> GP item 3; the name guard patch 21374dbf... (merge after GP's setLinks fix). Job61 writer finished.
+- 7:35 AM C-CUT follow-up: s2-c-cut ea13fdada (osc_targets_named pub(crate), merge-only aeb4b9bc1). Its slip: a stray 'cat > /tmp/x' (outside R-4 scratch), stopped by PID and removed.
+- 7:38 AM W1 follow-up done: post-c-w1.bundle a33a3ec88 (a6c1abe9...), 16 commits incl. W2's two (470ec91da, 0d7b17ede): one bundle for the merger. The review gets it for its W1 section.
+- 7:41 AM lead: (b) combined test started (comb, Opus); converter work HELD (Stacie weighing the converter; H9-3 not taken); the one-target-folder-per-worktree rule added to every brief.
+- 7:42 AM merger 0a68a85d7 (page goldens, F1 probe failing, renames, D(ii), health_window). G1's pin is order-dependent -> D9 (Opus) started; runtime_and_pump:113 flaky under load. Proposed GP + D9 into C before the final run; the merger holds the final C.
+- 7:42 AM Stacie on the converter: 'stop polishing it, use what we have' (recorded). H9's last commit = warnings declare a kind; only repair/drop kinds fail the read-back.
+- 7:42 AM lead: GP + D9 into C, then the final C (told the merger). Q3c done: 6 new faults (C1 import onto an existing device drops claims; C2 OSC/LD duplicate numbers renumber silently; C3 LD uid case; C4; C5 History input restore empties the row; C6) -> the lead, proposed post-C batch 2.
+- 7:43 AM lead approved post-C batch 2 (review\post-c-batch2.md): V1 device_pack, V2 OSC/LD rows now; V3 History after W3.
+- 7:44 AM D-PLAN done (s2-d-plan e4b05920e); osc_target_moves seam -> D-CORE. V1, V2 started (post-C batch 2).
+- 7:45 AM Stacie: 'use 99% not 95%' -> the monitor lowers only over 99% CPU (script edited, monitor restarted as task bqdxkdyde; project-rules.md updated).
+- 7:46 AM merger: job65 merged (95e5c402e); MCP set green, test_file_sizes 2/2; QML runner 31/2 (BindingPathLine binding overwrite + a join/loop mark; TreatAsQuestion :56/:87) -> asked the lead whose/when.
+- 7:47 AM lead: GQ (Opus, VM) started on the 2 QML runner failures before C; the final C waits for GP, D9, GQ. The PC monitor uses 99% too.
+- 7:49 AM combined post-C test done: 25 commits, 0 conflicts, 0 new failures (2997/0); app files untested on the box (VM after C). Kept for W3.
+- 7:49 AM lead: H9 -3 lands only with -4 (its kinds replace -3's rule); add both + W3 to the combined tree and re-run then.
+- 7:50 AM D-CORE done (s2-d-core ab26a4e2c, 0902f0ff...); core 2509/0; trial merge with D-PLAN needs 2 small fixes.
+- 7:53 AM B1 LIBCORE done (s2-b-libcore 8d4e2c419; built on the box). STORE told: X6 'can't be saved'. A ui map_store test hung 600 s under Wine (untouched module).
+- 7:54 AM Stacie approved the 07:45 batch (recorded): Q3 stick id rewrite (STORE + D-CORE), Q4 OSC address, Q5 confirm, Q6-Q8 Stage 3, Q9 Change Mode warning wording. GQ a; V1 C4 sentence; D-CORE output_number.
+- 7:54 AM lead on B1: Plain words -> the user's next words list; map_store hang check queued for the next slot (14/14).
+- 7:55 AM D-PLAN confirmed Q5 a (no change). cmw (Sonnet) started: the Q9 E-row Change Mode words (box) + the map_store hang check (VM). STORE: X6 c811476c0; stick part shape all a (provisional, sent to lead); Q4 a exports keep host+port.
+- 7:58 AM GQ done (cfix-gq b8e48ceee, 765dfccd...): QML 33/33; sent to the merger. Asked the lead: ControlTree.qml 1311>1300 lines; confirm.js stale-question gap.
+- 7:58 AM lead: GQ adds the ControlTree.qml split (name the commit that pushed it over) + the confirm.js gap line before C; merger told to wait for the re-bundle.
+- 8:00 AM W3 done (post-c-w3 ea1c74c7f, 8a10bbe4...); V3 (Opus) started on it. Asked the lead: W3's 2 sentences + random vs deterministic id. Combined re-run waits for H9 -4. Post-C review of W3 queued for a slot.
+- 8:00 AM lead on W3: words + deterministic id (W3 follow-up queued); DISPLAY writer (VM) queued; F8-2 merge note. 14/14 slots.
+- 8:02 AM V1 done (post-c-v1 2ed10b224, 2f8c582f...; C4 sentence read in the commit), 4 gaps to the lead. STORE re-bundled (a957f1d41, 6d5d89a6...); D-CORE told to rebase on it. W3 resumed for the follow-up (w3b). DISPLAY (Opus, VM) started on ea1c74c7f. GQ: (a) name DetailLine.qml on page 16 too.
+- 8:02 AM V2 done (post-c-v2 6555cad8a, 6106afdf...); sentence + no-number question to the lead. Slot free (13).
+- 8:04 AM user's 08:05 answers recorded; V1 + B1 follow-ups queued; PC bundle s2-b-c-for-pc.bundle (B1 8d4e2c419 + C-CUT ea13fdada, dd09d38d...) for LIBPANEL + C-UI on the PC.
+- 8:04 AM GQ final (3af824f5a, ea3f5a95...) + cmw (cbd5509cc, 1b880a4e...; map_store hang Wine-only) -> merger for C. V1 and B1 resumed for follow-ups. Lead told: PC takes LIBPANEL + C-UI (s2-b-c-for-pc.bundle dd09d38d...), batch 13 leftovers = PC work, V3's 3 calls, cmw plural.
+- 8:05 AM merger: GQ (40c0e77be) + c-cmw (7f117f76c) merged clean; release build + deploy-c done on 95e5c402e (12m22s). C waits for GP + D9.
+- 8:05 AM W3b done (post-c-w3b a0db348e3, 4c35d8c3...); P1 singular to the lead. Slot free.
+- 8:08 AM B1 PLAIN commit (195817955, 343b5aa6...) -> PC. fx13 (Opus, VM) started on batch 13 fixture conversion (lead's approved work; merger told: no bundle). DISPLAY's 5 questions -> lead (title words). Queued: test_log_files_window flake (VM).
+- 8:08 AM D-PLAN: (a) other devices follow the copy's stick move. Merger told: H9 -4 kinds, F8 = Repaired (lead), one F8 constant, the d3b patches vs bundle difference.
+- 8:09 AM cmw plural (d50d07b94, 69494dd8...) -> merger; joiner one-owner question to the lead. DISPLAY has the lead's all-a. logflake (Sonnet, VM) started.
+- 8:09 AM lead: one core list joiner after C (queued).
+- 8:11 AM merger: cmw plural merged (9b7934514); batch 13 branches fetched as local (bf/remove, bf/guards, bf/fixtures). D3b form: app library_store/tests.rs differs (merger 95c4413c vs f46a61bff a764113b); file sent (src/d3b-f46a61bff-library_store-tests.rs).
+- 8:12 AM D-PLAN rebased (9bb951c5a, 968dc94f...) on D-CORE's a59e8c0f2; (a) in efe7cc2e7. Slot free.
+- 8:13 AM V1b done (post-c-v1b 93c62ae95, d36eaa80...): a, b (a real fix), c; case-duplicate consequence to the lead.
+- 8:13 AM merger: D3b form check clean (only its own C rename differs); nothing to take. Head 9b7934514.
+- 8:13 AM lead: the whole Stage 2 core stack (A, B1, C-CUT, D-CORE, D-PLAN) merge trial -> s2stack (Opus, box) started.
+- 8:14 AM lead: case-only LD duplicate words b (one builder for both loads) -> V2b (V2 resumed) on V2 + V1b merged.
+- 8:14 AM review rv3 (W3, V1, V2): 0 blockers; should-fix 1 done by V1b, 2 (library_wiring.rs:178 'Added' on refusal) + nits to the lead, 3 is DISPLAY's.
+- 8:16 AM monitor re-armed (bw5lx5ayb). VM D: cleaned (cfix-ga/ge/gi target dirs, 31 GB) -> 48.6 GB. rv3 calls routed (DISPLAY library_wiring, V2b trim + no-type, W3c). s2stack: 1a 2a (stick: None PROVISIONAL); asked the lead whether the cut fills open end 1's stick (Q3 a).
+- 8:17 AM lead: the cut fills open end 1's stick (inside Q3 a) + B1's stick: None test line -> cstick (Sonnet, box), each merging a957f1d41 first. Q4 a vs the 07:12 batch item 12 (no host in shared files): the lead is asking the user; hold building on 9cd36d2de. W3c no-lane case: asked the lead (my pick c via W1's kept-boxes owner).
+- 8:17 AM V3 done (post-c-v3 ca52d5275, 7b500e46...); app hunk -> DISPLAY. W3c: c. logflake: test fault (wait.idle doesn't wait for the empty job); told to move scratch into master/ + no python3 (it ran python3 --version once).
+- 8:18 AM H9 W1 marks done (2b339ffef, f234535b...). comb resumed for the combined re-run (H9 -3/-4/marks, W3, W3b, V1, V1b, V2, V3) on 95e5c402e.
+- 8:18 AM user: exports never keep the OSC host (batch item 12 holds). STORE host revert + D empty-host check queued first (14/14).
+- 8:19 AM CORRECTION (the user ~08:27 'actuall use b'): exports keep host + port; the STORE revert and D check are void (never started).
+- 8:19 AM s2stack: 1 NEW failure = C-CUT's stale no-host test (cut/tests.rs:465); fix in the C merge (a); cstick told the same. DISPLAY: (b) for the 'Added' fix (core wires.rs rollback + shared damaged sentence).
+- 8:19 AM comb: H9 -4 doesn't apply on C's tree (converter/mod.rs, convert_window.rs, tests.rs vs the merger's 695098a69/b949e218c); (b) H9 rebases onto comb-h9-3, queued first; comb goes on with W3..V3.
+- 8:23 AM cstick done: C-CUT 788ddbbbd (aad59af9...; stick filled), B1 f2d3c36b8 (8b4bcb2d...) -> PC + s2stack (rebuild with the new heads). H9 resumed for the rebase onto comb-h9-3.
+- 8:23 AM logflake done (test fault; c-logflake 0944829b5, 61f7a7c8...) -> merger for C. Asked the lead about sibling ui.idle() tests. Slot free: HP1 check next.
+- 8:24 AM lead: Keyboard = no stick OK; logflake follow-up (sibling ui.idle tests + page 13 gap line) queued first (14/14).
+- 8:25 AM W3c done (post-c-w3c 30594a81e, 5a88eab4...); type-tag naming point to the lead. logflake resumed for the sibling tests + page 13 gap line.
+- 8:25 AM V2b done (post-c-v2b 14d519b6c, 65f9fa55...). Lead asked: the Run's LD load still renumbers the old way (editor vs Run disagree), 'Input 7', spaces.
+- 8:25 AM lead: W1's kept-box line names by label/shown name (W3d, W3 resumed); merger told about API-SAVE-3's one naming function.
+- 8:25 AM lead: V2c (editor and Run must never disagree on a control's number) queued FIRST (14/14).
+- 8:25 AM HP1: refused and named by the reader (not converted); wording point to the lead. V2c started (V2 resumed).
+- 8:27 AM combined re-run 2: 27 commits, 0 new failures (Wine 3040/0); tree comb/stack cfa9ea5ac kept. Slot free (13).
+- 8:27 AM Stage 2 core stack done (s2-core-stack f8c8078d3, e3845fd2...): 2545/0, no new failures. Slots free: 2.
+- 8:28 AM lead-approved: E-CORE (Opus, box, on f8c8078d3) and rv-s2 (Opus, read-only review of the core stack) started. logflake re-bundled (300001016, c075f967...) -> merger.
+- 8:28 AM W3d done (post-c-w3d 17dbaf1f3, 673b2e31...): uses the existing profile_model::box_name.
+- 8:30 AM lead: re-run 3 when V2c + H9 land; nothing else approved for the box now.
+- 8:30 AM merger: C normal pass (5ea6d5204, logflake merged) green except app library_store swap_then_restore RESTORE half (content diff, unowned) -> asked the lead for a diagnoser.
+- 8:31 AM lead-approved before C: D10 (Opus) diagnoses library_store swap_then_restore's restore half (program vs stale fixture). C waits for GP, D9, D10.
+- 8:32 AM H9 rebased onto comb-h9-3: -4-onC e1cc3d85b (70620fa1...), marks-onC 763b59346 (bcec3e7a...). Its 'needs an owner' ui test is the F1 probe (known, waits for GP). Re-run 3 waits for V2c.
+- 8:33 AM V2c done (post-c-v2c 6280666e8, 4cffd624...). Combined re-run 3 started (comb resumed).
+- 8:33 AM job e done (pf-trial2-b: no new failures; 6 app SHA-1 reds same on base, maybe line endings) -> lead; context to D10.
+- 8:33 AM lead: the 6 app reds are golden group BF-W2-8 (C's regeneration); D10 told to check the stale golden first. Merger: pf/trial2-b (cebc16fc2, ac5a92c2...) may merge into stage1-c.
+- 8:34 AM D-EDIT (Opus, VM) started on f8c8078d3; LIBWIN queued after LIBHOST; file owners recorded.
+- 8:35 AM merger: trial2-b merges clean but carries pf8/convert (converter) -> asked the lead a/b. 5 of 6 BF-W2-8 reds pass on C; only D10's red. Told the merger to wait for D9's report.
+- 8:35 AM E-CORE drafts: the nine flows' new words + designs in review/s2-e-words-draft.md; the E-Q1 a pictures step hasn't happened -> to the lead; E-CORE holds commits.
+- 8:36 AM lead: (a) merge all of pf/trial2-b incl. pf8/convert (freeze = no NEW rounds); the PC's next bundle brings the converter's final state (1ef552449, 6f1ce9a86, c651d00b9 + b438b30ce). Merger told.
+- 8:36 AM job f (Sonnet) started: check pf/trial2-c (649c41ed1, 163eb34f...) vs cebc16fc2. E-CORE: commit drafts; pictures helper queued after it.
+- 8:36 AM re-run 3: H9 marks x W3c seam (kept_boxes_report now returns LoadWarning) -> comb does one MERGE-FIX commit (a), as decided (Repaired; import notes take the text).
+- 8:38 AM merger: pf/trial2-b merged (4bc8525e8), converter 65/0. C waits for trial2-c (job f), D9, GP, D10.
+- 8:39 AM D-OWNERS (Opus, VM/box) started: contract first (review/s2-d-owners-contract.md), then owners. D-EDIT told: no TEMP, Q2 a.
+- 8:45 AM rv-s2: 0 blockers, 6 should-fix (1, 3, 5 verified fixes; 2, 4, 6 lead's calls) -> lead.
+- 8:46 AM s2fix (Opus, box) started: three stacked bundles (fix-store, fix-cut, fix-d) on f8c8078d3.
+- 8:46 AM combined re-run 3 green with merge-fix 794e62a17 (src/post-c-mergefix-h9marks-w3c.patch, ace8b0a2...): 3050/1 (screen_saver flake). Tree comb/stack 794e62a17.
+- 8:48 AM GP done (cfix-gp a5b4c3207, e6bcbce4...) -> merger; TMP-1244 + chip-format points -> lead. C waits for D9, D10, trial2-c.
+- 8:48 AM GP resumed: chip label fix + TMP-1244 trigger; merger holds GP.
+- 8:49 AM s2fix: Q1 a (is_stick covers vJoy via device_kind + name), Q2 a (reader's Damaged detail reused), Q3 a (log-only; missing port stays 8001), Q4 b (LibraryBefore.qml points -> D-EDIT).
+- 8:51 AM D9 done (cdiag-d9 816838743, c52f6965...) -> merger. D-OWNERS contract ready (review/s2-d-owners-contract.md) -> lead + D-EDIT; go on core owners; Q1 (OSC input rows in flows) with the lead.
+- 8:52 AM routed: OSC input rows -> s2fix's 3 branches; D-OWNERS answers; D9 gap lines -> merger.
+- 8:52 AM D-EDIT agreed on D-OWNERS' contract; D-OWNERS to send a types-first bundle (s2-d-owners-types). Lead changed Q4 b: the API journal undo takes out what the insert made.
+- 8:53 AM fx13 done (fx13 5cab82253, ab8bbd36...): 207/211 old-layout reds fixed, 0 new; asked the lead: batch 13 into C now or after.
+- 8:53 AM lead: batch 13 + fx13 after C; fx13 resumed for the OT-8 both sides.
+- 8:54 AM merger: D9 merged (96d69a633) + gap lines (3d4301253); GP a5b4c3207 already merged (e2881bf1c), so GP2 = new commits on top. Deleted D:\target-cdiag-d9.
+- 8:54 AM D-OWNERS types-first (s2-d-owners-types 7a94dcd19, 8b863939...) -> D-EDIT. D-OWNERS 1a (carry only the FlowEditor part through the journal; D-CORE undo files OK), 2a (take_note; editor status slot; pages log only) -> lead told.
+- 8:54 AM lead: pages show the Redo note too (queued after D-EDIT).
+- 8:55 AM E-CORE drafts done (s2-e-core bd1e1bb78, 1b17c195...); making the nine picture profiles (route b) into review/s2-e-pictures/profiles/. s2fix item 7 design OK, Q5 a.
+- 8:56 AM rv4 (Opus, read-only) started on V3, W3c/W3d, V2b/V2c, H9 -4 + marks onC, the merge-fix.
+- 8:57 AM fx13 OT-8 commit e04c7b40e (fx13.bundle e6c76c09...); for after C.
+- 8:58 AM E picture profiles ready (review/s2-e-pictures/profiles/); epics (Sonnet, VM) started: screenshots of the nine flows in the editor.
+- 8:59 AM E: epics holds screenshots, runs the F5 repeat risk test first; E-CORE applies the words check + picks and remakes the profiles.
+- 8:59 AM E risk: Hold-to-repeat fails (F5 down every 200 ms, one up at release) -> 04's design back to the lead; the other eight go on.
+- 9:00 AM E-CORE: build 04 as a tapping Macro looped by the Wait (check first).
+- 9:03 AM s2-fix-store landed (be5af35b1, bec193bb...): items 3, 5, 6, is_stick, OSC input rows; core 2556/0.
+- 9:05 AM D-OWNERS core owners green (290 pass); asked D-EDIT for a trait-only bundle on 7a94dcd19.
+- 9:07 AM E round 2 (s2-e-core cbefadc73, dca9df0d...): words fixed, picks in, 04 = Wait 10 ms -> tapping Macro looped by the 200 ms Wait; one-box Macro Repeat: Hold option to the lead. epics: tap test then shoot.
+- 9:07 AM D-EDIT trait-only (s2-d-edit-trait 7692510f6, 5d7e8759...) -> D-OWNERS.
+- 9:07 AM 04 -> one-box Macro (E-CORE), 4-box as alt; epics tests both.
+- 9:08 AM rv4: 0 blockers, 3 should-fix (S1 Restore Import leaves P1's box; S2 P1 lane in a missing mode; S3 History input restore id clash loses a box), 8 nits -> lead with routing.
+- 9:09 AM rv4 routed: V3b (S3, N3, N7, N8, N4) and W3e (S1, S2, N1) resumed; V2d queued (14/14).
+- 9:10 AM E pictures: 8 done (2000x1200; I viewed 02 and 08: clean); 4-box 04 taps cleanly (10, 210 … 1010 ms, up +30 ms, none after release). One-box 04 waits for E-CORE.
+- 9:11 AM LIBHOST done (s2-a-libhost 016d3ba04, 5d2a421a...; on 03fc73022); LIBWIN (Opus, VM) started on f8c8078d3 + LIBHOST; deleted D:\target-s2-libhost.
+- 9:11 AM s2-fix-cut landed (094b530a0, bd505b4d...): is_stick in the cut, stick through an unselected box, OSC input rows. epics waits for E-CORE's one-box 04.
+- 9:12 AM E-CORE round 3: one-box 04 (s2-e-core c65c319d3, 978bb153...); epics: tap test (incl. a release inside a round) then shoot.
+- 9:12 AM E-CORE round 3 done; V2d (N2, N6) started (V2 resumed).
+- 9:13 AM E pictures COMPLETE (20 PNGs + README); one-box 04 taps cleanly; Macro box shows no line on the chart -> lead.
+- 9:14 AM E pictures to the user via the lead after their editing-design talk; Macro box line goes into the chart-editing contract.
+- 9:16 AM LIBWIN: Q1 a (C-UI lines last, on C-UI's bundle), Q2 a ('…'; it fixes B1's three dots); asked the lead for C-UI's bundle.
+- 9:19 AM W3e done (post-c-w3e a660fb13c, c22f3371...): S1, S2, N1; flags: the device stays in the device list after Restore Import.
+- 9:20 AM W3f (device entry on Restore Import) started (W3 resumed).
+- 9:21 AM s2-fix-d landed (ccdf7c8b0, 3c62b989...): all three rv-s2 bundles done; core 2564/0.
+- 9:22 AM V2d done (post-c-v2d 7c0bf1a28, 4271a22d...): N2 one number rule, N6 no-type line.
+- 9:23 AM V3b done (post-c-v3b 6e10723c0, 3bbc1ca2...): S3 data loss fixed; HP3 wording point -> lead.
+- 9:24 AM core-stack v2 trial (s2stack resumed); D-OWNERS asked for a core-only bundle; V3c (HP3 words + gap line).
+- 9:25 AM D10 done (cdiag-d10 51cd119d8, 9a6b3580...): stale golden (box order, 16 S290), golden-only fix -> merger. C waits for GP2 + trial2-c.
+- 9:25 AM D-OWNERS seam sent; contract G path + G-CORE brief copied to review/s3-brief-G2-CORE.md.
+- 9:26 AM merger: D10 merged (67c1e0de2); deleted D:\target-cdiag-d10. C waits for GP2 + trial2-c.
+- 9:26 AM core-stack v2 steps 1-2 green (68f40c468: core 2574/0, no NEW); waits for D-OWNERS' core bundle.
+- 9:27 AM D-OWNERS core (748fa9744, 9ea01162...) -> s2stack step 3; D-OWNERS adapting to the general saved shape (v2 ~30-40 min); notes to the lead.
+- 9:27 AM V3c done (post-c-v3c f106eb571, 03ec1635...): HP3 whole reason; gap V3B-KEPT-BOX-START-ID on page 08.
+- 9:29 AM W3f code done (856859805, eabe8af0...); one map commit to come, then re-bundle; then combined re-run 4.
+- 9:29 AM DISPLAY done (post-c-display 36b8c534a, fac8c694...): items 1-6 + V3 merged; gripes1 release-after-mode-change load flake -> follow-up to the lead.
+- 9:30 AM W3f final (0043f268a, cc67f485...). Combined re-run 4 started (comb resumed): W3e, W3f, V2d, V3b, V3c, DISPLAY's own commits.
+- 9:30 AM core-stack v2 green (s2-core-stack-v2 82db290fc, b89d1464...: 2593/0). relflake (Sonnet, VM) started.
+- 9:31 AM re-run 4: W3e x merge-fix conflict in wires.rs keep_fresh_boxes -> (a) carry the .map(text) through W3e's new shape.
+- 9:31 AM helpguide (Sonnet, box) started on the test_writing_guide_text red. Edit-on-chart writers queued for the contract.
+- 9:36 AM re-run 4 green (comb-stack4, 3063/0). helpguide done (s2-help-guide 0e6dffaef, 23492da3...); 'Not bound' label question to the lead. D-OWNERS core v2 (0b1649e7b, 9bf826e4...) -> s2stack. Load-count fix: monitor writes limits/{box,vm}-builds.txt; briefs updated; Q1b resumed (was waiting on guest_build_procs).
+- 9:37 AM job f: trial2-c no new failures -> merger. C waits only on GP2.
+- 9:37 AM helpguide commit 2 (d5a971a7c, 803f1f09...): Help quotes 'No actions' (plugins' 'Not bound' kept per glossary) -> s2stack.
+- 9:40 AM core-stack v2 FINAL (16572bf54, dff2d0be...): + D-OWNERS v2 + help-guide; core 2598/0; test_help_text_follows_guide FIXED.
+- 9:46 AM merger: trial2-c merged (4c3618bf6 + fmt f3b752d99); converter 74/0, flow_editor_window 56/0. C waits only on GP2. VM over its limit (6 vs 4): load-count note sent to all VM helpers.
+- 9:54 AM GP2 done (cfix-gp2 8fd35a6ca, 8021f4b3...) -> merger: the last piece; then re-capture + final C.
+- 10:00 AM EDIT-DECL (Sonnet, box) started on core-stack-v2 16572bf54 from the r3 DRAFT contract (48ab09c1...). EDIT-CORE + EDIT-SHARED wait for the checked contract.
+- 10:00 AM Q1b done (unit 1765/9, parity 286/75/112, behaviour 271/10/23 on f4bceb0e3); merge_axis 0.0 vs 0.5 + tray hang to the lead.
+- 10:01 AM maxis (Sonnet, VM) started: merge_axis 0.0 vs 0.5 trace + tray re-run on deploy-c (final re-run when C's final deploy is ready).
+- 10:02 AM lead: trial2-d check (job g) started; gates writers to come; tell the lead at once when idle.
+- 10:03 AM D-EDIT done (s2-d-edit f62641a9a, 6cf1de16...); 'Connect a Control' action text to the lead.
+- 10:03 AM D-EDIT finished; slips: python3 --version once on the box, 'kill %1' of its own wait loop (job id, not PID). Told D-OWNERS the library_store swap red is D10's known stale golden.
+- 10:04 AM maxis: merge_axis = test fixture (two Merge Axis actions; the test set one); test fix c-maxis 3bdf65897 (934f9f98...); tray passes alone on deploy-c.
+- 10:05 AM EDIT-CORE (Opus) + EDIT-SHARED-CORE (Opus) started on 16572bf54 from the round 3 contract (255402c6...). Monitor re-armed (b4drjgnxg).
+- 10:07 AM monitor fix: UNDER-USED now also needs memory room (lowest free >= floor + 6 GB), as RAISE does; it said 'start the next job' at 6.9 GB free. Re-armed.
+- 10:08 AM merger: GP2 + c-maxis merged, goldens re-captured under the lead's rule (head bf9dc337e). FINAL C runs started; bundle held for the lead's answer on trial2-d (before or after C; my pick after).
+- 10:08 AM FINAL C go: through the bundle + report; trial2-d after C.
+- 10:12 AM EDIT-DECL done (s2-edit-decl 28a088d08, 7ecf9f8d...); 15 labels + 3 readings to the lead.
+- 10:12 AM relflake: cause = app scripts.rs process-wide static ACTIVE (no lock), two Runs in one process cross-wire; held, asked the lead (a: build-turn lock).
+- 10:13 AM relflake go (a); the user's review-round rules saved to project-rules.md.
+- 10:18 AM D-DRAG (Sonnet, VM) started on 16572bf54 + D-EDIT f62641a9a, brief = contract D's rows only (review/d-drag-rows.md). The user's rules (briefs carry exact statements; ~20-line reports) saved.
+- 10:21 AM GATES-TEXT (Sonnet, box) started on 16572bf54; brief = review/gates-text-rows.md (the contract's GATES-TEXT parts only, 5a357900...).
+- 10:22 AM EDIT-SHARED-CORE done (c169f6803, 0ba850e1...); gone-item words (a/b/c) to the lead.
+- 10:23 AM the user approved all ten (10:23). GATES-LAYOUT (Opus, box) started; GATES-TEXT told 1 a confirmed; E finalised as is.
+- 10:25 AM D-OWNERS full done (s2-d-owners 443b05e4e, 6696c026...); merges clean with D-EDIT. D2 batch waits for D-DRAG. Deleted D:\target-s2-downers.
+- 10:27 AM GATES-TEXT done (02671009f, a30f48ad...); GateKind seam -> GATES-LAYOUT owns it, GATES-TEXT's copy goes at the merge.
+- 10:30 AM pagenote (Sonnet, VM) started: the pages' shared status owner shows the take_note() line (queued since 08:56; D-EDIT + D-OWNERS done).
+- 10:30 AM job g: trial2-d no new failures; queued as the first post-C merge.
+- 10:31 AM core-stack v3 (s2stack resumed): v2 + EDIT-DECL, EDIT-SHARED-CORE, GATES-TEXT, D-OWNERS, D-EDIT; then EDIT-CORE + GATES-LAYOUT + the GateKind step.
+- 10:32 AM FINAL checkpoint C ran (bf9dc337e): reds all known or load-only (plugin_host enable_is_refused…, test_pipe_wire nan/infinity pass alone); refresh + bundle + report next. Asked the lead: the stale tag at 16:1275, help-guide post-C, the two flakes.
+- 10:34 AM plugflake + pipeflake (Sonnet, VM) started on C's two load-only reds. help-guide queued post-C after trial2-d; the stale tag waits for pf8/guards.
+- 10:34 AM lead: send the C bundle the moment it's ready (trial build 7 waits). pf8/guards tag commit at batch 13, not its cherry-pick.
+- 10:35 AM core-stack v3 green (958b15e2e, 8fcebbb1...); sent to the lead. s2stack waits for EDIT-CORE / GATES-LAYOUT / GateKind.
+- 10:36 AM b13 (Sonnet, VM) started: batch 13 on its own branch off C (bf9dc337e; C's refresh head merged in when it comes): remove/fixtures/guards, fx13's 2 commits, pf8/guards 223ffee31, the E:/RustBuild/tmp screenshot fix; FIXED/STILL/NEW vs C.
+- 10:38 AM C BUNDLE sent to the lead (f4573990d, 154e02e6...). EDIT-CORE done (31fb69ac9, 74b467ff...) -> s2stack merges onto v3 (v3b); 3 calls to the lead. b13 told C's final head.
+- 10:38 AM C report written (findings/stage1-c-report.md). Merger: post-C 1 = trial2-d + help-guide's 0e6dffaef/d5a971a7c, then deploy + suites; bundle from-box-bf-postc1.
+- 10:39 AM lead OK'd EDIT-CORE's 3 calls; the fragment reason goes to the docs pass. The PC merges C into pf/trial2 (trial build 7).
+- 10:40 AM GATES-LAYOUT done (9bc4d1ec2, b5cbc087...). s2stack: v3b = v3 + EDIT-CORE + GATES-LAYOUT + GateKind step.
+- 10:41 AM trial2-d merge: 1 conflict (server.py; PF's pf8/apisave without_unfinished vs job 65's split). Go given: the 5 tools moved to their subject files byte for byte, tools/list dump equal to PF's; every PF hunk since the split accounted for.
+- 10:44 AM DISK CLEAN-UP (the user asked; the PC said OK all): box: 49 cargo target folders of finished jobs (CACHEDIR.TAG checked, none written in the last 15 min; w1fix/s2stack kept) -> / from 92% (76 GB free) to 68% (284 GB free). VM: only compiled output (debug/release) from D:\target and D:\target-cfix-gp; cfix-gp's patches, bundles, logs, cmd files, cap/ and tmp/ KEPT. D: 34.8 -> 64.8 GB free. No clones, bundles, findings or logs deleted.
+- 10:45 AM pipeflake done: not reproducible (bound is 20 s; 40k stress 0 fails); no bundle. Lead's call: to-do 233 close or keep.
+- 10:45 AM editfu (Sonnet, VM) started on the lead's 2 review items; 233 kept open (b).
+- 10:46 AM post-C 1: trial2-d d86b449c4 + help-guide f66d418ab (guide 8/8 green; d5a971a7c skipped as empty). Build/deploy/refresh/suites next.
+- 10:48 AM v3b GREEN (03afaadcb, 10d798b1...) -> the lead (base for the PC's Stage 2 batch build). editfu merges onto it next.
+- 10:49 AM LIBWIN done (99186f4ca, 674f6f9d...), minus WITH C-UI (waits for the PC's C-UI bundle). Slip: python3 --version once on the box.
+- 10:50 AM LIBWIN resumed for WITH C-UI (from-pc-s2-c-ui 9486fd14b, 9a391f5f...); lead kept both picks.
+- 10:50 AM lead: no settled non-Qt piece now; box idle is fine. Next box work: batch 13's results; the fix rounds from the PC's Stage 2 batch build (~30-60 min); the Stage 1 install check's finds. DF-1..DF-84 (claude/plans/2026-12-24-deferred-fixes.md) wait for the user's own fixing session: documented, not fixed. Don't re-ping the lead about box idle until one of those lands.
+- 10:51 AM relflake done (c-relflake e82f9912b, 3c1c2bdc...; 67c1e0de2 base): build-turn lock in scripts.rs; read the lines myself (one caller, engine_run.rs). Sonnet check relcheck started.
+- 10:52 AM relcheck OK -> relflake to the merger (post-C 1 if before its build, else post-C 2 with the full app suite).
+- 10:55 AM the user approved the words round W1-W92 as recommended (~11:00). W14/W15/W87 need drafts from the box (asked the lead for the rows).
+- 10:55 AM merger: relflake merged before the build (34a834f21). C's parity_ui + behaviour baseline run on deploy-c first (C's final never ran those). Then build/deploy/refresh/suites + the full app suite.
+- 10:56 AM wordsw (Sonnet) drafting W14/W15 -> review/words-w14-w15-draft.md. W87: compare action_library.js with LIBWIN when the PC drops the file.
+- 10:57 AM W14/W15 drafts + W87 list sent to the lead (review/words-w14-w15-draft.md, review/w87-action-library-help-vs-libwin.md). W14 open point: LD kind_title vs OSC control_word (needs the user). W15 no words.
+- 10:58 AM v2e (Sonnet, box) started: one control-word owner for the renumber lines (on V2d 7c0bf1a28).
+- 11:00 AM VM OVER LIMIT: 7 builds vs 4 (several helpers read vm-builds.txt together 10:54-10:56). Root fix: limits/claim.sh (flock: check + claim in one step, claims count until the monitor sees the build, 3 min). All 8 helpers told; added to cfix/brief*.md.
+- 11:03 AM post-C build deployed to D:\deploy-c2 (deploy-c busy with b13's parity run on C's build). maxis uses deploy-c2 after the merger's suites: TELL maxis then.
+- 11:06 AM v2e done (post-c-v2e e36b919e9, eec59c8a...; on V2d 7c0bf1a28): InputType::control_word in event.rs; OSC words identical (read myself). Sonnet check v2echeck started. Note: plugin_host/tests.rs is 2018 lines on the V2 base (size guard red, pre-existing).
+- 11:06 AM v2echeck OK; V2e to the lead with the 3 latent kind_title uses (lead's call) and plugin_host/tests.rs 2018 lines.
+- 11:06 AM v2e resumed: the 3 other kind_title uses -> control_word (lead's call), delete kind_title if unused; then a Sonnet check.
+- 11:09 AM V2e final (62bdc0d4f, dddc6919...), check OK; asked the lead about the Python stub's own name builder (logical_device.py:74).
+- 11:10 AM lead: the Python stub's name builder (logical_device.py:74) left; on the deferred list as DF-86 for the user's fixing session. V2e final 62bdc0d4f joins the post-C V2 batch.
+- 11:15 AM editfu done (s2-edit-fu 49daee284, 5a046182...); Sonnet check editfucheck started (key: does OutsideOwners' clone share state). Then into v3 line (v3c).
+- 11:16 AM editfucheck OK (clone shares Arcs). edit-fu -> lead; s2stack making v3c (v3b + edit-fu).
+- 11:18 AM v3c GREEN (688980d6b, b0e2aaa5...). Hand-over file: findings/handover-2026-12-24-1120-box.md (the user: both leads swap at the same time when the PC does).
+- 11:19 AM lead: maxis's behaviour run left for the fresh session; maxis told to stand down. The PC's Stage 2 batch builds on v3b; the fresh PC session merges v3c's edit-fu.
+- 11:21 AM post-C 1 DONE (987fbbd3b, 6272aec4...) -> lead. Merger told to stop and write its queue.
+- 11:21 AM merger idle. plugflake done (54ad6f316, fcdb42c4...: test bound 150->1000 ms); quick Sonnet check started.
+- 11:21 AM plugcheck OK -> lead. Merger idle. Running: b13, D-DRAG, pagenote, LIBWIN.
+- 11:24 AM LIBWIN WITH C-UI done (42841a252, 7aa30cb0...) -> lead. pagenote done (d0dda95de, 87f65615...), check running. Left: b13, D-DRAG.
+- 11:24 AM pncheck OK -> lead. Left: b13, D-DRAG.
+- 11:27 AM D-DRAG done (cdf18538d, 8eaba296...) -> lead, with 3 not-built pieces in the hand-over. Left: b13.
+- 11:36 AM MY SLIP: I told b13 to stop early (11:32); the user caught it. b13 RESUMED to finish: full unit + workspace, deploy-b13 + parity/behaviour, test_8 + help rows. Lesson committed.
+- 11:42 AM STACIE: 'stop yours once the box has its own' -> after 'The box' confirms its build monitor + 5-minute check + stability watch run, stop mine (Monitor task, cron b401d27d, watch bgzr7l51g).
+- 11:53 AM STACIE: 'you can stop the monitor now as you are just idle' -> build monitor stopped (bhzmbcm7a) and the 5-minute check cron deleted (b401d27d; it would have re-armed the monitor). The memory watch (watch.sh) still runs. 'The box' must start its own monitor + check + watch.
+- 12:12 PM batch 13 FINISHED (c2c040345, 1086c86a...). New hand-over: findings/handover-2026-12-24-1200-the-box.md. Starting 'The box' was REFUSED (this session was started by another session and the user is on Remote Control). Its start prompt: notes/the-box-start-prompt.md, for the user to start it.
+- 12:14 PM the PC lead moves to a fresh session too; its id will go in notes/pc-session.md (The box messages it). Start prompt + hand-over updated.
+- 12:15 PM new PC lead: pc-lead, bridge:session_019nw5XwkdVtB9jgykCw7Vib (notes/pc-session.md). The box's prompt + hand-over point there.
+- 12:16 PM 'The box' STARTED: session local_4b440e84-a7e1-4a21-948b-5bfe4f52b3e3 (name the-box). It messages pc-lead itself. Old session stops its memory watch (bgzr7l51g) when The box reports its own runs.
+- 12:17 PM 'The box' (local_4b440e84-a7e1-4a21-948b-5bfe4f52b3e3) took over: memory watch runs (watch.sh normal, PID 3428452; corrected 12:20, 1196389 was the old session's, now stopped); build monitor + 5-minute check to start when work starts. Messaged pc-lead (bridge:session_019nw5XwkdVtB9jgykCw7Vib): idle, ready for the go on the post-C queue. Old session stopped its own watch.
+- 12:16 PM old session's memory watch stopped (task bgzr7l51g, PID 1196389, running since Dec 23 6:47 PM). The box's watch is PID 3428452 (started 12:16). The old session runs nothing now.
+- 12:17 PM lead's go on the post-C queue (decisions.md). Build monitor (bvrp9tl5n) + 5-minute check (cron 6c7eda1d) started.
+- 12:19 PM pcq (Opus, VM, D:\src\gremlin-c 987fbbd3b) started: brief /var/tmp/aibox-scratch/master/pcq/brief.md, journal pcq/JOURNAL.md, report findings/post-c-queue.md. b13chk (Sonnet, box, read-only) started: findings/batch13-on-c-check.md. Asked the lead: Undo r3 in or out; the exact V2 batch list; work for the free slots (D-DRAG left?).
+- 12:21 PM lead's answers (decisions.md): Undo r3 in after r2 if not in C; V2 batch = comb's whole order + V2e; D-DRAG left go; maxis waits for a quiet VM. pcq told.
+- 12:21 PM b13chk done: batch 13 OK to merge, no blockers; merge preview onto post-C 1 clean (re-ran merge-tree myself: exit 0, tree f6a9e0fd). Sent to the lead with the nits.
+- 12:21 PM ddleft (Opus, VM, D:\src\s2-ddleft, s2/d-drag-left on cdf18538d) started: brief ddleft/brief.md, rows ddleft/rows.md, report findings/s2-d-drag-left.md. Running: pcq, ddleft.
+- 12:22 PM pcq: H9 -4-onC needs -3 underneath (run.rs:22/:176, tests/files.rs:608/:637); asked the lead a) -3 then -4 + marks (its 7:49 call) / b) rebase / c) skip. pcq: post-C 2 (Undo r2 1-5 clean; r3-1/-2 not in C, taking them), then H9 -1/-2 only.
+- 12:22 PM lead: H9 a) (-3 then -4-onC + marks, one batch); pcq told. Lead merging post-C 1 + batch 13 into pf/trial2. 5-min check: monitor OK (box 0/4, vm 2/7 = 2 cargo.exe seen by ssh; rows fresh).
+- 12:24 PM ddleft asked 2 row_input questions (Treat as via a new ProfileAccess::passed_type; key row -> button); verified passed_type at layout_profile.rs:231; sent to the lead (a, a recommended). ddleft goes on with parts 1, 2, 4, 6.
+- 12:24 PM lead: ddleft row_input a, a; ddleft told.
+- 12:33 PM lead: docs pass now (a) + The box owns s2/batch (840f08782, 665a3743...; items 1-6; decisions.md). Started: s2int (Opus, VM, step A merges LIBWIN-CUI/v3c/D-DRAG/pagenote; briefs s2batch/common.md + int-brief.md), s2v item 1, s2n item 4, s2w item 5, s2m item 3 (Sonnet, VM, each a branch off 840f08782 -> src/s2b-<name>.bundle; fix-briefs.md, rows-N.md), docs1 (Sonnet, box, docs/pass-1 off 987fbbd3b + s2b/docs; docs1/brief.md). Each small fix gets a Sonnet check before s2int takes it. Running 8: pcq, ddleft, s2int, s2v, s2n, s2w, s2m, docs1.
+- 12:34 PM s2w done: item 5 needs no change (W87 "…" already at action_library.js:55 via 398e58928; WindowActionLibrary.qml:55 ToolWindowMemory holds the one WindowPlacement); verified on 840f08782 myself. No bundle.
+- 12:34 PM docs1: Spec lines for f2d3c36b8/788ddbbbd -> (b) record in findings/docs-pass-1.md + LIST for the lead (test_spec_line stays red by design; _EXEMPT is the lead's call). Commits so far: docs/pass-1 e11a71021 (to-do 233), s2b/docs 88bbd3c65 (s2-edit-core fragment).
+- 12:34 PM s2int merge 1 conflict screens.rs:333 -> (a) keep HEAD (C-UI's store already in; TMP-1252 stays closed); verified on 840f08782.
+- 12:35 PM docs1 DONE: docs-pass-1 e11a71021 (920b1d2a...) -> pcq at docs merge; s2b-docs 88bbd3c65 (1be39d47...) -> s2int step B; LIST + Spec records in findings/docs-pass-1.md; sent to the lead. Running 6: pcq, ddleft, s2int, s2v, s2n, s2m.
+- 12:35 PM lead decided docs1's LIST (decisions.md): 1+3 -> s2int, 4+5 -> pcq at docs merge.
+- 12:38 PM s2m done: item 3 (7dc1cb908, s2b-s2m.bundle 440b6b8f...): map bullet for the 14 files + FlowSaveAsFlow.qml:209 width limit; guards green for those; left reds (other owners): growth guard FlowBoxesSettings.qml:232/:237, FlowLibraryPanel.qml:396/:421; scroll-bar guard FlowValueList.qml; QML runner 37/2 same as base (binding_path_line, treat_as_question). Sonnet check s2mchk started (key: anchors.fill -> left/top + width).
+- 12:39 PM s2mchk OK (no blockers) -> s2int takes s2b-s2m 7dc1cb908. Asked the lead: fix the 5 other owners' guard lines (FlowBoxesSettings :232/:237, FlowLibraryPanel :396/:421, FlowValueList scroll bar) a) one Sonnet writer / b) leave.
+- 12:39 PM lead: guard reds a); s2g (Sonnet, VM) started.
+- 12:41 PM s2int step A merges done: s2/batch f4898740d (libwin-cui b96a5cc5b, v3c 06b4b2e22, d-drag 06df2b3d7, page-note f4898740d); _AT_LEAST clash kept both (canvas 41, central_gates 13); stick_of resolution holds; checks running.
+- 12:43 PM post-C 2 DONE (d89734987, from-box-bf-postc2.bundle 47f2ce5b...; Undo r2 1-5 + r3-1/-2; verified sha, bundle, code lines) -> lead. marks-onC moves to the start of post-C 4 (needs W1). VM limit lowered 7->5 by the monitor (cpu >99%).
+- 12:43 PM s2int: 'not Found' owners -> my call (a) one pub(crate) fn per sentence in its owner (health.rs:392 osc_cant_send; usages/actions.rs:112 logical_ref); copies in flow_insert/shared_edit.rs:122/:128 call them; no word change (a const can't be a format! string). Lead told.
+- 12:51 PM pcq: H9 -4-onC doesn't compile without W1 (load.rs:108/:113, read.rs:36). Asked the lead: comb's order (-1,-2, W1, -3, -4, marks, W3..) with bundle edges a) post-C 3 = -1/-2 / b) through marks / c) rebase -4. pcq told: reset unsent -3/-4 (to 5ee6245ef), bundle -1/-2 unsent, go on W1 then H9 -3/-4/marks; no post-C 4 bundle until the lead picks.
+- 12:51 PM lead: order a); waiting for pcq's post-C 3 bundle to send.
+- 12:53 PM s2v: :157 fixed; :158 now red: Response Curve line 'Cubic Spline Points' vs 3.2 'Cubic Spline' (Card label joined). Asked the lead: a) fix in table::segments (Card label only where 3.2 names it) + check all kinds / b) re-pin / c) leave red. s2v holds :158.
+- 12:53 PM lead: s2v a); told. 5-min check OK (vm 5/5 builds, counted 5).
+- 12:59 PM s2g done (s2b-s2g c65516936, 8ad7e68e...): 4 guard lines + FlowValueList scroll bar; tst_treat_as_question + tst_binding_path_line's 3 cases fixed test-only; runner 38/1; still red: tst_binding_path_line 'Overwriting binding' (BindingPathLine.qml:147-155 nested Loader onLoaded) -> list for the lead. Sonnet check s2gchk started. Slip noted by s2g: a loop fell through after 8 failed claims (stopped before running).
+- 12:59 PM s2gchk OK -> s2int takes s2b-s2g c65516936. Asked the lead: BindingPathLine.qml 'Overwriting binding' a) Sonnet writer setSource / b) leave. Claim rule (no fall-through) added to cfix/brief.md + s2batch/common.md.
+- 1:00 PM lead: BindingPathLine a); s2g resumed for it (+ Stage 1 compare).
+- 1:03 PM s2g: BindingPathLine fixed via Qt.binding (setSource didn't clear the message); blob 0809c9d8 = post-C 1's (verified); Stage 1 already has it. New s2b-s2g head 4e61bd5c8 (48defcbb...). Asked the lead: accept (live Appearance follow, as Stage 1) a / keep snapshot b. s2int holds 4e61bd5c8.
+- 1:04 PM VM OVER LIMIT 6 vs 5 at 13:03 (clippy+check started together; claims made just before a count-file rewrite counted as neither). ROOT FIX: claim.sh counts every claim as pending for 90 s (self-tested; backup claim.sh.bak-1305); rule 'one claim = one cargo command' sent to pcq, ddleft, s2int, s2v, s2n and added to the briefs. Monitor lowered VM to 4 (fast fall). Lead accepted BindingPathLine (s2int takes 4e61bd5c8). Heads-up: Mode box right-click -> central box (Stage 2, later job).
+- 1:09 PM ddleft DONE: s2-d-drag-left.bundle 8c50ca2b6 (05cda316...), parts 1-4 + 6 built; part 5 (Mine headings) as merge-only lines (LIBWIN merge had program-code conflicts in flow_editor_model.rs); row_input mapping read myself (matches the lead's 2 a). Sonnet check ddlchk started. Then s2int takes it + applies part 5's merge-only lines (s2/batch has LIBWIN).
+- 1:10 PM ddlchk OK -> s2int takes s2-d-drag-left 8c50ca2b6 + part 5 merge-only lines on s2/batch (checks flow.save first). Sent to the lead with the hand-check list. Running: pcq, s2int, s2v, s2n.
+- 1:12 PM post-C 3 DONE (5ee6245ef, from-box-bf-postc3.bundle d76bd80c...; H9 -1/-2; verified sha, bundle, patch-ids) -> lead. pcq on post-C 4.
+- 1:15 PM MONITOR BUG FIXED: vm-measure.ps1 looked parents up with [int] keys in a hashtable keyed by UInt32, so the lookup never matched and every clippy's child 'check' cargo.exe counted as a second build (13:14: CSV 7 vs real 4 = 1 test + 3 clippy). Fixed (string keys; backups *.bak-1316), b64 rebuilt, monitor restarted; vm-limit set back 6 -> 5 (the raise came from the inflated count). CORRECTION: the 13:03 '6 vs 5' was mostly this artifact (each clippy+check pair = one clippy); the claim.sh 90 s pending fix and the one-claim-per-command rule stay (harmless, safer).
+- 1:16 PM s2n done: item 4 (s2b-s2n cdde69c72, 1e92c51d...): on_notice cancels only on another profile (id) or box gone; ui lib 1802/16 (+3). Sonnet check s2nchk started (key: 'another profile' path sets value_edit=None, not the Esc path).
+- 1:16 PM s2nchk OK (Esc only clears value_edit; id() changes only on Load/New) -> s2int takes s2b-s2n cdde69c72. Docs nit: values.rs ~:497 doc comment placement.
+- 1:17 PM 5-min check: fixed monitor agrees (vm 3/5 counted 3). VM D: 25.7 GB; asked the lead to clear build output of target-s2-ddrag, -s2-libwin, -s2-pagenote, -b13 (~48 GB) a / b / c.
+- 1:18 PM lead: target clean-up goes to the user first (deletions need the user's yes); HOLD. Meanwhile claim.sh refuses VM claims while util.csv's last D: free < 22 GB (disk guard; backup claim.sh.bak-1320; self-tested at 25.7 GB: GO).
+- 1:22 PM s2v done: item 1 (s2b-s2v b1b5d351a, bd8f7b20...): Smart Toggle 0.50 s line, Card-label rule, Tempo pin; ui lib 1802/15; chart test now stops at :161 (Condition 'any of 2 tests' order); listed mismatches (axis-delta, chain, dual-axis-deadzone, split-axis). 7 Cards added to the guard's NOT_ON_A_NEW_BOX list -> key point of the Sonnet check s2vchk (started). 5-min check OK.
+- 1:22 PM s2int part 5: the panel already has LIBPANEL's _mineDrop (c928e8960, FlowLibraryPanel.qml:590-601) -> my call (a): keep it, objectName only, no second DropArea; window half as the report. Differences (readSelection check, source 'drop', CopyAction) + FlowSelectionDrag.qml:8 comment -> the lead's docs pass.
+- 1:23 PM s2vchk OK -> s2int takes s2b-s2v b1b5d351a. Asked the lead: remaining 3.2 mismatches (number lead word + decimals x4; Condition word order + 0-test label) a) s2v fixes all / b) only Condition / c) list.
+- 1:24 PM VM D: 14.7 GB (s2int target 7 -> 16.8 GB). Deletion HELD for the user's yes (lead asking); claim.sh refuses VM claims under 22 GB. s2v resumed for the 3.2 line fixes (code now, builds wait). Urgent note to the lead.
+- 1:25 PM VM CLEAN-UP DONE (the user's yes via the lead, option a): removed target-s2-libwin\debug, target-b13\debug + release, target-s2-ddrag\debug, target-s2-pagenote\debug (each CACHEDIR.TAG, no write for 100-124 min). D: 15.0 -> 55.0 GB. Nothing else touched. Lead told.
+- 1:25 PM pcq post-C 4 at f063d71eb (W1, H9 -3/-4/marks, W3..W3f + merge-fix; own commits ce8f5b055 fmt, f063d71eb rule (a) type fix); test run waits for the guard to see D: 55 GB. Asked the lead for a bundle with 844d3b43b (plugin_host split) for the V2 batch.
+- 1:26 PM lead sent src/from-pc-pf-trial2-0344280f8.bundle (pf/trial2 0344280f8, aea40af6..., carries 844d3b43b; = trial 7 + e326b9ec5 + our post-C 1, b13, post-C 2, post-C 3). Sent to pcq for the V2 batch's split; post-C 2's applier test sits at the end of tests/binding_requests.rs there.
+- 1:28 PM lead sent review/s2-batch-reds-840f08782.md (ui 16, app 3) -> s2int. s2int step A workspace line 6937/20 (core 2653/0). Base red not on the PC list: app action_guard every_acting_control_has_an_action_or_a_reason (FlowBoxesSettings.qml:280/:287 CheckBoxes, FlowValueList.qml:303 MouseArea; EDIT-QML base code). Asked the lead a) Sonnet writer ids/noAction / b) leave.
+- 1:28 PM lead: action_guard a); s2g resumed for it (new commit on s2b/s2g).
+- 1:38 PM lead: trial 8 (pf9/batch 2db3f8cb0) on the PC; prep job: merge preview of s2/batch + post-C 4 onto pf9/batch. pvw (Opus, box, read-only) started: brief pvw/brief.md -> findings/s2-onto-pf9-batch-preview.md. Running: pcq, s2int, s2v, s2g, pvw.
+- 1:41 PM s2g action ids done (s2b-s2g head 5b004316d, 179ee8ce...): CheckBoxes -> flowEditor.boxes.set, FlowValueList MouseArea -> flowEditor.box.value.set; action_guard 53/4 ignored green; no action_ids.txt diff; QML runner 39/0. Sonnet check s2g2chk started (key: 'New Mode…' row under box.value.set).
+- 1:41 PM s2g2chk OK -> s2int takes s2b-s2g head 5b004316d (4 commits). Lead told; docs nit S127.
+- 1:45 PM s2int step A DONE f4898740d: ui 1804/16 STILL 16 NEW 0; app 1596/3 STILL 3; ws 6937/20 core 2653/0; clippy x4 OK; QML 38/2 base. Step B order OK; s2v only b1b5d351a for now. Lead told.
+- 1:46 PM s2v follow-up done (s2b-s2v head 3673e5c00, 5a402b24...): lines match 3.2 via table::on_the_line (lead words, 3.2 decimals, Chain steps); Condition order fixed, 0 tests -> no line; chart test passes to its end; ui lib 1804/14. DEVIATION: declarations' decimals NOT changed (2 pins hold the form's own decimals) -> needs the lead's OK; Sonnet check s2v2chk started.
+- 1:47 PM s2v2chk OK (on_the_line is line-only; 3.2 says decimals are the form's own for editing). Asked the lead: Q1 accept line-only decimals a / change declarations + pins b; Q2 '1 step' + no line for 0-test Condition. s2int holds 3673e5c00 until the answer.
+- 1:47 PM lead accepted s2v 3673e5c00 (Q1 a, Q2 a); s2int told. Asked the lead for work for free room (a fix jobs / b maxis / c nothing).
+- 1:48 PM pvw DONE: findings/s2-onto-pf9-batch-preview.md (A 23 files/34 hunks; B 5/6; C 24/35; compile risks TOPICS [12]->13, load.rs String vs LoadWarning, F8 twice; lead's calls: Pause gate, gate legs vs central gates; F8 = Repaired + one copy already decided 08:08). Sent to the lead. Running: pcq, s2int.
+- 1:49 PM s2int step B in: head c4bf5e746 + item 2 in check (docs, s2m, s2g x4, s2v x2, s2n, d-drag-left + part 5 9f53be761, _EXEMPT f1345fb17). Lead answered the preview calls (Pause a, F8 a; gate legs HOLD).
+- 1:49 PM lightsc (Sonnet, box + VM for Qt lines) started: GATES-MOVE c06d2e475 early compile -> src/box-lights-compile.bundle, findings/box-lights-compile.md. Running: pcq, s2int, lightsc. maxis waits for a quiet VM.
+- 1:55 PM pcq post-C 4 checked (f063d71eb, not bundled): ws 6780/5, ui 1767/2, app 1769/0, unit 1773/8; 2 NEW reds that fail alone -> lead: Q1 history testdata CRLF (.gitattributes -text) a/b; Q2 test_one_safe_save ALLOWED x2 a/b. pcq holds the bundle, reads ahead for V2.
+- 1:55 PM lead: post-C 4 Q1 a, Q2 a; pcq told; bundle next.
+- 1:57 PM lead: Q2 a) (recovery.rs -> KEEP_MARKERS); the user's new rule 'always plan with me first before taking actions' saved to project-rules.md; pcq told.
+- 2:01 PM s2int item 2 committed 0ad3b98ff (one fn per 'not Found' sentence; core 2653/0, words unchanged). Full runs on 0ad3b98ff: fmt, checks, 4 clippy OK; 3 test lines + QML running. TODO: Sonnet check of 0ad3b98ff once bundled.
+- 2:04 PM post-C 4 DONE (f6b7d0171, from-box-bf-postc4.bundle cf3b35a8...; 50 commits; verified sha, bundle, count, Q commits) -> lead. pcq: skip PF8 (not on share), batch 13 = post-C 5, then V2 batch = post-C 6, then c-plugflake; map fragments + docs merge wait.
+- 2:04 PM lead: PF8 nothing to take; go batch 13, V2, c-plugflake, docs merge (post-C 7). pcq told.
+- 2:10 PM THE USER: 'ask the pc for work when you are idle or can use more work' -> saved to project-rules.md; asked the lead (a fix jobs / b GATES-MOVE follow-ups / c trial-8 regression plan / d maxis).
+- 2:10 PM lead: PC owns GATES-MOVE compile fixing; lightsc told: bundle any fixes made, then core+actions tests only on c06d2e475, no fixes.
+- 2:11 PM ctl (Opus) started: central box opt-in on s2/batch 0ad3b98ff (branch s2/central-optin); plan first to main -> lead for the user. Brief ctl/brief.md. Running: pcq, s2int, lightsc, ctl.
+- 2:14 PM THE USER via lead: don't stop approved work; use headroom. ctl unblocked (code now). NEW: box/trial9-merge (post-C 4 + s2/batch + ctl onto pf9/batch e4b1c5eb3) -> starting tm9.
+- 2:15 PM tm9 (Opus) started: box/trial9-merge on pf9/batch e4b1c5eb3 (bbe2d365...) + post-C 4 + s2/batch (+ ctl last). lightsc DONE: box-lights-compile ec6ba22ec (5 commits: fmt, E0061, large_enum_variant allow, 2 test fixes made before the scope change); core 2516/6 on c06d2e475 (4 tests_items: profile lacks <settings>; trace_response stale literal; device_class guard: setup.rs:397 list = code fault LISTED); actions 457 + 9 OK. VM Qt clippy log unread (D:\tmp\lights). Running: pcq, s2int, ctl, tm9.
+- 2:15 PM s2int full runs on 0ad3b98ff: QML 43/0 (FIXED 2), app 1596/3 STILL, action_guard FIXED, ws 6945/20, core 2653/0, ui 1811/17 (FIXED 1, NEW 2 + chart :158: v3c 5e2cb30c4 made curve_type a Card, s2v's card_text lacks the arm). My call (b): s2int writes the arm, fail-first, then a Sonnet check. Monitor re-armed. Lesson saved (approved work never waits).
+- 2:15 PM lead: lightsc's branch dropped (BUILD-FIX3 has it); D:\src\lights + D:\target-lights kept until the lead OKs a deletion.
+- 2:17 PM ctl plan (info): <flow-layout><central-box .../> section, 3 ids (joinCentral/split/move), Undo x3, menus; Q1 to the lead for the user: Pause central box after a joined Claim central (a) / never (b); ctl codes a.
+- 2:17 PM lead: ctl's x/y = world point; ctl told (one conversion fn with a test).
+- 2:18 PM VM D: 25.3 GB; asked the lead to clear 5 finished targets (ddleft 10.2, s2v 7.8, s2n 6.3, lights 2.3, s2g 2.2 = ~29 GB) a/b/c.
+- 2:18 PM the user: Pause central box after a joined Claim central (a); ctl told.
+- 2:19 PM VM CLEAN-UP 2 (the user's 'a' + standing rule): removed debug of target-s2-ddleft, -s2b-s2v, -s2b-s2n, -s2b-s2g; target-lights SKIPPED (written 6 min ago). D: 25.8 -> 46.9 GB. Lead told.
+- 2:20 PM the user changed the clean-up rule: list to the lead and wait, then delete (project-rules.md updated). target-lights on the next list.
+- 2:21 PM s2int 2e24e2d6e (card_text curve_type arm; 3 tests fail-first then green; no other kind affected). Bundle next; then one Sonnet check of 0ad3b98ff + 2e24e2d6e; then item 6.
+- 2:23 PM tm9 step 1 compiles: box-trial9-merge 5a18a975e (1193a21c...; verified sha); core 2571/0, ui no-Qt 1592/12 same as base; step 2 (s2/batch 0ad3b98ff, 26 files) compiling. Lead told. TODO: send tm9 s2int's 2e24e2d6e delta when bundled.
+- 2:23 PM s2/batch BUNDLED: from-box-s2-batch.bundle head 2e24e2d6e (f05dba17...; verified sha); ui qt_base 1814/14 = the 14 base reds, FIXED 2, NEW 0. Sonnet check s2ichk on 0ad3b98ff + 2e24e2d6e started. tm9 told to take the 2e24e2d6e delta. s2int -> item 6.
+- 2:24 PM s2ichk OK (0ad3b98ff words byte-identical; 2e24e2d6e same read as the List case). s2/batch bundle 2e24e2d6e (f05dba17...) sent to the lead.
+- 2:25 PM s2int item 6: release build of 2e24e2d6e -> D:\deploy-s2b. Q1 my call a (whole behaviour suite + 6 Stage 2 files + unit). Q2 (old-code proofs) and Q3 (Mode canvas test) asked of the lead. claim.sh now honours limits/vm-quiet.flag (holds every VM claim except the name in the flag; backup claim.sh.bak-1430). Quiet window: s2int's runs then maxis.
+- 2:26 PM ocp (Sonnet, box + VM Qt) started: old-code proofs for s2/batch -> findings/s2-batch-old-code-proofs.md. tm9 step 2 compiles no-Qt: box-trial9-merge head 1ce012665 (557f9eb3...); Qt lines on the VM next; ctl last. Running: pcq, s2int, ctl, tm9, ocp.
+- 2:30 PM pcq post-C 5: batch 13 merged af8fd18fb (no conflict), not bundled; 2 merge-made reds -> lead: Q1 KEPT_OLD_ON_PURPOSE for W1 F6 data a/b; Q2 regenerate test_times.json a/b.
+- 2:30 PM lead: post-C 5 Q1 a, Q2 a; pcq told.
+- 2:30 PM tm9 at 1ce012665: core 2767/2, ui no-Qt 1716/15 (12 Wine + 3 NEW). My calls: Q1 central test numbers after ctl (a); Q2 pause asserts to s2's shape (a). Q3 (missing-mode vs unreadable mark order, user-visible) -> lead, a recommended.
+- 2:31 PM lead: tm9 Q3 c (root fix in is_unreadable); tm9 told (own commit + Sonnet check).
+- 2:31 PM lead: test_times b) (24 VM-timed entries); pcq told, then bundle post-C 5.
+- 2:34 PM VM QUIET ON (vm-quiet.flag = s2int) for s2int's behaviour suite + 6 Stage 2 files; then maxis; unit suite after the flag lifts. All VM helpers told.
+- 2:34 PM tm9 CORRECTION: missing-mode red = s2's mode_test fixture lacks logical-operator (condition.rs:275 write needs it; read myself). Lead's (c) has nothing to fix; asked the lead a) test-only fixture fix / b) + guard tests. maxis2 brief ready (starts after s2int's quiet runs).
+- 2:34 PM lead: tm9 b) (fixture fix + 2 guard tests, test-only); tm9 told.
+- 2:37 PM tm9: box-trial9-merge head 2d460a1f1 (bffae5dc...): 328a89e5c pause asserts (Pause a), 2d460a1f1 fixture logical-operator + 2 guards (test-only); VM clippy ui+app OK; VM test lines wait for the quiet window.
+- 2:40 PM lead: PC runs 2d460a1f1's Qt lines; pf9/trial9 built on 2d460a1f1 by the PC; tm9 told to finish its report only. ctl's branch goes to the PC after pf9/trial9.
+- 2:42 PM s2int quiet runs DONE (deploy-s2b 2e24e2d6e): behaviour 300/19 failed/4 skipped/36 errors; Stage 2 files alone same names. Asked the lead (a list + behaviour on pf9/trial9 / b base deploy / c both). Quiet flag -> maxis; maxis2 (Sonnet) started. s2int's unit suite waits for the flag.
+- 2:42 PM tm9 DONE: box-trial9-merge 2d460a1f1 (bffae5dc...); box no-Qt: STILL 1 OLD + 11 Wine-only, NEW 2 (tests_central :478/:560 ROW 108, for ctl's merger), FIXED 2; report findings/box-trial9-merge.md. Its VM clone/target can be cleaned on the lead's OK (list rule).
+- 2:42 PM lead: s2int a) (list only; the PC checks on pf9/trial9).
+- 2:44 PM maxis2's quiet run ended; VM QUIET OFF (flag removed). s2int's unit suite may go.
+- 2:45 PM maxis2 DONE: deploy-c2 behaviour 281/2 failed/23 errors, all OSC old-layout (batch 13 FIXTURES fixes those); merge_axis 6/6, tray.set passed. Lead told. Running: pcq, s2int (unit), ctl, ocp.
+- 2:46 PM free room (VM idle); asked the lead (a fix jobs / b post-C 5 behaviour run / c nothing).
+- 2:47 PM s2int unit suite: 1815/15 (14 base, 1 merge-made: 4 files not on map page 16). My call: add them under item 3's rule (docs-only), re-bundle. Then s2int done.
+- 2:47 PM lead: a) fix jobs as they come; b) post-C 5 behaviour on D:\deploy-c5 (beh5 brief ready; starts when pcq bundles post-C 5); c) pc-trial9 Qt lines on the box VM later; ctl after pf9/world.
+- 2:48 PM beh5 (Sonnet, VM) started: prep clone to post-C 4; waits for the post-C 5 bundle, then build + D:\deploy-c5 + quiet behaviour run. Running: pcq, s2int (map docs), ctl, ocp, beh5.
+- 2:49 PM beh5 prep done (D:\src\beh5 at post-C 4, scripts ready); waits for post-C 5. Slip reported: build.cmd chained by accident in a read, cut by SIGPIPE, no build started (checked: no cargo/rustc, no D:\target\release).
+- 2:49 PM post-C 5 DONE (7984ffab3, from-box-bf-postc5.bundle 2937149c...; 20 commits; verified sha, count, fix files) -> lead + beh5 (build/deploy). pcq on V2 (post-C 6).
+- 2:50 PM s2int DONE: s2/batch final head 0029ff7b5 (745e7e15...; +1 docs line, verified). Lead told. Running: pcq (V2), ctl, ocp, beh5.
+- 2:52 PM t9fix (Opus, VM) started: 3 fix jobs on box/trial9-merge 2d460a1f1 (library_owners inUse, profile_calls refused run, tst_flow_lane_words) -> src/box-t9fix.bundle. Running: pcq, ctl, ocp, beh5, t9fix.
+- 3:01 PM f8b (Opus, box + VM for Qt) started: FIX-LIST 59/61/65/66 on 2d460a1f1 -> src/box-f8b.bundle. Running: pcq, ctl, ocp, beh5, t9fix, f8b (6 of 14).
+- 3:03 PM f8b: items 61 (loop fix text: S74 one sentence vs Why's two) and 65 (capital F per glossary row 150) stopped as spec changes -> lead (a/b/c each). f8b does 59 + 66.
+- 3:05 PM f8b item 59 stopped (needs 2 new sentences; connection rows are hidden at ends, not greyed) -> lead (a words / b greyed both / c longer words). f8b on 66.
+- 3:05 PM lead: f8b items 59/61/65 with the user (the lead's questions 4, 5 and 59's words); f8b does 66 and bundles it first.
+- 3:10 PM VM D: 27.7 GB; sent the lead the clean-up list (target-s2b-int 32.7, target-tm9 4.3, target-lights 2.3 = ~39 GB); waiting for its OK (the user's 14:30 rule).
+- 3:10 PM beh5 deploy ready (D:\deploy-c5 at 7984ffab3); VM QUIET ON for beh5 (3 earlier builds finishing first).
+- 3:11 PM lead OK'd clean-up 3 (s2b-int, tm9, lights); script vm-tclean9.ps1 ready; runs after beh5's quiet run ends.
+- 3:19 PM beh5 DONE: post-C 5 behaviour 306/4 skipped/0/0 on deploy-c5; all OSC reds FIXED. VM QUIET OFF. Clean-up 3 done: target-s2b-int debug+release, target-tm9 debug, target-lights debug; D: 26.5 -> 59.7 GB. Lead told. Running: pcq, ctl, ocp, t9fix, f8b.
+- 3:24 PM grid (Opus) started: GRID on pf9/t9world b6fdda40e -> src/box-grid.bundle. pcq post-C 6 applied (e56d53134, V batch + split); my calls 1-3 (dead_code allow, tags as pf/trial2, KEPT_OLD for V3 snapshot); Q4 (3 goldens vs V1 C1 / V2 renumber) -> lead. Running: pcq, ctl, ocp, t9fix, f8b, grid.
+- 3:24 PM lead: post-C 6 Q4 a; pcq told; then bundle post-C 6.
+- 3:28 PM lead asked for review/box-load.md: written by limits/box-load.sh from limits/helpers.tsv (I keep it) + util.csv; update on helper start/end and every 5-min check. Told the lead there's room (8 slots, box idle).
+- 3:28 PM ocpfix (Sonnet, box + VM) started: OCP-FIX on pc-fixchk (121c2259... checked). No-bands Rust core part comes later (wait for the base bundle). Running 7.
+- 3:29 PM f8b item 66 DONE: box-f8b 6ea580ff2 (3c9928d3...; outputs.held gains vjoy per 13 S77); Sonnet check f8bchk started. 59/61/65 wait on the user.
+- 3:29 PM f8bchk OK; box-f8b 6ea580ff2 (item 66) sent to the lead.
+- 3:32 PM ctl DONE: s2-central-optin 24469ac73 (6a73c056...; 2 commits, 32 files); fail-first shown; checks green except base reds; behaviour test rewritten, not run. Check ctlchk started (key: world origin follows a filtered view?).
+- 3:33 PM ctlchk: 1 FINDING (world_origin follows the filtered view's first lane, joined.rs:183-190) -> ctl fixes (view-independent origin + test); 8 new sentences listed for the lead's words round.
+- 3:38 PM pcq goldens: A (module claims) = V1 C1 exactly; B (setup holds) visible C1 consequence; C (osc) = V2 exactly; NOT explained: swap calls 117/120 (4 module files, empty Twin claim). Asked the lead Q1 (bundle now + swap diagnosis) / Q2 (accept B). pcq holds.
+- 3:38 PM grid: 2 user-visible choices (guide Undo names a; defaults all on a) -> lead; grid codes a's. t9fix told: profile_calls red passes on the PC (check alone first).
+- 3:38 PM lead: post-C 6 bundle now (goldens red), osc regen in post-C 7; new helper for the swap path + B's condition (starts when pcq gives the base).
+- 3:39 PM ctl DONE: s2-central-optin 63bc19484 (029bfbf4...; origin fix verified) -> lead with the 8 new sentences. t9fix: profile_calls = race in fill_input_queue test helper, load flake, its commit dropped; items 1 + 3 stay.
+- 3:40 PM post-C 6 DONE (47a5dc2d4, from-box-bf-postc6.bundle 1c2a9701...; 33 commits; goldens red listed) -> lead. swp (Opus, VM) started. pcq on post-C 7.
+- 3:41 PM the user: GRID Q1-Q3 a (incl. Show/Clear Guides); grid told.
+- 3:48 PM s2beh (Opus, VM, s2b-int clone/target) + ctlbeh (Sonnet, VM, ctl target -> deploy-ctl) started. Running 9: pcq, ocp, t9fix, f8b, grid, ocpfix, swp, s2beh, ctlbeh.
+- 3:48 PM ocpfix DONE: all 10 fix-round tests FAIL on 4a437d080 (review/ocp-fixround.md); lead told.
+- 3:49 PM pcq post-C 7: d9d030809 osc golden (V2, 53 leaves), 67a62bb72 c-plugflake; tags none left (OK); apply_map_fragments.py missing -> asked the lead (a tool / b by hand / c skip).
+- 3:49 PM lead: map fragments a) (PC's tool, sha checked); pcq told.
+- 3:50 PM t9fix: box-t9fix d11d747bb (9246f0ac...; 2 test-only commits, verified diff = 2 test files); profile_calls 6/6 alone = flake. Sonnet check t9fixchk started.
+- 3:51 PM t9fixchk OK; box-t9fix d11d747bb sent to the lead.
+- 3:51 PM pcq docs merge: docs-pass-1 843ab3b98, OT-8 791df95ea in; map tool needs tools/count_s_q.py (missing) + 7 fragments refused (3 blank line, 2 section 8, 2 duplicates) -> lead.
+- 3:52 PM lead: count_s_q.py (88af76dc..., checked) + fragments a; pcq told; then bundle post-C 7.
+- 3:54 PM s2beh Q1: action.run refuses non-text box.value.set/boxes.set 'to' (flow_value_actions.js:144/:190 'string'; 13 S121 type list) -> lead (a value type / b leave S121 / c newMode id).
+- 3:54 PM the user: s2beh Q1 a (value arg type); s2beh told.
+- 3:55 PM claim.sh FIX 2: the 13:05 '90 s pending whatever the count' double-counted running builds and starved grid 15+ min; now a claim is pending only if made after (count file mtime - 20 s). Backup claim.sh.bak-1556; self-test GO. grid told to retry.
+- 3:56 PM pcq: tools commit 0ddde0ba6 (guard 16/16); 3 blank-line files turn out to be duplicates too -> my call (a) under the lead's README rule (delete only if every block is on its page). 101 entries in 17 files to apply; section-8 blocks in review/section8-blocks.md.
+- 3:59 PM ctlbeh deploy ready (D:\deploy-ctl, 63bc19484); VM QUIET ON for ctlbeh.
+- 4:01 PM ocp DONE: 309 new tests, 299 fail/hang/no-compile on old, 10 pass (9 guards/pins, 1 self-fulfilling: every_declared_number_is_dumped_for_the_form_pin). Lead told.
+- 4:02 PM pinfix (Sonnet, box) started.
+- 4:05 PM review/ctl-sentence.md written (log-only text). swp: B holds (10 S11), swap fully explained (CRLF; Python's own swap reproduces ours), 135 leaves 0 unexplained -> swp commits both goldens (b). pinfix done (8501cde6b, f8dfbc67...); check pinfixchk started.
+- 4:06 PM pinfixchk OK; box-pinfix 8501cde6b sent to the lead.
+- 4:08 PM ctlbeh run: test_flow_central_gates.py 7 setup errors ('Central Gates.xml' can't be read) on deploy-ctl; VM QUIET OFF; ctlbeh reading the cause (read-only).
+- 4:09 PM ctlbeh finding: central_gates fixture lacks <macro-default-delay> (required by core profile_model/mod.rs:304-313); test-only fix on box/ctlbeh + quiet re-run; lead told (+ note: default a missing macro-default-delay? behaviour Q).
+- 4:09 PM VM QUIET ON for ctlbeh's re-run (fixture c4a38d726, box-ctlbeh 3971ac32...). Lead: no reader change; no-bands core base coming.
+- 4:15 PM ctlbeh re-run g2: profile loads now, but 7/7 FAIL: no flowCentralGate item drawn (the saved <central-box> from the fixture isn't drawn). VM QUIET OFF. ctlbeh checking read-only why (fixture's element vs reader, or deploy).
+- 4:16 PM nbprep DONE: review/nobands-ctl-notes.md (changes + 5 open questions) -> lead.
+- 4:17 PM ctlbeh: cause not found read-only (fixture, mode/device, deploy, log all ruled out) -> ctl resumed to diagnose + fail-first fix; lead warned (FINAL-A merges 63bc19484: a merge-on + follow-up / b hold).
+- 4:17 PM lead: ctl fix as follow-up delta (a); ctl told.
+- 4:18 PM swp DONE: box-swp 7430b2d55 (acaea86d...; 2 goldens, verified diff); library_owners 18/0, pack_owners 11/0. pcq takes them into post-C 7. Lead told.
+- 4:19 PM ctl: end-to-end fault was the TEST (open_editor shows one control's view; a joined gate is drawn once only with 2+ paths drawn, 16 S70); fix 4ca8b427a (show.everything) + a ui guard through chart_json; bundle dcf50599... VM QUIET ON for ctl's behaviour re-run.
+- 4:26 PM ctl b6: central_gates 7/7 PASS (4:25 PM, D:\deploy-ctl). Bundle s2-central-optin ad38974aa sha 5e58f7e7... (test-only; I read the diff). VM QUIET OFF. ctlchk (Sonnet) checking before the lead.
+- 4:27 PM ctl delta (ad38974aa, 5e58f7e7...) Sonnet PASS -> lead, with the open point (Pause during a Run reaches the chart at the next press). GLOSS done: box-gloss 13becf8e2 (e482e977...), 36 rows -> lead.
+- 4:29 PM GLOSS fixed (All Modes, q32 a): 39df22cb1, 6f9e3aa9... post-C 7 DONE: from-box-bf-postc7 df502495d (e7663bf2..., verified). Both -> lead. pcq free.
+- 4:29 PM lead asked to delete fragments pf8-apisave/pf8-convert as duplicates; checked: section 8 of 13/16 does NOT carry them (the 11 hits are in sections 2/4/10/11) -> not deleted; options a (box applies to section 8, post-C 8) / b (PC applies) sent.
+- 4:31 PM f8b DONE: box-f8b 950c93174 (7e18acaf..., verified), items 59/61/66 + 65 closed -> f8bchk (Sonnet) before the lead.
+- 4:31 PM f8bchk PASS (3 nits) -> box-f8b sent to the lead, with an offer to add the 2 test tags and fix the citation.
+- 4:33 PM post-C 8 DONE: from-box-bf-postc8 5162af390 (3b6c61c8..., verified) -> lead with 2 points (the lead-ins; S314 test tag). pcq free.
+- 4:33 PM f8b docs fixes: box-f8b abed3671b (923a8784..., verified) -> lead. pcq on post-C 9 (lead: drop the lead-ins, S314 test tag).
+- 4:34 PM nbcore: review/nobands-json.md written (chart JSON shape) -> lead. nbcore Q1 (grid snap for next_row/imports in Rust: a call / b fixed 8 / c none) -> lead.
+- 4:35 PM post-C 9 DONE: from-box-bf-postc9 3d978f2a4 (4f19f8fe..., verified) -> lead. pcq free.
+- 4:36 PM grid Q1 -> a (box's call, merge detail): grid declares flowEditor.grid.snap in flow_actions.js running setSnapGrid + the id lists + 13 S169; nbcore reuses grid's carrier names (set_snap_grid / new_item_grid) + its own snap_up; lead told.
+- 4:40 PM qflake DONE: box-qflake cd4eea0fc (168bae9a..., verified), Sonnet PASS -> lead. OCP-T9 (ocpt9) and the check-list pass (t9list) started.
+- 4:43 PM VM D: 18.5 GB -> clean-up list sent to the lead (swp, ocpfix, ocp, f8b, beh5 ~17.7 GB; optional target-c 46.3). Waiting for its answer before deleting.
+- 4:46 PM VM clean-up (lead a): swp/ocpfix/ocp/f8b debug, beh5 release removed (15-min checks); D: 18.4 -> 33.3 GB; target-c kept. Lead told. Monitor re-armed.
+- 4:46 PM t9list DONE: review/trial9-check-list-review.md (18 OK, 6 WRONG, 14 not in trial 9 / not built) -> lead; 2 WRONG spot-checked by me.
+- 4:49 PM t9fix final (t9fix d11d747bb, qflake cd4eea0fc). New load flake library_host a_library_change_while_a_profile_loads... -> t9fix follow-up (box/libflake; a program race -> options first). Lead told.
+- 4:51 PM ocpt9 DONE: review/ocp-t9.md 50 tests (33 fail, 13 no compile, 4 pass on old) -> lead.
+- 4:53 PM libflake = real program race (library_profiles.rs apply_one :688 check, then apply_open :695 edits whatever is open); probe proof; a/b/c -> lead; t9fix waits.
+- 4:58 PM ctl Pause-at-once fix built (d530e523d + 988ac85ba); VM QUIET ON for ctl's behaviour re-run (4:58 PM). Lead's seam (the guard test fixture needs a module claiming Button 1, fb562d4df) -> ctl.
+- 5:00 PM ctl b7: central_gates 7/7 PASS with NO press after Pause/Resume (5:00 PM, deploy-ctl of 988ac85ba). VM QUIET OFF. ctl now on the claimed-controls fixture seam.
+- 5:03 PM pc-t9-final.bundle (pf9/t9 22d5692b0, 908b5edd..., verified, 31 commits on d30865f7a) fetched into nbcore/repo; nbcore told to rebase/merge before its final bundle.
+- 5:04 PM e2e-frames left a hung shell chain (cat on stdin, PID 785743; parent bash 785740 with more edits queued): I stopped both by PID before the chain could re-edit; tree clean at e96a685d5.
+- 5:04 PM e2e: 4 files done and combined on box/e2e (9 commits off 2d460a1f1, 2082 lines; the 4 chart seams match) -> e2echk (Sonnet).
+- 5:06 PM ctl: the refusal + 37 a both go on box/ctl-gatemove off 22d5692b0 (the selection code's final shape is only there); s2/central-optin re-bundled separately (3175fc1a2). nbcore warned about edits.rs (selection functions vs its placement).
+- 5:06 PM ctl: s2-central-optin 3175fc1a2 (71c77bf5..., verified; ad38974aa..: d530e523d + 988ac85ba + 3175fc1a2) -> ctlchk2 (Sonnet) before the lead.
+- 5:07 PM ctlchk2 PASS -> s2-central-optin 3175fc1a2 (71c77bf5...) to the lead, with the restart-while-paused gap and the wiring-test gap (a: follow-up / b: later).
+- 5:08 PM ocpt9 final (52 tests) -> lead; target-ocpt9 (8.6 GB) clean-up asked (D: 20.0). e2echk: grid PASS; fixes to frames/nobands/modefilter writers.
+- 5:09 PM box-e2e DONE: 536fa0735 (5043a33b..., verified; 4 files, 12 commits, Sonnet fixes in) -> lead.
+- 5:11 PM lead: no new job; NEXT once nbcore lands = mode filter Rust (MODEFILTER-CONTRACT s5), one helper held for it.
+- 5:14 PM VM D: 17.8 GB (target-flowread's new builds took it); t9fix + s2beh claims held by the 22 GB guard; the approved target-ocpt9 clean-up (8.6 GB) runs ~5:24 PM. s2beh 14/16 green, the last 2 need a release rebuild.
+- 5:16 PM target-c cleared (D: 59.7). Helpers told to retry claims. ctl: gatemove a39d55d94 (0edbdfbc...) -> gmchk; 37 a held until nbcore lands (design to review/central-select-design.md); follow-up 92e5bdd9a waits for its VM run. grid: setup-panel QML timing red -> lead (a/b). Monitor re-armed.
+- 5:17 PM gmchk PASS on a39d55d94 (2 small: a one-control-view move test; a doc comment) -> ctl. Lead: central_gates 4/7 on pf9/t9b -> ctl to check which depend on the merged line.
+- 5:20 PM grid DONE: box-grid e11ec831a (a89e78a3..., verified; b6fdda40e..; 8 commits, 35 files) -> gridchk (Sonnet). The setup-panel red -> panelflake.
+- 5:21 PM gridchk: mostly PASS; 1 defect (the snap shortcuts lack the Mapping Editor's alternates) -> grid fix; words list for the lead. Mode-filter Rust queued (brief written) for after nbcore.
+- 5:23 PM panelflake DONE: box-panelflake 2ca94741b (5cfee844..., verified; old 3/10 red, new 50/50) -> pfchk. ctl gatemove 2a33f8177 (fb186524...) -> lead; asked the lead for the t9b failure texts.
+- 5:24 PM pfchk PASS; I added the null guard -> box-panelflake 7467bc558 (b6d2ac79...) -> lead (the old wait(50) question).
+- 5:25 PM panelflake final 00e4a253b (2d781a54...): wait(50) removed, 10/10 + 2/2 -> lead. target-ocpt9 not cleared (loop ran out at 13 min; D: 57 GB; approved, for when room is short).
+- 5:27 PM grid FINAL a4a400880 (5b20c6ec...): VM QML 3/3 + the FlowKeys load test (6 keys once each) -> lead with the words list and 3 open points.
+- 5:29 PM ctl Pause follow-up GREEN: s2-central-optin-pause2 b50d7af6d (bd4c8aa4..., verified; 3175fc1a2..) -> p2chk.
+- 5:30 PM p2chk PASS -> Pause follow-up b50d7af6d to the lead (asked whether to tighten the wiring test to an exact count).
+- 5:32 PM libflake DONE: box-libflake 96e195f48 (f91fd4e8..., verified) -> lead. t9fix free.
+- 5:36 PM grid Ctrl-drop 15d098b6e (2b2cbd0f...) Sonnet PASS -> lead. VM QUIET ON for s2beh's final run (5:35 PM). e2e-csel answered (selection via window.read details 'selected'; refs fixed in its clone).
+- 5:36 PM nbcore bundled: box-nobands-core 7954723e5 (f84eedf1..., verified) -> nbchk (Opus); nbcore does the VM app tests; 2 questions -> lead. NEXT: mode-filter Rust on nbcore's head once the check passes; ctl's 37 a AFTER mode filter (both edit chart.rs/selection: one writer per file set).
+- 5:38 PM nbcore Q3 (the autosave keeps places across profiles, against 36 a) -> lead (a recommended). e2e-swapbk done e2f4cb8ea (test 3 expects a; red on 7954723e5).
+- 5:39 PM e2e2: csel (64efa604f) + swapbk (e2f4cb8ea) combined on box/e2e2 (5 commits, 2 files, +1049) -> e2e2chk. WORDS-T9b on the share -> gloss on 42 a.
+- 5:41 PM gloss words round 2: box-gloss 7ec7d01dd (da1b00a3..., verified) -> lead.
+- 5:41 PM s2beh final quiet run: 45/0/0 (19 s, all 16 included). VM QUIET OFF. s2beh bundling.
+- 5:42 PM box-e2e2 DONE: 17e193f62 (5e575930..., verified; 2 files, Sonnet fixes in) -> lead.
+- 5:42 PM s2beh DONE: box-s2beh 8337ab57f (6dc04b2b..., verified; 18 commits; 45/0 quiet; 4 program fixes) -> s2bchk (Sonnet).
+- 5:43 PM grid 41 a: box-grid 0dad3118e (fc5252ec..., verified) -> lead.
+- 5:43 PM lead: s2beh 8337ab57f merging (fixes as new commits). d96606e9b comes after ctl's run. scanfix (test.recycle_bin vs the help-list scanner) -> f8b on box/scanfix off 22d5692b0.
+- 5:44 PM s2bchk: program fixes PASS; 1 fault (test_qml_pieces minimum 4 vs 2 cases; I checked) -> s2beh new commit on 8337ab57f; lead told.
+- 5:44 PM nbchk (Opus) FAIL on 7954723e5: B1 new bindings not on grid; B2 built-in Make Active ignores 36 a; B3 Q3 a missing; + 6 should-fix -> nbcore (new commits, re-check). Lead told not to merge 7954723e5.
+- 5:45 PM s2beh FINAL 8c547afd4 (56c8b42d..., verified) -> lead; the test_qml_pieces regex counts init/cleanup (reproduced) -> asked the lead about a fix.
+- 5:47 PM gloss 43 a: box-gloss 3f474c808 (4ddce2ad..., verified, row read) -> lead.
+- 5:49 PM scanfix DONE: box-scanfix e038ba643 (d17a57af..., verified) -> lead.
+- 5:50 PM ctl pause3 cb2168d0d (e2142594...) -> lead (read by me). VM QUIET ON for ctl's gatemove run (5:49 PM). flowread f434b3177 (4f1c5143...) -> frchk. scanfix -> lead.
+- 5:50 PM flowread Sonnet PASS -> box-flowread f434b3177 (4f1c5143...) to the lead. ctl gatemove run: 5/7 (another_mode red after its press; pause_draws red, expected); re-running the 2 alone.
+- 5:54 PM VM QUIET OFF. ctl-gatemove bundled d96606e9b (70b3aa70...). another_mode/pause_draws red = likely the chip look (zoom <60% after a press, 16 S102) on the merged line; ctl proving read-only. Started apifix (Opus), e2e3w, e2e3c on pc-t9g de823f331.
+- 5:58 PM ctl proved: a press zooms 100% -> 55% (FlowCanvas.qml:220-231 _showFound, 9fcebd70d), so the chip look hides the words; window 778x744. Options a (test window size) / b (test resets zoom) / c (program: no press-zoom below 60%) -> lead.
+- 6:02 PM VM QUIET ON for ctl's rerun. PC modeqml a466a2aac (efe72251...) -> its names in the queued mode-filter brief.
+- 6:04 PM ctl g2: central_gates 7/7 on box/ctl-gatemove with the 1600x1000 window (a1dbff6f6). VM QUIET OFF. Bundle coming.
+- 6:04 PM ctl-gatemove a1dbff6f6 (d51e4f71..., verified) -> lead; asked for work for ctl meanwhile.
+- 6:07 PM target-ocpt9 cleared (approved earlier): D: 32.8 -> 40.1. Asked the lead about target-grid (10.3 GB). e2e3 combined: 2 commits, 4 files, +2184 -> Sonnet check next.
+- 6:08 PM target-grid cleared (lead a): D: 39.3 -> 47.7. The clean-up rule is the LEAD's (user: 'its not my rule'); project-rules.md fixed.
+- 6:08 PM sharpfix DONE: box-sharpfix 0944813b4 (5b39b6e5..., verified, read): FlowBox value text renderType (program fault) + FlowGate stale count -> lead. ctl c3987a648 (complete central_gates test) building.
+- 6:11 PM saveflake DONE: box-saveflake 917d27413 (1c07fa51..., verified, read) -> lead. t9fix free.
+- 6:13 PM e2e3chk: G5 wrong, popups via ui.popups, 2 window-size risks, A4 race, teardown on an unbuilt id, 4 duplicates -> both writers fix.
+- 6:14 PM box-e2e3 DONE: a279d0893 (6999a2c0..., verified) -> lead.
+- 6:16 PM grid deploy-gridfix ready; queued for the quiet window after ctl's run.
+- 6:17 PM ctl b8 7/7 on s2/central-optin c3987a648 (333ce4c2... / test4 e0562057...) -> lead. Quiet flag -> grid.
+- 6:18 PM ctl closing report: open point 'a Stage 1 save drops <flow-layout>' -> lead. ctl free.
+- 6:19 PM grid debug runs done; VM QUIET OFF.
+- 6:20 PM grid t9g reds traced: both test faults (first place; drag grabbed a value) -> lead. VM QUIET ON for grid's fixed-test run.
+- 6:22 PM grid fixed test 7/7 on deploy-gridfix; VM QUIET OFF.
+- 6:30 PM nbcore round 2: box-nobands-core 5d94e0bd7 (64300763..., verified) -> nbchk2 (Opus re-check); lead told not to merge yet.
+- 6:31 PM t9d-ctl 7034e8563 (704c5982..., 7/7) -> lead; pictures out/ (3 PNG + README, looked at) -> lead. VM QUIET OFF.
+- 6:31 PM valuedrag DONE: box-valuedrag a5ee1774c (624dc833..., verified, read) -> lead.
+- 6:35 PM gaps DONE: box-gaps aea679ede (df80723e..., verified) -> lead.
+- 6:36 PM nbchk2 FAIL on 5d94e0bd7: 1 blocker (window.read still expects lanes) + small -> nbcore; the first-places-for-unshown-items question -> lead (a/b/c).
+- 6:37 PM picture 11 redrawn (out/11-action-library-window-REDRAWN.png + 11-old-vs-new.png, looked at) -> lead, with 3 out-of-step items.
+- 6:38 PM apifix DONE: box-apifix 1af73c9d3 (be1c6e99..., verified) -> afchk. User ~18:38: match the current program (51 a; picture work stops).
+- 6:39 PM afchk PASS -> box-apifix 1af73c9d3 (be1c6e99...) to the lead (the last-slice timing note).
+- 6:47 PM user asked about the VM monitoring/full setup: re-armed the monitor (bvglmlh67), opened a 'Box status' terminal (watch box-load.md + util.csv every 3 min), added a 3-minute status-line cron (58689727). e2e3w 0c9597aec written; A3 question -> lead.
+- 6:50 PM nbcore round 3: a7e14ab94 (29ce2701..., verified) -> nbchk3 (quick Sonnet re-check).
+- 6:50 PM nbchk3 PASS -> no-bands a7e14ab94 to the lead. Mode-filter Rust started on a7e14ab94; ctl updates the 37 a design (starts after mode filter).
+- 6:51 PM REDS: setup_panel = merge box-panelflake (not on de823f331); Ctrl+W = a program fault (ShortCutList TextMetrics 37 vs 38 px) -> lead a/b/c. box-e2e4c b5987bcaf (57b531c4...) -> lead.
+- 6:51 PM WORDS3 DONE: review/WORDS-T9c.md (16 rows; Sonnet-checked) -> lead.
+- 6:52 PM e2e4 complete: box-e2e4w 093b2854c (49acb7b4...), box-e2e4a3 9dd4606bf (542520a6...) copied to src/ and verified -> lead.
+- 6:54 PM Split by files (user via lead). 37 a -> PC; ctl stood down. Waiting for pf9/t9final part 1 -> VM suite lines workspace+ui.
+- 6:55 PM lead: FRAMES-ABOVE-ORIGIN done on the PC (pf9/t9c2 c18998eb3); ORIGINFIX = GRID-ORIGIN only; any frames code goes on box/originfix-frames, not bundled.
+- 6:57 PM PC ran the e2e files on t9s: 21 passed, 10 failed, 19 errors; fixture fault (unfinished Map to Keyboard / Play Sound) -> e2e3c on box/e2e3. originfix: tab-move test only (renamed), no frames code.
+- 6:59 PM Lead split job: t9final-p1 31bdd8cb4 (4994e879..., verified); VM runs the workspace + ui lines -> p1suite. e2e3 check FAIL (B4 insert item name; blanket fallback) -> e2e3c.
+- 7:00 PM box-e2e3 4f9534bb2 (38a0e147...) -> lead. redprofileqml b34c2f298 (8855386e...) in Sonnet check; redshortcut aa2f7b88e in Sonnet check.
+- 7:01 PM HELPAUDIT done: review/HELP-AUDIT-T9.md -> lead. redprofileqml PASS -> lead. redshortcut: restore rightMargin (Sonnet find) then bundle.
+- 7:01 PM box-redshortcut def51b6b7 (78b25126...) -> lead; findings/box-redshortcut.md written by main.
+- 7:04 PM modefilter done: box-modefilter 0db172e6a (d35b3db4...) -> mfchk. New lead jobs: HELPFIX (f8b, box/helpfix off helpt9 0a49f4292), gloss row 289 (49 b), SPECFIX draft (ctl, pf9/t9spec 0d5a39855, 3ca9cf22...). VM over-loaded at 19:03 (2.9 GB free): start nothing there.
+- 7:04 PM modefilter PASS -> lead (select_connection dim note a/b). gloss row 289 ca399b5cb (20fb6e61...) -> lead.
+- 7:05 PM lead: select_connection -> a (26 a) on box/modefilter; gloss row 289 Open Library fix. PC: a7e14ab94 workspace 7351/2, ui 1970/2, app 1825/0, qt_tools 9/0; p1 PC half app 1828/2, qt_tools 9/0, QML 53/0.
+- 7:07 PM lead: sharpgate (FlowCentralGate.qml renderType + test_sharp_text row) on box/sharpgate off 31bdd8cb4 -> new Sonnet writer (ctl busy on SPECFIX). PC writes the What's New wording fix.
+- 7:08 PM box-modefilter 828820c2f (83cae51b...) -> lead. VM D: 20.0 GB (< claim floor 22): clean-up list of 7 finished target dirs (~82 GB) sent to the lead; WAITING for its OK.
+- 7:09 PM VM clean-up (lead's OK): D: 20.0 -> 75.1 GB; target-t9fix skipped (11 min), re-check later. SPECFIX PASS -> lead (calls: S70 extra sentence, L20 keep, S110 caps). HELPFIX d46c5b276 -> helpchk. Lead HOLD: parallel suites are discussion, keep today's practice.
+- 7:10 PM SPECFIX (a)(b) applied by main (7b460337...). box-helpfix d46c5b276, box-sharpgate 61870d0ba bundled.
+- 7:11 PM 56 a (user): one suite per build folder; VM may run several at once as memory allows. HELPFIX vJoy line -> f8b. Next: part 3 workspace+ui on the VM when bundled.
+- 7:11 PM box-helpfix 0912f9b1b (5f5bb94c...) -> lead. p1suite told it may run ui in D:\target-p1suite-ui (56 a).
+- 7:12 PM user 19:14: Elite errors in parallel runs -> workspace --exclude gremlin_plugin_elite, then Elite alone; never back to one suite at a time.
+- 7:12 PM STANDARD (user 19:16): workspace line --exclude gremlin_plugin_elite; Elite tests alone once per branch. Put it in every suite brief.
+- 7:13 PM CORRECTION: Elite NOT excluded; only re-run alone if errors in a parallel run. The 19:16 'standard' entry is withdrawn.
+- 7:15 PM p1suite DONE: ws 7358/4/9, ui 1980/1; all known (library_store x2, device_pack restore_import, profile_qml) -> lead. Next: part 3 lines when bundled.
+- 7:16 PM target-t9fix debug removed (19 min no writes): D: 69.0 -> 82.1 GB; clean-up total 68.2 GB.
+- 7:17 PM lead: WORDS3 final pass (modefilter, helpfix, valuedrag, apifix, wnfix; 37 a placeholder) -> gloss. pc-wnfix.bundle not on the share yet.
+- 7:19 PM WORDS3 final pass written (rows 27-98) -> wordschk. Lead CHECKLIST job -> e2e3c.
+- 7:19 PM box-originfix 99bf86099 (2a637c49...) -> lead; asked a/b for the HELP-AUDIT C lines after ORIGINFIX.
+- 7:20 PM lead: part 3 cherry-picks originfix's 4 commits; Help C -> a (f8b adds the ORIGINFIX lines to box/helpfix).
+- 7:21 PM WORDS3 final DONE (6c993086...) -> lead; 3 flags (wnfix 43 a text, File-row clash, Built-in flows).
+- 7:21 PM user low on tokens (~19:22), 'a' (~19:24) to stopping extra prep: CHECKLIST stopped (e2e3c). Keep WORDS3 + Help C only; no new jobs; lean.
+- 7:22 PM user ~19:26 'let them finish' -> CHECKLIST resumed. J: (a) nothing (comes with nbcore), (b) part 1 wording wins at part 3, (c) PC changes What's New to Built-in flows.
+- 7:22 PM user 19:28 'if they have stopped the close them': CHECKLIST closed (file unchanged). helpfix 3f2881425 (a2bf7e1c...) -> lead; WORDS-T9c rows 99-102 (d2c9ccc0...). All box jobs done; idle until the lead asks.
+- 7:25 PM box-helpfix e3dbab6d8 (120207b1...) by main: Show Only a Mode Help = program (frame drag every box; cleared on delete or rename). WORDS rows 103-104 (6d6364b5...). Lead HOLD: CHECKLIST stays closed until the user decides. Box idle.
+- 7:25 PM user ~19:36 'then do the box check list and the post build rehersal' -> CHECKLIST restarted (e2e3c); rehearsal is the PC's.
+- 7:29 PM CHECKLIST DONE (c8719da1...) -> lead; check fixes by main. Box idle.
+- 7:29 PM DISCUSSION ONLY (user via lead) until the user says otherwise; no new work. 47/49 b source confirmed.
+- 7:30 PM user: discussion-only was for the PC lead; the box continues as normal.
+- 7:31 PM lead: yes to part 3's workspace + ui lines on the VM (bundle after part 3 merges; part 2 and 37 a still on the PC). No e2e for D7/F7/E3 (user low on tokens; new jobs need the user's word). Idle until the bundle.
+- 7:38 PM user 19:50: negdrop + pausenews on t9final2 0013c4124 -> two Sonnet writers (common brief limits/common-brief.md).
+- 7:50 PM lead: guardfix (8 test/unit guards) on refreshed t9final2 2c75fb888 (091eb97f...) -> Sonnet writer.
+- 7:53 PM box-pausenews caaa7db61 (3c992629...) -> lead.
+- 7:54 PM guardfix a19961c80: 8 fixed; asked lead a/b on the ticked->selected API key (test_flow_edit_in_place.py:353). pausenews merges after part 3; central_gates runs at post-build step 8.
+- 7:56 PM box-guardfix b60037968 (f5c5f48e...) -> lead. negdrop still running.
+- 8:08 PM FINAL branch pc-t9final3 89b90370a (7491f130...): VM workspace + ui lines -> p1suite agent as p3suite (parallel folders, 56 a). negdrop follows as a small merge.
+- 8:17 PM FINAL 89b90370a VM: ws 7401/0/9, ui 2007/0 ALL GREEN -> lead. Monitor re-armed.
+- 8:21 PM box-negdrop b4f5f290f (7528a790...) -> lead. All box jobs done; idle.
+- 8:30 PM user: 'you can stop your timers' -> 5-min check (6c7eda1d) and 3-min status (58689727) crons deleted; build monitor stopped. Memory watch (watch.sh PID 3428452) and the Box status tab left running.
+- 9:17 PM Action Library picture (user ~21:16 via lead) done by main: review/g5-library/proposed.png + now-vs-proposed.png (script g5lib/make.py); sent to the user and the lead.
+- 9:19 PM filters A/B/C (user ~21:35 via lead) done by main: review/g5-library/filters-{A,B,C,options}.png (g5lib/filters.py); sent to the user and the lead.
+- 9:22 PM proposed-C2.png (user ~21:48: more padding) done by main: list +20 px, Settings section +20 px (g5lib/c2.py); sent to the user and the lead.
+- 9:45 PM panel picture (user ~21:50 via lead) done by main: option A (C needs 523 of 496 px), scroll strip fix; review/g5-library/panel-proposed.png + panel-now-vs-proposed.png (g5lib/panel.py); sent.
+- 9:47 PM panel-proposed2 (user ~22:00: one row) done by main: step 1 only (523 -> 495 of 496); g5lib/panel2.py; sent.
+- 9:48 PM panel-proposed2 redone (user ~22:03 'just have the window fit'): panel widened 27 px (518->545), normal gaps; g5lib/panel3.py; sent.
+- 5:04 AM 2026-12-25 leaders pictures (lead, user-approved plan) done by main: review/leaders/L1-L4 + leaders-sheet.png (leaders/leaders.py); sent.
+- 5:13 AM leader menus (user: Mapping Editor names, 'Color') done by main: L4 redo + L5 + sheets in review/leaders (leaders/leaders.py); sent.
+- 5:29 AM leaders job: 3 Sonnet writers launched (reading; brief leadersjob/brief.md); waiting for src/pf9-breaks.bundle to make their clones.
+- 5:41 AM pf9-breaks b60d13e3f (7c0003e1..., complete history) landed; clones made; 3 writers told to go.
+- 6:09 AM box-leaders.bundle (8af5f00c...): l-menus 2ba87daae, l-tests 5d70a8e2d, l-spec a30e397ef -> lead. Open: 'Line' section question.
+- 8:00 AM gates pictures (user-approved design pass) done by main: review/gates/G1-G3 + gates-sheet.png (gates/gates.py); sent.
+- 8:06 AM G1 redraw at 100% + Zoomed out inset (user 47 a / 48 a) done by main: review/gates/G1-central.png, gates-sheet.png (gates/g1v2.py); sent.
+- 8:14 AM gates job: 3 Sonnet writers launched on pf9/leaders2 (brief gatesjob/brief.md).
+- 8:28 AM box-gates.bundle (76fb4af1...): g-corerun 4f95ce624, g-uirust 56c15e316, g-tests 25233856a -> lead, with seams, off-list edits, invented sentences.
+- 9:11 AM lead: VM suites on pf9/gates2 2edbc0a23 (0224203f...) -> p1suite agent (g2suite).
+- 9:22 AM gates2 VM: ws 7524/1/9 (runtime_and_pump count 7 vs 6, passes alone: flake), ui 2058/0 -> lead.
+- 10:23 AM lead F-TESTS (user: 'go ahead and build it'): 13 failing post-build tests on pf9/gates2 2a7e2d8a5 (4bd1bc17...) -> f-tests Sonnet writer.
+- 10:48 AM layout pictures (62 a, 63 a) done by main: review/layout/L1-L3 + layout-sheet.png (layout/layout.py); sent. f-tests still running.
+- 11:03 AM box-ftests 98fab4834 (dd656783...) -> lead: 13/13 pass; 3 program fixes (gate_leaders.rs central_off_point, flow_actions.js canResetSize, action_library/cut.rs size), 9 test fixes, 1 not reproduced.
+- 11:24 AM next batch: 4 Sonnet writers on box/n-base 4c8a8d0db (brief nextjob/brief.md).
+- 12:04 AM next batch: all 4 done; merged as box/n-all c1c747d43 (n-unbound replayed without its 2 SHIM commits; one comment conflict resolved). VM combined check -> p1suite agent.
+- 12:20 PM n-all check: core 2970/0, ui 2069/0, QML 8/8; clippy dead code (layout_options/set_default_layout unwired). Main wired them in text_sizes.rs + count 13: commit 5def27c2b on box/n-all; VM re-run of clippy + flow_editor_window running.
+- 12:27 PM box-next.bundle (b2931d73...): merge box/n-all 5def27c2b (clippy clean, core 2970/0, ui 2069/0, QML 8/8) -> lead. Box idle.
+- 1:04 PM view contract read (box: V-QML, V-TESTS; base pf9/gates4 pending). Sent 3 seam questions: pan-end signal, flow_actions_qml_tests.rs owner, Open View row/text_sizes red.
+- 1:05 PM View pass: v-qml + v-tests Sonnet writers on pf9/gates4 (brief viewjob/brief.md).
+- 1:14 PM box-view.bundle (29426989...): merge box/v-all c9b1ead4f (ids 18/18 on the merge) -> lead. Box idle.
+- 1:29 PM lead: gates4 post-build triage (15 failures) -> f-tests agent on box/g4-fix 1c18f401b.
+- 1:58 PM box-g4fix 6d4e6e690 (a4601308...) -> lead: 15/15 pass; 2 program fixes (5 a status sentence wired; Help arrows), 11 test fixes, 2 not reproduced. Box idle.
+- 2:04 PM rename cycle: r-names + r-save on pf9/gates6 (renamejob/brief.md, design.md).
+- 2:04 PM Dry Run pictures (118 ok) -> Sonnet helper, review/dryrun/.
+- 2:08 PM r-save: shared-files.patch (action_ids.txt + test_flow_editor_ids.py lines for flowEditor.profile.save) to apply at merge.
+- 2:11 PM Dry Run pictures done (review/dryrun D1-D6 + sheet); sent to the user and the lead.
+- 2:19 PM Dry Run corrections done (D2, D4, D5, D6; colours kept per 129 b); sent.
+- 3:01 PM cleanup (lead OK, user's words): VM 14.9 -> 81.6 GB (12 debug dirs; deploy-nbcore/target-cfix-gp skipped: no CACHEDIR tag); box w1fix targets 152 -> 222 GB; 65 safe clones removed 220 -> 266 GB; 71 skipped (dirty or unsent heads) listed in review/box-cleanup-skipped.txt.
+- 3:03 PM box/rename 7a5de7493 = r-names 10322666d + r-save ea8655ca9 + id lines + 05 S122a tag fix; release+behaviour run on the VM -> r-names.
+- 3:36 PM box-rename.bundle 273ec52f6 (8d085847...) -> lead. Found: test_flow_views 16 red on gates6 base (no flowViews item). Box idle.
+- 3:37 PM lead: V-FIX (pf9/v-fix 06ad08a8b) already fixed the 17 reds; box/rename merging onto pf9/small3. VM r-names-base folders removed (77.2 -> 79.1 GB). Box idle; Dry Run + logic checker parked till after the token reset.
+- 3:47 PM lead: layout suggestion pictures L1-L4 (GL6) -> picture helper, review/layouts/.
+- 3:51 PM layout suggestion pictures L1-L4 done (review/layouts); sent. Box idle.
+- 3:59 PM lead: idea pictures I1-I6 -> picture helper, review/ideas/.
+- 4:04 PM idea pictures I1-I6 done (review/ideas, I6 with the user's EVO R photo); sent. Box idle.
+- 4:21 PM lead Q (user: all work on GitHub?): read-only list sent. 177 pp heads in kept clones, 73 not in gates6 history (~80 MB archive bundle); 30 VM heads not on the box; Z: is box-only; memory repo ahead 1. Probe at archcheck/probe.git (alternates to renamejob/combo).

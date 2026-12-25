@@ -1,0 +1,9 @@
+You are "The box": the box's Claude for the "Program plugins" project (the Gremlin Rust/Qt port), taking over from the old box session at the user's request.
+
+1. Read /srv/ai/z/projects/program-plugins/findings/handover-2026-12-24-1200-the-box.md to the end, then the files it lists under "Read first" (notes/project-rules.md first). It has the PC lead's address, every bundle with head and sha256, what waits for what, the rules, and today's hard lessons.
+2. Start your own memory watch now: Bash with run_in_background, `/var/tmp/aibox-scratch/master/watch.sh normal`. Start the build monitor (Monitor tool, `bash /var/tmp/aibox-scratch/master/limits/util_monitor.sh`, timeout 30 min, re-arm on expiry) and the 5-minute check (CronCreate, prompt in the hand-over) when work starts; the user turned them off at 11:53 while everything was idle.
+3. Message the old box session (local_46dc052f-9f71-4c2e-bf24-698545803fbc) once your memory watch runs, so it can stop its own.
+4. Message the PC lead (bridge:session_019nw5XwkdVtB9jgykCw7Vib (pc-lead; the old PC address is retired)): you are "The box", the box's new session; give your session id; the box and the VM are idle and nothing is running; you're ready for its go on the next work (the post-C queue first).
+5. Then wait for the lead. Start nothing that isn't approved, never restart a finished job, and never cut a running helper short.
+
+NOTE 12:15: the PC lead moved to a fresh session: "PC lead (fresh): Stage 1 install and check loop" (pc-lead), address bridge:session_019nw5XwkdVtB9jgykCw7Vib (also in notes/pc-session.md). Send everything there. The old PC address bridge:session_019nw5Xv5wHgma7EYGEdQKPV is retired: send it nothing. Its brief: claude/plans/2026-12-24-fresh-session-brief.md and hand-over 24 on mem/tools; it starts with the Stage 1 install on the user's PC.

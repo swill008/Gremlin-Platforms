@@ -66,3 +66,5 @@ Finished or replaced records. They are kept where they are and are not kept up t
 | `claude/archive/` | The two archived trackers (2026-10-10 and 2026-11-21) and the earlier Grok project's standing rules (`claude/archive/grok_rules.md`, plain-text copy `claude/archive/grok_rules`), kept as a record. |
 | `claude/grok-history-handoff.md` | The handoff from the earlier Grok project history (as of 2026-09-30); marked archived in the file itself. |
 | `claude/history-notes.md` | Program-wide history notes and design (2026-10-05), written before audits 2 and 3. |
+- tools/build-scripts/ - copies of the build, installer, backup, post-build and picture-gate scripts that live outside git (E:/RustBuild, scratch folders), copied 2026-12-25 for safe keeping; the live copies stay where the scripts expect them.
+- box-notes/ - copies of the box's notes from Z:/projects/program-plugins/notes (decisions, the box hand-over, VM setup), 2026-12-25.

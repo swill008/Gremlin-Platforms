@@ -1,0 +1,114 @@
+[
+ [
+  "E:/Claude/claude/s/386170182178/scratchpad/pictures/approved-t9/09-flow-editor-insert-flow.png",
+  "E:/RustBuild/tmp/piccmp-flow/S2-09-insert-flow.png",
+  "09-S2-09-insert-flow",
+  {
+   "note": "The shot inserts an imported test flow 'Toggle by mode' (Smart Toggle -> vJoy 4 Button 1): the box asks about vJoy 4 only; the picture's 'It tests the mode Landing' row (Create the mode) is not reproduced. Picture drawn WITH mode bands; trial 9 has none."
+  }
+ ],
+ [
+  "E:/Claude/claude/s/386170182178/scratchpad/pictures/approved-t9/10-flow-editor-save-flow.png",
+  "E:/RustBuild/tmp/piccmp-flow/S2-10-save-flow.png",
+  "10-S2-10-save-flow",
+  {
+   "note": "Built path is long -> Wait -> Key F24 (Map to Keyboard has no out point), the picture's is Key F5 -> Wait; Name/Description are the box's defaults. Picture drawn WITH mode bands; trial 9 has none."
+  }
+ ],
+ [
+  "E:/Claude/claude/s/386170182178/scratchpad/pictures/approved-t9/10-flow-editor-save-flow.png",
+  "E:/RustBuild/tmp/piccmp-flow/S2-10b-save-flow-clash.png",
+  "10-S2-10b-save-flow-clash",
+  {
+   "note": "The clash question (Replace / Keep Both / Cancel, 16 S183) is not in the picture; scope check of the words."
+  }
+ ],
+ [
+  "E:/Claude/claude/s/386170182178/scratchpad/pictures/approved-t9/11-action-library-window.png",
+  "E:/RustBuild/tmp/piccmp-flow/S2-11-action-library-window.png",
+  "11-S2-11-action-library-window",
+  {
+   "note": "Shot at 2000 x 1200 (picture 2200 x 1410); Mine holds the flow saved by S2-10, Imported one test flow 'Toggle by mode'; counts follow the build's starter set."
+  }
+ ],
+ [
+  "E:/Claude/claude/s/386170182178/scratchpad/pictures/approved-t9/11-action-library-window.png",
+  "E:/RustBuild/tmp/piccmp-flow/S2-11b-action-library-from-editor.png",
+  "11-S2-11b-action-library-from-editor",
+  {
+   "note": "The same window opened from the editor (flowEditor.library.open on the row, legend 1). Compare the buttons: the picture has Use in Flow Editor, Duplicate to Mine, Export..."
+  }
+ ],
+ [
+  "E:/Claude/claude/s/386170182178/scratchpad/pictures/approved-t9/mock-1-no-bands-grid-tag.png",
+  "E:/RustBuild/tmp/piccmp-flow/T9-1-no-bands-grid-tag.png",
+  "N1-T9-1-no-bands-grid-tag",
+  {
+   "needs": "T9",
+   "note": "Approved 2026-12-24 (question 13). vJoy 1 stands for the mock's vJoy 2; the Claim gate reads 'claimed: VKBsim Gladiator EVO R' (the recipe needs claims; the mock says 'not claimed'); the mock's text box is not part of the window; mock panels are at 2539 px width. NEEDS T9: frames, no bands and Show Only a Mode are on no deploy before trial 9."
+  }
+ ],
+ [
+  "E:/Claude/claude/s/386170182178/scratchpad/pictures/approved-t9/mock-2-labelled-frame.png",
+  "E:/RustBuild/tmp/piccmp-flow/T9-2-labelled-frame.png",
+  "N2-T9-2-labelled-frame",
+  {
+   "needs": "T9",
+   "note": "Approved 2026-12-24 (question 13). Frame drawn round every box with a 24-point margin; the Claim gate reads 'claimed: VKBsim Gladiator EVO R' (the recipe needs claims; the mock says 'not claimed'); the mock's text box is not part of the window. NEEDS T9: frames, no bands and Show Only a Mode are on no deploy before trial 9."
+  }
+ ],
+ [
+  null,
+  "E:/RustBuild/tmp/piccmp-flow/T9-1b-one-mode-no-tag.png",
+  "SO-T9-1b-one-mode-no-tag",
+  {
+   "needs": "T9",
+   "note": "No picture: a one-mode profile shows no mode tag. NEEDS T9: frames, no bands and Show Only a Mode are on no deploy before trial 9."
+  }
+ ],
+ [
+  null,
+  "E:/RustBuild/tmp/piccmp-flow/T9-1c-whole-device-two-modes.png",
+  "SO-T9-1c-whole-device-two-modes",
+  {
+   "needs": "T9",
+   "note": "No picture: after Tidy Everything, Default and Combat tags on separate rows from the top left, one empty row between modes (answer 17 a). NEEDS T9: frames, no bands and Show Only a Mode are on no deploy before trial 9."
+  }
+ ],
+ [
+  null,
+  "E:/RustBuild/tmp/piccmp-flow/T9-2b-frame-show-only-combat.png",
+  "SO-T9-2b-frame-show-only-combat",
+  {
+   "needs": "T9",
+   "note": "No picture (answers 24 a, 28 a, 39 a): frame normal, other modes dimmed, status bar ' \u00b7 Combat only, other modes dimmed'. NEEDS T9: frames, no bands and Show Only a Mode are on no deploy before trial 9."
+  }
+ ],
+ [
+  null,
+  "E:/RustBuild/tmp/piccmp-flow/T9-3-view-menu.png",
+  "SO-T9-3-view-menu",
+  {
+   "needs": "T9",
+   "note": "No picture (answers 20-22): new View rows Show Guides, Clear Guides, Grid >, Snap to Grid, Snap to Entities, Show Only a Mode >."
+  }
+ ],
+ [
+  null,
+  "E:/RustBuild/tmp/piccmp-flow/T9-3b-view-grid-submenu.png",
+  "SO-T9-3b-view-grid-submenu",
+  {
+   "needs": "T9",
+   "note": "No picture: View > Grid > Show Grid, Size >."
+  }
+ ],
+ [
+  null,
+  "E:/RustBuild/tmp/piccmp-flow/T9-4-insert-menu.png",
+  "SO-T9-4-insert-menu",
+  {
+   "needs": "T9",
+   "note": "No picture: Insert > Frame row (question 13)."
+  }
+ ]
+]

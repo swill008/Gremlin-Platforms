@@ -1,0 +1,68 @@
+{
+ "about": "Live areas the standard compare ignores (PICFIX2, 2026-12-24). Rects are [x, y, w, h] in shot pixels; a negative x or y counts from the right or bottom edge, a w or h of 0 or less runs to that edge. 'ids' are shot ids (file names without .png), shell-style patterns allowed. 'kind': justified = seen to change between two runs of the same build; guess = expected to change but not seen yet. Evidence runs: E:/RustBuild/tmp/piccmp-flow-t9g-deploy-181339 vs -181952 (same deploy t9g, stage1 module): 36 of 40 shots were identical to the pixel; only the 4 converter shots differed (138 pixels each, the test home's time stamp). Second evidence pair (PICFIX2 smoke): runs -184712 vs -185113 (same deploy, both modules): 47 of 51 shots identical to the pixel, the 4 converter shots 'masked-only' (the masks above held).",
+ "tolerance": {
+  "channel": 40,
+  "pixels": 25,
+  "why": "A pixel counts as changed when one colour channel moves by more than 40 of 255 (anti-aliasing and smoothing noise); a shot counts as changed when more than 25 such pixels are left outside the masks. Two runs of the same build were identical to the pixel off-screen, so this margin is small on purpose."
+ },
+ "masks": [
+  {
+   "ids": [
+    "P12-converter-before"
+   ],
+   "rects": [
+    [404, 182, 54, 19]
+   ],
+   "kind": "justified",
+   "why": "Zip path field: the test home's time stamp (piccmp-flow-conv-HHMMSS) differs per run; measured diff x 423-446 y 186-196 for 3 changed digits, widened to all 6 digits."
+  },
+  {
+   "ids": [
+    "P12-converter-before"
+   ],
+   "rects": [
+    [725, 182, 115, 19]
+   ],
+   "kind": "guess",
+   "why": "Zip path field: today's date in the default zip name (old layout 2026-12-24.zip) changes on another day; position estimated from the character widths, not seen to change yet."
+  },
+  {
+   "ids": [
+    "P12-converter-before-default-size"
+   ],
+   "rects": [
+    [181, 202, 54, 19]
+   ],
+   "kind": "justified",
+   "why": "Same time stamp at the window's own size 720x370 (the field shows the path's end); measured diff x 200-223 y 206-216."
+  },
+  {
+   "ids": [
+    "P12-converter-before-default-size"
+   ],
+   "rects": [
+    [520, 202, 96, 19]
+   ],
+   "kind": "guess",
+   "why": "At 720x370 the field is scrolled to the path's end, so today's date in the default zip name is visible near the right edge; position estimated from the character widths, not seen to change yet."
+  },
+  {
+   "ids": [
+    "P13-converter-after",
+    "P13-converter-after-1500"
+   ],
+   "rects": [
+    [564, 43, 54, 19]
+   ],
+   "kind": "justified",
+   "why": "Report line 'The originals are saved in ...piccmp-flow-conv-HHMMSS...': the test home's time stamp; measured diff x 583-606 y 47-57 in both sizes."
+  }
+ ],
+ "not_masked": [
+  "Run shots P05* (lit boxes, fades): identical to the pixel in the two runs, so no mask; masking a lit box would hide the very thing the shot shows. If one flickers between runs, the side-by-side shows the box; add a mask then.",
+  "Status bar clock / last change / live event text: no shot of the two runs showed a changing time; none masked.",
+  "Text caret: no focused field blinked differently in the two runs; none masked.",
+  "T9-* and S2-* shots: identical to the pixel in the smoke runs 18:47 and 18:51 (t9g deploy); no mask needed so far.",
+  "Tour shots (TOUR-*): file dates, sizes and the scan progress in Save Diagnostics / Log Files are expected to change between runs; no two tour runs to measure yet."
+ ]
+}
