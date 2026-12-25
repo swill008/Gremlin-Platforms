@@ -521,3 +521,30 @@ fn every_start_and_stop_is_a_program_event() {
     let _ = w.heard();
     assert_eq!(*heard.lock().unwrap(), ["runStarted", "runStopped"]);
 }
+
+/// The user (2026-12-24): a real Run told an open editor about each Pause and Resume twice
+/// (`Engine::after` and `WindowEvents::on_activity_changed` each sent `run_state_changed`). One
+/// Pause and one Resume send exactly one `LiveNews::RunState` each, counted on the two threads
+/// that can send it (the input thread, the main thread this test runs on). Fails on 0013c4124:
+/// two sends per change.
+#[test]
+fn one_pause_and_one_resume_tell_the_open_editors_once_each() {
+    let w = World::new("pause-once");
+    w.host.host.open_new();
+    w.start("Default").unwrap();
+    let _ = w.heard();
+    let sends = |w: &World| {
+        w.engine.run_state_calls_on_input()
+            + crate::flow_editor_host::live::run_state_changed_calls_here()
+    };
+    let before = sends(&w);
+    w.engine.live_set_paused(true).unwrap();
+    let _ = w.heard();
+    assert_eq!(sends(&w) - before, 1, "one Pause, one run-state news");
+    let before = sends(&w);
+    w.engine.live_set_paused(false).unwrap();
+    let _ = w.heard();
+    assert_eq!(sends(&w) - before, 1, "one Resume, one run-state news");
+    w.run.input_call(&InputCommand::Stop).unwrap();
+    let _ = w.heard();
+}

@@ -156,14 +156,26 @@ mod tests {
             .unwrap()
             .unwrap();
         *lock(&heard) = 0;
+        let sent = engine.run_state_calls_on_input();
         assert_eq!(engine.live_set_paused(true).unwrap()["paused"], json!(true));
         assert!(*lock(&heard) >= 1, "run.pause tells the editor");
+        assert_eq!(
+            engine.run_state_calls_on_input() - sent,
+            1,
+            "one Pause, one run-state news"
+        );
+        let sent = engine.run_state_calls_on_input();
         *lock(&heard) = 0;
         assert_eq!(
             engine.live_set_paused(false).unwrap()["paused"],
             json!(false)
         );
         assert!(*lock(&heard) >= 1, "run.resume tells the editor");
+        assert_eq!(
+            engine.run_state_calls_on_input() - sent,
+            1,
+            "one Resume, one run-state news"
+        );
         watches.unwatch(id);
         engine.on_input(Engine::stop_here, RUN_WAIT).unwrap();
         engine.shutdown();
