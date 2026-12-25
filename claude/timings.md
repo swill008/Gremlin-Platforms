@@ -3510,3 +3510,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-24 | Lead compile check of bf/docs-end (fmt + 4 clippy lines, j3b, box stage1-c + mem/tools) | compile check | 10-20 min (j3b colder for this tree) | 5 min (the app line stopped early at the ui lints) | 02:06-02:11 |
 | 2026-12-24 | Compile check pf/trial2 2366ed668 (fmt + 4 clippy) | compile check | 5-10 min | 5 min, 1 fault (gate test helper expect) | 05:08-05:13 |
 | 2026-12-24 | Lead: queue filler set up (queue_watch.py, queue_filler.js, READY-QUEUE.md, memory) | lead tooling | rough guess 10-15 min | about 6 min | 05:24-05:30 |
+| 2026-12-24 | Compile check pf/trial2 b17566b56 (texts + pf7 live + Q1 merges; fmt + 4 clippy, pf-text folder) | compile check | 5-10 min | 11 min, clean | 06:23-06:34 |

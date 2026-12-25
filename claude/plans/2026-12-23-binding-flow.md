@@ -436,7 +436,7 @@ A and B).
   Preview and the logic checker ≈ 8 agents, rough 1 h.
 - **Stage 1:** R1-R16, R23. **Stage 2:** R17-R20 with a starter set of built-ins (editable later): Toggle on press,
   Short / long press, Double tap for a second button, Hold to repeat a key, Mode shift, Cycle through modes, Axis curve
-  (gentle centre), Axis with a precision button, Throttle detents, Two-stage trigger. **Stage 3:** R21-R22.
+  (gentle center), Axis with a precision button, Throttle detents, Two-stage trigger. **Stage 3:** R21-R22.
 - **Migration:** the one-time converter (R23), tracked as one-time code; profiles move from version 16 to 17.
 - **Spec first:** page 16 and the changed pages written and approved before code (change control); the 04 S49 line
   (moving boxes while running) is already approved; the glossary rows from decision K.

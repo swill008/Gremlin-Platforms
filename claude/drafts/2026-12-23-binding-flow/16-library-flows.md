@@ -297,7 +297,7 @@ Numbering: N1, N2, ... are inside this draft only.
 - **N39** The program should ship exactly these ten built-in flows, in this order, with these tags (should; the design
   says "editable later"): **Toggle on press** (Simple, fits a button), **Short / long press** (Simple, button), **Double tap
   for a second button** (Simple, button), **Hold to repeat a key** (Simple, button), **Mode shift** (Advanced, button),
-  **Cycle through modes** (Advanced, button), **Axis curve (gentle centre)** (Simple, axis), **Axis with a precision button**
+  **Cycle through modes** (Advanced, button), **Axis curve (gentle center)** (Simple, axis), **Axis with a precision button**
   (Advanced, axis), **Throttle detents** (Advanced, axis), **Two-stage trigger** (Advanced, button). [new 2026-12-23, user:
   the BINDING-FLOW design, D-BINDING-FLOW (L)] (not built yet: BINDING-FLOW stage 2) Levels and order are from picture 11
   and the section 10 list; "Fits" from section 10 of the design (seven fit a button, notes: final screens). Question 11

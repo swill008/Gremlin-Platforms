@@ -384,7 +384,7 @@ Other tagged lines:
 
 ### What's missing
 
-1. The nine flows in the A format, in the S208 order and tags: Toggle on press; Short / long press; Double tap for a second button; Hold to repeat a key; Mode shift; Cycle through modes; Axis curve (gentle centre); Throttle detents; Two-stage trigger. "Axis with a precision button" is left out.
+1. The nine flows in the A format, in the S208 order and tags: Toggle on press; Short / long press; Double tap for a second button; Hold to repeat a key; Mode shift; Cycle through modes; Axis curve (gentle center); Throttle detents; Two-stage trigger. "Axis with a precision button" is left out.
 2. Four texts each (S165), in the program's words (glossary).
 3. A picture of each for the user **before** they are built (BF-G39, answer 43). That is a lead and user step, not code.
 4. Tests:

@@ -47,7 +47,7 @@ TREE = [(0, "▾", "T.16000M", True), (1, "▾", "Buttons (16)", False), (2, "",
 FLOWS = [("Toggle on press", "Simple", "button"), ("Short / long press", "Simple", "button"),
          ("Double tap for a second button", "Simple", "button"), ("Hold to repeat a key", "Simple", "button"),
          ("Mode shift", "Advanced", "button"), ("Cycle through modes", "Advanced", "button"),
-         ("Axis curve (gentle centre)", "Simple", "axis"), ("Axis with a precision button", "Advanced", "axis"),
+         ("Axis curve (gentle center)", "Simple", "axis"), ("Axis with a precision button", "Advanced", "axis"),
          ("Throttle detents", "Advanced", "axis"), ("Two-stage trigger", "Advanced", "button")]
 # columns of the example: control, Mode gate, Claim gate, then the actions
 X0, X1, X2, X3, X4, X5 = 465, 710, 935, 1135, 1385, 1590

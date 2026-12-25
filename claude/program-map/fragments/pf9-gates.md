@@ -56,4 +56,4 @@ section: 11
 
 page: 13
 section: 11
-- 13 S190, S191 (branch pf9/gates; D-16-MOVE-ANY, D-16-FREE-CONTROL): `native/crates/ui/src/flow_editor_window/tests_items.rs` (gates, chips and free control boxes by id; `place_control`), `test/unit/test_flow_editor_ids.py` (`control.place` among the declared ids).
+- 13 S192 (S190 before the Stage 2 merge), S191 (branch pf9/gates; D-16-MOVE-ANY, D-16-FREE-CONTROL): `native/crates/ui/src/flow_editor_window/tests_items.rs` (gates, chips and free control boxes by id; `place_control`), `test/unit/test_flow_editor_ids.py` (`control.place` among the declared ids).
