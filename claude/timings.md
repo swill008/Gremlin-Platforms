@@ -3662,3 +3662,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-24 | FINALM: final merge part 1 (Opus) + Opus check + Opus apply | multi-branch merge + compile + check + apply | 45-75 min | 44 min wall (23 + 13 + 7) | 18:21-19:05 |
 | 2026-12-24 | lead: mode-filter Rust ui + app lines + QML (PC, pf-conv) | half suites | 8-12 min | 8 min | 19:05-19:13 |
 | 2026-12-24 | part 1 full suites split: VM workspace + ui, PC app + qt_tools + QML | full suites split across machines | 12-15 min | PC 6 min; VM ~20 min (memory-limited) | 18:59-19:18 |
+| 2026-12-24 | CSEL: 37 a central box selectable (Opus) + Opus check + Opus apply | design writer + check + apply | 25-45 min | 45 min wall (20 + 10 + 15) | 18:54-19:39 |
