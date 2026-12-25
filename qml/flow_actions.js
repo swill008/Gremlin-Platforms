@@ -153,7 +153,11 @@ function hasSizes(w) {
 function canResetSize(w, ids) {
     var saved = sizedIds(w)
     var named = ids.length > 0 ? ids : (_json(String(w.editor.selectionJson || "{}")) || {}).boxes || []
-    return named.some(function(id) { return saved[id] === true || saved["central/" + id] === true })
+    // A central box is `central/<id>` as an item and the bare `<id>` in the chart's `central` list.
+    return named.some(function(id) {
+        return saved[id] === true || saved["central/" + id] === true
+            || (id.indexOf("central/") === 0 && saved[id.substring(8)] === true)
+    })
 }
 function _idList(text) {
     return String(text === undefined || text === null ? "" : text).split(",")

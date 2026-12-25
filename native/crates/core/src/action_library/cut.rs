@@ -11,8 +11,8 @@
 use std::collections::{HashMap, HashSet, VecDeque};
 
 use crate::flow::{
-    add_connection, connections_of, place_of, set_look, set_place, settings_of, BoxConnection,
-    BoxId, FlowGraph, Place, StartRef,
+    add_connection, connections_of, place_of, set_look, set_place, set_size, settings_of, size_of,
+    BoxConnection, BoxId, FlowGraph, Place, StartRef,
 };
 use crate::profile_model::normalize_uuid;
 use crate::profile_xml::{Element, Profile};
@@ -164,6 +164,8 @@ fn rebuilt(
             &mut out,
             Some(drawn.get(&key(id)).copied().unwrap_or(saved)),
         );
+        // A size the person gave it rides on its place (gates pass 2.2).
+        set_size(&mut out, size_of(b));
     }
     for c in connections_of(b) {
         if kept.contains(&key(&c.to)) {
