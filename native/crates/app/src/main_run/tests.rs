@@ -468,8 +468,15 @@ fn a_pause_change_tells_the_window_and_every_open_flow_editor() {
     };
     let editor = crate::flow_editor_host::live::RunChanges::open();
     let before = editor.count();
+    let calls = crate::flow_editor_host::live::run_state_changed_calls_here();
     events.on_activity_changed();
     assert_eq!(w.heard(), ["activity_changed []"]);
+    // Exact, on this thread: a Pause in a test running at the same time can't stand in for it.
+    assert_eq!(
+        crate::flow_editor_host::live::run_state_changed_calls_here(),
+        calls + 1,
+        "on_activity_changed didn't call run_state_changed"
+    );
     assert!(editor.count() > before, "the open editor wasn't told");
 }
 
