@@ -1,6 +1,4 @@
-    // LG19: a renamed control's system name comes first on the line: "Button 3 · Stick".
-    var system = c.renamed && c.system_label ? c.system_label : ""
-    return [system, c.device_name || "", tag]// -*- coding: utf-8; -*-
+// -*- coding: utf-8; -*-
 // SPDX-License-Identifier: GPL-3.0-only
 
 .pragma library

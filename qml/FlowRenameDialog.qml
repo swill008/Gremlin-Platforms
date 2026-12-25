@@ -7,7 +7,8 @@ import QtQuick
 // "it should show the the system name unless its been renamed, then the custom name."): the
 // program's one rename editor, the box Device Bindings' Rename opens (TextInputDialog, "Your
 // name"). Its OK runs the declared flowEditor.control.rename through the window's `act`, so the
-// name is held by the one owner and is one step on the profile's Undo list.
+// name is held by the one owner and is one step on the profile's Undo list. A menu makes it when
+// the row is used (`FlowRenameDialog.open`), so a menu that is only drawn builds no dialog.
 TextInputDialog {
     id: _dlg
 
@@ -21,7 +22,7 @@ TextInputDialog {
     clearOnClick: false
     heading: "Your name"
 
-    // Opens it on the control's own name ("" when it has none).
+    // Asks for the control's name, starting from `current` ("" when it has none).
     function ask(runAct, deviceId, controlText, current) {
         act = runAct
         device = String(deviceId)
@@ -36,4 +37,5 @@ TextInputDialog {
         if (act)
             act("control.rename", { device: device, control: control, text: value })
     }
+    onClosed: destroy()
 }

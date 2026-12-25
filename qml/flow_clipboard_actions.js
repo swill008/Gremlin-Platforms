@@ -106,17 +106,17 @@ function actions(w, arg, edit, answer) {
         // row's own editor's answer; Clear Name is for a control that has a name of its own.
         a("control.rename", "Rename…",
           function(args) {
-              return answer(w.editor.renameControl(String(args.device), String(args.control),
+              return answer(w.editor.renameControl(String(args.device) + "/" + String(args.control),
                                                    String(args.text === undefined || args.text === null ? "" : args.text)))
           },
           { args: [ arg("device", "string", true, "The control's device (its uuid)."),
                     arg("control", "string", true, "The control as the chart names it: \"button 3\", \"axis 1\"."),
                     arg("text", "string", false, "The name; blank, or the control's system name, clears it.") ] }),
         a("control.clearName", "Clear Name",
-          function(args) { return answer(w.editor.clearControlName(String(args.device), String(args.control))) },
+          function(args) { return answer(w.editor.clearControlName(String(args.device) + "/" + String(args.control))) },
           { args: [ arg("device", "string", true, "The control's device (its uuid)."),
                     arg("control", "string", true, "The control as the chart names it: \"button 3\", \"axis 1\".") ],
-            enabled: function(args) { return String(w.editor.controlName(String(args.device), String(args.control))).length > 0 },
+            enabled: function(args) { return String(w.editor.controlName(String(args.device) + "/" + String(args.control))).length > 0 },
             reason: function() { return "This control has no name of its own." } })
     ]
 }

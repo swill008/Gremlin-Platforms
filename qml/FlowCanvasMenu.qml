@@ -92,9 +92,13 @@ ContextMenu {
         onAccepted: _menu.canvas.act("leader.style", { ids: _menu._colorIds, color: selectedColor.toString() })
     }
 
-    // Rename… of a control box asks for the name here (LG19): the one rename editor.
-    FlowRenameDialog {
-        id: _renameDlg
+    // Rename… of a control box asks for the name in the one rename editor (LG19), made when used.
+    function _askName(device, control) {
+        var made = Qt.createComponent("FlowRenameDialog.qml")
+        if (made.status !== Component.Ready)
+            return
+        made.createObject(_menu.canvas).ask(function(id, args) { return _menu.canvas.act(id, args) }, device, control,
+                                            String(_menu.canvas.editor.controlName(device + "/" + control) || ""))
     }
 
     // A box's Reconnect to This Box (L14): shown while one selected leader has a free end; it
@@ -358,10 +362,8 @@ ContextMenu {
         // LG19: Rename… and Clear Name (only for a control that has a name of its own) of a control box.
         if (can.rename) {
             var rn = can.rename
-            var named = [MenuModel.action(qsTr("Rename…"), function() {
-                _renameDlg.ask(function(id, args) { return _menu.canvas.act(id, args) }, rn.device, rn.control,
-                               String(_menu.canvas.editor.controlName(rn.device, rn.control) || ""))
-            }, true, { actionId: "flowEditor.control.rename" })]
+            var named = [MenuModel.action(qsTr("Rename…"), function() { _askName(rn.device, rn.control) },
+                                          true, { actionId: "flowEditor.control.rename" })]
             if (rn.renamed)
                 named.push(MenuModel.action(qsTr("Clear Name"), _run("control.clearName", { device: rn.device, control: rn.control }), true,
                                             { actionId: "flowEditor.control.clearName" }))

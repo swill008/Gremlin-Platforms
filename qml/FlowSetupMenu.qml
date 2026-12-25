@@ -35,9 +35,13 @@ ContextMenu {
         return true
     }
 
-    // Rename… asks for the name here (LG19): the one rename editor.
-    FlowRenameDialog {
-        id: _renameDlg
+    // Rename… of a control asks for the name in the one rename editor (LG19), made when used.
+    function _askName(device, control) {
+        var made = Qt.createComponent("FlowRenameDialog.qml")
+        if (made.status !== Component.Ready)
+            return
+        made.createObject(_menu.win).ask(function(id, args) { return _menu.win.act(id, args) }, device, control,
+                                         String(_menu.win.editor.controlName(device + "/" + control) || ""))
     }
 
     function _run(id, args) {
@@ -112,10 +116,8 @@ ContextMenu {
         // LG19: Rename… and Clear Name of a control (Clear only when it has a name of its own).
         if (ctx.kind === "control" && ctx.nameable) {
             var at = openArgs(ctx)
-            rows.push(MenuModel.action(qsTr("Rename…"), function() {
-                _renameDlg.ask(function(id, args) { return _menu.win.act(id, args) }, at.device, at.control,
-                               String(_menu.win.editor.controlName(at.device, at.control) || ""))
-            }, true, { actionId: "flowEditor.control.rename" }))
+            rows.push(MenuModel.action(qsTr("Rename…"), function() { _askName(at.device, at.control) },
+                                       true, { actionId: "flowEditor.control.rename" }))
             if (ctx.renamed)
                 rows.push(MenuModel.action(qsTr("Clear Name"), _run("control.clearName", at), true,
                                            { actionId: "flowEditor.control.clearName" }))

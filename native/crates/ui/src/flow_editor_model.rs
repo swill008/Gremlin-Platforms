@@ -408,23 +408,14 @@ pub mod qobject {
         fn show_in_setup(self: Pin<&mut FlowEditor>, row: &QString) -> QString;
         #[qinvokable]
         fn frame_from_selection(self: Pin<&mut FlowEditor>) -> QString;
-        /// Rename… and Clear Name of a control (LG19): the one owner of names (device, control).
+        /// Rename… and Clear Name of a control (LG19); `row` is "<device>/<control>" (Show in Setup's).
         #[qinvokable]
-        fn rename_control(
-            self: Pin<&mut FlowEditor>,
-            device: &QString,
-            control: &QString,
-            text: &QString,
-        ) -> QString;
+        fn rename_control(self: Pin<&mut FlowEditor>, row: &QString, text: &QString) -> QString;
         #[qinvokable]
-        fn clear_control_name(
-            self: Pin<&mut FlowEditor>,
-            device: &QString,
-            control: &QString,
-        ) -> QString;
+        fn clear_control_name(self: Pin<&mut FlowEditor>, row: &QString) -> QString;
         /// A control's own name, "" when it has none (what the Rename editor starts from).
         #[qinvokable]
-        fn control_name(self: &FlowEditor, device: &QString, control: &QString) -> QString;
+        fn control_name(self: &FlowEditor, row: &QString) -> QString;
         /// Import Flow… (16 S185): a JSON list of local paths.
         #[qinvokable]
         fn import_flows(self: Pin<&mut FlowEditor>, paths_json: &QString) -> QString;
