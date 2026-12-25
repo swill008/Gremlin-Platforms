@@ -210,7 +210,7 @@ Item {
             // The move's lines.
             var m = _guides.moveLines
             if (_guides.moving) {
-                ctx.strokeStyle = "#22C55E"
+                ctx.strokeStyle = String(Style.moveGuide)
                 ctx.setLineDash([5, 4])
                 if (m.x !== null) {
                     var mx = Math.round(Wld.toView(m.x, ox, z, v.contentX) + vx0) + 0.5

@@ -350,7 +350,7 @@ def test_the_vjoy_output_list_holds_used_and_not_claimed_rows(
     assert other_start != start
     second = new_box(ui, "map-to-vjoy", after={"box": other_start, "point": "out"})
     rows = choices(ui, first, "output")
-    normal = next(r for r in rows if r["state"] == "normal" and not r["ticked"])
+    normal = next(r for r in rows if r["state"] == "normal" and not r["selected"])
     assert run(ui, "box.value.set", box=first, value="output", to=normal["value"])["ran"] is True
     # The second box lists the first's output as used, with the tooltip, still chooseable.
     used = next(r for r in choices(ui, second, "output") if r["value"] == normal["value"])

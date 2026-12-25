@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 import QtQuick
+import Gremlin.Style
 import "flow_snap.js" as Snap
 
 // Copied from the Device Mapping Editor's RigGrid.qml by the user's choice, 2026-12-24
@@ -46,7 +47,7 @@ Canvas {
         ctx.lineWidth = 1
         for (var pass = 0; pass < 2; pass++) {
             var wantMajor = pass === 1
-            ctx.strokeStyle = wantMajor ? "#28FFFFFF" : "#14FFFFFF"
+            ctx.strokeStyle = String(Qt.alpha(Style.onColor, wantMajor ? 0x28 / 255 : 0x14 / 255))
             ctx.beginPath()
             var w
             for (w = x0; w <= x1; w += s) {

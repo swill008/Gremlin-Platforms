@@ -155,7 +155,7 @@ pub fn choices_json(choices: &[Choice]) -> Value {
                 "note": c.note,
                 "state": state_word(&c.state),
                 "tip": c.tip,
-                "ticked": c.ticked,
+                "selected": c.ticked,
             })
         })
         .collect();

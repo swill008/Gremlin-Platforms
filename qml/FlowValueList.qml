@@ -36,7 +36,7 @@ FocusScope {
     property bool isOpen: false
     property string boxId: ""
     property string key: ""
-    // box.value.choices' rows: {value, text, note, state, tip, ticked}.
+    // box.value.choices' rows: {value, text, note, state, tip, selected}.
     property var choices: []
     // The part's place in screen pixels, in this item's coordinates.
     property rect anchor: Qt.rect(0, 0, 0, 0)
@@ -82,10 +82,10 @@ FocusScope {
         findText = ""
         naming = false
         _tipText = ""
-        // The arrow keys start on the ticked row.
+        // The arrow keys start on the selected row.
         current = -1
         for (var i = 0; i < choices.length; i++) {
-            if (choices[i].ticked) {
+            if (choices[i].selected) {
                 current = i
                 break
             }
@@ -272,7 +272,7 @@ FocusScope {
                         objectName: "flowListTick"
                         x: Style.dp(6)
                         anchors.verticalCenter: parent.verticalCenter
-                        visible: _row.modelData.ticked
+                        visible: _row.modelData.selected
                         text: "✓"
                         font.family: Style.symbolFont
                         font.pixelSize: Style.dp(12)
