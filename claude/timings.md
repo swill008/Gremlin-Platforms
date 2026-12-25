@@ -3651,3 +3651,6 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-24 | trial9-parallel-prep-5: STAGE (6 merges + compile), HELPFIX + check, MAPFIX | merge+compile / agent fix / docs | 8-12 / 6-13 / 2-4 min | 7 min wall (STAGE 6, HELPFIX 1 + check 4, MAPFIX 1) | 18:13-18:20 |
 | 2026-12-24 | FINALC: nbqml + frames onto pf9/t9 + hooks (Opus) + Opus check + Opus apply | multi-branch merge + compile + check + apply | 40-60 min | 66 min wall (merge 31, check 14, apply 22) | 17:13-18:20 |
 | 2026-12-24 | PICFIX: picture compare stage1 mode, strict verdict, t9 recipes (Opus) + smoke + Sonnet check | tool job | no data, guess 20-40 min | 20 min write + 11 min check (smoke: stage1 167 s, tour 40 s) | 18:04-18:35 |
+| 2026-12-24 | lead: full suites pf9/t9s (staging) | full suites | 12-15 min | 11 min + QML | 18:21-18:33 |
+| 2026-12-24 | lead: release + behaviour pf9/t9s (j3b) | release build + behaviour | 6-17 min | ~7 min (behaviour 2m55s) | 18:27-18:34 |
+| 2026-12-24 | TRACE11 (Opus) + check (Sonnet): 4 picture differences classified | read-only scout + check | 7-16 min | 9 min wall (trace 4, check 2) | 18:26-18:35 |
