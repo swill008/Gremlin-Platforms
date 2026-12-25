@@ -147,7 +147,10 @@ impl qobject::DriverInputModel {
         if let Some(DeviceListAction::Merge { guid, device_name }) = action {
             // Plugged in while the setup is open: the live list joins the work on screen.
             self.rules(|m, be| {
-                let claim = Claim::read(&be.open_module(&device_name, &guid));
+                let mut claim = Claim::read(&be.open_module(&device_name, &guid));
+                if dni::joins(m) {
+                    dni::overlay(&mut claim, &be.waiting_names(&guid, &device_name));
+                }
                 if let Some(info) = be.device_info(&guid, &device_name) {
                     m.merge_live(&info, &claim);
                 }
@@ -219,7 +222,11 @@ impl qobject::DriverInputModel {
             } else {
                 Some(be.open_module(device_name, guid))
             };
-            let claim = doc.as_ref().map(Claim::read).unwrap_or_default();
+            let mut claim = doc.as_ref().map(Claim::read).unwrap_or_default();
+            // LG19: a name waiting with the one owner shows over the file's.
+            if doc.is_some() && dni::joins(m) {
+                dni::overlay(&mut claim, &be.waiting_names(guid, device_name));
+            }
             if doc.is_none() {
                 plog(
                     be,
@@ -306,11 +313,17 @@ impl qobject::DriverInputModel {
     }
 
     fn undo(self: Pin<&mut Self>) {
-        self.rules(|m, _| m.undo());
+        self.rules(|m, be| {
+            m.undo();
+            dni::hand_over(m, &dni::BackendNames(be));
+        });
     }
 
     fn redo(self: Pin<&mut Self>) {
-        self.rules(|m, _| m.redo());
+        self.rules(|m, be| {
+            m.redo();
+            dni::hand_over(m, &dni::BackendNames(be));
+        });
     }
 
     fn set_claimed(self: Pin<&mut Self>, index: i32, claimed: bool) {
@@ -323,7 +336,10 @@ impl qobject::DriverInputModel {
 
     fn set_friendly(self: Pin<&mut Self>, index: i32, name: &QString) {
         let name = name.to_string();
-        self.rules(|m, _| m.set_friendly(i64::from(index), &name));
+        self.rules(|m, be| {
+            m.set_friendly(i64::from(index), &name);
+            dni::hand_over(m, &dni::BackendNames(be));
+        });
     }
 
     fn mark_pressed(self: Pin<&mut Self>, kind: &QString, hw_id: i32) {
@@ -392,7 +408,12 @@ impl qobject::DriverInputModel {
             }
         };
         let photo = gremlin_core::pytext::strip(&image.to_string()).to_string();
-        let input = self.input.save_input();
+        let mut input = self.input.save_input();
+        // LG19: the names the one owner holds for this device are written with this Save.
+        let joined = dni::joins(&self.input);
+        if joined {
+            input = dni::with_waiting(input, &be.waiting_names(&guid, &self.input.device_name));
+        }
         let edited: Vec<Value> = input.edited.iter().map(|(k, _)| json!(k)).collect();
         plog(
             be,
@@ -444,6 +465,9 @@ impl qobject::DriverInputModel {
                 ],
             );
             return false;
+        }
+        if joined {
+            be.names_written(&guid, &self.input.device_name);
         }
         be.config_changed();
         plog(

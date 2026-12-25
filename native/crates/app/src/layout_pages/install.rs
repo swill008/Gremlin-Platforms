@@ -423,6 +423,14 @@ pub(crate) fn install_program(parts: LayoutPagesParts<'_>) -> bool {
         osc: Arc::clone(&osc),
         follow: Arc::clone(&follow),
     });
+    // LG19: the map's Rename goes through the same owner, and an Undo of it redraws this page.
+    let redraw = Redraws::default();
+    super::set_control_names(Arc::new(
+        gremlin_ui::backends::hardware_layout::ControlNames::new(
+            Arc::clone(&held),
+            redraw.hardware.clone(),
+        ),
+    ));
     let host = engine.osc_host();
     let makers = AppPageMakers {
         held: Arc::clone(&held),
@@ -437,7 +445,7 @@ pub(crate) fn install_program(parts: LayoutPagesParts<'_>) -> bool {
             world_names,
             Some(Arc::clone(&logical)),
         ),
-        redraw: Redraws::default(),
+        redraw,
         follow,
         keys,
         key_layout,

@@ -21,6 +21,7 @@ use gremlin_core::wiring::path_record::PathRecord;
 
 use crate::action_editor_backend::box_values::ValueFacts;
 use crate::action_editor_backend::RustEditorBackend;
+use crate::backends::hardware_layout::ControlNames;
 use crate::binding_pages::live_follow::FollowState;
 
 /// The program's side of the Binding Flow Editor (installed by `app/flow_editor_host.rs`).
@@ -104,6 +105,12 @@ pub trait FlowEditorEnv: Send + Sync {
     /// leaves the `internal` group out); false when it can't be kept.
     fn set_option(&self, _name: &str, _value: &serde_json::Value) -> bool {
         false
+    }
+    /// LG19 (101 a): the one owner of a joystick control's own name, Device Bindings' Rename
+    /// (S129). None (a test's env, or before the binding pages are installed): the map shows
+    /// system names and offers no Rename.
+    fn control_names(&self) -> Option<Arc<ControlNames>> {
+        None
     }
 }
 

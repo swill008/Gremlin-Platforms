@@ -14,6 +14,7 @@ import "helpers.js" as Helpers
 import "flow_actions.js" as FlowActions
 import "flow_library_actions.js" as FlowLibraryActions
 import "flow_make_actions.js" as FlowMakeActions
+import "flow_save_actions.js" as FlowSaveActions
 import "flow_value_actions.js" as FlowValueActions
 import "flow_view_actions.js" as ViewActions
 import "flow_view_memory.js" as ViewMemory
@@ -173,10 +174,44 @@ ApplicationWindow {
         return !_allowClose && _hasEdits()
     }
 
+    // The open profile holds changes that are not on disk: the main window's own question, the
+    // same one its Load, New and Quit ask (profileContainsUnsavedChanges: the profile, the
+    // Logical Device, OSC and the held Device Bindings names, 16 S395).
+    function _profileUnsaved() {
+        return !!backend && !!backend.profileContainsUnsavedChanges
+    }
+
+    // Closing this window with unsaved changes asks the program's own Save / Discard / Cancel
+    // question (DismissibleDialog.ask, as the main window does). Closing never loses changes:
+    // they stay in the open profile (USER 2026-12-25), so the middle button is "Don't Save" and
+    // only closes; Save is File › Save Profile, then closes. proceed() runs at once when there
+    // is nothing to ask.
+    function _askProfile(proceed) {
+        if (!_profileUnsaved()) {
+            proceed()
+            return
+        }
+        _raise()
+        _profileGate.pending = proceed
+        _profileGate.ask("You have unsaved changes in the current profile. If you close this window now, "
+                         + "they stay in the open profile, but they aren't on disk until you save.",
+                         "Don't Save")
+    }
+
     // ---- what the declared actions call (flow_actions.js) ------------------------------------
 
     function closeWindow() {
         close()
+    }
+
+    // File › Save Profile (Ctrl+S): the main window's own save (16 S394). It saves everything the
+    // profile saves: renames, the Logical Device, OSC. A profile with no file yet opens Save As.
+    function saveProfile() {
+        var main = Helpers.mainWindow()
+        if (!main || typeof main.saveCurrentProfile !== "function")
+            return "The main window isn't open, so the profile can't be saved now."
+        main.saveCurrentProfile()
+        return ""
     }
 
     function openHelp() {
@@ -355,7 +390,7 @@ ApplicationWindow {
 
     Component.onCompleted: {
         _actions = Commands.openWindow(_win, _win.windowKey)
-        Commands.defineActions(_actions, FlowActions.list(_win).concat(FlowLibraryActions.list(_win), FlowMakeActions.list(_win), FlowValueActions.list(_win)))
+        Commands.defineActions(_actions, FlowActions.list(_win).concat(FlowLibraryActions.list(_win), FlowMakeActions.list(_win), FlowValueActions.list(_win), FlowSaveActions.list(_win)))
         _panels.restore()
         _restoreView()
         _applyPan()
@@ -363,11 +398,13 @@ ApplicationWindow {
     }
 
     onClosing: (e) => {
-        if (!_allowClose && _hasEdits()) {
+        if (!_allowClose && (_hasEdits() || _profileUnsaved())) {
             e.accepted = false
             guardSettings(function() {
-                _win._allowClose = true
-                _win.close()
+                _askProfile(function() {
+                    _win._allowClose = true
+                    _win.close()
+                })
             })
             return
         }
@@ -400,6 +437,29 @@ ApplicationWindow {
             var then = pending
             pending = null
             _boxDialog.cancel()
+            if (typeof then === "function")
+                then()
+        }
+        onCancelled: pending = null
+    }
+
+    // Save / Don't Save / Cancel before closing with unsaved changes in the open profile (16 S395).
+    DismissibleDialog {
+        id: _profileGate
+        property var pending: null
+        function _take() {
+            var then = pending
+            pending = null
+            return then
+        }
+        onSaveChosen: {
+            var then = _take()
+            var main = Helpers.mainWindow()
+            if (main && typeof main.saveProfileThen === "function" && typeof then === "function")
+                main.saveProfileThen(then)
+        }
+        onDiscardChosen: {
+            var then = _take()
             if (typeof then === "function")
                 then()
         }

@@ -18,6 +18,7 @@ mod central_edits;
 mod central_json;
 pub(crate) mod chart;
 mod clipboard; // Cut, Copy, Paste Here, Copy/Paste Format and Settings, Select Same Kind (LG17)
+mod control_names; // LG19: Rename and Clear Name of a control on the map
 mod control_values;
 mod edits;
 mod frames; // FRAMES (pf9/frames, D-16-FRAMES): the labelled frames
@@ -67,6 +68,8 @@ mod tests_leaders;
 mod tests_library;
 #[cfg(test)]
 mod tests_mode_focus;
+#[cfg(test)]
+mod tests_names; // LG19: Rename and Clear Name on the map
 #[cfg(test)]
 mod tests_setup_checks; // V-SETUP: the Overview's checkboxes in the Setup tree
 #[cfg(test)]
@@ -399,6 +402,7 @@ impl FlowEditor {
             values: Default::default(),
             text: self.text_sizes,
             wraps: self.wraps(),
+            names: self.env.control_names(),
         }
     }
 
@@ -530,8 +534,17 @@ impl FlowEditor {
         let source = self.env.setup_source();
         let known = self.known();
         let checks = self.overview_checks();
-        self.read(|m| setup::setup_json(&self.setup, &source, m, known.facts(), checks))
-            .map_or_else(|| "{}".to_owned(), |v| v.to_string())
+        self.read(|m| {
+            setup::setup_json(
+                &self.setup,
+                &source,
+                m,
+                known.facts(),
+                known.names.as_deref(),
+                checks,
+            )
+        })
+        .map_or_else(|| "{}".to_owned(), |v| v.to_string())
     }
 
     /// The control **Fits** follows: one control shown and Fits not switched off (16 S159,

@@ -167,7 +167,8 @@ TestCase {
         var p = win.panel
         compare(p.menuContext({ kind: "unbound", id: "unbound/head", boxes: ["head", "tail"] }),
                 { kind: "unbound", id: "unbound/head", boxes: ["head", "tail"] })
-        compare(p.menuContext({ kind: "control", id: "dev/button 1" }), { kind: "control", controls: ["dev/button 1"] })
+        compare(p.menuContext({ kind: "control", id: "dev/button 1" }),
+                { kind: "control", controls: ["dev/button 1"], renamed: false, nameable: false })
         compare(p.menuContext({ kind: "device", id: "dev/", device: "dev" }), { kind: "device", device: "dev" })
         var group = p.rows.filter(function(r) { return r.kind === "group" && r.text === "Buttons (2)" })
         win.panel.toggleFold("dev/", true)

@@ -99,7 +99,7 @@ pub(super) fn open_dialog(
     status_mode: &str,
 ) -> Result<Dialog, Refusal> {
     let doc = m.document().clone();
-    let names = Names::new(&doc, known.facts());
+    let names = Names::of(&doc, known);
     if let Some((input, _)) = names.start(id) {
         let label = names.input_label(input);
         let device = device_name(
@@ -250,7 +250,7 @@ impl FlowEditor {
         let known = self.known();
         self.read(|m| {
             let doc = m.document().clone();
-            let names = Names::new(&doc, known.facts());
+            let names = Names::of(&doc, &known);
             f(m, &names)
         })
     }
@@ -572,7 +572,7 @@ impl FlowEditor {
         let known = self.known();
         let control = self.read(|m| {
             let doc = m.document().clone();
-            let names = Names::new(&doc, known.facts());
+            let names = Names::of(&doc, &known);
             match target {
                 Target::Control { key } => {
                     control_label(known.facts(), &key.device_id, key.input_type, key.input_id)

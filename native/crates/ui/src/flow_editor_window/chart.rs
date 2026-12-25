@@ -6,6 +6,7 @@
 //! made here (the mode tags, the inherited chip, the points' labels, the marks), QML only lays
 //! them out.
 
+use std::cell::RefCell;
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
 
@@ -31,12 +32,13 @@ use serde_json::{json, Map, Value};
 
 use super::box_lines::{self, UsedBy};
 use super::central_json;
-use super::setup::{control_label, device_name};
+use super::setup::{control_label, device_name, held_name, owned_control};
 use super::text_sizes::TextSizes;
 use super::{gate_leaders, sizes, View};
 use crate::action_editor_backend::box_values::{self, ValueFacts};
 use crate::action_editors::curve;
 use crate::backends::flow_editor::FlowRunState;
+use crate::backends::hardware_layout::ControlNames;
 
 /// A box on a loop with no Wait box (3.14, 01 S270's hover).
 pub const LOOP_TEXT: &str = "These boxes loop without a Wait box, so the profile leaves them out.";
@@ -54,6 +56,9 @@ pub struct Known {
     /// The rows each box's lines need as the screen measured them, by box or start id (16 S371,
     /// L24 a; `wraps.rs`): a wrapped box is as tall as they are.
     pub wraps: HashMap<String, usize>,
+    /// The one owner of a control's own name (LG19): a control the person renamed is drawn by
+    /// that name. None (a test's env): system names.
+    pub names: Option<Arc<ControlNames>>,
 }
 
 impl Known {
@@ -455,6 +460,10 @@ pub struct Names<'a> {
     pub profile: &'a Profile,
     pub facts: &'a dyn UsageFacts,
     starts: HashMap<&'a str, (&'a Input, &'a Binding)>,
+    /// The one owner of the controls' own names (LG19); None: system names only.
+    own: Option<&'a ControlNames>,
+    /// What the owner said of each control already, by device and control (it reads a file).
+    asked: RefCell<HashMap<(String, InputType, i64), Option<String>>>,
 }
 
 impl<'a> Names<'a> {
@@ -463,6 +472,17 @@ impl<'a> Names<'a> {
             profile,
             facts,
             starts: starts_by_id(profile),
+            own: None,
+            asked: RefCell::default(),
+        }
+    }
+
+    /// [`Names::new`] with the names the person gave the controls (LG19): a renamed control is
+    /// called by that name in every title, chip and step name made from these.
+    pub fn of(profile: &'a Profile, known: &'a Known) -> Self {
+        Self {
+            own: known.names.as_deref(),
+            ..Self::new(profile, known.facts())
         }
     }
 
@@ -492,7 +512,7 @@ impl<'a> Names<'a> {
             } => {
                 let kind = InputType::from_name(input_type).unwrap_or(InputType::Invalid);
                 let number = input_id.trim().parse::<i64>().unwrap_or(0);
-                return control_label(self.facts, device, kind, number);
+                return self.shown_label(device, kind, number);
             }
             flow::Item::Box(_) => {}
         }
@@ -502,11 +522,58 @@ impl<'a> Names<'a> {
         self.profile.action(id).map(box_name).unwrap_or_default()
     }
 
-    /// An input's control as it is shown.
+    /// An input's control as it is shown: the name the person gave it, else its system name.
     pub fn input_label(&self, input: &Input) -> String {
-        let kind = InputType::from_name(&input.input_type).unwrap_or(InputType::Invalid);
-        let id = input.input_id.trim().parse::<i64>().unwrap_or(0);
+        let (kind, id) = Self::kind_and_id(input);
+        self.shown_label(&input.device_id, kind, id)
+    }
+
+    /// An input's control by its system name ("Button 3", "X Axis").
+    pub fn system_label(&self, input: &Input) -> String {
+        let (kind, id) = Self::kind_and_id(input);
         control_label(self.facts, &input.device_id, kind, id)
+    }
+
+    /// The name the person gave the input's control; None when it has none.
+    pub fn own_label(&self, input: &Input) -> Option<String> {
+        let (kind, id) = Self::kind_and_id(input);
+        self.own_name(&input.device_id, kind, id)
+    }
+
+    /// The owner keeps a name for the input's control (a joystick control or a key; not the
+    /// Logical Device's or OSC's).
+    pub fn nameable(&self, input: &Input) -> bool {
+        let (kind, id) = Self::kind_and_id(input);
+        owned_control(&input.device_id, "", kind, id, "").is_some()
+    }
+
+    fn kind_and_id(input: &Input) -> (InputType, i64) {
+        (
+            InputType::from_name(&input.input_type).unwrap_or(InputType::Invalid),
+            input.input_id.trim().parse::<i64>().unwrap_or(0),
+        )
+    }
+
+    fn shown_label(&self, device: &str, kind: InputType, id: i64) -> String {
+        self.own_name(device, kind, id)
+            .unwrap_or_else(|| control_label(self.facts, device, kind, id))
+    }
+
+    /// What the one owner of names says of the control (its waiting name, else its file's).
+    fn own_name(&self, device: &str, kind: InputType, id: i64) -> Option<String> {
+        let own = self.own?;
+        let guid = normalize_uuid(device);
+        let at = (guid.clone(), kind, id);
+        if let Some(known) = self.asked.borrow().get(&at) {
+            return known.clone();
+        }
+        let shown = device_name(self.facts, &guid, &held_name(self.profile, &guid));
+        let system = control_label(self.facts, &guid, kind, id);
+        let name = owned_control(&guid, &shown, kind, id, &system)
+            .map(|c| own.name(&c))
+            .filter(|n| !n.is_empty());
+        self.asked.borrow_mut().insert(at, name.clone());
+        name
     }
 
     /// A box or start with its point when it has several ("Tempo (short)").
@@ -651,7 +718,7 @@ pub fn build_with(
     let doc = model.document();
     let graph = FlowGraph::of(doc);
     let first = model.first_places();
-    let names = Names::new(doc, known.facts());
+    let names = Names::of(doc, known);
     let mut lines = lines_of_boxes(&graph, &names, known);
     let mut heights: HashMap<String, i32> =
         lines.iter().map(|(id, (_, h))| (id.clone(), *h)).collect();
@@ -1013,6 +1080,15 @@ fn control_json(
         "control": format!("{} {}", input.input_type.trim(), input.input_id.trim()),
         "label": names.input_label(input),
     });
+    // LG19: a control the person renamed is drawn by that name; its system name and its device
+    // go on the smaller line under it.
+    if names.own_label(input).is_some() {
+        out["renamed"] = json!(true);
+        out["system_label"] = json!(names.system_label(input));
+    }
+    if !names.nameable(input) {
+        out["nameable"] = json!(false);
+    }
     if let Some((binding, text)) = binding {
         let behavior = binding.behavior.trim();
         if !behavior.is_empty() && behavior != input.input_type.trim() {

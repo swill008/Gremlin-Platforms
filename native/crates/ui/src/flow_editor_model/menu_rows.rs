@@ -62,3 +62,37 @@ impl qobject::FlowEditor {
         self.step(Rules::frame_from_selection)
     }
 }
+
+/// A control's row "<device>/<control>" as Show in Setup names it, in its two parts.
+fn split_row(row: &QString) -> (String, String) {
+    let row = row.to_string();
+    let (device, control) = row.split_once('/').unwrap_or((&row, ""));
+    (device.to_owned(), control.to_owned())
+}
+
+impl qobject::FlowEditor {
+    /// Rename… on a control (LG19): `text` is the name; blank, or its system name, clears it.
+    pub(super) fn rename_control(self: Pin<&mut Self>, row: &QString, text: &QString) -> QString {
+        let ((device, control), text) = (split_row(row), text.to_string());
+        self.step(|r| r.rename_control(&device, &control, &text))
+    }
+
+    pub(super) fn clear_control_name(self: Pin<&mut Self>, row: &QString) -> QString {
+        let (device, control) = split_row(row);
+        self.step(|r| r.clear_control_name(&device, &control))
+    }
+
+    pub(super) fn control_name(&self, row: &QString) -> QString {
+        let (device, control) = split_row(row);
+        qs(&self.read(|r| r.control_name(&device, &control)))
+    }
+
+    /// Another window changed a name the map draws (Device Bindings, Keyboard, Configure Module,
+    /// a save): the chart is made again.
+    pub(super) fn names_changed(self: Pin<&mut Self>) {
+        self.step(|r| {
+            r.refresh();
+            String::new()
+        });
+    }
+}

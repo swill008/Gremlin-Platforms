@@ -324,13 +324,14 @@ fn a_failed_write_stays_held_and_is_raised_after_the_others_were_tried() {
 // -- the newer file wins -----------------------------------------------------------------
 
 #[test]
-fn a_write_by_anything_else_drops_the_change_it_replaced() {
+fn a_write_by_anything_else_drops_the_layout_it_replaced_and_keeps_the_names() {
     let (mem, sent, held) = held();
     mem.put(
         G,
         json!({"claim": {"buttons": [1], "friendly": {}}, "layout": {"groups": ["A"]}, "x": 1}),
     );
     held.set_pending_name(G, "button:1", "Fire", "Stick");
+    held.set_pending_layout(G, Some(&json!({"groups": ["B"]})), &[], "Stick");
     let told = Arc::new(Mutex::new(Vec::new()));
     let t = Arc::clone(&told);
     held.add_listener(Arc::new(move |what, guid| {
@@ -347,11 +348,18 @@ fn a_write_by_anything_else_drops_the_change_it_replaced() {
     let same =
         json!({"claim": {"buttons": [1], "friendly": {}}, "layout": {"groups": ["A"]}, "x": 2});
     held.drop_replaced(&parts, Some(&same.to_string()));
-    assert!(held.has_pending());
-    // One that changes the claim drops it, tells the pages and says so.
+    assert_eq!(
+        held.pending_layout(G).unwrap().layout.map(|l| l.groups),
+        Some(vec!["B".to_owned()])
+    );
+    // One that changes the claim (a Configure Module Save) drops the unsaved layout, tells the
+    // pages and says so; the waiting name stays (LG19: the names are the one owner's).
     let changed = json!({"claim": {"buttons": [1, 2]}, "layout": {"groups": ["A"]}});
     held.drop_replaced(&parts, Some(&changed.to_string()));
-    assert!(!held.has_pending());
+    let left = held.pending_layout(G).expect("the name still waits");
+    assert_eq!(left.layout, None);
+    assert_eq!(left.names, [("button:1".to_owned(), "Fire".to_owned())]);
+    assert_eq!(held.friendly_name_for(G, "button:1", "Stick"), "Fire");
     assert_eq!(*told.lock().unwrap(), [format!("replaced|{G}")]);
     assert!(sent
         .0
@@ -359,12 +367,69 @@ fn a_write_by_anything_else_drops_the_change_it_replaced() {
         .unwrap()
         .iter()
         .any(|n| matches!(n, Notice::ShowNotification { title, text }
-        if title == "Unsaved layout" && text.contains("for Stick were dropped"))));
-    // A deleted or unreadable file drops it too; a second drop finds nothing.
+        if title == "Unsaved layout" && text.contains("unsaved layout changes for Stick were dropped"))));
+}
+
+/// LG19 (the user 2026-12-25, "so this wuld need one owner."): a write of the module file that
+/// changes its claim (Configure Module's Save) never drops a waiting name, and says nothing when
+/// a name was all the device held. Fails on the old code: the whole change was dropped ("The
+/// layout changed elsewhere; your unsaved changes for Stick were dropped.").
+#[test]
+fn a_write_of_the_claim_never_drops_a_waiting_name() {
+    let (mem, sent, held) = held();
+    mem.put(G, json!({"claim": {"buttons": [1], "friendly": {}}}));
     held.set_pending_name(G, "button:1", "Fire", "Stick");
+    let path = mem.path(G, "Stick").unwrap();
+    let parts = held.held_parts_of(&path);
+    let changed = json!({"claim": {"buttons": [1, 2], "friendly": {}}});
+    held.drop_replaced(&parts, Some(&changed.to_string()));
+    assert!(held.has_pending());
+    assert_eq!(held.friendly_name_for(G, "button:1", "Stick"), "Fire");
+    assert!(
+        sent.0.lock().unwrap().is_empty(),
+        "nothing was dropped, nothing is said"
+    );
+    // Its Save writes the name as it writes every held one.
+    mem.put(G, changed);
+    assert_eq!(held.save_pending("x").unwrap(), 1);
+    assert_eq!(mem.get(G).unwrap()["claim"]["friendly"]["button:1"], "Fire");
+}
+
+/// The Configure Module Save wrote the waiting names itself: they wait no more, and a layout
+/// the device holds stays.
+#[test]
+fn names_written_ends_the_names_waiting_and_keeps_the_layout() {
+    let (mem, _, held) = held();
+    mem.put(G, json!({"claim": {"buttons": [1]}}));
+    held.set_pending_name(G, "button:1", "Fire", "Stick");
+    held.names_written(G);
+    assert!(!held.has_pending());
+    held.set_pending_name(G, "button:1", "Fire", "Stick");
+    held.set_pending_layout(G, Some(&json!({"groups": ["B"]})), &[], "Stick");
+    held.names_written(G);
+    let left = held.pending_layout(G).unwrap();
+    assert!(left.names.is_empty());
+    assert_eq!(left.layout.map(|l| l.groups), Some(vec!["B".to_owned()]));
+    assert_eq!(held.waiting_names(G), Vec::<(String, String)>::new());
+}
+
+/// A deleted or unreadable file drops the whole change, names too (they have no file to go to).
+#[test]
+fn a_file_that_is_gone_drops_the_names_too() {
+    let (mem, sent, held) = held();
+    mem.put(G, json!({"claim": {"buttons": [1], "friendly": {}}}));
+    held.set_pending_name(G, "button:1", "Fire", "Stick");
+    let path = mem.path(G, "Stick").unwrap();
     held.drop_replaced(&held.held_parts_of(&path), None);
     assert!(!held.has_pending());
-    held.drop_replaced(&parts, None);
+    assert!(sent
+        .0
+        .lock()
+        .unwrap()
+        .iter()
+        .any(|n| matches!(n, Notice::ShowNotification { title, text }
+        if title == "Unsaved layout" && text.contains("for Stick were dropped"))));
+    held.drop_replaced(&held.held_parts_of(&path), None);
 }
 
 #[test]

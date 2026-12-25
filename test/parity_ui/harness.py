@@ -205,6 +205,16 @@ class Ui:
         something first: the test that left it open is the one that fails."""
         answer = self.call("window.close_all")
         stayed = list(answer.get("stayed", []))
+        # The Binding Flow Editor over unsaved work asks Save / Don't Save / Cancel (LG19, Save in
+        # the editor): a test that edited the profile and left the editor open answers Don't Save
+        # here (the tests of that question answer it themselves).
+        asking = [t for t in stayed if str(t).startswith("Binding Flow Editor")
+                  and any(a["id"] == "message.discard" for a in self.actions(t))]
+        if asking:
+            for title in asking:
+                self.act(title, "message.discard")
+            answer = self.call("window.close_all")
+            stayed = list(answer.get("stayed", []))
         assert not stayed, f"These windows stayed open at the end: {stayed}"
 
     # reading

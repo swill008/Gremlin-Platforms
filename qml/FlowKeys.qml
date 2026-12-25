@@ -48,6 +48,12 @@ Item {
     }
 
     Shortcut {
+        property string actionId: "flowEditor.profile.save"
+        sequence: "Ctrl+S"
+        enabled: _keys.here
+        onActivated: _win.act("profile.save", {}, "shortcut")
+    }
+    Shortcut {
         property string actionId: "flowEditor.window.close"
         sequence: "Ctrl+W"
         enabled: _keys.here

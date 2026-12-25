@@ -155,6 +155,8 @@ pub(super) struct Fake {
     pub(super) held: AtomicBool,
     /// Options › Switch the Map to the Control You Move (on, as the program's default).
     pub(super) follow_switch: AtomicBool,
+    /// The one owner of control names (LG19); a test that renames sets it.
+    pub(super) names: Mutex<Option<Arc<crate::backends::hardware_layout::ControlNames>>>,
 }
 
 impl Fake {
@@ -258,6 +260,9 @@ impl FlowEditorEnv for Fake {
     fn value_facts(&self) -> ValueFacts {
         self.value_facts.lock().unwrap().clone()
     }
+    fn control_names(&self) -> Option<Arc<crate::backends::hardware_layout::ControlNames>> {
+        self.names.lock().unwrap().clone()
+    }
 }
 
 /// The address the tests give the control box dialog's model (no Qt object is made).
@@ -354,6 +359,7 @@ pub(super) fn fake_from(
         highlighting: AtomicBool::new(true),
         held: AtomicBool::new(false),
         follow_switch: AtomicBool::new(true),
+        names: Mutex::default(),
     })
 }
 
@@ -1417,6 +1423,7 @@ fn one_name_for_a_control_everywhere() {
                 values: Default::default(),
                 text: Default::default(),
                 wraps: Default::default(),
+                names: None,
             }
             .facts(),
             logical,

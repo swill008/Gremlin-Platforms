@@ -8,7 +8,7 @@
 // The Binding Flow Editor's right-click row actions (LG17 78 a, 79 a; 16 S386-S390): Cut, Copy,
 // Paste Here, a box's Copy Format and Paste Format (its size) and Copy Settings and Paste
 // Settings (between boxes of the same kind), Select Same Kind, Show in Setup, New Frame from
-// Selection and a control box's History…, written once, which flow_actions.js list() puts in the window's one list (13 S161).
+// Selection, a control box's History…, Rename… and Clear Name (LG19), written once, which flow_actions.js list() puts in the window's one list (13 S161).
 // Every rule of what a call does is Rust's (flow_editor_window/clipboard.rs, frames.rs): each run
 // only calls the editor's invokable and answers with what it gives (R3: "" or JSON is done, a
 // sentence is a refusal). Formats, picks and frames are layout (they work while the profile
@@ -100,6 +100,23 @@ function actions(w, arg, edit, answer) {
           },
           { args: [ arg("device", "string", true, "The control's device (its uuid)."),
                     arg("control", "string", true, "The control as the chart names it: \"button 3\", \"axis 1\"."),
-                    arg("mode", "string", false, "The mode; left out, every mode.") ] })
+                    arg("mode", "string", false, "The mode; left out, every mode.") ] }),
+        // LG19 (the user 2026-12-25, "so this wuld need one owner."): the name the Device Bindings
+        // page's Rename sets, held by the one owner until File > Save Profile. Rename… is the
+        // row's own editor's answer; Clear Name is for a control that has a name of its own.
+        a("control.rename", "Rename…",
+          function(args) {
+              return answer(w.editor.renameControl(String(args.device) + "/" + String(args.control),
+                                                   String(args.text === undefined || args.text === null ? "" : args.text)))
+          },
+          { args: [ arg("device", "string", true, "The control's device (its uuid)."),
+                    arg("control", "string", true, "The control as the chart names it: \"button 3\", \"axis 1\"."),
+                    arg("text", "string", false, "The name; blank, or the control's system name, clears it.") ] }),
+        a("control.clearName", "Clear Name",
+          function(args) { return answer(w.editor.clearControlName(String(args.device) + "/" + String(args.control))) },
+          { args: [ arg("device", "string", true, "The control's device (its uuid)."),
+                    arg("control", "string", true, "The control as the chart names it: \"button 3\", \"axis 1\".") ],
+            enabled: function(args) { return String(w.editor.controlName(String(args.device) + "/" + String(args.control))).length > 0 },
+            reason: function() { return "This control has no name of its own." } })
     ]
 }

@@ -385,6 +385,36 @@ impl HeldLayouts {
         held.unwrap_or_else(|| file_name(&*self.files, guid, device_name, key))
     }
 
+    /// The device's waiting names, key by key (`""`: the name is waiting to be removed). Module
+    /// Setup shows these over its file's, and its Save writes them with its own settings.
+    pub fn waiting_names(&self, guid: &str) -> Vec<(String, String)> {
+        self.pending_layout(guid)
+            .map(|p| p.names)
+            .unwrap_or_default()
+    }
+
+    /// The device's module file is there (a name waits only for a file that is).
+    pub fn has_file(&self, guid: &str, device_name: &str) -> bool {
+        self.files.file_exists(guid, device_name)
+    }
+
+    /// A Module Setup save wrote the device's waiting names into its module file: they wait no
+    /// more. An unsaved layout of the device stays held.
+    pub fn names_written(&self, guid: &str) {
+        let key = guid_key(guid);
+        {
+            let mut state = self.lock();
+            let Some(at) = state.pending.iter().position(|(k, _)| *k == key) else {
+                return;
+            };
+            state.pending[at].1.names.clear();
+            if state.pending[at].1.layout.is_none() {
+                state.pending.remove(at);
+            }
+        }
+        self.tell("changed", guid);
+    }
+
     /// `friendly_name`: the file's name of an input (`""` when none), what the unsaved names
     /// are measured against.
     pub fn friendly_name(&self, guid: &str, key: &str, device_name: &str) -> String {
@@ -532,23 +562,36 @@ impl HeldLayouts {
             if after.as_ref() == Some(before) {
                 continue;
             }
-            let entry = {
+            // The waiting names are the one owner's (a Module Setup save, or any write of a file
+            // that is still there, never drops them); only an unsaved layout is dropped.
+            let (entry, names_kept) = {
                 let mut state = self.lock();
-                state
-                    .pending
-                    .iter()
-                    .position(|(k, _)| k == key)
-                    .map(|at| state.pending.remove(at).1)
+                let Some(at) = state.pending.iter().position(|(k, _)| k == key) else {
+                    continue;
+                };
+                if after.is_some() && !state.pending[at].1.names.is_empty() {
+                    let held = &mut state.pending[at].1;
+                    let before = held.clone();
+                    held.layout = None;
+                    (before, true)
+                } else {
+                    (state.pending.remove(at).1, false)
+                }
             };
-            let Some(entry) = entry else {
+            if names_kept && entry.layout.is_none() {
                 continue;
-            };
+            }
             self.tell("replaced", &entry.guid);
+            let what = if names_kept {
+                "your unsaved layout changes"
+            } else {
+                "your unsaved changes"
+            };
             self.hub.send(
                 Notice::ShowNotification {
                     title: "Unsaved layout".to_owned(),
                     text: format!(
-                        "The layout changed elsewhere; your unsaved changes for {} were dropped.",
+                        "The layout changed elsewhere; {what} for {} were dropped.",
                         device_label(&entry)
                     ),
                 },

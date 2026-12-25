@@ -37,10 +37,14 @@ use gremlin_core::profile_model::StepPlace;
 
 use gremlin_core::json_value::truthy as py_truthy;
 
+mod control_names; // LG19: a control's own name for the Binding Flow Editor's Rename
 mod notes;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_control_names;
 
+pub use control_names::{ControlNames, NamedControl};
 pub use notes::ProfileNotes;
 
 /// The inputs the page announced, in the order their `_emitInputItemChanged` page signals were

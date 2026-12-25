@@ -51,13 +51,15 @@ function ownWords(node, modes, word) {
     return m && m.parent ? String(word).replace("%1", m.mode) : ""
 }
 
-// A control box's own line (L21): its device, then its "as" tag, else `own` (ownWords).
+// A control box's own line (L21): its device, then its "as" tag, else `own` (ownWords). A renamed control
+// (LG19) has its system name before its device.
 function controlLine(node, own) {
     var c = node && node.kind !== "box" && node.binding ? node.binding.control : null
     if (!c)
         return ""
     var tag = c.treat_as ? c.treat_as : (own || "")
-    return [c.device_name || "", tag].filter(function(t) { return t !== "" }).join(" · ")
+    var system = c.renamed && c.system_label ? c.system_label : ""
+    return [system, c.device_name || "", tag].filter(function(t) { return t !== "" }).join(" · ")
 }
 
 // The drawn size chart_json gives an item (contract 2.5 `size` {w, h, saved}): a box's, a control

@@ -132,6 +132,7 @@ fn chart_of(xml: &str) -> Value {
         values: Default::default(),
         text: Default::default(),
         wraps: Default::default(),
+        names: None,
     };
     build(&model, &known, &View::everything(), "").json
 }

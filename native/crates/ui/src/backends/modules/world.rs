@@ -83,6 +83,15 @@ pub trait ModulesWorld: Send + Sync {
     /// `module_model._typing_in_a_text_box()`.
     fn typing_in_a_text_box(&self) -> bool;
     // ---- program seams ----
+    /// The one owner of a device's names (LG19; the app answers from the held layouts): the
+    /// names waiting for File > Save Profile, key by key (`""`: waiting to be removed).
+    fn waiting_names(&self, _guid: &str, _name: &str) -> Vec<(String, String)> {
+        Vec::new()
+    }
+    /// Holds one name with the owner (a rename); `""` removes it.
+    fn hold_name(&self, _guid: &str, _name: &str, _key: &str, _text: &str) {}
+    /// A Configure Module Save wrote the device's waiting names into its module file.
+    fn names_written(&self, _guid: &str, _name: &str) {}
     /// `persist_log(line)`.
     fn persist_log(&self, line: &str);
     /// `signal.configChanged.emit()`.

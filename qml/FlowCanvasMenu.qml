@@ -92,6 +92,15 @@ ContextMenu {
         onAccepted: _menu.canvas.act("leader.style", { ids: _menu._colorIds, color: selectedColor.toString() })
     }
 
+    // Rename… of a control box asks for the name in the one rename editor (LG19), made when used.
+    function _askName(device, control) {
+        var made = Qt.createComponent("FlowRenameDialog.qml")
+        if (made.status !== Component.Ready)
+            return
+        made.createObject(_menu.canvas).ask(function(id, args) { return _menu.canvas.act(id, args) }, device, control,
+                                            String(_menu.canvas.editor.controlName(device + "/" + control) || ""))
+    }
+
     // A box's Reconnect to This Box (L14): shown while one selected leader has a free end; it
     // attaches that end (both free: the one nearer the box's middle).
     function _reconnectRow(b, ctx) {
@@ -173,19 +182,26 @@ ContextMenu {
     }
 
     // What the right-clicked item can do (55 a, LG9; LG17 78 a, 79 a; the Binding Flow Editor
-    // only): {resize, remove, copy, format, settings, sameKind, setupRow, control, paste}.
+    // only): {resize, remove, copy, format, settings, sameKind, setupRow, control, rename, paste}.
     // `resize` the item id Reset Size acts on, "" for an item that is never resized (a leader, a
     // picked control, a Pause gate, empty chart); `remove` the call Delete runs, null for an item
     // deleted another way (a leader's Delete Leader is in its Leader section; a central box splits
     // back into gates); `copy` a box Cut and Copy take; `format` a box or control box whose size
     // Copy Format holds; `settings` a box's {id, kind} for Copy and Paste Settings; `sameKind`
     // the item Select Same Kind matches; `setupRow` the control's Setup row Show in Setup picks;
-    // `control` a control box's control for History…; `paste` the point Paste Here pastes at
+    // `control` a control box's control for History…; `rename` the control Rename… and Clear Name act
+    // on (a control box, a free control box; null when the owner keeps no name for it); `paste` the point
+    // Paste Here pastes at
     // (empty chart). A new kind of item says here what it can do; the guard test
     // (tst_flow_canvas_menu.qml) checks that each one's menu shows those rows.
+    // LG19: what Rename… and Clear Name need of a control box's control: {device, control, renamed}.
+    function _renameOf(c) {
+        return c.nameable === false ? null : { device: c.device, control: c.control, renamed: !!c.renamed }
+    }
+
     function abilitiesOf(ctx) {
         var none = { resize: "", remove: null, copy: "", format: "", settings: null, sameKind: "",
-                     setupRow: "", control: null, paste: null }
+                     setupRow: "", control: null, rename: null, paste: null }
         var can = function(o) {
             var out = {}
             for (var k in none)
@@ -206,12 +222,14 @@ ContextMenu {
         if (ctx.kind === "start") {
             var s = ctx.node.binding
             var at = rowOf(s.control, s.mode)
-            return can({ resize: s.start, format: s.start, sameKind: s.start, setupRow: at.row, control: at })
+            return can({ resize: s.start, format: s.start, sameKind: s.start, setupRow: at.row, control: at,
+                         rename: _renameOf(s.control) })
         }
         if (ctx.kind === "pending") {
             var p = ctx.node.binding
             return p.free ? can({ resize: String(ctx.node.id), sameKind: String(ctx.node.id),
-                                  setupRow: rowOf(p.control, p.mode).row })
+                                  setupRow: rowOf(p.control, p.mode).row,
+                                  rename: _renameOf(p.control) })
                           : none
         }
         if (ctx.kind === "gate")
@@ -341,6 +359,16 @@ ContextMenu {
             arrange.push(MenuModel.action(qsTr("New Frame from Selection"), _run("frame.fromSelection", {}), true,
                                           { actionId: "flowEditor.frame.fromSelection" }))
         groups.push(arrange)
+        // LG19: Rename… and Clear Name (only for a control that has a name of its own) of a control box.
+        if (can.rename) {
+            var rn = can.rename
+            var named = [MenuModel.action(qsTr("Rename…"), function() { _askName(rn.device, rn.control) },
+                                          true, { actionId: "flowEditor.control.rename" })]
+            if (rn.renamed)
+                named.push(MenuModel.action(qsTr("Clear Name"), _run("control.clearName", { device: rn.device, control: rn.control }), true,
+                                            { actionId: "flowEditor.control.clearName" }))
+            groups.push(named)
+        }
         if (can.control)
             groups.push([MenuModel.action(qsTr("History…"), _run("control.history", {
                 device: can.control.device, control: can.control.control, mode: can.control.mode }), true,

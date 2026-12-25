@@ -414,6 +414,9 @@ pub struct Input {
     pub device_name: String,
     /// The names as read at load (by friendly key).
     pub names_loaded: BTreeMap<String, String>,
+    /// The names as the one owner of names was last given them (LG19): what a rename, an Undo
+    /// or a Redo still has to hand over is the difference.
+    held_names: BTreeMap<String, String>,
     /// The rows are the live device's list (it is, or was, plugged in with them on screen).
     pub read_from_device: bool,
     lit_index: i64,
@@ -565,6 +568,9 @@ impl Input {
             self.names_loaded
                 .entry(Self::name_key(row))
                 .or_insert_with(|| text_or_empty(&row.friendly));
+            self.held_names
+                .entry(Self::name_key(row))
+                .or_insert_with(|| text_or_empty(&row.friendly));
         }
         let claimed = |row: &InputRow| (row.claimed, text_or_empty(&row.friendly));
         for steps in [&mut self.undo, &mut self.redo] {
@@ -616,6 +622,20 @@ impl Input {
         out
     }
 
+    /// The names the rows hold that the one owner of names was not last given (LG19), each once:
+    /// a rename, or an Undo or Redo of one.
+    pub fn take_name_changes(&mut self) -> Vec<(String, String)> {
+        let mut changes = Vec::new();
+        for (key, name) in self.row_names() {
+            let was = self.held_names.get(&key).map_or("", String::as_str);
+            if was != name {
+                self.held_names.insert(key.clone(), name.clone());
+                changes.push((key, name));
+            }
+        }
+        changes
+    }
+
     /// `marks`: by control, so a pressed key that wasn't listed adds a row.
     fn marks(&self) -> Marks {
         self.rows
@@ -633,6 +653,7 @@ impl Input {
     /// changed here.
     fn loaded_now(&mut self) {
         self.names_loaded = self.row_names().into_iter().collect();
+        self.held_names = self.names_loaded.clone();
         self.forget_steps();
     }
 
