@@ -477,7 +477,9 @@ def test_b4_a_library_row_dropped_on_a_control_box_is_inserted_and_connected(
     c = chart(ui, title)
     assert box(c, new)["kind"] == "map-to-vjoy"
     assert len(c["boxes"]) == len(before["boxes"]) + 1
-    assert any(x["from"] == start and x["to"] == new for x in c["connections"])
+    assert any(
+        x["from"].get("box") == start and x["to"].get("box") == new for x in c["leaders"]
+    )
     ran(ui, title, "undo")
     assert len(chart(ui, title)["boxes"]) == len(before["boxes"]), "one Undo"
 
@@ -501,7 +503,7 @@ def test_b4_a_library_row_dropped_on_empty_chart_lands_there_unconnected(
     c = chart(ui, title)
     assert box(c, new)["kind"] == "map-to-vjoy"
     assert pt(box(c, new)["place"]) == (1600, 480)
-    assert not [x for x in c["connections"] if x["to"] == new], "dropped unconnected"
+    assert not [x for x in c["leaders"] if x["to"].get("box") == new], "dropped unconnected"
 
 
 # -- B5 -----------------------------------------------------------------------

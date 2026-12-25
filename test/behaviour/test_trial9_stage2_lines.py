@@ -475,7 +475,10 @@ def test_g12_an_output_in_use_goes_in_at_once_and_one_undo_takes_it_back(
     new = [b for b in c["boxes"] if b["id"] not in old]
     tempos = [b["id"] for b in new if b["kind"] == "tempo"]
     assert len(tempos) == 1, "the flow's Tempo box was inserted once"
-    assert any(x["from"] == two and x["to"] == tempos[0] for x in c["connections"]), (
+    assert any(
+        x["from"].get("box") == two and x["to"].get("box") == tempos[0]
+        for x in c["leaders"]
+    ), (
         "the inserted Tempo is connected from Button 2"
     )
     ran(ui, title, "flowEditor.undo")
