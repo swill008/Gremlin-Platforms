@@ -97,3 +97,4 @@ Standing rule (user, 2026-10-12): every audit, plan, scout finding and crash pos
 - [2026-12-24-central-box-more-places.md](2026-12-24-central-box-more-places.md) — where else the Binding Flow Editor's central box (one box per shared gate, numbered ports) could fit: one good fit (Health's Used twice), three with a catch, the rest not; PARKED by the user 2026-12-24 09:40 (to-do 260).
 - `2026-12-24-trial8-what-to-check.md` — trial 8b's what-to-check list with every result (four checkers on the user's program and two test copies, each verified).
 - `2026-12-24-no-bands-pictures/` — the two approved mock-ups (no bands with the grid and a mode tag; a labelled frame), drawn on a real screenshot, with the script that drew them.
+- 2026-12-24-trial9-picture-compare/ - the four differences between the approved Stage 2 pictures 09 and 11 and the program (t9g build), drawn side by side by the box's graphics kit for the user to compare
