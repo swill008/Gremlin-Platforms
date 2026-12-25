@@ -178,3 +178,4 @@
 - 2026-12-24-trial9-gripes.md - the user's gripe list from testing the installed trial 9 (G1 drag, G2 zoom/pan, G3 no Before you insert popup, G4 post-build failures)
 - 2026-12-24-trial9-gripe-pass.md - the one build plan for the trial 9 gripes G1-G6 (causes, split, effort, questions 65-67)
 - 2026-12-25-leaders-contract.md - leaders (to-do 272) split contract: file owners for CORE, EDITOR, CANVAS, MENUS, TESTS, SPEC; shapes, calls, ids, saved form
+- 2026-12-25-leaders-gripes.md - the user's gripe list from testing the installed leaders build (LG1: gates moved apart still run)
