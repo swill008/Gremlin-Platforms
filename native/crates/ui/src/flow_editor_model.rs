@@ -52,6 +52,8 @@ pub mod qobject {
         // Leaders (to-do 272 L13): Copy Format holds a format, so Paste Format is offered.
         #[qproperty(bool, leader_format_held, READ = get_leader_format_held, NOTIFY = changed)]
         #[qproperty(QString, clipboard_json, READ = get_clipboard_json, NOTIFY = changed)]
+        // The View dropdown (LG18; `flow_editor_window/views.rs`).
+        #[qproperty(QString, views_json, READ = get_views_json, NOTIFY = changed)]
         type FlowEditor = super::FlowEditorRust;
 
         fn get_title(self: &FlowEditor) -> QString;
@@ -79,6 +81,7 @@ pub mod qobject {
         fn get_options_json(self: &FlowEditor) -> QString;
         fn get_leader_format_held(self: &FlowEditor) -> bool;
         fn get_clipboard_json(self: &FlowEditor) -> QString;
+        fn get_views_json(self: &FlowEditor) -> QString;
 
         /// The chart, the selection, a panel, the status bar or the Undo state changed.
         #[qsignal]
@@ -114,6 +117,16 @@ pub mod qobject {
         fn setup_filter(self: Pin<&mut FlowEditor>, filter: &QString, find: &QString) -> QString;
         #[qinvokable]
         fn setup_select(self: Pin<&mut FlowEditor>, row: &QString) -> QString;
+        #[qinvokable]
+        fn switch_view(self: Pin<&mut FlowEditor>, view: &QString, x: i32, y: i32) -> QString;
+        #[qinvokable]
+        fn open_view(self: Pin<&mut FlowEditor>, row: &QString, x: i32, y: i32) -> QString;
+        #[qinvokable]
+        fn close_view(self: Pin<&mut FlowEditor>, view: &QString) -> QString;
+        #[qinvokable]
+        fn tick(self: Pin<&mut FlowEditor>, row: &QString, state: &QString) -> QString;
+        #[qinvokable]
+        fn keep_pan(self: Pin<&mut FlowEditor>, x: i32, y: i32);
         #[qinvokable]
         fn select_box(self: Pin<&mut FlowEditor>, id: &QString, add: bool) -> QString;
         #[qinvokable]
@@ -537,6 +550,7 @@ use crate::profile_qml::bindings::BindingAt;
 
 mod make_flow; // Save as Flow, Import Flow… and Export Flow…: the bodies of their invokables
 mod menu_rows; // the chart's right-click rows (LG17): the bodies of their invokables
+mod views; // the View dropdown (LG18): the bodies of its invokables
 
 /// The notices the window follows (2.1's env).
 pub(crate) const TOPICS: [Topic; 13] = [
@@ -661,7 +675,13 @@ impl qobject::FlowEditor {
             .rust_mut()
             .rules
             .as_mut()
-            .map(f)
+            .map(|r| {
+                let answer = f(r);
+                // The View contract 2.4: the view shown keeps its zoom, pan and selection;
+                // another profile's views are loaded.
+                r.keep_view();
+                answer
+            })
             .unwrap_or_default();
         self.as_mut().play();
         self.as_mut().changed();
@@ -986,28 +1006,9 @@ impl qobject::FlowEditor {
         self.step(|r| r.boxes_set(&value, &to))
     }
 
-    fn show_control(
-        self: Pin<&mut Self>,
-        device: &QString,
-        control: &QString,
-        mode: &QString,
-    ) -> QString {
-        let (device, control, mode) = (device.to_string(), control.to_string(), mode.to_string());
-        self.step(|r| r.show_control(&device, &control, &mode))
-    }
-
-    fn show_everything(self: Pin<&mut Self>) -> QString {
-        self.step(Rules::show_everything)
-    }
-
     fn setup_filter(self: Pin<&mut Self>, filter: &QString, find: &QString) -> QString {
         let (filter, find) = (filter.to_string(), find.to_string());
         self.step(|r| r.setup_filter(&filter, &find))
-    }
-
-    fn setup_select(self: Pin<&mut Self>, row: &QString) -> QString {
-        let row = row.to_string();
-        self.step(|r| r.setup_select(&row))
     }
 
     fn select_box(self: Pin<&mut Self>, id: &QString, add: bool) -> QString {

@@ -73,7 +73,7 @@ fn the_loop_mark_is_on_the_connection_the_shown_view_draws_going_back() {
         control: "button 2".to_owned(),
     };
     for (view, back, on) in [
-        (View::Everything, "w2-w1", "w1-w2"),
+        (View::everything(), "w2-w1", "w1-w2"),
         (button2, "w2-w1", "w1-w2"),
     ] {
         let chart = build(&model, &known, &view, "").json;

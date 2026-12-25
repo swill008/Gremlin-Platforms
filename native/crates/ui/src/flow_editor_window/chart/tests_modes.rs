@@ -44,7 +44,7 @@ fn mark_of_box(target: &str) -> Value {
         text: Default::default(),
         wraps: Default::default(),
     };
-    let chart = build(&model, &known, &View::Everything, "").json;
+    let chart = build(&model, &known, &View::everything(), "").json;
     let boxes = chart["boxes"].as_array().expect("boxes");
     boxes
         .iter()

@@ -18,7 +18,8 @@ use gremlin_core::flow::{self, FlowGraph, Gate, Place, SavedSize, StartRef};
 use gremlin_core::flow_insert::lacks::lacks;
 use gremlin_core::flow_insert::plan_facts::PlanFacts;
 use gremlin_core::flow_layout::{
-    self, Laid, LayoutInput, Shown, Size, BOX, CHIP, CHIP_BELOW_ZOOM, LEFT, ZOOM_MAX, ZOOM_MIN,
+    self, Laid, LayoutInput, Picked, Shown, Size, BOX, CHIP, CHIP_BELOW_ZOOM, LEFT, ZOOM_MAX,
+    ZOOM_MIN,
 };
 use gremlin_core::health::{self, Facts};
 use gremlin_core::modules::{Claim, Kind};
@@ -183,10 +184,25 @@ fn profile_spelling(profile: &Profile, device: &str) -> String {
         .map_or_else(|| device.to_owned(), str::to_owned)
 }
 
-/// LAYOUT's view of what the window shows.
+/// LAYOUT's view of what the window shows: the Overview's hidden parts in the profile's
+/// spelling (contract 2.4).
 pub fn shown_of(profile: &Profile, view: &View) -> Shown {
     match view {
-        View::Everything => Shown::Everything,
+        View::Overview { .. } if view.is_everything() => Shown::Everything,
+        View::Overview { hidden } => Shown::Picked(Picked {
+            devices: hidden
+                .devices
+                .iter()
+                .map(|d| profile_spelling(profile, &normalize_uuid(d)))
+                .collect(),
+            controls: hidden
+                .controls
+                .iter()
+                .map(|(d, c)| (profile_spelling(profile, &normalize_uuid(d)), c.clone()))
+                .collect(),
+            modes: hidden.modes.clone(),
+            unbound_modes: hidden.unbound_modes.clone(),
+        }),
         View::Control { device, control } => Shown::Control {
             device: profile_spelling(profile, device),
             control: control.clone(),
@@ -870,7 +886,7 @@ pub fn build_with(
         doc,
         &drawn,
         loop_backs,
-        matches!(view, View::Everything),
+        matches!(view, View::Overview { .. }),
     );
     // The gate leaders (35 a) are leaders like any other; every leader gets its `elbow_x`.
     leaders.extend(gate_leaders::chart_gate_leaders(&graph, doc, &drawn));

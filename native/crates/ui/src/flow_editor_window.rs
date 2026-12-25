@@ -70,14 +70,19 @@ mod tests_mode_focus;
 #[cfg(test)]
 mod tests_setup_claims;
 #[cfg(test)]
+mod tests_setup_ticks; // V-SETUP: the Overview's checkboxes in the Setup tree
+#[cfg(test)]
 mod tests_sizes;
 #[cfg(test)]
 mod tests_unbound;
 #[cfg(test)]
 mod tests_values;
+#[cfg(test)]
+mod tests_views; // the View dropdown (LG18 89 a-99 a)
 mod text_sizes; // G10: Options › Text Size, and the Options menu's settings
 mod unbound; // what is unbound: Show Unbound Items, the Setup group, Show on Map (69 a, 70 a)
 mod values;
+mod views; // the View dropdown: the Overview and the control and device views (LG18)
 mod wraps; // 16 S371 (L24 a): the rows the screen measured each box's wrapped lines to need
 
 use std::cell::RefCell;
@@ -125,10 +130,11 @@ pub const ZOOM_PERCENT: (i32, i32) = (10, 400);
 /// An edit with no open profile.
 pub const NO_PROFILE: &str = "No profile is open.";
 
-/// What the chart shows (16 S63): everything, a device's controls (`control` "") or one control.
+/// What the chart shows (16 S63; LG18): the Overview's ticked parts (`views.rs`), a device's
+/// controls (`control` "", a device view) or one control (a control view).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum View {
-    Everything,
+    Overview { hidden: flow::Hidden },
     Control { device: String, control: String },
 }
 
@@ -268,6 +274,8 @@ pub struct FlowEditor {
     setup: SetupState,
     library: LibraryState,
     zoom: i32,
+    /// What the window keeps beside the profile's views (`views.rs`): loaded from, pan, serial.
+    views: views::Live,
     /// View › Show Only a Mode (D-16-MODE-DIM): the chosen mode, "" for All Modes. A view state
     /// kept with the window: no edit, no Undo step; `refresh` clears a mode the profile lost.
     mode_focus: String,
@@ -316,18 +324,20 @@ fn wall_ms(at: SystemTime) -> u64 {
 }
 
 impl FlowEditor {
-    /// A window opened as it was left: everything shown the first time (16 S141).
+    /// A window opened as it was left: the profile's current view (16 S141), the Overview with
+    /// everything ticked the first time.
     pub fn new(env: Arc<dyn FlowEditorEnv>) -> Self {
         let text_sizes = text_sizes::saved(&*env);
         let leader_defaults = leader_defaults::saved(&*env);
-        Self {
+        let mut editor = Self {
             env,
-            view: View::Everything,
+            view: View::everything(),
             picked_mode: String::new(),
             selection: Selection::default(),
             setup: SetupState::default(),
             library: LibraryState::default(),
             zoom: 100,
+            views: views::Live::default(),
             mode_focus: String::new(),
             fade: true,
             refusal: String::new(),
@@ -347,7 +357,9 @@ impl FlowEditor {
             held_size: None,
             held_settings: None,
             wraps: wraps::Wraps::new(),
-        }
+        };
+        editor.keep_view();
+        editor
     }
 
     /// Another program side for library inserts (tests hand a fake).
@@ -517,7 +529,8 @@ impl FlowEditor {
     pub fn setup_json(&self) -> String {
         let source = self.env.setup_source();
         let known = self.known();
-        self.read(|m| setup::setup_json(&self.setup, &source, m, known.facts()))
+        let ticks = self.overview_ticks();
+        self.read(|m| setup::setup_json(&self.setup, &source, m, known.facts(), ticks))
             .map_or_else(|| "{}".to_owned(), |v| v.to_string())
     }
 
@@ -571,7 +584,7 @@ impl FlowEditor {
                     (name, label)
                 })
                 .unwrap_or_default(),
-            View::Everything => (String::new(), String::new()),
+            View::Overview { .. } => (String::new(), String::new()),
         };
         let editing = self.dialog.as_ref().map(Dialog::name);
         // Asked before the lock (R7): both read the profile and the env themselves.
@@ -724,45 +737,6 @@ impl FlowEditor {
 
     // ---- looking (13 S169) ----------------------------------------------------------------
 
-    /// Shows one control (16 S63; 13 S162): "" when shown, else `{"error", "code"}`. `control`
-    /// is R5's text or the control's shown name on that device, any case; `device` is its id or
-    /// its shown name (`device_match::find`).
-    pub fn show_control(&mut self, device: &str, control: &str, mode: &str) -> String {
-        let source = self.env.setup_source();
-        let known = self.known();
-        let found = self
-            .read(|m| setup::find_control(&source, m, known.facts(), device, control))
-            .unwrap_or_else(|| setup::Lookup::Missing(NO_PROFILE.to_owned()));
-        match found {
-            setup::Lookup::One(device, text) => {
-                self.setup.selected = format!("{device}/{text}");
-                self.view = View::Control {
-                    device,
-                    control: text,
-                };
-                mode.clone_into(&mut self.picked_mode);
-                self.pressed = None;
-                self.refresh();
-                String::new()
-            }
-            setup::Lookup::Missing(sentence) => {
-                json!({"error": sentence, "code": "not_found"}).to_string()
-            }
-            setup::Lookup::Several(sentence) => {
-                json!({"error": sentence, "code": "bad_args"}).to_string()
-            }
-        }
-    }
-
-    /// View › Show Everything (16 S63).
-    pub fn show_everything(&mut self) -> String {
-        self.view = View::Everything;
-        self.picked_mode.clear();
-        self.pressed = None;
-        self.refresh();
-        String::new()
-    }
-
     /// The Setup tree's filter and Find (16 S62; 13 S169).
     pub fn setup_filter(&mut self, filter: &str, find: &str) -> String {
         let Some(filter) = Filter::named(filter) else {
@@ -773,40 +747,10 @@ impl FlowEditor {
         String::new()
     }
 
-    /// A Setup row picked (R5's ids): a control shows it, a device row shows its controls, a
-    /// mode or output row only selects.
-    pub fn setup_select(&mut self, row: &str) -> String {
-        if row.starts_with("mode/") || row.starts_with("output/") {
-            row.clone_into(&mut self.setup.selected);
-            return String::new();
-        }
-        let Some((device, control)) = row.split_once('/') else {
-            return self.refuse(format!("No row {row}."));
-        };
-        if control.is_empty() {
-            self.setup.selected = format!("{}/", normalize_uuid(device));
-            self.view = View::Control {
-                device: normalize_uuid(device),
-                control: String::new(),
-            };
-            self.picked_mode.clear();
-            self.refresh();
-            return String::new();
-        }
-        let shown = self.show_control(device, control, "");
-        let sentence = match serde_json::from_str::<Value>(&shown) {
-            Ok(v) => v["error"].as_str().unwrap_or_default().to_owned(),
-            Err(_) => shown,
-        };
-        if sentence.is_empty() {
-            sentence
-        } else {
-            self.refuse(sentence)
-        }
-    }
-
     pub fn set_zoom(&mut self, percent: i32) -> String {
         self.zoom = percent.clamp(ZOOM_PERCENT.0, ZOOM_PERCENT.1);
+        // Zoom is per view (16 S102): the current view keeps it.
+        self.keep_view();
         String::new()
     }
 
@@ -1310,6 +1254,8 @@ impl FlowEditor {
             _ => {}
         }
         self.refresh();
+        // Another profile opened (ProfileChanged): its current view is shown (16 S141).
+        self.keep_view();
     }
 
     fn clear_lights(&mut self) {
@@ -1433,11 +1379,11 @@ impl FlowEditor {
         String::new()
     }
 
-    /// Whether the chart shows `control` of `device`: everything, that control, or all of
-    /// that device's controls.
+    /// Whether the chart shows `control` of `device`: the Overview when it is ticked, that
+    /// control, or all of that device's controls.
     fn shows(&self, device: &str, control: &str) -> bool {
         match &self.view {
-            View::Everything => true,
+            View::Overview { hidden } => views::ticked(hidden, device, control, ""),
             View::Control {
                 device: d,
                 control: c,
