@@ -186,12 +186,12 @@ def rig(program: Program, tmp_path: Path) -> Iterator[Rig]:
 # -- the chart (the same seam as test_flow_no_bands.py) -----------------------
 
 
-def open_editor(ui: Ui) -> str:
-    """The editor opened on the stick's Button 1, then Show Everything."""
+def open_editor(ui: Ui, control: str = "button 1") -> str:
+    """The editor opened on the stick's `control` (Button 1), then Show Everything."""
     ui.call(
         "window.open",
         id="tools.bindingFlowEditor",
-        args={"device": STICK_ID, "control": "button 1", "mode": "Default"},
+        args={"device": STICK_ID, "control": control, "mode": "Default"},
     )
     deadline = time.monotonic() + WAIT_S
     while True:
@@ -391,7 +391,13 @@ def swap_backup_key(program: Program, known: set[str]) -> str:
 
 
 def known_autosaves(program: Program) -> set[str]:
-    return {str(s["key"]) for s in lh.autosaves(lh.record_of(program, STICK_ID))}
+    """The keys of the stick's autosaves so far. Before the first Swap there is no
+    autosave and no stored Library record for the stick (10 S72): the empty set."""
+    try:
+        record = lh.record_of(program, STICK_ID)
+    except AssertionError:
+        return set()
+    return {str(s["key"]) for s in lh.autosaves(record)}
 
 
 def make_active_autosave(ui: Ui, program: Program, key: str) -> None:
@@ -480,6 +486,13 @@ def test_a_configuration_from_another_profile_lands_as_one_block_below_everythin
     # This profile, arranged; the configuration made active.
     need(program, "profile.load", path=str(rig.path))
     ui.close_all()
+    # Save Configuration made the "elsewhere" one the stick's ACTIVE configuration,
+    # and Make Active is greyed for the active one (WindowDeviceLibrary.qml): save
+    # this profile's own configuration first, so that one is the active one.
+    lh.open_library(ui)
+    lh.select_device(ui, STICK)
+    lh.save_configuration(ui, f"Main {uuid.uuid4().hex[:8]}")
+    ui.close_all()
     title = open_editor(ui)
     with snapped_off(ui, title):
         arrange(ui, title, rig)
@@ -525,7 +538,9 @@ def test_a_swap_backup_made_under_another_profile_lands_as_one_block(
     seven = _add(program, STICK_ID, 7, 7)
     low = _add(program, rig.other, 1, 3)
     need(program, "profile.save")
-    title = open_editor(ui)
+    # This profile has the stick's Button 7 only: the editor opens on it (the
+    # program refused Button 1 here; unproven that this alone was the cause).
+    title = open_editor(ui, "button 7")
     with snapped_off(ui, title):
         move_to(ui, title, seven, 120, 200)
         move_to(ui, title, low, *PLACES["b1"])

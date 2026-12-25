@@ -560,7 +560,10 @@ def test_g17_program_exit_with_save_asks_first_and_the_program_stays(
 ) -> None:
     """G17: `program.exit {save: true}` with an unfinished box is refused with the same
     question (naming the box) and the program keeps running. Last in the file: on a
-    build without 33 a the call would end the program. Fails there."""
+    build without 33 a the call would end the program. Fails there. One finished
+    box is added first: an unfinished box alone leaves the profile saved, so the
+    exit would have nothing to ask about (04 S11/S12)."""
+    add_binding(program, 1, 21)
     unfinished_box(ui, program)
     try:
         with pytest.raises(ctl.CallError) as refused:
