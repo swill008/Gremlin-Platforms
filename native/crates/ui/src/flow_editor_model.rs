@@ -298,6 +298,8 @@ pub mod qobject {
         #[qinvokable]
         fn reset_text_sizes(self: Pin<&mut FlowEditor>) -> QString;
         #[qinvokable]
+        fn measured_rows(self: Pin<&mut FlowEditor>, json: &QString) -> QString;
+        #[qinvokable]
         fn place_control(
             self: Pin<&mut FlowEditor>,
             device: &QString,
@@ -1220,6 +1222,12 @@ impl qobject::FlowEditor {
 
     fn reset_text_sizes(self: Pin<&mut Self>) -> QString {
         self.step(Rules::reset_text_sizes)
+    }
+
+    /// 16 S371 (L24 a): the rows the canvas measured each box's wrapped lines to need.
+    fn measured_rows(self: Pin<&mut Self>, json: &QString) -> QString {
+        let json = json.to_string();
+        self.step(|r| r.measured_rows(&json))
     }
 
     fn add_binding(

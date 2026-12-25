@@ -245,6 +245,7 @@ fn known(sendable: bool) -> Known {
         run: FlowRunState::default(),
         values: Default::default(),
         text: Default::default(),
+        wraps: Default::default(),
     }
 }
 
@@ -255,6 +256,7 @@ fn vjoy_not_found() -> Known {
         run: FlowRunState::default(),
         values: Default::default(),
         text: Default::default(),
+        wraps: Default::default(),
     }
 }
 

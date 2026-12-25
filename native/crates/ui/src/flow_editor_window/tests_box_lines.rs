@@ -8,7 +8,7 @@ use gremlin_core::event::InputType;
 use gremlin_core::flow_layout::BOX;
 use serde_json::{Map, Value};
 
-use super::box_lines::{control_height_of, height_of, joined_text};
+use super::box_lines::{control_height_of, height_of, joined_text, rows_of};
 use super::tests::parsed;
 use super::tests_values::{editor, env};
 use super::{FlowEditor, TextSizes, KINDS};
@@ -38,11 +38,17 @@ fn chart_control<'a>(chart: &'a Value, start: &str) -> &'a Value {
 fn heights_follow_the_lines() {
     let text = TextSizes::default();
     assert_eq!(text.step(), 16);
-    assert_eq!(height_of(0, &text), BOX.h);
-    assert_eq!(height_of(1, &text), 56);
-    assert_eq!(height_of(2, &text), 72);
-    assert_eq!(height_of(3, &text), 88);
-    assert_eq!(height_of(5, &text), 88);
+    assert_eq!(height_of(0, None, &text), BOX.h);
+    assert_eq!(height_of(1, None, &text), 56);
+    assert_eq!(height_of(2, None, &text), 72);
+    assert_eq!(height_of(3, None, &text), 88);
+    assert_eq!(height_of(5, None, &text), 88);
+    // 16 S371 (L24 a): a measured wrap adds a row, at most two rows a line.
+    assert_eq!(rows_of(1, Some(2)), 2);
+    assert_eq!(rows_of(1, Some(5)), 2);
+    assert_eq!(rows_of(3, Some(1)), 3);
+    assert_eq!(height_of(1, Some(2), &text), 72);
+    assert_eq!(control_height_of(0, Some(2), &text), 72);
 }
 
 /// C-4: Send OSC is 88 high with three lines; Map to vJoy 56 with one; an editor box has no
@@ -80,11 +86,11 @@ fn chart_boxes_carry_lines_and_heights() {
 #[test]
 fn a_control_box_has_a_row_for_its_own_line_and_one_for_each_value_line() {
     let text = TextSizes::default();
-    assert_eq!(control_height_of(0, &text), BOX.h);
-    assert_eq!(control_height_of(1, &text), 72);
-    assert_eq!(control_height_of(2, &text), 88);
-    assert_eq!(control_height_of(3, &text), 104);
-    assert_eq!(control_height_of(5, &text), 104);
+    assert_eq!(control_height_of(0, None, &text), BOX.h);
+    assert_eq!(control_height_of(1, None, &text), 72);
+    assert_eq!(control_height_of(2, None, &text), 88);
+    assert_eq!(control_height_of(3, None, &text), 104);
+    assert_eq!(control_height_of(5, None, &text), 104);
 }
 
 /// G10 (the user: "lets use what ever font size it is now as default"): the defaults are
@@ -266,7 +272,16 @@ fn tidy_everything_lays_out_with_the_drawn_heights() {
     let env = env();
     let mut ed = editor(&env);
     assert_eq!(ed.tidy_everything(), "");
-    let chart = parsed(&ed.chart_json());
+    let rects = drawn_rects(&parsed(&ed.chart_json()));
+    assert!(
+        rects.iter().any(|r| r.3 > i64::from(BOX.h)),
+        "a tall box: {rects:?}"
+    );
+    assert_nothing_meets(&rects);
+}
+
+/// Every drawn box and control box of a chart: (id, x, y, h).
+fn drawn_rects(chart: &Value) -> Vec<(String, i64, i64, i64)> {
     let at = |v: &Value, key: &str| v[key].as_i64().unwrap();
     let mut rects: Vec<(String, i64, i64, i64)> = Vec::new();
     for b in chart["boxes"].as_array().into_iter().flatten() {
@@ -286,10 +301,10 @@ fn tidy_everything_lays_out_with_the_drawn_heights() {
             h,
         ));
     }
-    assert!(
-        rects.iter().any(|r| r.3 > i64::from(BOX.h)),
-        "a tall box: {rects:?}"
-    );
+    rects
+}
+
+fn assert_nothing_meets(rects: &[(String, i64, i64, i64)]) {
     let w = i64::from(BOX.w);
     for (i, a) in rects.iter().enumerate() {
         for b in &rects[i + 1..] {
@@ -297,6 +312,44 @@ fn tidy_everything_lays_out_with_the_drawn_heights() {
             assert!(!meets, "{a:?} meets {b:?}");
         }
     }
+}
+
+/// 16 S371 (to-do 272 L24 a, the user: "approved"): a line too long for its box wraps onto a
+/// second row, so the rows the screen measured make the box taller: Map to vJoy's one line on
+/// two rows is 72 (its entry says `"rows": 2`), the plain button's own line on two rows 72, at
+/// most two rows a line (told 5, still 72), and the same rows again change nothing. Tidy
+/// Everything then lays the taller boxes out with no two drawn items meeting. Fails on the old
+/// code: there was no `measured_rows` and a box was one row per line whatever its text.
+#[test]
+fn a_box_whose_line_wraps_is_as_tall_as_its_rows_and_the_rows_below_keep_clear() {
+    let env = env();
+    let mut ed = editor(&env);
+    assert_eq!(ed.measured_rows(r#"{"vj1": 2, "s7": 2}"#), "");
+    let chart = parsed(&ed.chart_json());
+    let vjoy = chart_box(&chart, "vj1");
+    assert_eq!(
+        (vjoy["h"].clone(), vjoy["rows"].clone()),
+        (72.into(), 2.into()),
+        "{vjoy}"
+    );
+    let button = chart_control(&chart, "s7");
+    assert_eq!(button["h"], 72, "{button}");
+    assert_eq!(button["rows"], 2, "{button}");
+    assert_eq!(ed.measured_rows(r#"{"vj1": 5}"#), "");
+    assert_eq!(chart_box(&parsed(&ed.chart_json()), "vj1")["h"], 72);
+    assert_eq!(ed.measured_rows(r#"{"vj1": 5}"#), "");
+    assert_ne!(ed.measured_rows("[1]"), "", "not an object: refused");
+    // Back to one row: the entry carries no rows.
+    assert_eq!(ed.measured_rows(r#"{"vj1": 1}"#), "");
+    assert!(chart_box(&parsed(&ed.chart_json()), "vj1")
+        .get("rows")
+        .is_none());
+    assert_eq!(ed.measured_rows(r#"{"vj1": 2, "osc1": 6}"#), "");
+    assert_eq!(ed.tidy_everything(), "");
+    let rects = drawn_rects(&parsed(&ed.chart_json()));
+    let osc = rects.iter().find(|r| r.0 == "osc1").expect("osc1 drawn");
+    assert_eq!(osc.3, 136, "three lines on six rows: {osc:?}");
+    assert_nothing_meets(&rects);
 }
 
 /// The drawn place of `id`, by the chart last made.

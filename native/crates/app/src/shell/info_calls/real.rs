@@ -92,6 +92,20 @@ impl HealthPort for ProgramHealth {
         let found = health
             .open_findings()
             .map_err(|text| CallError::new(text, Code::NotReady))?;
+        // 04 S111 (L25 a): a mode's parts no binding reaches, its "in <mode>" row.
+        let on_modes = health
+            .mode_findings()
+            .into_iter()
+            .map(|(mode, f)| HealthRow {
+                binding: json!({
+                    "input": gremlin_ui::backends::health::mode_row_label(&mode),
+                    "mode": mode,
+                }),
+                checks: vec![HealthCheck {
+                    check: f.check.to_owned(),
+                    why: f.why,
+                }],
+            });
         Ok(found
             .into_iter()
             .map(|(row, findings)| HealthRow {
@@ -114,6 +128,7 @@ impl HealthPort for ProgramHealth {
                     })
                     .collect(),
             })
+            .chain(on_modes)
             .collect())
     }
 

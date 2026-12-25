@@ -95,7 +95,24 @@ impl HealthCount {
             .iter()
             .map(|check| counts.get(check).copied().unwrap_or(0))
             .sum();
+        // 04 S111 (L25 a): the lines of parts no binding reaches, on their modes' rows.
+        let on_modes = self
+            .mode_findings()
+            .iter()
+            .filter(|(_, f)| COUNTED.contains(&f.check))
+            .count();
+        let total = total.saturating_add(i64::try_from(on_modes).unwrap_or(i64::MAX));
         i32::try_from(total).unwrap_or(i32::MAX)
+    }
+
+    /// The open profile's lines of parts no binding reaches, each with its mode (04 S111, L25
+    /// a): the Health window's "in <mode>" rows, which `health.list` lists after the bindings.
+    pub(crate) fn mode_findings(&self) -> Vec<(String, Finding)> {
+        self.results
+            .mode_lines()
+            .into_iter()
+            .map(|(mode, finding, _)| (mode, finding))
+            .collect()
     }
 
     /// The open profile's rows that have a finding, each with its findings (the control API's

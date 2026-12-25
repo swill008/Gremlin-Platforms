@@ -600,8 +600,12 @@ impl HealthWindow {
             devices.sort_by_cached_key(|d| casefold(&d.0 .1));
             for ((guid, device_name), pairs) in devices {
                 let dkey = format!("{pkey}|{guid}");
-                flat.push(self.header("device", &device_name, &dkey, 1, pairs.len() as i64));
-                if self.folded.contains(&dkey) {
+                // A mode's "in <mode>" row (04 S111, L25 a) has no device to head it.
+                let deviceless = guid.is_empty() && device_name.is_empty();
+                if !deviceless {
+                    flat.push(self.header("device", &device_name, &dkey, 1, pairs.len() as i64));
+                }
+                if !deviceless && self.folded.contains(&dkey) {
                     continue;
                 }
                 for (row, found) in pairs {

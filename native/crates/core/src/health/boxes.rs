@@ -82,12 +82,20 @@ pub fn missing_modes_text(missing: &[String]) -> String {
     )
 }
 
-/// One binding that reaches a box a box check flags.
+/// The row a box line sits on: its binding's, or for parts no binding reaches (an
+/// [`UNFINISHED`] line only, L25 a) its mode's, named "in <mode>" in the Health window.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum LineAt {
+    Binding(StartRef),
+    Mode(String),
+}
+
+/// One binding that reaches a box a box check flags, or one mode's parts no binding reaches.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct BoxLine {
-    /// [`UNREADABLE`], [`NO_MODE`] or [`MISSING_MODE`].
+    /// [`UNREADABLE`], [`NO_MODE`], [`MISSING_MODE`] or [`UNFINISHED`].
     pub check: &'static str,
-    pub start: StartRef,
+    pub at: LineAt,
     /// The flagged boxes it reaches, each once, in the order a press first reaches them.
     pub boxes: Vec<BoxId>,
     /// The same boxes by their shown names (`action_registry::shown_name`).
@@ -99,6 +107,24 @@ pub struct BoxLine {
     /// row ("Unfinished box: Map to vJoy - …", "Loose leader from Tempo: …"). Empty for the
     /// other checks.
     pub words: Vec<String>,
+}
+
+impl BoxLine {
+    /// The binding whose row the line sits on; None for a mode's row.
+    pub fn start(&self) -> Option<&StartRef> {
+        match &self.at {
+            LineAt::Binding(start) => Some(start),
+            LineAt::Mode(_) => None,
+        }
+    }
+
+    /// The mode whose "in <mode>" row the line sits on; None for a binding's row.
+    pub fn mode(&self) -> Option<&str> {
+        match &self.at {
+            LineAt::Mode(mode) => Some(mode),
+            LineAt::Binding(_) => None,
+        }
+    }
 }
 
 /// Every binding that reaches one of `flagged`, one line each, in the graph's start order. A
@@ -122,7 +148,7 @@ pub fn box_lines(graph: &FlowGraph, check: &'static str, flagged: &HashSet<BoxId
                 .collect();
             (!boxes.is_empty()).then(|| BoxLine {
                 check,
-                start: start.clone(),
+                at: LineAt::Binding(start.clone()),
                 boxes,
                 names,
                 missing: Vec::new(),
@@ -207,7 +233,7 @@ pub fn box_lines_of(
 /// The [`UNFINISHED`] lines (L7 a): each binding that reaches an unfinished box (none without
 /// `rules`) or whose start or reached boxes a loose leader is attached to, one line, the
 /// unfinished boxes first in the order a press reaches them, then the loose leaders in the
-/// profile's order. A part no binding reaches has no row to sit on and is not listed.
+/// profile's order; then the parts no binding reaches, one line per mode ([`unreached_lines`]).
 fn unfinished_lines(
     profile: &Profile,
     graph: &FlowGraph,
@@ -227,7 +253,7 @@ fn unfinished_lines(
         });
         Some((name, first))
     };
-    graph
+    let mut lines: Vec<BoxLine> = graph
         .starts()
         .iter()
         .filter_map(|start| {
@@ -258,14 +284,101 @@ fn unfinished_lines(
             }
             (!words.is_empty()).then(|| BoxLine {
                 check: UNFINISHED,
-                start: start.clone(),
+                at: LineAt::Binding(start.clone()),
                 boxes,
                 names,
                 missing: Vec::new(),
                 words,
             })
         })
-        .collect()
+        .collect();
+    lines.extend(unreached_lines(profile, graph, &first_problem));
+    lines
+}
+
+/// The [`UNFINISHED`] lines of the parts no binding reaches (to-do 272 L25 a, the user:
+/// "approved"): an unfinished box no start reaches and a loose leader on nothing a start carries,
+/// one line per mode for its "in <mode>" row, the modes in the profile's order, the boxes in the
+/// graph's order, then the leaders in the profile's. A box is in its lane's mode; a leader in the
+/// mode of the box it is on; one with both ends free (or on a box with no lane) in the profile's
+/// first mode, the one the map lists first.
+fn unreached_lines(
+    profile: &Profile,
+    graph: &FlowGraph,
+    first_problem: &dyn Fn(&str) -> Option<(String, String)>,
+) -> Vec<BoxLine> {
+    let starts: HashSet<&str> = graph.starts().iter().map(|s| s.start.as_str()).collect();
+    let reached: HashSet<BoxId> = graph
+        .starts()
+        .iter()
+        .flat_map(|s| graph.reach(&[s.start.as_str()]))
+        .collect();
+    let first_mode = profile
+        .modes
+        .first()
+        .map(|m| m.name.clone())
+        .unwrap_or_default();
+    let mode_of = |id: &str| {
+        graph
+            .lane(id)
+            .map_or_else(|| first_mode.clone(), |l| l.mode.clone())
+    };
+    let mut lines: Vec<BoxLine> = Vec::new();
+    let mut add = |mode: String, word: String, name: String, id: Option<&BoxId>| {
+        let at = match lines.iter().position(|l| l.mode() == Some(mode.as_str())) {
+            Some(at) => at,
+            None => {
+                lines.push(BoxLine {
+                    check: UNFINISHED,
+                    at: LineAt::Mode(mode),
+                    boxes: Vec::new(),
+                    names: Vec::new(),
+                    missing: Vec::new(),
+                    words: Vec::new(),
+                });
+                lines.len() - 1
+            }
+        };
+        let line = &mut lines[at];
+        line.words.push(word);
+        line.names.push(name);
+        line.boxes.extend(id.cloned());
+    };
+    for id in graph.boxes().iter().filter(|id| !reached.contains(*id)) {
+        if let Some((name, first)) = first_problem(id) {
+            add(
+                mode_of(id),
+                format!("Unfinished box: {name} - {first}"),
+                name,
+                Some(id),
+            );
+        }
+    }
+    for leader in &profile.leaders {
+        let on = match (&leader.out, &leader.into) {
+            (OutEnd::Point { from, .. }, _) => Some(from.as_str()),
+            (_, InEnd::Box(to)) => Some(to.as_str()),
+            _ => None,
+        };
+        if on.is_some_and(|id| starts.contains(id) || reached.contains(id)) {
+            continue;
+        }
+        add(
+            on.map_or_else(|| first_mode.clone(), &mode_of),
+            crate::doctor_profile::loose_leader_line(profile, graph, leader),
+            format!("loose leader {}", leader.id),
+            None,
+        );
+    }
+    let order = |line: &BoxLine| {
+        profile
+            .modes
+            .iter()
+            .position(|m| Some(m.name.as_str()) == line.mode())
+            .unwrap_or(usize::MAX)
+    };
+    lines.sort_by_key(order);
+    lines
 }
 
 /// The [`WriteEnv`] Health and the Binding Flow Editor read a box's settings with: every key a

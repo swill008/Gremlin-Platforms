@@ -63,6 +63,7 @@ mod tests_setup_claims;
 mod tests_values;
 mod text_sizes; // G10: Options › Text Size, and the Options menu's settings
 mod values;
+mod wraps; // 16 S371 (L24 a): the rows the screen measured each box's wrapped lines to need
 
 use std::cell::RefCell;
 use std::sync::Arc;
@@ -278,6 +279,8 @@ pub struct FlowEditor {
     leader_defaults: LeaderLook,
     /// What Copy Format holds for Paste Format (to-do 272 L13), None before a copy.
     held_format: Option<LeaderLook>,
+    /// 16 S371 (L24 a; `wraps.rs`): the rows each box's lines need as the screen measured them.
+    wraps: wraps::Wraps,
 }
 
 /// "" when done, else the sentence.
@@ -319,6 +322,7 @@ impl FlowEditor {
             text_sizes,
             leader_defaults,
             held_format: None,
+            wraps: wraps::Wraps::new(),
         }
     }
 
@@ -358,6 +362,7 @@ impl FlowEditor {
             // Read for the chart only (`with_chart`): the box lines' facts.
             values: Default::default(),
             text: self.text_sizes,
+            wraps: self.wraps(),
         }
     }
 

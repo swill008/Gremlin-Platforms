@@ -658,3 +658,19 @@ fn a_change_mode_naming_missing_modes_is_listed_and_counts() {
         "Modes 'Gone A' and 'Gone B' aren't in this profile. Make them in Manage Modes or pick another mode."
     );
 }
+
+/// 04 S111 (to-do 272 L25 a, the user: "approved"): a leader with both ends free, which no
+/// binding reaches, is a line on the open profile's "in Default" row: it adds one to the toolbar's
+/// number, while the binding's own row is as it was. Fails on the old code: such a part had no
+/// row, so the number stayed the same (gap G-04-UNFINISHED-NO-ROW).
+#[test]
+fn a_part_no_binding_reaches_is_on_its_modes_row_and_counts() {
+    let xml = one_box_xml("description", "").replace(
+        "</profile>",
+        r#"<leaders><leader id="c8" out-x="10" out-y="20" in-x="200" in-y="20"/></leaders></profile>"#,
+    );
+    let (without, before) = box_numbers(&one_box_xml("description", ""));
+    let (count, checks) = box_numbers(&xml);
+    assert_eq!(count, without + 1, "{checks:?}");
+    assert_eq!(checks, before, "the binding's row is as it was");
+}

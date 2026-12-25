@@ -35,7 +35,9 @@ import "flow_values.js" as Values
 // above as below, left-aligned (question 70 a); each kind of text is drawn at its Options › Text
 // Size size from the chart's `layout.text` (G10, flow_text.js), and the box is as tall as they need.
 // A control box's title is the control's name, its device on the smaller line under it (L21);
-// a text cut at the box's edge ends in "…" and the box's tool tip holds it whole.
+// a line too long for the box wraps onto a second row and the box is as tall as its rows (16
+// S371, L24 a: the canvas tells the editor the rows, the layout gives the height); only text
+// needing more ends in "…", and the box's tool tip holds it whole.
 // Zoom (L20): every text is laid out once at its size in chart units and the world's scale draws
 // it larger or smaller (Text.QtRendering scales its glyphs), so a zoom step re-shapes nothing; a
 // chip's title keeps its 10 px and is scaled to the screen instead.
@@ -74,18 +76,17 @@ Item {
     // L21: a control box's title is the control's name ("Button 12").
     readonly property string title: isBox ? node.box.name : (control ? (control.label || control.control || "") : "")
     // L21: its device on the smaller line under it, then its "as" tag or its own words.
-    readonly property string controlLine: control
-        ? [control.device_name || "", tag !== "" ? tag : ownLine].filter(function(t) { return t !== "" }).join(" · ")
-        : ""
+    readonly property string controlLine: control ? Values.controlLine(node, ownLine) : ""
     // TEMP (TMP-1254): removed at merge step 3 (How it flows to box_lines): the Library's boxes
     // still give one `line` each; the editor's boxes give `lines`.
     readonly property string line: isBox ? (node.box.line || "") : controlLine
     readonly property bool hasLines: !!node && Values.boxLines(node).length > 0
     // Each value part's rectangle in the box (the drawing and the click use these).
-    readonly property var parts: layout && node ? Values.partRects(node, layout, _measure) : []
-    readonly property real bodyHeight: layout ? Values.drawnHeight(node, layout) : 0
+    readonly property var parts: layout && node ? Values.partRects(node, layout, _measure, ownLine) : []
+    // As tall as its rows, its wrapped lines' included (16 S371), before Rust has them too.
+    readonly property real bodyHeight: layout ? Values.drawnHeight(node, layout, _measure, ownLine) : 0
     // The title's top: the text block in the middle of the box (question 70 a).
-    readonly property real titleTop: layout && node ? Values.titleY(node, layout) : 0
+    readonly property real titleTop: layout && node ? Values.titleY(node, layout, _measure, ownLine) : 0
     readonly property string tag: control && control.treat_as ? control.treat_as : ""
     // chart_json's `tag` of a control's box: its mode's name, or "" (one mode).
     readonly property string modeTag: node && !isBox ? (node.binding.tag || "") : ""
@@ -119,7 +120,7 @@ Item {
 
     // The value part under a point in chart units, or null: {box, key, rect} (the canvas's click).
     function valueAt(px, py) {
-        return node && layout && !chip ? Values.valueAt(node, px, py, layout, _measure) : null
+        return node && layout && !chip ? Values.valueAt(node, px, py, layout, _measure, ownLine) : null
     }
 
     HoverHandler {
@@ -221,10 +222,14 @@ Item {
         x: _title.x
         width: _title.width
         y: _title.y + _title.height + 2
-        height: Sizes.rowH(_box.layout)
+        // Two rows when it passes the edge (16 S371, L24 a); the second ends in "…" if it needs more.
+        readonly property int rows: _box.layout ? Values.textRows(_box.line, _box.layout, _box._measure) : 1
+        height: Sizes.rowH(_box.layout) + (rows - 1) * Sizes.step(_box.layout)
         text: _box.line
         color: _box.bright ? Style.okBrightText : Style.fgSoft
         font.pixelSize: Sizes.size(_box.layout, "detail")
+        wrapMode: rows > 1 ? Text.Wrap : Text.NoWrap
+        maximumLineCount: rows
         elide: Text.ElideRight
     }
 
@@ -239,7 +244,7 @@ Item {
             readonly property bool open: _box.valueOpen === _box.node.id + ":" + modelData.key
             // L21: cut at the box's edge, its whole words go in the box's tool tip.
             readonly property bool cut: _partText.truncated
-            readonly property string whole: modelData.text
+            readonly property string whole: modelData.whole || modelData.text
             x: modelData.x
             y: modelData.y
             width: modelData.w

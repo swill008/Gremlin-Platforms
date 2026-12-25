@@ -1,0 +1,15 @@
+page: 16
+section: 2
+- L24 WRAP (2026-12-25, branch `pf9/l-wrap`; Spec: 16 S324, S371; D-16-L24-WRAP): new `native/crates/ui/src/flow_editor_window/wraps.rs` (`FlowEditor::measured_rows`, `flowEditor.measuredRows`: the rows the screen measured each box's lines to need, kept by box or start id as the window's view state, no profile change) and `test/qml/gremlin_style/tst_flow_wrap.qml`; changed: `flow_editor_window/box_lines.rs` (`WRAP_ROWS`, `rows_of`, the entry's `"rows"`), `flow_editor_window/chart.rs` (`Known::wraps` feeds the layout's heights), `flow_editor_window.rs`, `flow_editor_model.rs`, `action_library_window.rs`, `qml/flow_values.js` (`wrapLine`, `neededRows`, `textRows`, `controlLine`, `ownWords`; `partRects` lays each line on its rows), `qml/FlowBox.qml` (its line wraps, the box as tall as its rows), `qml/FlowCanvas.qml` (`_tellRows`: tells the editor), `qml/FlowItems.qml`; tests `flow_editor_window/tests_box_lines.rs`, `tst_flow_text_sizes.qml` (its boxes 240 wide so each line fits one row).
+
+page: 16
+section: 11
+- L24 WRAP (2026-12-25), section 11 (tests): Rust, `tests_box_lines.rs::a_box_whose_line_wraps_is_as_tall_as_its_rows_and_the_rows_below_keep_clear` (new) and `heights_follow_the_lines` (gains `rows_of`); QML, `tst_flow_wrap.qml` (new, 5 cases: a line that fits is one row, a long line wraps onto a second row inside the box, more than two rows' worth is cut on the second with the part whole for the tool tip, a control box's own line on two rows, the child mode's own words) and `tst_flow_text_sizes.qml::test_a_line_too_long_for_its_box_wraps_onto_a_second_row` (new). Each fails on the old code: there was no `measured_rows`, `wrapLine` or `neededRows`, and a line was one row cut at the edge. Changed for the wrap: `tst_flow_value_editor.qml::test_a_value_is_found_by_a_click_on_it_and_a_joining_word_is_not` finds its joining word by kind (at the test's 6 units a character the Send OSC box's first line wraps and the " · " at its break goes) and `tst_flow_text_sizes.qml`'s chart has 240-wide boxes so its lines keep one row.
+
+page: 04
+section: 3
+- The parts no binding reaches (pf9/l-wrap, 2026-12-25, 04 S111, L25 a): `core/src/health/boxes.rs` `unreached_lines` makes one `BoxLine` per mode at `LineAt::Mode`; `ui/src/backends/health.rs` makes each an "in <mode>" row (`WindowRow::mode_line` in `ui/src/search_window/rows.rs`, `mode_row_label`; `ui/src/health_window.rs` draws it with no device header), `app/src/main_health.rs` (`HealthCount::mode_findings`) counts it in the toolbar's number and `app/src/shell/info_calls/real.rs` lists it in `health.list` with its mode.
+
+page: 04
+section: 11
+- L25 MODE ROW (2026-12-25, S111; `pf9/l-wrap`): `rs:core::health::boxes::tests::parts_no_binding_reaches_are_one_line_on_their_modes_row`, `rs:ui::backends::health::tests::parts_no_binding_reaches_are_an_in_mode_row` and `rs:app::main_health::tests::a_part_no_binding_reaches_is_on_its_modes_row_and_counts` (new; each fails on the old code: a part no binding reaches had no line, no row and no count). The five `.start.input_id` reads in `health/boxes/tests.rs` read `start()` now.
