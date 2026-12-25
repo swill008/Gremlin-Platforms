@@ -85,6 +85,7 @@ Item {
         color: _gate._muted ? Style.fgSoft : Style.fgStrong
         font.bold: true
         font.pixelSize: _gate.chip ? 10 / Math.max(0.01, _gate.zoom) : 13
+        renderType: Text.QtRendering
         elide: Text.ElideRight
     }
 
@@ -97,6 +98,7 @@ Item {
         text: _gate.gate && _gate.gate.state ? _gate.gate.state.text : ""
         color: _gate._muted ? Style.fgMuted : Style.fgSoft
         font.pixelSize: 11
+        renderType: Text.QtRendering
         elide: Text.ElideRight
     }
 
@@ -109,6 +111,7 @@ Item {
         text: _gate.gate ? (_gate.gate.count || "") : ""
         color: Style.fgMuted
         font.pixelSize: 11
+        renderType: Text.QtRendering
         elide: Text.ElideRight
     }
 
@@ -151,6 +154,7 @@ Item {
                 text: String(_row.modelData.number)
                 color: _row.hovered ? Style.accent : Style.fgSoft
                 font.pixelSize: 10
+                renderType: Text.QtRendering
             }
             Text {
                 objectName: "flowCentralWords:" + _row.start + ":" + _gate.kind
@@ -161,6 +165,7 @@ Item {
                 text: _row.words
                 color: _row.said !== "" ? Style.dangerText : _gate._muted ? Style.fgMuted : Style.fg
                 font.pixelSize: 10
+                renderType: Text.QtRendering
                 elide: Text.ElideRight
             }
             Text {
@@ -171,6 +176,7 @@ Item {
                 text: String(_row.modelData.number)
                 color: _row.said !== "" ? Style.fgMuted : _row.hovered ? Style.accent : Style.fgSoft
                 font.pixelSize: 10
+                renderType: Text.QtRendering
             }
         }
     }
