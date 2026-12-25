@@ -43,6 +43,46 @@ Item {
     // This panel's serving of the item menu's runs (Duplicate to Mine, Rename, Delete, ...):
     // the program's Action Library rules, not remembering Show or Level (S158).
     readonly property alias lib: _lib
+    // The strip at the list's right end that holds the scroll bar alone (G8): the rows end before it.
+    readonly property real scrollStrip: Style.dp(12)
+    // The width at which Show and Level share one row at their normal sizes and gaps (G9): the
+    // two groups' own widths, the gap, the panel's margins and the scroll strip's room. The
+    // window gives the panel this as its first width (the side panel's panelWidth).
+    readonly property real defaultWidth: _showGroup.implicitWidth + _filters.spacing + _levelGroup.implicitWidth
+                                         + 2 * Style.dp(8) + Style.dp(8)
+
+    // A label with a choice of boxed buttons, the Action Library window's look (Show, Level).
+    component ChoiceRow: RowLayout {
+        id: _choice
+        property string label: ""
+        property string part: ""
+        property var choices: []
+        property string current: ""
+        spacing: Style.dp(4)
+        Label {
+            text: _choice.label
+            font.pixelSize: Style.dp(12)
+            color: Style.fgMuted
+        }
+        Repeater {
+            model: _choice.choices
+            delegate: Button {
+                required property var modelData
+                property string actionId: "flowEditor.library.filter"
+                objectName: "flowLibrary" + _choice.part + "_" + modelData[0]
+                text: modelData[1]
+                checked: _choice.current === modelData[0]
+                font.pixelSize: Style.dp(12)
+                padding: Style.dp(4)
+                onClicked: {
+                    var args = {}
+                    args[_choice.part.toLowerCase()] = modelData[0]
+                    _win.act("library.filter", args)
+                }
+            }
+        }
+    }
+
     // The item menu and the Mine heading's menu (for the tests and for C-UI's rows).
     readonly property alias itemMenu: _itemMenu
     readonly property alias mineMenu: _mineMenu
@@ -382,224 +422,206 @@ Item {
             }
         }
 
-        // Show (16 S152): the rows the list lists, kept by neither the panel nor the window.
+        // Show and Level (16 S152, S168) on one row at the default width; narrower than both, the
+        // Level group wraps under Show (a Flow), and nothing is cut off. Show keeps the rows the
+        // list lists, Level narrows the flows only; neither is kept by the panel or the window.
+        Flow {
+            id: _filters
+            objectName: "flowLibraryFilterFlow"
+            Layout.fillWidth: true
+            spacing: Style.dp(12)
+            ChoiceRow {
+                id: _showGroup
+                objectName: "flowLibraryShowGroup"
+                label: "Show"
+                part: "Show"
+                choices: [["all", "All"], ["actions", "Actions"], ["flows", "Flows"]]
+                current: String(_library.data_.show || "all")
+            }
+            ChoiceRow {
+                id: _levelGroup
+                objectName: "flowLibraryLevelGroup"
+                label: "Level"
+                part: "Level"
+                choices: [["any", "Any"], ["simple", "Simple"], ["advanced", "Advanced"]]
+                current: String(_library.data_.level || "any")
+            }
+        }
+
+        // Fits (16 S159, S160): the boxed dropdown at the full width, its right edge with Find's.
+        // "Any control" shows every action; the other entry follows the picked control.
         RowLayout {
             Layout.fillWidth: true
             spacing: Style.dp(4)
-            Label {
-                text: "Show:"
-                font.pixelSize: Style.dp(11)
-                color: Style.fgMuted
-            }
-            Repeater {
-                model: [["All", "all"], ["Actions", "actions"], ["Flows", "flows"]]
-                Button {
-                    required property var modelData
-                    property string actionId: "flowEditor.library.filter"
-                    objectName: "flowLibraryShow_" + modelData[1]
-                    Layout.maximumWidth: _library.width
-                    text: modelData[0]
-                    flat: String(_library.data_.show || "all") !== modelData[1]
-                    highlighted: String(_library.data_.show || "all") === modelData[1]
-                    font.pixelSize: Style.dp(11)
-                    onClicked: _win.act("library.filter", { show: modelData[1] })
-                }
-            }
-            Item { Layout.fillWidth: true }
-        }
-
-        // Level (16 S152, S168): narrows the flows only.
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: Style.dp(4)
-            Label {
-                text: "Level:"
-                font.pixelSize: Style.dp(11)
-                color: Style.fgMuted
-            }
-            Repeater {
-                model: [["Any", "any"], ["Simple", "simple"], ["Advanced", "advanced"]]
-                Button {
-                    required property var modelData
-                    property string actionId: "flowEditor.library.filter"
-                    objectName: "flowLibraryLevel_" + modelData[1]
-                    Layout.maximumWidth: _library.width
-                    text: modelData[0]
-                    flat: String(_library.data_.level || "any") !== modelData[1]
-                    highlighted: String(_library.data_.level || "any") === modelData[1]
-                    font.pixelSize: Style.dp(11)
-                    onClicked: _win.act("library.filter", { level: modelData[1] })
-                }
-            }
-            Item { Layout.fillWidth: true }
-        }
-
-        // Fits (16 S159, S160): a click switches it off ("Fits: any control"), a second click
-        // follows the picked control again.
-        Rectangle {
-            Layout.fillWidth: true
-            implicitHeight: _fitsText.implicitHeight + Style.dp(8)
-            radius: Style.dp(3)
-            color: _fitsArea.containsMouse ? Style.bgHover : Style.bgRaised
-            border.color: Style.line
-            border.width: 1
             visible: String(_library.fits.text || "").length > 0
             Label {
-                id: _fitsText
-                objectName: "flowLibraryFits"
-                anchors.verticalCenter: parent.verticalCenter
-                x: Style.dp(6)
-                width: parent.width - Style.dp(12)
-                text: String(_library.fits.text || "")
-                elide: Text.ElideRight
-                font.pixelSize: Style.dp(11)
-                color: _library.fits.on ? Style.fg : Style.fgMuted
+                text: "Fits"
+                font.pixelSize: Style.dp(12)
+                color: Style.fgMuted
             }
-            MouseArea {
-                id: _fitsArea
+            ComboBox {
+                id: _fits
+                objectName: "flowLibraryFits"
                 property string actionId: "flowEditor.library.filter"
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: _win.act("library.filter", { fits: _library.fits.on ? "any" : "control" })
-                ToolTip.visible: containsMouse
-                ToolTip.text: _library.fits.on ? "Show every action"
-                                               : "Show only what fits the picked control"
+                Layout.fillWidth: true
+                font.pixelSize: Style.dp(12)
+                model: ["Any control", _library.fits.on ? String(_library.fits.text).replace(/^Fits:\s*/, "")
+                                                         : "The picked control"]
+                currentIndex: _library.fits.on ? 1 : 0
+                onActivated: (index) => {
+                    _win.act("library.filter", { fits: index === 1 ? "control" : "any" })
+                    currentIndex = Qt.binding(function() { return _library.fits.on ? 1 : 0 })
+                }
             }
         }
 
-        ListView {
-            id: _list
-            objectName: "flowLibraryList"
+        // The list with its scroll bar in a strip of its own at the right: the rows end before it.
+        Item {
+            id: _listHolder
             Layout.fillWidth: true
             Layout.fillHeight: true
-            clip: true
-            boundsBehavior: Flickable.StopAtBounds
-            model: _library.rows
-            ScrollBar.vertical: ScrollBar {}
-            activeFocusOnTab: true
-            // Enter on the selected row inserts it at the shown control (16 S189).
-            Keys.onReturnPressed: _insertSelected()
-            Keys.onEnterPressed: _insertSelected()
-            Keys.onUpPressed: _library._step(-1)
-            Keys.onDownPressed: _library._step(1)
-            // Delete asks to delete a flow of Mine or Imported (16 S201; it answers for the others).
-            Keys.onDeletePressed: {
-                var line = _library._selectedLine()
-                if (line && line.flow)
-                    _win.act("library.delete", { row: line.key }, "shortcut")
-            }
-            Keys.onPressed: (event) => {
-                if (event.key === Qt.Key_Menu || (event.key === Qt.Key_F10 && (event.modifiers & Qt.ShiftModifier))) {
-                    _library.openSelectedMenu()
-                    event.accepted = true
-                }
-            }
-            function _insertSelected() {
-                var line = _library._selectedLine()
-                if (line)
-                    _win.act("flow.insert", { item: _library._itemOf(line) }, "shortcut")
-            }
 
-            // A group or heading line, or an item row: LibraryItemRow, the one row of the window
-            // and the panel (contract 2.1).
-            delegate: Item {
-                id: _row
-                required property var modelData
-                width: ListView.view.width
-                height: Style.dp(26)
-                readonly property bool isGroup: modelData.kind === "group"
-                readonly property bool isHeading: modelData.kind === "heading"
-                readonly property bool isRow: !isGroup && !isHeading
-
-                Rectangle {
-                    anchors.fill: parent
-                    visible: !_row.isRow
-                    radius: Style.dp(3)
-                    color: _groupArea.containsMouse ? Style.bgHover : Style.clear
-                    border.color: _mineDrop.containsDrag ? Style.accent : Style.clear
-                    border.width: 1
+            ListView {
+                id: _list
+                objectName: "flowLibraryList"
+                anchors.fill: parent
+                anchors.rightMargin: _library.scrollStrip
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                model: _library.rows
+                ScrollBar.vertical: ScrollBar {
+                    objectName: "flowLibraryScroll"
+                    parent: _listHolder
+                    x: _list.x + _list.width
+                    y: _list.y
+                    height: _list.height
+                    width: _library.scrollStrip
+                    policy: ScrollBar.AlwaysOn
                 }
-                Label {
-                    visible: !_row.isRow
-                    x: _row.isGroup ? Style.dp(4) : Style.dp(12)
-                    width: parent.width - x - Style.dp(6)
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: (_row.isGroup ? (_row.modelData.open ? "\u25BE " : "\u25B8 ") : "") + _row.modelData.text
-                    elide: Text.ElideRight
-                    font.pixelSize: Style.dp(12)
-                    font.bold: true
-                    color: _row.isHeading ? Style.fgMuted : Style.fg
+                activeFocusOnTab: true
+                // Enter on the selected row inserts it at the shown control (16 S189).
+                Keys.onReturnPressed: _insertSelected()
+                Keys.onEnterPressed: _insertSelected()
+                Keys.onUpPressed: _library._step(-1)
+                Keys.onDownPressed: _library._step(1)
+                // Delete asks to delete a flow of Mine or Imported (16 S201; it answers for the others).
+                Keys.onDeletePressed: {
+                    var line = _library._selectedLine()
+                    if (line && line.flow)
+                        _win.act("library.delete", { row: line.key }, "shortcut")
                 }
-                // A greyed row still shows its card and can be picked to read (16 S92); only its
-                // drag stops (S94). The drag starts anywhere on the row (S202).
-                LibraryItemRow {
-                    id: _item
-                    anchors.fill: parent
-                    anchors.leftMargin: Style.dp(4)
-                    visible: _row.isRow
-                    name: _row.modelData.text
-                    tag: String(_row.modelData.levelTag || "")
-                    tip: String(_row.modelData.what || "")
-                    selected: _row.isRow && _row.modelData.key === _library.selectedRow
-                    usable: !_win.editor.running && _row.modelData.enabled !== false
-                    showInfo: true
-                    selectActionId: "flowEditor.library.select"
-                    infoActionId: "flowEditor.library.open"
-                    dragRow: _row.modelData.source || null
-                    onClicked: _win.act("library.select", { row: _row.modelData.key })
-                    onMenuRequested: (mx, my) => _library.openItemMenu(_row.modelData.key, _item, mx, my)
-                    onInfoClicked: _win.act("library.open", { row: _row.modelData.key })
-                }
-                // Rename on the row (16 S172; B-Q3 a), over the row's name.
-                RenameField {
-                    id: _rename
-                    objectName: "flowLibraryRename"
-                    x: Style.dp(26)
-                    width: parent.width - x - Style.dp(30)
-                    anchors.verticalCenter: parent.verticalCenter
-                    name: _row.modelData.name
-                    // Opened by the panel's `renaming` (not bound: the box closes itself).
-                    Connections {
-                        target: _library
-                        function onRenamingChanged() {
-                            if (_row.isRow && _library.renaming === _row.modelData.key)
-                                _rename.start()
-                        }
-                    }
-                    onRenamed: (newName) => _win.act("library.rename", { row: _row.modelData.key, name: newName })
-                    onEnded: if (_library.renaming === _row.modelData.key) _library.renaming = ""
-                }
-                MouseArea {
-                    id: _groupArea
-                    property string noAction: "Only folds or unfolds the group."
-                    anchors.fill: parent
-                    visible: _row.isGroup
-                    hoverEnabled: true
-                    acceptedButtons: Qt.LeftButton | Qt.RightButton
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: (mouse) => {
-                        if (mouse.button === Qt.RightButton) {
-                            if (_row.modelData.key === "mine" && _library.mineMenuRows().length > 0)
-                                _mineMenu.openAt(_row, mouse.x, mouse.y)
-                            return
-                        }
-                        var f = Object.assign({}, _library._open)
-                        f[_row.modelData.key] = !_row.modelData.open
-                        _library._open = f
+                Keys.onPressed: (event) => {
+                    if (event.key === Qt.Key_Menu || (event.key === Qt.Key_F10 && (event.modifiers & Qt.ShiftModifier))) {
+                        _library.openSelectedMenu()
+                        event.accepted = true
                     }
                 }
-                // Selected boxes dropped on the Mine heading are kept as a flow (16 S205): Save as
-                // Flow opens with the name filled. The drag is the chart's (group D).
-                DropArea {
-                    id: _mineDrop
-                    objectName: "flowLibraryMineDrop"
-                    anchors.fill: parent
-                    enabled: _row.isGroup && _row.modelData.takesBoxes
-                    keys: [_library.boxesKey]
-                    onDropped: (drop) => {
-                        drop.accept()
-                        _win.act("flow.save", {})
+                function _insertSelected() {
+                    var line = _library._selectedLine()
+                    if (line)
+                        _win.act("flow.insert", { item: _library._itemOf(line) }, "shortcut")
+                }
+
+                // A group or heading line, or an item row: LibraryItemRow, the one row of the window
+                // and the panel (contract 2.1).
+                delegate: Item {
+                    id: _row
+                    required property var modelData
+                    width: ListView.view.width
+                    height: Style.dp(26)
+                    readonly property bool isGroup: modelData.kind === "group"
+                    readonly property bool isHeading: modelData.kind === "heading"
+                    readonly property bool isRow: !isGroup && !isHeading
+
+                    Rectangle {
+                        anchors.fill: parent
+                        visible: !_row.isRow
+                        radius: Style.dp(3)
+                        color: _groupArea.containsMouse ? Style.bgHover : Style.clear
+                        border.color: _mineDrop.containsDrag ? Style.accent : Style.clear
+                        border.width: 1
+                    }
+                    Label {
+                        visible: !_row.isRow
+                        x: _row.isGroup ? Style.dp(4) : Style.dp(12)
+                        width: parent.width - x - Style.dp(6)
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: (_row.isGroup ? (_row.modelData.open ? "\u25BE " : "\u25B8 ") : "") + _row.modelData.text
+                        elide: Text.ElideRight
+                        font.pixelSize: Style.dp(12)
+                        font.bold: true
+                        color: _row.isHeading ? Style.fgMuted : Style.fg
+                    }
+                    // A greyed row still shows its card and can be picked to read (16 S92); only its
+                    // drag stops (S94). The drag starts anywhere on the row (S202).
+                    LibraryItemRow {
+                        id: _item
+                        anchors.fill: parent
+                        anchors.leftMargin: Style.dp(4)
+                        visible: _row.isRow
+                        name: _row.modelData.text
+                        tag: String(_row.modelData.levelTag || "")
+                        tip: String(_row.modelData.what || "")
+                        selected: _row.isRow && _row.modelData.key === _library.selectedRow
+                        usable: !_win.editor.running && _row.modelData.enabled !== false
+                        showInfo: true
+                        selectActionId: "flowEditor.library.select"
+                        infoActionId: "flowEditor.library.open"
+                        dragRow: _row.modelData.source || null
+                        onClicked: _win.act("library.select", { row: _row.modelData.key })
+                        onMenuRequested: (mx, my) => _library.openItemMenu(_row.modelData.key, _item, mx, my)
+                        onInfoClicked: _win.act("library.open", { row: _row.modelData.key })
+                    }
+                    // Rename on the row (16 S172; B-Q3 a), over the row's name.
+                    RenameField {
+                        id: _rename
+                        objectName: "flowLibraryRename"
+                        x: Style.dp(26)
+                        width: parent.width - x - Style.dp(30)
+                        anchors.verticalCenter: parent.verticalCenter
+                        name: _row.modelData.name
+                        // Opened by the panel's `renaming` (not bound: the box closes itself).
+                        Connections {
+                            target: _library
+                            function onRenamingChanged() {
+                                if (_row.isRow && _library.renaming === _row.modelData.key)
+                                    _rename.start()
+                            }
+                        }
+                        onRenamed: (newName) => _win.act("library.rename", { row: _row.modelData.key, name: newName })
+                        onEnded: if (_library.renaming === _row.modelData.key) _library.renaming = ""
+                    }
+                    MouseArea {
+                        id: _groupArea
+                        property string noAction: "Only folds or unfolds the group."
+                        anchors.fill: parent
+                        visible: _row.isGroup
+                        hoverEnabled: true
+                        acceptedButtons: Qt.LeftButton | Qt.RightButton
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: (mouse) => {
+                            if (mouse.button === Qt.RightButton) {
+                                if (_row.modelData.key === "mine" && _library.mineMenuRows().length > 0)
+                                    _mineMenu.openAt(_row, mouse.x, mouse.y)
+                                return
+                            }
+                            var f = Object.assign({}, _library._open)
+                            f[_row.modelData.key] = !_row.modelData.open
+                            _library._open = f
+                        }
+                    }
+                    // Selected boxes dropped on the Mine heading are kept as a flow (16 S205): Save as
+                    // Flow opens with the name filled. The drag is the chart's (group D).
+                    DropArea {
+                        id: _mineDrop
+                        objectName: "flowLibraryMineDrop"
+                        anchors.fill: parent
+                        enabled: _row.isGroup && _row.modelData.takesBoxes
+                        keys: [_library.boxesKey]
+                        onDropped: (drop) => {
+                            drop.accept()
+                            _win.act("flow.save", {})
+                        }
                     }
                 }
             }
