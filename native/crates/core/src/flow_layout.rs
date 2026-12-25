@@ -34,6 +34,7 @@ mod arrival;
 pub mod central;
 pub mod joined;
 mod lanes;
+pub mod make_room; // LG8, LG10, LG7: what a resize moves and sizes together
 mod order;
 
 pub use central::{CentralGate, CentralRow, GateKind, GateRow};

@@ -1668,6 +1668,16 @@
  {
   "section": "global",
   "group": "internal",
+  "name": "flow-editor-auto-adjust",
+  "type": "bool",
+  "default": true,
+  "description": "Binding Flow Editor: Options › Auto-Adjust Items While Resizing (making an item bigger moves what it would overlap; Alt while dragging does the opposite).",
+  "properties": {},
+  "expose": false
+ },
+ {
+  "section": "global",
+  "group": "internal",
   "name": "flow-editor-text-title",
   "type": "int",
   "default": 13,

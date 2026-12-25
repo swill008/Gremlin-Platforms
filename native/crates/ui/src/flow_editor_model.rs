@@ -161,8 +161,10 @@ pub mod qobject {
         fn duplicate_box(self: Pin<&mut FlowEditor>, id: &QString) -> QString;
         #[qinvokable]
         fn move_box(self: Pin<&mut FlowEditor>, id: &QString, x: i32, y: i32) -> QString;
-        /// `flowEditor.box.resize {id, x, y, w?, h?}` (gates design pass, 31 a): the item drawn
-        /// at (x, y) with the sides given, -1 for a side not given; one Undo step.
+        /// `flowEditor.box.resize {id, x, y, w?, h?, invert?}` (gates design pass, 31 a): the
+        /// item drawn at (x, y) with the sides given, -1 for a side not given, and the selected
+        /// items of its kind with it (LG10); `invert` (Alt held) does the opposite of Options ›
+        /// Auto-Adjust Items While Resizing for this drag (LG8); one Undo step.
         #[qinvokable]
         fn resize_item(
             self: Pin<&mut FlowEditor>,
@@ -171,6 +173,7 @@ pub mod qobject {
             y: i32,
             w: i32,
             h: i32,
+            invert: bool,
         ) -> QString;
         /// `flowEditor.box.resetSize {ids?}`: a comma string; "" is the selection.
         #[qinvokable]
@@ -1039,9 +1042,17 @@ impl qobject::FlowEditor {
         self.step(|r| r.move_box(&id, x, y))
     }
 
-    fn resize_item(self: Pin<&mut Self>, id: &QString, x: i32, y: i32, w: i32, h: i32) -> QString {
+    fn resize_item(
+        self: Pin<&mut Self>,
+        id: &QString,
+        x: i32,
+        y: i32,
+        w: i32,
+        h: i32,
+        invert: bool,
+    ) -> QString {
         let id = id.to_string();
-        self.step(|r| r.resize_item(&id, x, y, w, h))
+        self.step(|r| r.resize_item(&id, x, y, w, h, invert))
     }
 
     fn reset_sizes(self: Pin<&mut Self>, ids: &QString) -> QString {
