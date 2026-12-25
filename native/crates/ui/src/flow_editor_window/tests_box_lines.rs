@@ -195,7 +195,7 @@ fn the_options_are_kept_by_key_and_read_back() {
     let env = env();
     let mut ed = editor(&env);
     let options = parsed(&ed.options_json());
-    assert_eq!(options.as_object().map(Map::len), Some(12), "{options}");
+    assert_eq!(options.as_object().map(Map::len), Some(13), "{options}");
     assert!(ed.follow_presses(), "on by default");
     assert!(!ed.set_option("flow-editor-text-title", "7").is_empty());
     assert!(!ed.set_option("flow-editor-text-size", "12").is_empty());

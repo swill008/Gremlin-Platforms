@@ -165,8 +165,9 @@ pub(super) fn saved(env: &dyn FlowEditorEnv) -> TextSizes {
 impl FlowEditor {
     /// `optionsJson`: each text size by its key, `{"flow-editor-text-title": 13, ...}`, the
     /// six leader defaults (`leader_defaults.rs`, `{"flow-editor-leader-shape": "right-angle",
-    /// ...}`), Auto-Adjust Items While Resizing (`sizes.rs`, `"flow-editor-auto-adjust": true`) and Show
-    /// Unbound Items (`unbound.rs`, `"flow-editor-show-unbound": true`).
+    /// ...}`), Auto-Adjust Items While Resizing (`sizes.rs`, `"flow-editor-auto-adjust": true`), Show
+    /// Unbound Items (`unbound.rs`, `"flow-editor-show-unbound": true`) and the Default Layout
+    /// (`layouts.rs`, `"flow-editor-default-layout": "left-to-right"`).
     pub fn options_json(&self) -> String {
         let mut out = Map::new();
         for kind in &KINDS {
@@ -175,6 +176,7 @@ impl FlowEditor {
         self.leader_options(&mut out);
         self.resize_options(&mut out);
         self.unbound_options(&mut out);
+        self.layout_options(&mut out);
         Value::Object(out).to_string()
     }
 
@@ -194,6 +196,9 @@ impl FlowEditor {
         }
         if key == super::unbound::SHOW_UNBOUND {
             return self.set_show_unbound(&value);
+        }
+        if key == super::layouts::DEFAULT_LAYOUT {
+            return self.set_default_layout(&value);
         }
         let Some(kind) = KINDS.iter().find(|k| k.key == key) else {
             return self.refuse(format!("There's no Options setting {key}."));
