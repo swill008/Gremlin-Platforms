@@ -1931,10 +1931,18 @@ fn wait_for_a_popup_by_its_kind() {
 fn window_read_on_the_flow_editor_adds_its_chart_and_no_other_window_does() {
     let mut f = fake();
     f.windows[1].key = "flowEditor".into();
-    f.chart =
-        Some(r#"{"lanes":[{"mode":"Default","bindings":[]}],"boxes":[],"connections":[]}"#.into());
-    let want =
-        json!({"lanes": [{"mode": "Default", "bindings": []}], "boxes": [], "connections": []});
+    // The no-bands chart's shape (D-16-NO-BANDS): modes, top-level bindings and central.
+    f.chart = Some(
+        r#"{"modes":[{"mode":"Default","parent":""}],"bindings":[],"central":[],"boxes":[],"connections":[]}"#
+            .into(),
+    );
+    let want = json!({
+        "modes": [{"mode": "Default", "parent": ""}],
+        "bindings": [],
+        "central": [],
+        "boxes": [],
+        "connections": [],
+    });
     for args in [
         json!({"window": "flowEditor"}),
         json!({"window": "History", "details": true}),

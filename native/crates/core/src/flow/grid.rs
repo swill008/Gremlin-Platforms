@@ -12,9 +12,12 @@
 //! every other compare leave them out ([`super::strip_places`]), and a move of one is a Move
 //! step of the one Undo list ([`crate::profile_model::ProfileModel::set_guides`]).
 //!
-//! [`on_grid`] is the one rounding of a place to the grid, for the items that land on the grid
-//! when Snap to Grid is on (16 S340): the QML copy (`qml/flow_snap.js` `snapWorld`) rounds the
-//! same way.
+//! Two roundings to the grid while Snap to Grid is on (16 S340), on purpose: [`snap_up`] for a
+//! first place with no drop point (the next free row, an import's block: rounded UP, so it never
+//! meets the row above; `flow_layout` calls it), and [`on_grid`] to the nearest line for a moved
+//! or dropped item. Moves and drops snap in QML (`qml/flow_snap.js` `snapWorld`), so [`on_grid`]
+//! has no caller in the program: it is the Rust reference of that QML rounding, pinned by this
+//! module's tests so the two agree (a half goes up, as `Math.round`).
 
 use super::Place;
 use crate::profile_xml::Element;
