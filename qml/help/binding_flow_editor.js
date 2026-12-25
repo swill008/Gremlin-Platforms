@@ -80,7 +80,8 @@ function topics() {
                     ["<b>View</b>", "<b>Zoom In</b> (Ctrl+=), <b>Zoom Out</b> (Ctrl+-), <b>Reset View</b> (Ctrl+0); <b>Show Everything</b>, <b>Show Only the Picked Control</b>, <b>Show Only a Mode</b>, <b>Fade Highlights</b>. <b>Show Guides</b> (Ctrl+;), <b>Clear Guides</b>, <b>Grid</b> with <b>Show Grid</b> (Ctrl+') and <b>Size</b>, <b>Snap to Grid</b> (Ctrl+Shift+'), <b>Snap to Entities</b> (Ctrl+Shift+;). <b>Setup</b> (F6), <b>Action Library</b> (F7), <b>Reset Panels</b>"],
                     ["<b>Insert</b>", "<b>Action…</b>, <b>Frame</b>"],
                     ["<b>Arrange</b>", "<b>Tidy Everything</b>, <b>Tidy Selection</b>, every Align and Distribute command, <b>Zoom to Selection</b> (Ctrl+2), <b>Zoom to Fit</b> (Ctrl+1)"],
-                    ["<b>Options</b>", "<b>Switch the Map to the Control You Move</b> (a checkbox), <b>Text Size</b> (<b>Box Titles</b>, <b>Box Details</b>, <b>Point Labels</b>, <b>Small Notes</b>) and <b>Reset Text Sizes</b>"],
+                    ["<b>Leader</b>", "<b>Leader Color…</b>, <b>Weight</b>, <b>Add Straight Spine</b>, <b>Add Curved Spine</b>, <b>This Segment</b>, <b>All Segments</b>, <b>Clear All Spines</b>, <b>Delete Spine</b>, <b>Delete Leader</b>. <b>Detach Output End</b>, <b>Detach Input End</b>, <b>Outline</b>, <b>Arrowheads</b> (<b>Start</b>, <b>End</b>, <b>Swap Heads</b>), <b>Copy Format</b> (Ctrl+Alt+C) and <b>Paste Format</b> (Ctrl+Alt+V). The same rows are in a leader's right-click menu, and <b>Leader Color…</b> opens the <b>Choose Color</b> box"],
+                    ["<b>Options</b>", "<b>Switch the Map to the Control You Move</b> (a checkbox), <b>Text Size</b> and <b>Reset Text Sizes</b>. <b>Text Size</b> holds <b>Box Titles</b>, <b>Box Details</b>, <b>Point Labels</b> and <b>Small Notes</b>. <b>Leader Defaults</b> holds <b>Shape</b>, <b>Weight</b>, <b>Color…</b> (the <b>Choose Color</b> box), <b>Outline</b>, <b>Arrowheads</b> (<b>Start</b>, <b>End</b>) and <b>Reset Leader Defaults</b>"],
                     ["<b>Help</b>", "<b>Help</b> (F1), which opens this chapter, and <b>Keyboard Shortcuts…</b> (Ctrl+K), which opens the Keyboard Shortcuts window"]
                 ])
                 + _see([
@@ -144,7 +145,7 @@ function topics() {
             body: "<p>A binding is boxes joined by connections. A connection runs from a named point on one box to another box. Several connections can leave one point, and several can arrive at one box.</p>"
                 + _how([
                     "To connect, drag from a box's connection point to another box, or the other way. Press <b>Esc</b> during the drag to cancel it.",
-                    "To select a connection, click it. To delete it, press <b>Delete</b> or choose <b>Edit › Delete</b>.",
+                    "To select a leader, click it. To delete it, press <b>Delete</b> or choose <b>Edit › Delete</b>.",
                     "To select several boxes and connections, drag a rectangle on empty chart, or choose <b>Edit › Select All</b>.",
                     "To add a box, choose <b>Insert › Action…</b> or drag an item from the <b>Action Library</b> panel onto the chart."
                 ])
@@ -155,6 +156,7 @@ function topics() {
                 ])
                 + _good([
                     "Deleting a connection removes that connection alone and keeps both boxes.",
+                    "A leader let go on empty chart keeps that end free. See " + _link("leaders", "Leaders") + ".",
                     "Deleting a box removes it and its connections, as one Undo step with no question. The boxes after it stay in the profile.",
                     "Every change takes effect on the open profile at once. There is no Apply.",
                     "The program refuses a connection into a box that can't take what arrives, or that brings a different input type. See " + _link("q-refused", "Why was my connection refused?") + "."
@@ -166,8 +168,63 @@ function topics() {
                     "A new connection takes the next number. Deleting one closes the gap.",
                     "If one connection stops, for example at a Condition that is false, the others on the same point still run."
                 ]),
-            related: ["binding-flow-editor-share-box", "binding-flow-editor-box-settings", "binding-flow-editor-loops",
-                      "binding-flow-editor-q-refused"]
+            related: ["binding-flow-editor-leaders", "binding-flow-editor-share-box", "binding-flow-editor-box-settings",
+                      "binding-flow-editor-loops", "binding-flow-editor-q-refused"]
+        },
+        {
+            id: "binding-flow-editor-leaders",
+            section: build,
+            title: "Leaders: draw, bend, detach and attach",
+            body: "<p>A leader is a line that joins boxes. A leader with both ends on connection points is a connection, and the profile follows it. A leader with a free end is loose: it is only drawn on the chart.</p>"
+                + _how([
+                    "To draw a leader, drag from a box's output or input point. Let go on a point that fits to connect it, or on empty chart to leave that end free.",
+                    "To move an end, select the leader and drag the handle at its end. Let go on a point to attach it, or on empty chart to leave it free. Press <b>Esc</b> to cancel.",
+                    "To take an end off a box, right-click the leader and choose <b>Detach Output End</b> or <b>Detach Input End</b>.",
+                    "To attach a free end, select the leader, right-click a box and choose <b>Reconnect to This Box</b>.",
+                    "To bend a leader, right-click it and choose <b>Add Straight Spine</b> or <b>Add Curved Spine</b>. Drag a spine to move it.",
+                    "To delete a spine, select it and press <b>Delete</b>. With no spine selected, <b>Delete</b> removes the selected leaders and boxes."
+                ])
+                + _see([
+                    "A loose leader is dashed and dimmer, with an open ring at each free end. It never lights.",
+                    "A leader gets brighter under the pointer. A click selects it and turns it green, with a handle at each end and each spine.",
+                    "<b>Snap to Grid</b> and <b>Snap to Entities</b> apply to spines and free ends."
+                ])
+                + _good([
+                    "A refused end is not lost. The leader stays with that end free where you let go, and the status bar says why.",
+                    "A loose leader does nothing. The profile ignores it and Health names it. It is saved with the profile.",
+                    "A loose leader is not kept in a Device Pack or a flow.",
+                    "Each drag is one Undo step. Moving boxes leaves their leaders attached, and they follow.",
+                    "<b>Tidy Everything</b>, <b>Tidy Selection</b>, <b>Align</b> and <b>Distribute</b> move boxes only. Spines and free ends stay where you put them.",
+                    "While the profile is running, changes to a leader's look and spines and to loose leaders still work. Drawing, attaching or detaching an end that makes or removes a connection does not."
+                ]),
+            related: ["binding-flow-editor-leader-style", "binding-flow-editor-connections", "binding-flow-editor-q-leader-free",
+                      "binding-flow-editor-grid"]
+        },
+        {
+            id: "binding-flow-editor-leader-style",
+            section: build,
+            title: "Leader color, weight, outline and arrowheads",
+            body: "<p>Each leader has its own look. The <b>Leader</b> menu and a leader's right-click menu use the same names as the Device Mapping Editor.</p>"
+                + _table(["Row", "What it does"], [
+                    ["<b>Leader Color…</b>", "Picks the leader's color. The theme's line color is the first choice."],
+                    ["<b>Weight</b>", "0.8, 1.1, 1.5, 2.0, 2.5, 3.0 or 4.0. New leaders start at 1.5."],
+                    ["<b>This Segment</b>, <b>All Segments</b>", "Make one segment or every segment <b>Curved</b>, <b>Straight</b> or <b>Right-Angle</b>. New leaders start right-angle."],
+                    ["<b>Outline</b>", "<b>Solid</b>, <b>Dashed</b> or <b>Dotted</b>."],
+                    ["<b>Arrowheads</b>", "<b>Start</b> and <b>End</b> each take <b>None</b>, <b>Solid</b> or <b>Hollow</b>. <b>Swap Heads</b> swaps the two."],
+                    ["<b>Clear All Spines</b>", "Takes every spine off the selected leaders."],
+                    ["<b>Copy Format</b>, <b>Paste Format</b>", "The last rows of the <b>Leader</b> section, in both menus. They copy one leader's look to others."]
+                ])
+                + _how([
+                    "To copy a look, select a leader and choose <b>Copy Format</b> or press <b>Ctrl+Alt+C</b>. Select other leaders and choose <b>Paste Format</b> or press <b>Ctrl+Alt+V</b>.",
+                    "To set the look new leaders start with, choose <b>Options › Leader Defaults</b>. <b>Reset Leader Defaults</b> puts the first choices back."
+                ])
+                + _good([
+                    "Copy Format takes the weight, color, outline, arrowheads and the shape of the first segment. It leaves the spines out.",
+                    "Paste Format is one Undo step. It is grayed until you have copied a format.",
+                    "A leader's look is saved with the profile and makes no History entry. A connection keeps its look in a Device Pack, a Device Library configuration and a flow.",
+                    "Changing the defaults changes no leader that is already drawn."
+                ]),
+            related: ["binding-flow-editor-leaders", "binding-flow-editor-window", "binding-flow-editor-undo"]
         },
         {
             id: "binding-flow-editor-share-box",
@@ -510,6 +567,17 @@ function topics() {
                     "The control API gives the same sentence as its reason."
                 ]),
             related: ["binding-flow-editor-connections", "binding-flow-editor-loops"]
+        },
+        {
+            id: "binding-flow-editor-q-leader-free",
+            section: questions,
+            title: "Why does my leader end in the air?",
+            body: "<p>An end that does not touch a point is free. A leader let go on a point that does not fit stays, with that end free where you let go. The status bar says why.</p>"
+                + _how([
+                    "Drag the free end onto a point that fits, or right-click a box and choose <b>Reconnect to This Box</b>.",
+                    "Or leave it loose. A loose leader is drawn dashed, does nothing, and Health names it."
+                ]),
+            related: ["binding-flow-editor-leaders", "binding-flow-editor-q-refused"]
         },
         {
             id: "binding-flow-editor-q-add-action-gone",
