@@ -145,9 +145,9 @@ fn a_central_box_moves_with_the_selection_in_one_step() {
     let running = lock_of(&mut m);
     running.store(true, Ordering::SeqCst);
     let (box_to, central_to) = (Place { x: 40, y: 60 }, Place { x: 240, y: 26 });
-    let central = crate::flow::central_id("j1");
+    let central = "central/j1";
     m.record_step(StepPlace::FlowEditor, StepKind::Move, "Move 2 boxes", |m| {
-        m.move_boxes(&[("k1", box_to), (central.as_str(), central_to)])
+        m.move_boxes(&[("k1", box_to), (central, central_to)])
     })
     .unwrap();
     assert_eq!(m.joined_gates()[0].place, Some(central_to));

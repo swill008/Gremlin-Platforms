@@ -278,18 +278,16 @@ function press(hit, running, selection, lanes, add, wx, wy, scale) {
 }
 
 // What letting the mouse go runs. A move that never started is a click: with
-// Ctrl it adds the item (a box, a gate, a chip, a central box) to the
-// selection, in a selection of several it selects the item alone; the item is
-// the one the press grabbed (`pressed` when there is none). `top`, `bottom`: a
-// band's corners as drawn places.
-function release(state, pressed, add, selected, top, bottom) {
+// Ctrl it adds the item the press grabbed (a box, a gate, a chip, a central
+// box) to the selection, in a selection of several it selects the item alone.
+// `top`, `bottom`: a band's corners as drawn places.
+function release(state, add, selected, top, bottom) {
     if (state.kind === "connect")
         return finishConnect(state)
     if (state.kind === "move") {
         if (state.started)
             return finishMove(state)
-        var item = state.grabbed ? state.grabbed.id : pressed
-        return add || selected > 1 ? { id: "select.box", args: { box: item, add: add } } : null
+        return add || selected > 1 ? { id: "select.box", args: { box: state.grabbed.id, add: add } } : null
     }
     if (state.kind === "band")
         return finishBand(state, top, bottom)

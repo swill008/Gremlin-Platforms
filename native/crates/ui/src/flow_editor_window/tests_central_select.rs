@@ -11,9 +11,9 @@
 //! refuses "No box is named central/jm.", an area or Select All never holds it, `move_box`
 //! refuses it, and Delete with nothing selected changes nothing.
 
-use gremlin_core::flow::{self, Place};
+use gremlin_core::flow::Place;
 use gremlin_core::flow_layout::joined::joined_of;
-use gremlin_core::flow_layout::COLUMN;
+use gremlin_core::flow_layout::{BOX, COLUMN};
 use serde_json::{json, Value};
 use std::sync::atomic::Ordering;
 
@@ -59,6 +59,11 @@ fn rect_of(ed: &FlowEditor, kind: &str) -> (i32, i32, i32, i32) {
 
 fn drawn(ed: &FlowEditor, id: &str) -> Place {
     place(&box_of(&chart_of(ed), id)["place"])
+}
+
+/// A start's drawn place (a binding's entry of the chart).
+fn start_at(ed: &FlowEditor, start: &str) -> Place {
+    place(&binding(&lane(&chart_of(ed), "Default"), start)["place"])
 }
 
 fn joined_place(env: &Env) -> Option<Place> {
@@ -133,8 +138,8 @@ fn select_all_takes_the_central_boxes() {
 
 /// "It joins ... Align": Align Right of the Mode box and a path's action box lines the central
 /// box up with the box, as one step that saves the box's world point in `<central-box x y>`; one
-/// Undo puts it back where the gates' rules drew it. Fails on a7e14ab94: the central box can't
-/// be selected, so Align has one item and does nothing.
+/// Undo puts it back where the gates' rules drew it. Fails on a7e14ab94: `select_box` refuses
+/// "No box is named central/jm.".
 #[test]
 fn align_lines_a_central_box_up_with_a_box_in_one_step() {
     let env = env_with(&SIX, "Default", &mode_only());
@@ -260,14 +265,41 @@ fn delete_with_a_box_splits_and_deletes_in_one_step() {
     assert_eq!(only(&lane(&chart_of(&ed), "Default"), "mode")["id"], "jm");
 }
 
-/// The id's one owner: the chart's item for a central box is `flow::central_id` of its
-/// `<central-box>` id. Fails on a7e14ab94: there is no `central_id`.
+/// "It joins ... Align" (Distribute is on Align's menu, 16 S101): Distribute Across of a path's
+/// start, the Mode box and an action box puts the Mode box, the middle one, halfway between them
+/// as one step that saves its world point in `<central-box x y>`; the two boxes stay; one Undo
+/// puts it back. Fails on a7e14ab94: `move_box` refuses "No box is named central/jm.".
 #[test]
-fn the_central_item_id_is_central_id_of_the_joined_id() {
+fn distribute_spaces_a_central_box_between_two_boxes_in_one_step() {
     let env = env_with(&SIX, "Default", &mode_only());
     let mut ed = editor(&env);
-    assert_eq!(flow::central_id("jm"), MODE_BOX);
-    assert_eq!(ed.select_box(&flow::central_id("jm"), false), "");
+    let (x, y, w, _) = rect_of(&ed, "mode");
+    let (s1, ks3) = (start_at(&ed, "s1"), drawn(&ed, "ks3"));
+    assert!(s1.x < x && x < ks3.x, "the Mode box is between the boxes");
+    // flow_layout::distribute's rule: the gaps either side of the middle item are equal.
+    let halfway = s1.x + BOX.w + (ks3.x - s1.x - BOX.w - w).div_euclid(2);
+    // Off halfway first, so Distribute has to move it.
+    assert_eq!(ed.move_box(MODE_BOX, halfway + 10, y), "");
+    for (id, add) in [("s1", false), (MODE_BOX, true), ("ks3", true)] {
+        assert_eq!(ed.select_box(id, add), "");
+    }
+    assert_eq!(ed.distribute("horizontal"), "");
+    assert_eq!(ed.undo_text(), "Undo Distribute Across");
+    assert_eq!(joined_place(&env), Some(Place { x: halfway, y }));
+    assert_eq!(rect_of(&ed, "mode").0, halfway);
+    assert_eq!((start_at(&ed, "s1"), drawn(&ed, "ks3")), (s1, ks3));
+    ed.undo();
+    assert_eq!(joined_place(&env), Some(Place { x: halfway + 10, y }));
+}
+
+/// The chart's item for a central box is `central/` and its `<central-box>` id (the one owner,
+/// `flow::central_id`, is pinned by core `flow::items`), and its saved place is its drawn place.
+/// Fails on a7e14ab94: `select_box` refuses "No box is named central/jm.".
+#[test]
+fn the_central_item_id_is_central_and_the_joined_id() {
+    let env = env_with(&SIX, "Default", &mode_only());
+    let mut ed = editor(&env);
+    assert_eq!(ed.select_box(MODE_BOX, false), "");
     assert_eq!(
         ed.saved_now(MODE_BOX).map(|p| p.x),
         Some(rect_of(&ed, "mode").0)

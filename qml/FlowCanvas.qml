@@ -112,7 +112,6 @@ Item {
     onCoveredRightChanged: if (_ready) _coverChanged()
     onCoveredLeftChanged: if (_ready) _coverChanged()
     property bool _ready: false
-    property var _pressHit: null
     property bool _pressAdd: false
     property var _dropTarget: null
     property var _dropAt: null
@@ -432,7 +431,6 @@ Item {
 
     function pressAt(wx, wy, add) {
         var hit = hitAt(wx, wy)
-        _pressHit = hit
         _pressAdd = add
         var p = FlowDrag.press(hit, !!(editor && editor.running), selection, chart.lanes, add, wx, wy, zoom)
         _setDrag = p.drag
@@ -479,10 +477,7 @@ Item {
         _setDrag = FlowDrag.idle()
         var top = d.kind === "band" ? Cull.toDrawn(frames, Math.min(d.x0, d.x), Math.min(d.y0, d.y)) : null
         var bottom = d.kind === "band" ? Cull.toDrawn(frames, Math.max(d.x0, d.x), Math.max(d.y0, d.y)) : null
-        // The item pressed: a box, or a gate or inherited chip (D-16-MOVE-ANY).
-        var item = !_pressHit ? null : _pressHit.node || _pressHit.gate || _pressHit.chip || null
-        var pressed = item ? item.id : ""
-        _runCall(FlowDrag.release(d, pressed, _pressAdd, selection.boxIds.length, top, bottom))
+        _runCall(FlowDrag.release(d, _pressAdd, selection.boxIds.length, top, bottom))
     }
 
     // Esc during a drag drops it: no call, no line left (16 S78).

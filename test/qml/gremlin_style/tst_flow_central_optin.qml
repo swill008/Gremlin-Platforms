@@ -142,7 +142,7 @@ TestCase {
         compare(ctrl.call, null)
         var click = FlowDrag.moveTo(ctrl.drag, 302, 201)
         verify(!click.started)
-        compare(FlowDrag.release(click, "j1", true, 1, null, null),
+        compare(FlowDrag.release(click, true, 1, null, null),
                 { id: "select.box", args: { box: "central/j1", add: true } })
         // Selected with a box, a press moves both and selects nothing new.
         var held = FlowDrag.press({ kind: "central", gate: c }, false, sel(["central/j1", "s1"]), [], false,
@@ -154,7 +154,7 @@ TestCase {
         compare(FlowDrag.movedPlace(moved, "central/j1", c.x, c.y), { x: c.x + 40.4, y: c.y + 19.6 })
         compare(FlowDrag.movedPlace(moved, "s1", 24, 40), { x: 24 + 40.4, y: 40 + 19.6 }, "the box moves with it")
         verify(FlowDrag.handsOver(moved, 2, true), "off the chart the selection is handed over, as a box's")
-        var call = FlowDrag.release(moved, "j1", false, 2, null, null)
+        var call = FlowDrag.release(moved, false, 2, null, null)
         compare(call.id, "box.move")
         compare(call.args, { box: "central/j1", x: 224 + 40, y: 132 + 20 })
         // A Pause central box doesn't move: it follows its Claim box.

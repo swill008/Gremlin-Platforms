@@ -967,8 +967,9 @@ impl FlowEditor {
     /// `flowEditor.box.move {box, x, y}` (13 S171, 16 S96; USER 16 a): the item is drawn at
     /// (x, y), a point on the world plane (a gate's less its control box's, 13 S125, answer 3a)
     /// and, when it is selected, every other selected item moves by the same offset, all as one
-    /// step; a central box (`central/<id>`, 16 S72) is one of these items. Each saves the place its new drawn point stands for (a box drawn one column right
-    /// while paused one column left of it, 16 S75).
+    /// step; a central box (`central/<id>`, 16 S72) is one of these items. Each saves the place
+    /// its new drawn point stands for (a box drawn one column right while paused one column left
+    /// of it, 16 S75).
     pub fn move_box(&mut self, id: &str, x: i32, y: i32) -> String {
         // A box the view doesn't draw (13 S171: the API may name a box of another binding)
         // moves alone: (x, y) is its saved place, and nothing selected goes with it.
