@@ -11,6 +11,7 @@ use std::collections::HashSet;
 use gremlin_core::device_class::{DeviceKind, UUID_KEYBOARD, UUID_LOGICAL_DEVICE};
 use gremlin_core::device_match::{self, Candidate};
 use gremlin_core::event::{InputId, InputType};
+use gremlin_core::flow::Hidden; // V-CORE-SAVE (view contract 2.2)
 use gremlin_core::health::Facts;
 use gremlin_core::profile_model::{normalize_uuid, ProfileModel};
 use gremlin_core::profile_xml::Profile;
@@ -261,6 +262,78 @@ pub(super) fn matches(find: &str, texts: &[&str]) -> bool {
     find.is_empty() || texts.iter().any(|t| pytext::casefold(t).contains(&find))
 }
 
+/// Whether the view hides the device as a whole (devices compared with `normalize_uuid`).
+fn hidden_device(hidden: &Hidden, guid: &str) -> bool {
+    let guid = normalize_uuid(guid);
+    hidden.devices.iter().any(|d| normalize_uuid(d) == guid)
+}
+
+/// Whether the Overview shows a control: its device and the control itself are both ticked.
+fn control_on(hidden: &Hidden, guid: &str, control: &str) -> bool {
+    let guid = normalize_uuid(guid);
+    !hidden_device(hidden, &guid)
+        && !hidden
+            .controls
+            .iter()
+            .any(|(d, c)| normalize_uuid(d) == guid && c == control)
+}
+
+/// A tri-state tick from the number of ticked parts among `total` (nothing to tick: on).
+fn tri(on: usize, total: usize) -> &'static str {
+    if total == 0 || on == total {
+        "on"
+    } else if on == 0 {
+        "off"
+    } else {
+        "some"
+    }
+}
+
+/// A device's tick, worked out from all its controls (16 S62; view contract 2.6).
+fn device_tick(hidden: &Hidden, guid: &str, controls: &[SetupControl]) -> &'static str {
+    if hidden_device(hidden, guid) {
+        return "off";
+    }
+    let on = controls
+        .iter()
+        .filter(|c| {
+            control_on(
+                hidden,
+                guid,
+                &control_text(c.input_type, i64::from(c.index)),
+            )
+        })
+        .count();
+    tri(on, controls.len())
+}
+
+/// The Unbound group's ticks (view contract 2.6): each mode group gets `"id":
+/// "unbound-mode/<mode>"` and a tick, the group a tri-state tick.
+fn unbound_ticks(unbound: &mut Value, hidden: &Hidden) {
+    let mut on = 0;
+    let modes = unbound["modes"]
+        .as_array_mut()
+        .map(std::mem::take)
+        .unwrap_or_default();
+    let modes: Vec<Value> = modes
+        .into_iter()
+        .map(|mut m| {
+            let name = m["mode"].as_str().unwrap_or_default().to_owned();
+            let shown = !hidden.unbound && !hidden.unbound_modes.contains(&name);
+            on += usize::from(shown);
+            m["id"] = json!(format!("unbound-mode/{name}"));
+            m["tick"] = json!(if shown { "on" } else { "off" });
+            m
+        })
+        .collect();
+    unbound["tick"] = json!(if hidden.unbound {
+        "off"
+    } else {
+        tri(on, modes.len())
+    });
+    unbound["modes"] = json!(modes);
+}
+
 /// A device's (or the Logical Device's) groups of rows, after the filter and Find.
 fn groups(
     state: &SetupState,
@@ -269,6 +342,7 @@ fn groups(
     controls: &[SetupControl],
     keyboard: bool,
     bound: &HashSet<(String, String)>,
+    ticks: Option<&Hidden>,
 ) -> Vec<Value> {
     let mut rows: Vec<(usize, &'static str, Value)> = Vec::new();
     for c in controls {
@@ -302,13 +376,39 @@ fn groups(
     let mut at = 0;
     while at < rows.len() {
         let title = rows[at].1;
-        let group: Vec<Value> = rows[at..]
+        let mut group: Vec<Value> = rows[at..]
             .iter()
             .take_while(|(_, t, _)| *t == title)
             .map(|(_, _, row)| row.clone())
             .collect();
         at += group.len();
-        out.push(json!({"title": format!("{title} ({})", group.len()), "rows": group}));
+        let mut one = json!({"title": format!("{title} ({})", group.len())});
+        if let Some(hidden) = ticks {
+            for row in &mut group {
+                let on = control_on(hidden, guid, row["control"].as_str().unwrap_or_default());
+                row["tick"] = json!(if on { "on" } else { "off" });
+            }
+            // The group's tick is worked out from all its controls, not only the listed ones.
+            let all: Vec<bool> = controls
+                .iter()
+                .filter(|c| group_of(c.input_type).1 == title)
+                .map(|c| {
+                    control_on(
+                        hidden,
+                        guid,
+                        &control_text(c.input_type, i64::from(c.index)),
+                    )
+                })
+                .collect();
+            one["id"] = json!(format!("{guid}#{title}"));
+            one["tick"] = json!(if hidden_device(hidden, guid) {
+                "off"
+            } else {
+                tri(all.iter().filter(|on| **on).count(), all.len())
+            });
+        }
+        one["rows"] = json!(group);
+        out.push(one);
     }
     out
 }
@@ -319,40 +419,69 @@ pub fn setup_json(
     source: &SetupSource,
     model: &ProfileModel,
     facts: &dyn UsageFacts,
+    ticks: Option<&Hidden>,
 ) -> Value {
     let profile = model.document();
     let bound = bound_controls(profile);
     let devices: Vec<Value> = tree_devices(source, model, facts)
         .iter()
         .filter_map(|d| {
-            let groups = groups(state, &d.guid, &d.name, &d.controls, d.keyboard, &bound);
+            let groups = groups(
+                state,
+                &d.guid,
+                &d.name,
+                &d.controls,
+                d.keyboard,
+                &bound,
+                ticks,
+            );
             (!groups.is_empty()).then(|| {
-                json!({
+                let mut device = json!({
                     "id": format!("{}/", d.guid),
                     "device": d.guid,
                     "name": d.name,
                     "plugged": d.plugged,
                     "groups": groups,
-                })
+                });
+                if let Some(hidden) = ticks {
+                    device["tick"] = json!(device_tick(hidden, &d.guid, &d.controls));
+                }
+                device
             })
         })
         .collect();
     let logical_name = "Logical Device";
-    let logical = json!({
+    let mut logical = json!({
         "id": format!("{UUID_LOGICAL_DEVICE}/"),
         "name": logical_name,
-        "groups": groups(state, UUID_LOGICAL_DEVICE, logical_name, &source.logical, false, &bound),
+        "groups": groups(
+            state,
+            UUID_LOGICAL_DEVICE,
+            logical_name,
+            &source.logical,
+            false,
+            &bound,
+            ticks,
+        ),
     });
+    if let Some(hidden) = ticks {
+        logical["tick"] = json!(device_tick(hidden, UUID_LOGICAL_DEVICE, &source.logical));
+    }
     let modes: Vec<Value> = model
         .mode_list()
         .iter()
         .filter(|m| matches(&state.find, &[&m.name]))
         .map(|m| {
-            json!({
+            let mut row = json!({
                 "id": format!("mode/{}", m.name),
                 "name": m.name,
                 "label": mode_heading(model, &m.name),
-            })
+            });
+            if let Some(hidden) = ticks {
+                let on = !hidden.modes.contains(&m.name);
+                row["tick"] = json!(if on { "on" } else { "off" });
+            }
+            row
         })
         .collect();
     let outputs: Vec<Value> = source
@@ -369,9 +498,23 @@ pub fn setup_json(
         "logical": logical,
         "modes": modes,
         "outputs": outputs,
+        "overview": ticks.is_some(),
     });
+    if let Some(hidden) = ticks {
+        // The Modes heading's tick: from all the profile's modes, not only those Find lists.
+        let all = model.mode_list();
+        let on = all
+            .iter()
+            .filter(|m| !hidden.modes.contains(&m.name))
+            .count();
+        tree["modesTick"] = json!(tri(on, all.len()));
+    }
     // The Unbound group (64 a, 70 a): drawn last, after Outputs; left out when nothing is unbound.
     if let Some(unbound) = super::unbound::group_json(model, facts, &state.find) {
+        let mut unbound = unbound;
+        if let Some(hidden) = ticks {
+            unbound_ticks(&mut unbound, hidden);
+        }
         tree["unbound"] = unbound;
     }
     tree
