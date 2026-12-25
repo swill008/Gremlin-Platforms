@@ -387,7 +387,7 @@ def test_make_active_of_the_swap_backup_keeps_the_look_and_spines(
             line = next(
                 i
                 for i, x in leaders(ui).items()
-                if x["from"].get("box") == starts["a1"]
+                if x["from"].get("box") == starts["a1"] and "gate" not in x
             )
             want = looks_of(give_look(ui, line))
             need(program, "profile.save")
@@ -402,7 +402,7 @@ def test_make_active_of_the_swap_backup_keeps_the_look_and_spines(
             kept = [
                 x
                 for x in leaders(ui).values()
-                if x["from"].get("box") == starts["a1"]
+                if x["from"].get("box") == starts["a1"] and "gate" not in x
             ]
             assert len(kept) == 1, leaders(ui)
             assert looks_of(kept[0]) == want, kept[0]

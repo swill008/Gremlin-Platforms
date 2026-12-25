@@ -405,7 +405,7 @@ def make_active_autosave(ui: Ui, program: Program, key: str) -> None:
     Make Active (the edits question, if it is asked, answered "drop")."""
     lh.open_library(ui)
     dev = lh.select_device(ui, STICK)
-    lh.open_fold(ui, dev)
+    lh.open_fold(ui, dev, key)
     lh.select_setup(ui, dev, key)
     lh.make_active(ui, "drop")
 

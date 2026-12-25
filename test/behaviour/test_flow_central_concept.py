@@ -93,7 +93,9 @@ def test_make_a_central_box_draws_trunks_and_even_points(
 ) -> None:
     """S70 (29 a, G1): the box is compact (its points `POINT_GAP` apart, one per path, its
     height `head + 20 * n + 8`, not the paths' spread), a trunk on its left (where the paths'
-    leaders gather on one line, left of the box) and a leader at that line: `elbow_x`."""
+    lines gather on one line, left of the box); and with the Claim box beside it, each path's
+    own leader leaves the last central box at its right trunk: `elbow_x` (contract 2.5; the lines
+    into a central box are its rows' points, not leaders, so they carry no `elbow_x`)."""
     starts = paths(program, ui, rig)
     joined(ui, starts)
     box = central_of(ui)
@@ -107,8 +109,12 @@ def test_make_a_central_box_draws_trunks_and_even_points(
     assert left is not None and left < box["place"]["x"], box["trunk"]
     right = box["trunk"]["right"]
     assert right is None or right > box["place"]["x"] + box["size"]["w"], box["trunk"]
-    gathered = [x for x in leaders(ui).values() if x.get("elbow_x") == left]
-    assert len(gathered) >= len(rows), (left, [x.get("elbow_x") for x in leaders(ui).values()])
+    joined(ui, starts, gate="claim")
+    last = central_of(ui, "claim")
+    trunk = last["trunk"]["right"]
+    assert trunk is not None and trunk > last["place"]["x"] + last["size"]["w"], last["trunk"]
+    gathered = [x for x in leaders(ui).values() if x.get("elbow_x") == trunk]
+    assert len(gathered) >= len(rows), (trunk, [x.get("elbow_x") for x in leaders(ui).values()])
 
 
 def test_a_saved_height_spreads_the_points_evenly(ui: Ui, program: Program, rig: Rig) -> None:

@@ -222,10 +222,14 @@ def select_setup(ui: Ui, dev_key: str, key: str) -> None:
     wait_has(ui, "libraryButton_editBindings", "the pane's buttons")
 
 
-def open_fold(ui: Ui, dev_key: str) -> None:
+def open_fold(ui: Ui, dev_key: str, key: str | None = None) -> None:
+    """Opens the device's Autosaved fold. The Library keeps its open folds between windows, so a
+    fold already open (the row `key` is shown) is left as it is: the toggle would close it."""
     if not has(ui, f"libraryFold_{dev_key}"):
         ui.act(LIBRARY, "library.toggle", row=dev_key)
     wait_has(ui, f"libraryFold_{dev_key}", "the fold line")
+    if key is not None and has(ui, f"libraryRowName_{key}"):
+        return
     ui.act(LIBRARY, "library.toggle", row=f"fold:{dev_key}")
 
 
