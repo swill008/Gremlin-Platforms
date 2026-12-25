@@ -488,6 +488,17 @@ impl Engine {
         Ok(json!({"run": "running", "paused": self.run_paused()}))
     }
 
+    /// Test only: how often `run_state_changed` ran on the input thread (its own count; a Pause
+    /// in another test's engine can't change it).
+    #[cfg(test)]
+    pub(crate) fn run_state_calls_on_input(&self) -> usize {
+        self.on_input(
+            |_: &Engine| crate::flow_editor_host::live::run_state_changed_calls_here(),
+            INPUT_WAIT,
+        )
+        .unwrap()
+    }
+
     /// On the input thread: applies a Pause or Resume to the Run's wiring, as an action's
     /// request is, then tells the window (`after`).
     fn set_paused_here(&self, pause: bool) {

@@ -21,7 +21,8 @@ impl Engine {
             // `EventHandler.is_active` -> `Backend.activityChanged`: the footer reads
             // "(Paused)" again.
             self.tell(|events| events.on_activity_changed());
-            // An open Binding Flow Editor draws its Pause gates again (16 S75).
+            // An open Binding Flow Editor draws its Pause gates again (16 S75): the engine is the
+            // only sender, so a Run with a window and test mode both send it once.
             crate::flow_editor_host::live::run_state_changed();
         }
         if running && !mode_changes.is_empty() {
@@ -156,14 +157,26 @@ mod tests {
             .unwrap()
             .unwrap();
         *lock(&heard) = 0;
+        let sent = engine.run_state_calls_on_input();
         assert_eq!(engine.live_set_paused(true).unwrap()["paused"], json!(true));
         assert!(*lock(&heard) >= 1, "run.pause tells the editor");
+        assert_eq!(
+            engine.run_state_calls_on_input() - sent,
+            1,
+            "one Pause, one run-state news"
+        );
+        let sent = engine.run_state_calls_on_input();
         *lock(&heard) = 0;
         assert_eq!(
             engine.live_set_paused(false).unwrap()["paused"],
             json!(false)
         );
         assert!(*lock(&heard) >= 1, "run.resume tells the editor");
+        assert_eq!(
+            engine.run_state_calls_on_input() - sent,
+            1,
+            "one Resume, one run-state news"
+        );
         watches.unwatch(id);
         engine.on_input(Engine::stop_here, RUN_WAIT).unwrap();
         engine.shutdown();
