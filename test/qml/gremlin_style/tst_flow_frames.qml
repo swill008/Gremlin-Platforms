@@ -44,6 +44,13 @@ TestCase {
             property var editor: _ed
             property var setupSide: ({ open: false })
             property var librarySide: ({ open: false })
+            // The grid rows FlowMenuBar.qml's View menu reads of the window (D-16-NO-BANDS, 16 S59;
+            // the real window's defaults).
+            property bool gridOn: true
+            property int gridSize: 8
+            property bool snapOn: true
+            property bool snapEntOn: true
+            property bool guidesOn: true
             function pickedControl() { return null }
             function offeredKinds() { return { quick: [], groups: [] } }
             function act(id, args, how) { return undefined }
