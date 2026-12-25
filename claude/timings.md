@@ -5,6 +5,7 @@ start and end from the clock, not a guess. Use the medians here when quoting
 a time to the user.
 
 ## Rules of thumb (from the rows below, rechecked 2026-12-21 against that day's ~115 rows)
+- **Recheck 2026-12-25 (evening):** warm release + installer 2-3 min (keep 3-5); post-build without pictures 20-22 min (now 17-22 min); Opus merges 17-29 min (keep 20-46); Opus agent fixes with release rebuilds 50 min (V-FIX; budget 30-40 was low when 3 rebuilds are needed); Sonnet small fixes 10 min; read-only Opus studies 9 min (keep 8-12). Box writers stall when the VM disk is under its floor: check box-load.md disk before briefing.
 
 | Kind | Rows | Took vs estimate | Quote |
 |---|---|---|---|
@@ -3703,3 +3704,18 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-25 | SMALL3: 147 status words + 148 old-layout test + 149 dead FlowPlan fields (Sonnet, j3) | agent fix | 25-35 min | 10 min | 15:13-15:23 |
 | 2026-12-25 | ZL-STUDY: zoom-out drawing + layout commands (Opus, read-only, code only) | study | 20-30 min | 9 min | 15:31-15:40 |
 | 2026-12-25 | MERGE8: small3 + box/rename, 5 conflicts, all suites (Opus, j3) | merge | 30-45 min | 17 min | 15:37-15:54 |
+| 2026-12-25 | gates5 (View build) warm release + installer, j3 | build | 3-5 min | 2 min | 13:51-13:53 |
+| 2026-12-25 | gates5 post-build (no pictures) | test run | 17-20 min | 20 min | 13:53-14:13 |
+| 2026-12-25 | gates5 install (backup step failed: execution policy; script fixed) | install | 1 min | <1 min | 14:35 |
+| 2026-12-25 | box: gates4 post-build triage (15 tests, 2 program faults) | box agent fix | 20-40 min | ~30 min | ~13:25-~13:55 |
+| 2026-12-25 | box: Dry Run pictures D1-D6 + two correction rounds | box pictures | 20-30 min | ~10 + 4 + 3 min | ~14:00-14:22 |
+| 2026-12-25 | box: VM + box cleanup (~183 GB) | box cleanup | ~10 min | ~20 min | ~14:40-15:00 |
+| 2026-12-25 | box: Rename + Save (two Sonnet writers, combine, VM release + behaviour tests) | box writers | 45-65 min | ~150 min (VM disk full held builds ~40 min) | 14:03-16:35 box clock |
+| 2026-12-25 | box: layout pictures L1-L4 | box pictures | 20-30 min | ~15 min | ~15:45-16:00 |
+| 2026-12-25 | box: idea pictures I1-I6 (+ the user's device photo) | box pictures | 25-35 min | ~15 min | ~16:05-16:20 |
+| 2026-12-25 | gates7 (final) warm release + installer, j3 | build | 3-5 min | 3 min | 15:55-15:58 |
+| 2026-12-25 | gates7 install (BACKUP OK first) | install | 1 min | <1 min | 15:59 |
+| 2026-12-25 | gates7 post-build (no pictures) | test run | 17-20 min | 22 min | 15:58-16:20 |
+| 2026-12-25 | lead: push to GitHub (rust-port fast-forward 2,675 commits + mem/tools) | push | 2-5 min | ~2 min | 16:14-16:16 |
+| 2026-12-25 | lead: what's only on the PC/box (839 refs, 235 worktrees) | lead check | ~10 min | ~12 min | ~16:30-16:42 |
+| 2026-12-25 | lead: worktree clean-up 205 + 8 removed, 16 branches deleted | lead cleanup | 10-15 min | ~12 min | ~16:45-17:00 |
