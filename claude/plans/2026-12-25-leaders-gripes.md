@@ -33,3 +33,10 @@ Suites before it: PC app 1831/0, qt_tools 9/0, QML 61/0; box VM workspace 7524/1
 - unit: only the J3 gate (expected).
 
 53 a ("a"): keep collecting gripes while the user tests the installed build; then one fix pass (LG6-LG9, 55 a, 54 a, the 15 post-build failures) with one build and one install.
+
+## Next cycle (the user 2026-12-25 ~09:55: "ok things for the next cycle")
+| # | The user's words | Known so far | Status |
+|---|---|---|---|
+| LG11 | "Im still having trouble with dropping items on the map. short and log press wont show." | The built-in flow "Short / long press" dropped on the map does not appear (drops were fixed for plain actions on 24 Dec: placed boxes drawn in the one-control view, G1.3). | Study (STUDY-NEXT) |
+| LG12 | "when zoomed out too far I can multi selct items and move them." | Reading to confirm with the user: likely "can't" multi-select and move items when zoomed far out (chips below 60%). | Study; wording to confirm |
+| LG13 | "I want to add a toggle in the options to show unbound items, so I dont have to click on show everthing. that way its easier to figure out if it should show or not. we need to figure out the root cause of this issue, its been a bug for a while." | Unbound (not-connected) items still need Show Everything to be seen; an Options toggle "show unbound items" wanted; the root cause of them being hidden to be found. | Study |
