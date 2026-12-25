@@ -3649,3 +3649,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-24 | trial9-parallel-prep-5: STAGE merge+compile, HELPFIX + check, MAPFIX | merge+compile / agent fix / docs | 8-12 / 6-13 / 2-4 min | (running) | 18:13- |
 | 2026-12-24 | lead: full suites on pf9/t9g (4 lines + QML) + ui line re-run after a stale core build | full suites | 12-15 min | 13 min + 2 min re-run (+2 min lost to the stale build) | 18:01-18:19 |
 | 2026-12-24 | trial9-parallel-prep-5: STAGE (6 merges + compile), HELPFIX + check, MAPFIX | merge+compile / agent fix / docs | 8-12 / 6-13 / 2-4 min | 7 min wall (STAGE 6, HELPFIX 1 + check 4, MAPFIX 1) | 18:13-18:20 |
+| 2026-12-24 | FINALC: nbqml + frames onto pf9/t9 + hooks (Opus) + Opus check + Opus apply | multi-branch merge + compile + check + apply | 40-60 min | 66 min wall (merge 31, check 14, apply 22) | 17:13-18:20 |
