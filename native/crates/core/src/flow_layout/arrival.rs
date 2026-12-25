@@ -10,7 +10,8 @@
 //! Snap to Grid is on. Below the lowest item nothing is drawn, so the block covers nothing. A
 //! restore or a whole-profile import replaces everything and never comes here.
 
-use super::{lay_out, snap_up, LayoutInput, Shown, LEFT};
+use super::{lay_out, LayoutInput, Shown, LEFT};
+use crate::flow::grid::snap_up;
 use crate::flow::Place;
 
 /// One incoming item that has a place (a box, a start, a start's moved gate, a free control

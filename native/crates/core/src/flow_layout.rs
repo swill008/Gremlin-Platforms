@@ -41,6 +41,7 @@ pub use joined::Joined;
 
 use std::collections::{HashMap, HashSet};
 
+use crate::flow::grid::snap_up;
 use crate::flow::{self, BoxId, ConnectionId, FlowGraph, Gate, Item, Lane, Place, StartRef};
 use crate::profile_xml::{Mode, Profile};
 
@@ -290,27 +291,6 @@ impl Laid {
             .lowest()
             .map_or(TOP, |bottom| bottom.saturating_add(UNDER_ROW));
         snap_up(Place { x: LEFT, y }, grid)
-    }
-}
-
-/// A first place on `grid` (Snap to Grid on, 16 S340): each coordinate rounded UP to the next
-/// grid line (a point already on a line stays), so a new item never lands over the row above
-/// it; unchanged with no grid or a size under 1. A drop goes to the nearest line instead
-/// (`flow::grid::on_grid`).
-pub fn snap_up(place: Place, grid: Option<i32>) -> Place {
-    match grid {
-        Some(g) if g >= 1 => {
-            let up = |v: i32| {
-                let (v, g) = (i64::from(v), i64::from(g));
-                let r = -((-v).div_euclid(g)) * g;
-                i32::try_from(r).unwrap_or(if r < 0 { i32::MIN } else { i32::MAX })
-            };
-            Place {
-                x: up(place.x),
-                y: up(place.y),
-            }
-        }
-        _ => place,
     }
 }
 

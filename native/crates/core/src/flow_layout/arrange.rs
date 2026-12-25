@@ -29,9 +29,10 @@ use std::collections::{HashMap, HashSet};
 use super::lanes::{control_text_of, ShownMode};
 use super::order::{Block, Plan};
 use super::{
-    gate_home, snap_up, Align, Distribute, Laid, LayoutInput, Member, ModeGroup, Size, BOX, CHIP,
-    COLUMN, GATES, LEFT, ROW, TOP, UNDER_ROW,
+    gate_home, Align, Distribute, Laid, LayoutInput, Member, ModeGroup, Size, BOX, CHIP, COLUMN,
+    GATES, LEFT, ROW, TOP, UNDER_ROW,
 };
+use crate::flow::grid::snap_up;
 use crate::flow::{self, BoxId, Gate, Item, Place};
 
 /// A saved place is kept within this many chart units of the origin, so a damaged file's
