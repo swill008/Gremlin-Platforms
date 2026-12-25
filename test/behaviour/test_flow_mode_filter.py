@@ -227,14 +227,16 @@ def wait_for(ui: Ui, title: str, focus: str) -> dict[str, Any]:
 
 def assert_dim(c: dict[str, Any], dim_mode: str | None) -> None:
     """Every binding, box and connection of `dim_mode` is dim, all the others are
-    not; None: nothing is dim. A connection is dim when its end box is."""
+    not; None: nothing is dim. A leader is dim when its end box is."""
     for entry in [*c["bindings"], *c["boxes"]]:
         want = dim_mode is not None and mode_name(c, entry) == dim_mode
         assert bool(entry.get("dim", False)) is want, (dim_mode, entry)
     by_id = {str(b["id"]): b for b in c["boxes"]}
     compared = 0
-    for line in c["connections"]:
-        end = by_id.get(str(line["to"]))
+    # `connections` became `leaders` (to-do 272, contract 2.4): `to` is {"box"} on a box, or
+    # {"x", "y"} on a free end, which has no end box and is left out of the comparison.
+    for line in c["leaders"]:
+        end = by_id.get(str(line["to"].get("box")))
         if end is not None:
             compared += 1
             assert bool(line.get("dim", False)) is bool(end.get("dim", False)), line

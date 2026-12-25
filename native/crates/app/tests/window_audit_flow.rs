@@ -169,7 +169,7 @@ fn the_binding_flow_editor_opens_and_reads_clean() {
 }
 
 /// 13 S42 (D-13-FLOW-READ): `window.read` on the Binding Flow Editor answers a top-level
-/// `flowEditor` key, the editor's chart JSON as an object (its lanes, boxes and connections;
+/// `flowEditor` key, the editor's chart JSON as an object (its boxes and leaders;
 /// the bindings are in each lane); the main window's answer has no such key.
 #[test]
 fn window_read_answers_the_flow_editor_chart_and_only_for_that_window() {
@@ -203,7 +203,7 @@ fn window_read_answers_the_flow_editor_chart_and_only_for_that_window() {
             "central",
             "guides",
             "boxes",
-            "connections",
+            "leaders",
         ] {
             assert!(
                 chart.get(key).is_some(),

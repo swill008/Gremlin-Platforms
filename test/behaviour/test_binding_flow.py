@@ -8,7 +8,7 @@
 The program in test mode on a test copy, driven only through the control API
 and the declared actions of the spec (13 S119-S124): the Binding Flow Editor
 is opened with `window.open {id: tools.bindingFlowEditor, args}`, a Tempo with
-two boxes is built with `flowEditor.box.add` and `flowEditor.connection.add`,
+two boxes is built with `flowEditor.box.add` and `flowEditor.leader.draw`,
 and so on. Nothing here imports the program's code.
 
 Every test fails on a build from before stage 1: none of the ids or call
@@ -213,11 +213,12 @@ def new_box(ui: Ui, kind: str, **args: Any) -> str:  # noqa: ANN401
 
 
 def connect(ui: Ui, source: str, to: str, point: str | None = None) -> dict[str, Any]:
-    args: dict[str, Any] = {"to": to}
-    args["from"] = source
+    # A leader with both ends on boxes is a connection (to-do 272, contract 2.5): the
+    # same call draws it (`leader.draw`; it replaced `connection.add`).
+    args: dict[str, Any] = {"from_box": source, "to_box": to}
     if point is not None:
-        args["point"] = point
-    return dict(ui.act(editor_title(ui), "flowEditor.connection.add", **args))
+        args["from_point"] = point
+    return dict(ui.act(editor_title(ui), "flowEditor.leader.draw", **args))
 
 
 @pytest.fixture
@@ -243,7 +244,7 @@ def build_tempo(ui: Ui, program: Program, start: str) -> tuple[str, str, str]:
     long point. With the editor on a control, `flowEditor.box.add {kind}` already
     connects the new box after the shown control's first binding (answer to
     question 12 a), and `after` connects it to a given point, so no separate
-    `connection.add` is needed (and a second one would repeat a connection)."""
+    `leader.draw` is needed (and a second one would repeat a connection)."""
     tempo = new_box(ui, "tempo")
     short = new_box(ui, "map-to-vjoy", after={"box": tempo, "point": "short"})
     long = new_box(ui, "map-to-vjoy", after={"box": tempo, "point": "long"})
@@ -277,7 +278,7 @@ def test_a_loop_without_a_wait_box_is_refused_and_with_one_is_made(
     """16 S24, S79: a connection that closes a loop with no Wait box is
     refused with the sentence and changes nothing; the same loop through a
     Wait box is made (13 S173). Fails today: no Wait kind, no loop rule, no
-    `flowEditor.connection.add`."""
+    `flowEditor.leader.draw`."""
     first = new_box(ui, "tempo")  # connected after the start by the editor
     second = new_box(ui, "tempo", after={"box": first, "point": "short"})
     assert [

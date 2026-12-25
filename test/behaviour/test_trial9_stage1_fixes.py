@@ -377,10 +377,14 @@ def test_a5_a_connection_at_the_end_of_its_point_refuses_with_the_connection_wor
         assert made.get("ran") is True, made
     c = chart(ui, title)
     ours = sorted(
-        (x for x in c["connections"] if x["from"] == tempo and x["point"] == "short"),
+        (
+            x
+            for x in c["leaders"]
+            if x["from"].get("box") == tempo and x["from"].get("point") == "short"
+        ),
         key=lambda x: x["order"],
     )
-    assert len(ours) == 2, c["connections"]
+    assert len(ours) == 2, c["leaders"]
     first, last = ours[0]["id"], ours[1]["id"]
     refused = ui.act(title, "flowEditor.connection.moveEarlier", connection=first)
     assert refused == {"ran": False, "reason": FIRST_CONNECTION}, refused
@@ -388,7 +392,7 @@ def test_a5_a_connection_at_the_end_of_its_point_refuses_with_the_connection_wor
     assert refused == {"ran": False, "reason": LAST_CONNECTION}, refused
     moved = ui.act(title, "flowEditor.connection.moveLater", connection=first)
     assert moved.get("ran") is True, moved
-    after = {x["id"]: x["order"] for x in chart(ui, title)["connections"]}
+    after = {x["id"]: x["order"] for x in chart(ui, title)["leaders"]}
     assert after[first] > after[last], "the move swapped the two"
 
 
