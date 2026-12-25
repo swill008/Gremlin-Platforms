@@ -13,11 +13,10 @@ declared ids. Nothing here imports the program's code.
   2. 49 b / 47 ("lets match the current program"): the Action Library WINDOW offers no
      "Use in Flow Editor", neither as a button of its details nor as a row of its item
      menu (the docked panel's menu has it).
-  3. 49 b / 47: the box Before you insert warns about a vJoy output by the program's
-     rule (flow_insert/plan.rs `outputs_of`, `needs_choice`): it asks when the profile
-     already sends to the SAME vJoy control (vJoy, type and number) the flow sends to,
-     in any mode, or when the flow's vJoy is not on this PC; the same vJoy with another
-     button does not ask. "Short / long press" sends vJoy 1 Button 1 and Button 2.
+  3. G3 of the trial 9 gripes (the user, 2026-12-24: "insert at once with sensible
+     defaults"): a flow whose vJoy control the profile already sends to goes in at once
+     on the flow's own vJoy, nothing asked and no popup (before, the box Before you
+     insert warned). "Short / long press" sends vJoy 1 Button 1 and Button 2.
 
 Needs:
 - NOT YET MERGED (box/apifix 0c8bba7ec, in the 1af73c9d3 line): test 1 (before it the
@@ -44,7 +43,6 @@ EDITOR = "Binding Flow Editor"
 LIBRARY = "Action Library"
 USE = "Use in Flow Editor"
 FLOW = "Short / long press"  # sends vJoy 1 Button 1 and Button 2 (starter 02)
-ASKED = 'Before you insert "Short / long press"'
 
 BASE = """<?xml version="1.0" ?>
 <profile version="17">
@@ -143,7 +141,7 @@ def open_editor(ui: Ui) -> str:
 
 
 def asked_of(answer: dict[str, Any]) -> str:
-    """What `flow.insert` asks when the box Before you insert opens (`asked`)."""
+    """A question a run answers (`asked`); "" when it asked nothing."""
     asked = answer.get("asked") or (answer.get("result") or {}).get("asked") or ""
     return str(asked)
 
@@ -207,37 +205,19 @@ def test_the_action_library_window_offers_no_use_in_flow_editor(
     wtools.key(ui, title, "Escape")
 
 
-# -- 3. Before you insert's vJoy warning ----------------------------------------
+# -- 3. an output in use goes in at once ---------------------------------------
 
 
-def test_a_flow_sending_to_a_vjoy_control_the_profile_already_sends_to_asks(
+def test_a_flow_sending_to_a_vjoy_control_the_profile_already_sends_to_goes_in_at_once(
     ui: Ui, program: Program, base: Path
 ) -> None:
-    """49 b / 47 (plan.rs `outputs_of`: `in_use` counts the profile's sends to the
-    same (vJoy, type, number) as the flow's, any mode; `needs_choice` is `in_use > 0`):
+    """G3 of the trial 9 gripes (insert_flow.rs `insert_library_item`, 16 S194, S195):
     Button 1 sends to vJoy 1 Button 1, and "Short / long press" also sends there, so
-    inserting it onto Button 2 answers asked 'Before you insert "Short / long press"';
-    Cancel adds no box. Fails if the warning is dropped: the insert runs at once."""
+    its output is in use; inserting it onto Button 2 still goes in at once: the answer
+    has no `asked`, no Before you insert popup opens, the boxes are there, and one Undo
+    takes them back. Fails on ff881a065: the answer was asked 'Before you insert
+    "Short / long press"' and no box was added."""
     add_binding(program, 1, 1)
-    two = add_binding(program, 2, 22)
-    title = open_editor(ui)
-    boxes = box_count(ui, title)
-    answer = ui.act(title, "flowEditor.flow.insert", item=FLOW, onto=two)
-    assert answer.get("ran") is True, answer
-    assert asked_of(answer) == ASKED, answer
-    ui.act(title, "flowEditor.insert.cancel")
-    assert box_count(ui, title) == boxes, "Cancel added boxes"
-
-
-def test_a_flow_sending_to_other_controls_of_the_same_vjoy_does_not_ask(
-    ui: Ui, program: Program, base: Path
-) -> None:
-    """49 b / 47, the other side of the rule: the profile sends to vJoy 1 Button 21
-    and 22 (the same vJoy, other buttons than the flow's 1 and 2) and vJoy 1 is on this
-    PC, so inserting "Short / long press" onto Button 2 asks nothing: the answer has
-    no `asked`, no Before you insert popup opens, and the boxes are there at once.
-    Fails if the rule widens to "same vJoy": a box opens."""
-    add_binding(program, 1, 21)
     two = add_binding(program, 2, 22)
     title = open_editor(ui)
     boxes = box_count(ui, title)
@@ -249,3 +229,5 @@ def test_a_flow_sending_to_other_controls_of_the_same_vjoy_does_not_ask(
     while box_count(ui, title) == boxes:
         assert time.monotonic() < deadline, "the insert added no box"
         time.sleep(POLL_S)
+    ui.act(title, "flowEditor.undo")
+    assert box_count(ui, title) == boxes, "one Undo takes the insert back"

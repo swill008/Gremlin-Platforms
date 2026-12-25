@@ -477,10 +477,6 @@ flowEditor.guide.remove
 flowEditor.guides.clear
 flowEditor.guides.show
 flowEditor.help
-flowEditor.insert.cancel
-flowEditor.insert.create
-flowEditor.insert.ok
-flowEditor.insert.sendTo
 flowEditor.library.delete
 flowEditor.library.describe
 flowEditor.library.duplicateToMine

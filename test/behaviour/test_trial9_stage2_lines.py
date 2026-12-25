@@ -21,8 +21,8 @@ key, merged at de823f331).
   G8  asking for a built-in's file or editing it is refused with the two sentences the
       CORRECTED line gives ("Built-in items are read-only." / "A built-in flow is part
       of the program, so it has no file.").
-  G12 inserting a second copy of a flow opens "Before you insert ..." (its output is in
-      use), Cancel adds nothing, OK adds the boxes, and one Undo takes them all back.
+  G12 inserting a second copy of a flow (its output in use) goes in at once, nothing
+      asked (G3 of the trial 9 gripes), and one Undo takes it all back.
   G17 profile.save refuses a profile with unfinished boxes and names them;
       `without_unfinished` saves without them; program.exit {save:true} asks first.
 
@@ -241,18 +241,10 @@ def ran(ui: Ui, title: str, action: str, **args: Any) -> dict[str, Any]:  # noqa
 
 
 def asked_of(answer: dict[str, Any]) -> str:
-    """The question a flow.insert answers when the box Before you insert opens
-    (`{ran: true, asked: 'Before you insert "<name>"'}`, flow_insert_open.js)."""
+    """A question a run answers (`asked`); "" when it asked nothing. Before the trial 9
+    gripes' G3 a flow.insert asked 'Before you insert "<name>"'; now nothing is asked."""
     asked = answer.get("asked") or (answer.get("result") or {}).get("asked") or ""
     return str(asked)
-
-
-def box_open(ui: Ui, answer: dict[str, Any]) -> bool:
-    """The box Before you insert is open: the run's `asked`, else its popup (a QML
-    Popup, FlowInsertBefore.qml, read as the other tests read popups)."""
-    return asked_of(answer).startswith("Before you insert") or any(
-        t.startswith("Before you insert") for t in ui.popup_texts()
-    )
 
 
 def library_title(ui: Ui) -> str:
@@ -399,11 +391,12 @@ def test_g7_the_nine_built_in_flows_are_listed_read_only_with_four_sections(
 def test_g7_each_built_in_flow_inserts_and_one_undo_takes_it_back(
     ui: Ui, program: Program, base: Path
 ) -> None:
-    """G7 / G12 (the code: edits.rs `insert_library_item`, 16 S198): each of the nine
-    built-in flows dropped on empty chart makes its boxes (answering the "Before you
-    insert" box with OK when a vJoy output is already in use, the flows share vJoy 1's
-    first buttons) and ONE Undo takes the whole insert back. Fails on a build before E
-    or before D: the name is `not_found`, or the Undo leaves boxes."""
+    """G7 / G12 (the code: insert_flow.rs `insert_library_item`, 16 S194, S198): each of
+    the nine built-in flows dropped on empty chart makes its boxes at once, nothing
+    asked (also when a vJoy output is already in use: the flows share vJoy 1's first
+    buttons), and ONE Undo takes the whole insert back. Fails on a build before E or
+    before D: the name is `not_found`, or the Undo leaves boxes; and on ff881a065: a
+    flow whose output is in use answers `asked` and adds no box."""
     add_binding(program, 1, 21)
     title = open_editor(ui)
     for index, name in enumerate(BUILT_IN_FLOWS):
@@ -412,8 +405,7 @@ def test_g7_each_built_in_flow_inserts_and_one_undo_takes_it_back(
             title, "flowEditor.flow.insert", item=name, x=1600 + 8 * index, y=480
         )
         assert answer.get("ran") is True, (name, answer)
-        if box_open(ui, answer):
-            ran(ui, title, "flowEditor.insert.ok")
+        assert asked_of(answer) == "", (name, answer)
         deadline = time.monotonic() + WAIT_S
         while len(chart(ui, title)["boxes"]) == before:
             assert time.monotonic() < deadline, f"{name} added no box"
@@ -452,26 +444,23 @@ def test_g8_a_built_in_cannot_be_renamed_described_deleted_or_shown_in_a_folder(
 # -- G12 ----------------------------------------------------------------------
 
 
-def test_g12_an_output_in_use_asks_before_inserting_and_cancel_adds_nothing(
+def test_g12_an_output_in_use_goes_in_at_once_and_one_undo_takes_it_back(
     ui: Ui, program: Program, base: Path
 ) -> None:
-    """G12 (D; 16 S194; the code: plan.rs `needs_choice`, `title`, `closing`): insert
-    "Short / long press" onto Button 1's control box, then again onto Button 2's: the
-    second finds vJoy 1 Button 1 and 2 in use, so the box `Before you insert "Short /
-    long press"` opens; Cancel adds nothing; the same insert answered with OK adds the
-    boxes connected to Button 2 and the box says "One Undo takes the whole insert
-    back."; one Undo takes them all back. Fails on a build before D: no box opens or
-    Cancel leaves boxes."""
+    """G12 with G3 of the trial 9 gripes (16 S194, S195, S198; the code: insert_flow.rs
+    `insert_library_item`): insert "Short / long press" onto Button 1's control box, then
+    again onto Button 2's: the second finds vJoy 1 Button 1 and 2 in use and still goes in
+    at once, nothing asked, no popup, its boxes connected to Button 2; one Undo takes them
+    all back. Fails on ff881a065: the second insert answered `asked` ('Before you insert
+    "Short / long press"') and added no box until the box's Insert."""
     add_binding(program, 1, 21)
     add_binding(program, 2, 22)
     one, two = starts_of(program, 1)[0], starts_of(program, 2)[0]
     title = open_editor(ui)
     flow = "Short / long press"
     start_boxes = len(chart(ui, title)["boxes"])
-    first = ui.act(title, "flowEditor.flow.insert", item=flow, onto=one)
-    assert first.get("ran") is True, first
-    if box_open(ui, first):
-        ran(ui, title, "flowEditor.insert.ok")
+    first = ran(ui, title, "flowEditor.flow.insert", item=flow, onto=one)
+    assert asked_of(first) == "", first
     deadline = time.monotonic() + WAIT_S
     while len(chart(ui, title)["boxes"]) == start_boxes:
         assert time.monotonic() < deadline, "the first insert added nothing"
@@ -479,26 +468,14 @@ def test_g12_an_output_in_use_asks_before_inserting_and_cancel_adds_nothing(
     old = {b["id"] for b in chart(ui, title)["boxes"]}
     boxes = len(old)
 
-    asked = ran(ui, title, "flowEditor.flow.insert", item=flow, onto=two)
-    assert asked_of(asked) == 'Before you insert "Short / long press"', asked
-    deadline = time.monotonic() + WAIT_S
-    while True:  # the box's last line, in its popup (or the window's texts)
-        shown = [*ui.popup_texts(), *texts_of(ui, title)]
-        tail = "One Undo takes the whole insert back."
-        closing = [t for t in shown if t.endswith(tail)]
-        if closing:
-            break
-        assert time.monotonic() < deadline, "the box never said One Undo takes it back"
-        time.sleep(POLL_S)
-    assert closing[0].startswith("Inserting only adds:"), closing
-    ran(ui, title, "flowEditor.insert.cancel")
-    assert len(chart(ui, title)["boxes"]) == boxes, "Cancel added boxes"
-
     again = ran(ui, title, "flowEditor.flow.insert", item=flow, onto=two)
-    assert asked_of(again) == 'Before you insert "Short / long press"', again
-    ran(ui, title, "flowEditor.insert.ok")
+    assert asked_of(again) == "", again
+    assert not [t for t in ui.popup_texts() if t.startswith("Before you insert")]
+    deadline = time.monotonic() + WAIT_S
+    while len(chart(ui, title)["boxes"]) == boxes:
+        assert time.monotonic() < deadline, "the second insert added nothing"
+        time.sleep(POLL_S)
     c = chart(ui, title)
-    assert len(c["boxes"]) > boxes
     new = [b for b in c["boxes"] if b["id"] not in old]
     tempos = [b["id"] for b in new if b["kind"] == "tempo"]
     assert len(tempos) == 1, "the flow's Tempo box was inserted once"

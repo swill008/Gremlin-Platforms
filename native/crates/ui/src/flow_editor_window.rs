@@ -76,7 +76,6 @@ use gremlin_core::wiring::path_record::PathRecord;
 use serde_json::{json, Value};
 
 pub use chart::{Chart, Known};
-pub use insert_flow::PendingInsert;
 pub use library_panel::{FitsControl, LibraryState};
 pub use setup::{control_label, Filter, SetupState};
 pub use text_sizes::{TextKind, TextSizes, FOLLOW_SWITCH, KINDS};
@@ -234,11 +233,6 @@ pub enum Out {
     Lights,
     /// `found`.
     Found,
-    /// `openInsertBefore(json)`: the box Before you insert "<name>" opens, or shows its new
-    /// model (16 S194; contract D 3.6).
-    InsertBefore(String),
-    /// `closeInsertBefore`: the box closed (Insert, Cancel, a Run started).
-    CloseInsertBefore,
 }
 
 /// The Binding Flow Editor's state and rules.
@@ -265,8 +259,6 @@ pub struct FlowEditor {
     dialog: Option<Dialog>,
     chart: RefCell<Option<Chart>>,
     out: Vec<Out>,
-    /// The open box Before you insert "<name>" (16 S194).
-    before: Option<PendingInsert>,
     /// The program side of a library insert ([`flow_insert::installed`] at the start).
     insert_world: Option<Arc<dyn FlowInsertWorld>>,
     /// The one value open in place on the chart (16 S83-S92; contract edit-on-the-chart 3.4).
@@ -310,7 +302,6 @@ impl FlowEditor {
             dialog: None,
             chart: RefCell::new(None),
             out: Vec::new(),
-            before: None,
             insert_world: flow_insert::installed(),
             value_edit: None,
             snap_grid: None,
@@ -1247,15 +1238,11 @@ impl FlowEditor {
             }
             Notice::Plain(gremlin_core::notices::Topic::ProfileChanged) => {
                 // 05 S30: another profile was loaded under the dialog: it closes, with no
-                // sentence (the guard before the load asked first, 05 S26). The box Before you
-                // insert closes as Cancel does.
+                // sentence (the guard before the load asked first, 05 S26).
                 let now = self.read(|m| m.id());
                 // An open value closes as Esc closes it (05 S26) when another profile opened or
                 // its box went; one that keeps its box stays open (3.10 l).
                 self.cancel_open_value_on_profile_change();
-                if self.insert_profile().is_some_and(|p| Some(p) != now) {
-                    self.cancel_insert_quietly();
-                }
                 if self
                     .dialog
                     .as_ref()
@@ -1266,11 +1253,6 @@ impl FlowEditor {
             }
             Notice::Event { topic, .. } if *topic == gremlin_core::notices::Topic::RunStopped => {
                 self.clear_lights();
-            }
-            // Detail 3.10 f: the profile starts running while the box is open: it closes as
-            // Cancel does (16 S199).
-            notice if notice.topic() == gremlin_core::notices::Topic::RunStarted => {
-                self.cancel_insert_quietly();
             }
             _ => {}
         }

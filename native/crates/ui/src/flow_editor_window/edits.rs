@@ -673,8 +673,8 @@ impl FlowEditor {
 
     /// An Action Library item put in (16 S189, S202, S203; 13 S177): dropped on empty chart
     /// (`at`), on a control's box (`onto`), or Enter on a panel row (no point). A
-    /// Plain action (its shown name or tag first, risk 8) is one step "Insert <name>" and never
-    /// opens the box (S194); any other item is the library's ([`Self::insert_library_item`]).
+    /// Plain action (its shown name or tag first, risk 8) is one step "Insert <name>"; any other
+    /// item is the library's ([`Self::insert_library_item`]).
     pub fn insert_item(&mut self, name: &str, at: Option<Place>, onto: &str) -> String {
         match tag_of_name(name) {
             Some(tag) => self.insert_plain(tag, at, onto),

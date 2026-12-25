@@ -4,8 +4,12 @@
 //! store over a temporary folder (built-ins only) and a fake [`FlowInsertWorld`] (contract D
 //! 5.4). Every test fails on the core stack f8c8078d3: the editor had no library insert there
 //! (`insert_item` refused every name that isn't a Plain action with "No Plain action is named
-//! <name>.", `check_insert` the same, and there was no `insert_library_item`, Before box,
-//! `from_setup` or red mark of a missing mode), so this module doesn't build there.
+//! <name>.", `check_insert` the same, and there was no `insert_library_item`, `from_setup` or red
+//! mark of a missing mode), so this module doesn't build there.
+//!
+//! G3 (question 61, the user 2026-12-24: "insert at once with sensible defaults"): the tests
+//! marked G3 or "Fails on ff881a065" also fail there, where the same insert answered
+//! `{"asked": "Before you insert '<name>'"}` and changed nothing until the box's Insert.
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -18,16 +22,15 @@ use gremlin_core::file_refs::Places;
 use gremlin_core::flow::{FlowGraph, Place};
 use gremlin_core::flow_insert::outside::MadeOutside;
 use gremlin_core::flow_insert::plan::FlowPlan;
-use gremlin_core::flow_insert::plan_facts::PlanFacts;
+use gremlin_core::flow_insert::plan_facts::{Doc, PlanFacts};
+use gremlin_core::flow_insert::InsertChoices;
 use gremlin_core::library_copy::MissingLogical;
-use gremlin_core::notices::{Notice, Topic};
 use gremlin_core::profile_model::{PageRestore, ProfileModel};
 use gremlin_core::profile_xml::{parse_element, Element};
 use serde_json::{json, Value};
 
 use super::super::tests::{editor, fake, parsed, set_running, Fake, STICK};
-use super::super::{FlowEditor, Out};
-use super::NO_BOX;
+use super::super::FlowEditor;
 use crate::backends::flow_editor::FlowEditorEnv;
 use crate::backends::flow_insert::FlowInsertWorld;
 
@@ -52,13 +55,21 @@ impl Drop for TempDir {
     }
 }
 
-/// The program side of the insert: the store, this PC's vJoys, the Logical Device inputs it
-/// lacks, and a record of what `make_outside`, `take_back` and the page restore were handed.
+/// The program side of the insert: the store, this PC's vJoys, the Logical Device inputs, OSC
+/// inputs and OSC targets it lacks, and a record of what `make_outside`, `take_back` and the page
+/// restore were handed.
 struct World {
     _dir: TempDir,
     store: Arc<ActionLibrary>,
     vjoys: Vec<i64>,
     missing_logical: Mutex<Vec<MissingLogical>>,
+    /// The OSC inputs OSC's file lacks, the targets a Create would add, and those the flow
+    /// can't bring.
+    osc_missing: Mutex<Vec<Doc>>,
+    osc_targets_new: Mutex<Vec<Doc>>,
+    osc_targets_lost: Mutex<Vec<String>>,
+    /// The choices of every plan `make_outside` was handed.
+    choices: Mutex<Vec<InsertChoices>>,
     /// `make_outside` refuses with this.
     refuse: Mutex<Option<String>>,
     /// Run inside `make_outside` (a test starts the Run there).
@@ -77,6 +88,9 @@ impl FlowInsertWorld for World {
         PlanFacts {
             vjoys: self.vjoys.clone(),
             missing_logical: self.missing_logical.lock().unwrap().clone(),
+            osc_missing: self.osc_missing.lock().unwrap().clone(),
+            osc_targets_new: self.osc_targets_new.lock().unwrap().clone(),
+            osc_targets_lost: self.osc_targets_lost.lock().unwrap().clone(),
             ..PlanFacts::default()
         }
     }
@@ -87,6 +101,7 @@ impl FlowInsertWorld for World {
         }
     }
     fn make_outside(&self, plan: &FlowPlan) -> Result<MadeOutside, String> {
+        self.choices.lock().unwrap().push(plan.choices.clone());
         if let Some(run) = self.on_make.lock().unwrap().as_ref() {
             run();
         }
@@ -254,6 +269,10 @@ fn world_with(built_ins: Vec<SavedFlow>) -> Arc<World> {
         store: Arc::new(store),
         vjoys: vec![1, 2],
         missing_logical: Mutex::new(Vec::new()),
+        osc_missing: Mutex::new(Vec::new()),
+        osc_targets_new: Mutex::new(Vec::new()),
+        osc_targets_lost: Mutex::new(Vec::new()),
+        choices: Mutex::new(Vec::new()),
         refuse: Mutex::new(None),
         on_make: Mutex::new(None),
         made: Mutex::new(Vec::new()),
@@ -289,14 +308,20 @@ fn undo_label(env: &Fake) -> Option<String> {
     on_model(env, |m| m.binding_undo_label())
 }
 
-fn opened(ed: &mut FlowEditor) -> Vec<Value> {
-    ed.take_out()
-        .into_iter()
-        .filter_map(|o| match o {
-            Out::InsertBefore(json) => Some(parsed(&json)),
-            _ => None,
-        })
-        .collect()
+/// The vJoy box `id` sends to (`vjoy-device-id`).
+fn vjoy_of(env: &Fake, id: &str) -> Option<String> {
+    on_model(env, |m| {
+        gremlin_core::action_write::read_text_of(
+            m.document().action(id).unwrap(),
+            "vjoy-device-id",
+            &["int"],
+        )
+    })
+}
+
+/// The boxes of an insert's answer, in its order.
+fn boxes_of(answer: &Value) -> Vec<String> {
+    serde_json::from_value(answer["boxes"].clone()).unwrap_or_default()
 }
 
 /// S194, S198, 13 S177: a flow with nothing to choose goes in at once, connected to the
@@ -316,7 +341,6 @@ fn a_flow_with_nothing_to_ask_is_one_step_and_one_undo_takes_it_back() {
         undo_label(&env).as_deref(),
         Some("Insert Short / long press")
     );
-    assert!(!ed.insert_open());
     // Open end 1 is connected from Button 1's binding (S192).
     let reached = on_model(&env, |m| {
         FlowGraph::of(m.document()).starts_reaching(&boxes[0])
@@ -329,42 +353,33 @@ fn a_flow_with_nothing_to_ask_is_one_step_and_one_undo_takes_it_back() {
     assert_eq!(box_count(&env), before);
 }
 
-/// 13 S177, S194: a flow that tests a mode the profile lacks answers `asked`, opens the box and
-/// changes nothing; the box's model is the plan's, with Create selected at first (S196).
+/// G3, 16 S194, S196, S198: a flow that tests a mode the profile lacks goes in at once with the
+/// mode made under Default (the plan's own pick, every Create selected), nothing asked; one Undo
+/// takes the boxes and the mode back. Fails on ff881a065: the insert answered `asked`, made no
+/// box and no mode.
 #[test]
-fn insert_answers_asked_when_a_choice_is_needed() {
+fn a_flow_testing_a_missing_mode_goes_in_at_once_with_the_mode_made() {
     let env = fake();
     let world = world();
     let mut ed = insert_editor(&env, &world);
     let before = box_count(&env);
     let answer = parsed(&ed.insert_item("Toggle by mode", None, "s1"));
-    assert_eq!(
-        answer,
-        json!({"asked": "Before you insert \"Toggle by mode\""})
-    );
-    assert_eq!(box_count(&env), before);
-    assert!(ed.insert_open());
-    let shown = opened(&mut ed);
-    assert_eq!(shown.len(), 1);
-    assert_eq!(shown[0]["whose"], "profile");
-    assert_eq!(
-        shown[0]["testsModes"],
-        json!([{"mode": "Landing", "create": true, "under": "Default"}])
-    );
-    assert_eq!(
-        shown[0]["closing"],
-        "Inserting only adds: copies of the flow's 1 box, connected to Button 1 where you dropped it. \
-         Nothing in your profile is replaced. One Undo takes the whole insert back."
-    );
-    assert_eq!(parsed(&ed.insert_before_json())["title"], shown[0]["title"]);
-    // Detail 3.10 d: another insert while the box is open answers the open box again.
+    assert!(answer["box"].is_string(), "{answer}");
+    assert!(answer.get("asked").is_none(), "{answer}");
+    assert_eq!(box_count(&env), before + 1);
+    assert!(on_model(&env, |m| m.mode_exists("Landing")));
+    assert_eq!(undo_label(&env).as_deref(), Some("Insert Toggle by mode"));
+    // Another insert goes in at once too (no open box answers it again).
     let again = parsed(&ed.insert_item("Short / long press", None, "s1"));
-    assert_eq!(again, answer);
+    assert_eq!(boxes_of(&again).len(), 3, "{again}");
+    assert_eq!(ed.undo(), "");
+    assert_eq!(ed.undo(), "");
     assert_eq!(box_count(&env), before);
+    assert!(!on_model(&env, |m| m.mode_exists("Landing")));
 }
 
-/// 13 S177, D-Q8 a: `create` answers the box at once, so nothing is asked; true makes the
-/// tested mode under Default, false leaves the test as it is (S196).
+/// 13 S177, D-Q8 a: the API's own choices: `create` true makes the tested mode under Default,
+/// false leaves the test as it is (S196); `sendTo` sends an output where it says.
 #[test]
 fn send_to_and_create_insert_at_once() {
     for create in [true, false] {
@@ -374,7 +389,6 @@ fn send_to_and_create_insert_at_once() {
         let answer =
             parsed(&ed.insert_library_item("Toggle by mode", None, "s1", None, Some(create)));
         assert!(answer["box"].is_string(), "{create}: {answer}");
-        assert!(!ed.insert_open());
         assert_eq!(on_model(&env, |m| m.mode_exists("Landing")), create);
     }
     // sendTo moves a vJoy this PC lacks (S195).
@@ -384,14 +398,7 @@ fn send_to_and_create_insert_at_once() {
     let answer =
         parsed(&ed.insert_library_item("Far vJoy", None, "s1", Some("vJoy 4=vJoy 2"), None));
     let id = answer["box"].as_str().unwrap().to_owned();
-    let device = on_model(&env, |m| {
-        gremlin_core::action_write::read_text_of(
-            m.document().action(&id).unwrap(),
-            "vjoy-device-id",
-            &["int"],
-        )
-    });
-    assert_eq!(device.as_deref(), Some("2"));
+    assert_eq!(vjoy_of(&env, &id).as_deref(), Some("2"));
     // A sendTo that isn't "from=to" pairs is bad_args (W3).
     assert_eq!(
         parsed(&ed.insert_library_item("Far vJoy", None, "s1", Some("vJoy 2"), None)),
@@ -399,72 +406,48 @@ fn send_to_and_create_insert_at_once() {
     );
 }
 
-/// S197: Cancel changes nothing; Insert inserts with the box's choices (a cleared Create
-/// leaves the mode unmade); the box's actions with no box open are not_found (W1).
+/// G3, 16 S195, S198: a vJoy this PC lacks goes in at once, sent to the plan's pick (this PC's
+/// vJoys the profile doesn't use first: vJoy 1 here), nothing asked; one Undo takes the box back.
+/// Fails on ff881a065: the insert answered `asked` and made no box (and the box's Insert, left as
+/// it opened, kept vJoy 4).
 #[test]
-fn cancel_changes_nothing_and_ok_inserts_with_the_choices() {
+fn a_vjoy_this_pc_lacks_goes_in_at_once_sent_to_the_plans_pick() {
     let env = fake();
     let world = world();
     let mut ed = insert_editor(&env, &world);
     let before = box_count(&env);
-    ed.insert_item("Toggle by mode", None, "s1");
-    assert_eq!(ed.insert_cancel(), "");
-    assert!(ed.take_out().contains(&Out::CloseInsertBefore));
-    assert_eq!(box_count(&env), before);
-    assert_eq!(undo_label(&env), None);
-    let none = json!({"error": NO_BOX, "code": "not_found"}).to_string();
-    for answer in [
-        ed.insert_cancel(),
-        ed.insert_ok(),
-        ed.insert_set_create("Landing", false),
-    ] {
-        assert_eq!(answer, none);
-    }
-
-    ed.insert_item("Toggle by mode", None, "s1");
-    assert_eq!(ed.insert_set_create("Landing", false), "");
-    assert_eq!(opened(&mut ed)[1]["testsModes"][0]["create"], false);
-    assert_eq!(
-        parsed(&ed.insert_set_create("Nowhere", true)),
-        json!({"error": "The Before you insert box lists no Nowhere.", "code": "not_found"})
-    );
-    let answer = parsed(&ed.insert_ok());
-    assert!(answer["box"].is_string(), "{answer}");
-    assert!(ed.take_out().contains(&Out::CloseInsertBefore));
-    assert!(!on_model(&env, |m| m.mode_exists("Landing")));
+    let answer = parsed(&ed.insert_item("Far vJoy", None, "s1"));
+    let id = answer["box"].as_str().expect("inserted at once").to_owned();
+    assert_eq!(vjoy_of(&env, &id).as_deref(), Some("1"));
     assert_eq!(box_count(&env), before + 1);
-    assert_eq!(undo_label(&env).as_deref(), Some("Insert Toggle by mode"));
+    assert_eq!(undo_label(&env).as_deref(), Some("Insert Far vJoy"));
+    assert_eq!(ed.undo(), "");
+    assert!(on_model(&env, |m| m.document().action(&id).is_none()));
+    assert_eq!(box_count(&env), before);
 }
 
-/// S195: a vJoy this PC lacks opens the box; Send them to moves the box's output, and Undo of
-/// the one step takes the box back.
+/// G3, 16 S195: an output the profile already sends to goes in at once on the flow's own vJoy
+/// (the "already in use" warning is dropped); one Undo takes only that copy back. Fails on
+/// ff881a065: the second insert answered `asked` and made no box.
 #[test]
-fn a_vjoy_this_pc_lacks_is_asked_and_send_them_to_moves_it() {
+fn an_output_already_in_use_goes_in_at_once_on_the_flows_own_vjoy() {
     let env = fake();
     let world = world();
     let mut ed = insert_editor(&env, &world);
-    let answer = parsed(&ed.insert_item("Far vJoy", None, "s1"));
-    assert_eq!(answer["asked"], "Before you insert \"Far vJoy\"");
-    let shown = opened(&mut ed);
-    assert_eq!(shown[0]["outputs"][0]["name"], "vJoy 4");
-    assert_eq!(shown[0]["outputs"][0]["here"], false);
+    let before = box_count(&env);
     assert_eq!(
-        parsed(&ed.insert_set_output("vJoy 7", "vJoy 1")),
-        json!({"error": "The Before you insert box lists no vJoy 7.", "code": "not_found"})
+        boxes_of(&parsed(&ed.insert_item("Short / long press", None, "s1"))).len(),
+        3
     );
-    assert_eq!(ed.insert_set_output("vJoy 4", "vJoy 1"), "");
-    assert_eq!(opened(&mut ed)[0]["outputs"][0]["to"], "vJoy 1");
-    let id = parsed(&ed.insert_ok())["box"].as_str().unwrap().to_owned();
-    let device = on_model(&env, |m| {
-        gremlin_core::action_write::read_text_of(
-            m.document().action(&id).unwrap(),
-            "vjoy-device-id",
-            &["int"],
-        )
-    });
-    assert_eq!(device.as_deref(), Some("1"));
+    // vJoy 1's buttons 1 and 2 are now used by the first copy.
+    let again = parsed(&ed.insert_item("Short / long press", None, "s1"));
+    let boxes = boxes_of(&again);
+    assert_eq!(boxes.len(), 3, "{again}");
+    let sent: Vec<String> = boxes.iter().filter_map(|id| vjoy_of(&env, id)).collect();
+    assert_eq!(sent, ["1", "1"]);
+    assert_eq!(box_count(&env), before + 6);
     assert_eq!(ed.undo(), "");
-    assert!(on_model(&env, |m| m.document().action(&id).is_none()));
+    assert_eq!(box_count(&env), before + 3);
 }
 
 /// S189, S192: Use in Flow Editor with one control shown connects it, making its binding when
@@ -486,14 +469,12 @@ fn use_in_flow_editor_connects_the_shown_control_else_uses_the_current_modes_lan
     assert_eq!(reached[0].mode, "Default");
 
     assert_eq!(ed.show_everything(), "");
-    // vJoy 1's buttons 1 and 2 are now used by the first copy: the box asks (S195), and Insert
-    // keeps the flow's vJoy.
-    assert_eq!(
-        parsed(&ed.insert_item("Short / long press", None, ""))["asked"],
-        "Before you insert \"Short / long press\""
-    );
-    assert_eq!(opened(&mut ed)[0]["outputs"][0]["inUse"], 2);
-    let free = parsed(&ed.insert_ok())["box"].as_str().unwrap().to_owned();
+    // vJoy 1's buttons 1 and 2 are now used by the first copy: it goes in at once, on the
+    // flow's own vJoy (S195).
+    let free = parsed(&ed.insert_item("Short / long press", None, ""))["box"]
+        .as_str()
+        .unwrap()
+        .to_owned();
     let (reached, lane) = on_model(&env, |m| {
         let graph = FlowGraph::of(m.document());
         (
@@ -602,19 +583,13 @@ fn from_setup_connects_a_control_and_refuses_one_that_doesnt_fit() {
 }
 
 /// S199, S147, 13 S172: while the profile is running the insert, its check and the Setup
-/// connection are refused with "The profile is running.", and nothing changes; a Run that
-/// starts while the box is open closes it as Cancel (detail 3.10 f).
+/// connection are refused with "The profile is running.", and nothing changes.
 #[test]
 fn insert_and_from_setup_are_refused_while_running() {
     let env = fake();
     let world = world();
     let mut ed = insert_editor(&env, &world);
-    ed.insert_item("Toggle by mode", None, "s1");
-    assert!(ed.insert_open());
     set_running(&env, true);
-    ed.on_notice(&Notice::Plain(Topic::RunStarted));
-    assert!(!ed.insert_open());
-    assert!(ed.take_out().contains(&Out::CloseInsertBefore));
     let running = json!({"refused": "The profile is running."});
     let before = box_count(&env);
     assert_eq!(
@@ -707,12 +682,13 @@ fn a_truly_unreadable_box_is_still_marked_unreadable() {
     );
 }
 
-/// 16 S197, S198, 09 S200, D-Q2 a, D-Q10 a: a Logical Device input the flow names and the
-/// profile lacks is listed with its own Create box, selected at first; Insert makes it (in
-/// memory, the world's part) and it rides on the one step "Insert <name>" as the FlowEditor page
-/// part: Undo hands the restore "made": false, Redo "made": true, and a Redo's note shows.
+/// G3, 16 S197, S198, 09 S200, D-Q2 a, D-Q10 a: a Logical Device input the flow names and the
+/// profile lacks is made at once (in memory, the world's part), nothing asked, and it rides on
+/// the one step "Insert <name>" as the FlowEditor page part: Undo hands the restore "made":
+/// false, Redo "made": true, and a Redo's note shows. Fails on ff881a065: the insert answered
+/// `asked` and nothing was made until the box's Insert.
 #[test]
-fn a_created_input_rides_on_the_insert_step_as_its_page_part() {
+fn a_missing_input_goes_in_at_once_made_on_the_insert_step_as_its_page_part() {
     let env = fake();
     let world = world();
     world
@@ -722,14 +698,8 @@ fn a_created_input_rides_on_the_insert_step_as_its_page_part() {
         .push(("button".to_owned(), 3, "uid-3".to_owned()));
     let mut ed = insert_editor(&env, &world);
     let before = box_count(&env);
-    assert_eq!(
-        parsed(&ed.insert_item("Short / long press", None, "s1"))["asked"],
-        "Before you insert \"Short / long press\""
-    );
-    let shown = opened(&mut ed);
-    assert_eq!(shown[0]["missingLogical"], json!(["Button 3"]));
-    assert_eq!(shown[0]["create"]["logical"], json!(["Button 3"]));
-    assert!(parsed(&ed.insert_ok())["box"].is_string());
+    let answer = parsed(&ed.insert_item("Short / long press", None, "s1"));
+    assert!(answer["box"].is_string(), "{answer}");
     assert_eq!(
         *world.made.lock().unwrap(),
         [MadeOutside {
@@ -763,9 +733,10 @@ fn a_created_input_rides_on_the_insert_step_as_its_page_part() {
     );
 }
 
-/// 16 S197: a cleared Create makes nothing and the step has no page part; a refusal of the
-/// world's maker keeps the box open with its sentence and makes no step; a step refused after
-/// the maker ran takes back what it made.
+/// 16 S197, D-Q8 a: the API's `create` false makes nothing and the step has no page part; a
+/// refusal of the world's maker makes no step and keeps nothing; a step refused after the maker
+/// ran takes back what it made. Fails on ff881a065: the inserts without `create` answered
+/// `asked` (the box opened) instead of the refusals.
 #[test]
 fn a_cleared_create_makes_nothing_and_a_refused_step_takes_back_what_was_made() {
     let env = fake();
@@ -776,34 +747,28 @@ fn a_cleared_create_makes_nothing_and_a_refused_step_takes_back_what_was_made() 
         .unwrap()
         .push(("button".to_owned(), 3, "uid-3".to_owned()));
     let mut ed = insert_editor(&env, &world);
-    ed.insert_item("Short / long press", None, "s1");
-    assert_eq!(ed.insert_set_create("Button 3", false), "");
-    assert!(parsed(&ed.insert_ok())["box"].is_string());
+    let cleared = ed.insert_library_item("Short / long press", None, "s1", None, Some(false));
+    assert!(parsed(&cleared)["box"].is_string(), "{cleared}");
     assert_eq!(*world.made.lock().unwrap(), [MadeOutside::default()]);
     assert_eq!(ed.undo(), "");
     assert!(world.restored.lock().unwrap().is_empty());
 
     *world.refuse.lock().unwrap() = Some("OSC's file couldn't be read.".to_owned());
     let before = box_count(&env);
-    ed.insert_item("Short / long press", None, "s1");
+    let label = undo_label(&env);
     assert_eq!(
-        parsed(&ed.insert_ok()),
+        parsed(&ed.insert_item("Short / long press", None, "s1")),
         json!({"refused": "OSC's file couldn't be read."})
     );
-    assert!(ed.insert_open());
-    assert_eq!(
-        parsed(&ed.insert_before_json())["refused"],
-        "OSC's file couldn't be read."
-    );
+    assert_eq!(ed.refusal(), "OSC's file couldn't be read.");
     assert_eq!(box_count(&env), before);
-    assert_eq!(ed.insert_cancel(), "");
+    assert_eq!(undo_label(&env), label);
 
     *world.refuse.lock().unwrap() = None;
     let running = Arc::clone(&env);
     *world.on_make.lock().unwrap() = Some(Box::new(move || set_running(&running, true)));
-    ed.insert_item("Short / long press", None, "s1");
     assert_eq!(
-        parsed(&ed.insert_ok()),
+        parsed(&ed.insert_item("Short / long press", None, "s1")),
         json!({"refused": "The profile is running."})
     );
     assert_eq!(box_count(&env), before);
@@ -814,4 +779,42 @@ fn a_cleared_create_makes_nothing_and_a_refused_step_takes_back_what_was_made() 
             ..MadeOutside::default()
         }]
     );
+}
+
+/// G3, 16 S197, 09 S200: an OSC input and an OSC target the flow names and OSC's file lacks go in
+/// at once with their Create selected (the plan's first choices: the input by its listed name,
+/// the target by its id), and a target the flow can't bring asks nothing either; one Undo takes
+/// the insert back. Fails on ff881a065: the insert answered `asked` and `make_outside` was never
+/// handed a plan.
+#[test]
+fn missing_osc_items_go_in_at_once_with_their_create_selected() {
+    let env = fake();
+    let world = world();
+    let row = |pairs: Value| match pairs {
+        Value::Object(map) => map,
+        _ => unreachable!(),
+    };
+    world
+        .osc_missing
+        .lock()
+        .unwrap()
+        .push(row(json!({"label": "Fader 1", "type": "axis", "id": 1})));
+    world.osc_targets_new.lock().unwrap().push(row(
+        json!({"id": "t9", "name": "Desk", "host": "127.0.0.1", "port": 9000}),
+    ));
+    world
+        .osc_targets_lost
+        .lock()
+        .unwrap()
+        .push("Lost".to_owned());
+    let mut ed = insert_editor(&env, &world);
+    let before = box_count(&env);
+    let answer = parsed(&ed.insert_item("Short / long press", None, "s1"));
+    assert_eq!(boxes_of(&answer).len(), 3, "{answer}");
+    let handed = world.choices.lock().unwrap().clone();
+    assert_eq!(handed.len(), 1, "{handed:?}");
+    assert_eq!(handed[0].make_osc_inputs, ["Fader 1"]);
+    assert_eq!(handed[0].make_osc_targets, ["t9"]);
+    assert_eq!(ed.undo(), "");
+    assert_eq!(box_count(&env), before);
 }

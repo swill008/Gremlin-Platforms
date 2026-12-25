@@ -58,7 +58,6 @@ _AT_LEAST = {
     "gremlin_style/tst_flow_central_gates.qml": 13,
     "gremlin_style/tst_flow_central_optin.qml": 7,
     "gremlin_style/tst_flow_connection_value.qml": 3,
-    "gremlin_style/tst_flow_insert_before.qml": 7,
     "gremlin_style/tst_flow_library_panel.qml": 21,
     "gremlin_style/tst_flow_save_as_flow.qml": 5,
     "gremlin_style/tst_flow_canvas_view.qml": 22,
