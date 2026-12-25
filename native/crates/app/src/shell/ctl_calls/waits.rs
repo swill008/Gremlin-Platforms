@@ -111,12 +111,18 @@ pub(crate) fn until(api: &ControlApi, args: &Map<String, Value>) -> Result<Value
     let start = clock.monotonic();
     let wait = limit(api, seconds(args, DEFAULT_WAIT));
     let mut polls = 0u64;
+    // What the polls last read: the timeout's text names it (S59, S63).
+    let mut last = String::new();
     loop {
-        // Each poll keeps to the wait's own time left, not the 30 s call limit.
+        // Each poll keeps to the wait's own time left, not the 30 s call limit; none starts
+        // with no time left (a main-thread read, `state`, can't hop to the main thread in none).
         let left = wait.saturating_sub(clock.monotonic().saturating_sub(start));
+        if polls > 0 && left.is_zero() {
+            return Err(ran_out(what, wait, &last));
+        }
         let answer = api.poll(what, call_args.as_ref(), left);
         polls += 1;
-        let last = if answer["ok"] == Value::Bool(true) {
+        if answer["ok"] == Value::Bool(true) {
             let found = at_path(&answer["result"], field);
             if met(found, args) {
                 let waited = clock.monotonic().saturating_sub(start);
@@ -127,7 +133,7 @@ pub(crate) fn until(api: &ControlApi, args: &Map<String, Value>) -> Result<Value
                     "polls": polls,
                 }));
             }
-            found.cloned().unwrap_or(Value::Null).to_string()
+            last = found.cloned().unwrap_or(Value::Null).to_string();
         } else {
             let code = answer["code"].as_str().unwrap_or("failed");
             let text = answer["error"].as_str().unwrap_or_default().to_owned();
@@ -135,24 +141,33 @@ pub(crate) fn until(api: &ControlApi, args: &Map<String, Value>) -> Result<Value
             if matches!(code, "bad_args" | "unknown_call" | "refused") {
                 return Err(CallError::new(text, Code::from_text(code)));
             }
-            text
-        };
+            // A poll the wait's own end cut short read nothing: what was read before stays.
+            let cut = code == "timeout" && clock.monotonic().saturating_sub(start) >= wait;
+            if !(cut && !last.is_empty()) {
+                last = text;
+            }
+        }
         let waited = clock.monotonic().saturating_sub(start);
         if waited >= wait {
-            let mut shown: String = last.chars().take(200).collect();
-            if shown.is_empty() {
-                shown = "nothing".to_owned();
-            }
-            return Err(CallError::new(
-                format!(
-                    "wait.until: '{what}' didn't meet the condition within {} s (last: {shown}).",
-                    format_g(wait.as_secs_f64())
-                ),
-                Code::Timeout,
-            ));
+            return Err(ran_out(what, wait, &last));
         }
         pause(interval.min(wait - waited));
     }
+}
+
+/// `wait.until`'s `timeout`: the wait ran out; the text names what was last read.
+fn ran_out(what: &str, wait: Duration, last: &str) -> CallError {
+    let mut shown: String = last.chars().take(200).collect();
+    if shown.is_empty() {
+        shown = "nothing".to_owned();
+    }
+    CallError::new(
+        format!(
+            "wait.until: '{what}' didn't meet the condition within {} s (last: {shown}).",
+            format_g(wait.as_secs_f64())
+        ),
+        Code::Timeout,
+    )
 }
 
 /// The settle steps of `wait.idle` and of a call's `wait: true`, in order, within `limit`;
