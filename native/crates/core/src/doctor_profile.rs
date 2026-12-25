@@ -10,10 +10,15 @@
 //! binding reaches (Switch, Cycle and Temporary; Previous and Unwind go to no mode by name), or
 //! a mode a script variable holds. An action counts when a binding reaches it through the
 //! library; library actions no binding uses are not looked at.
+//!
+//! Leaders and unfinished boxes (to-do 271, 272; L6, L7 a: "the Health list names them"): one
+//! line per loose leader (it carries nothing until both ends are on points) and one per
+//! unfinished box the file holds, with the first problem its red mark on the chart shows.
 
 use std::collections::HashSet;
 
-use crate::flow::FlowGraph;
+use crate::flow::{FlowGraph, InEnd, OutEnd, StartRef};
+use crate::profile_model::{box_name_or, ProfileModel};
 use crate::profile_xml::{Element, Profile};
 
 #[cfg(test)]
@@ -163,6 +168,99 @@ pub fn actions_without_target(profile: &Profile) -> Vec<NoTarget> {
                 label: prop_text(action, "action-label"),
                 why: why.to_owned(),
                 action_id: id,
+            })
+        })
+        .collect()
+}
+
+/// "<control> (<mode>)", a start as the Health lines name it.
+fn control_of(start: &StartRef) -> String {
+    let control =
+        crate::references::control_word(&start.device, &start.input_type, &start.input_id);
+    format!("{control} ({})", start.mode)
+}
+
+/// A box or start by the name a line gives it: a box by its own name (its label, else its
+/// kind's), a start by its control.
+fn named(profile: &Profile, graph: &FlowGraph, id: &str) -> String {
+    if let Some(start) = graph.starts().iter().find(|s| s.start == id) {
+        return control_of(start);
+    }
+    profile.action(id).map_or_else(
+        || id.to_owned(),
+        |action| box_name_or(action, crate::action_registry::shown_name),
+    )
+}
+
+/// One line per loose leader (L6, L7), in the order drawn: "Loose leader from <A>: its input
+/// end is free, so it carries nothing." / "Loose leader into <B>: its output end is free, so it
+/// carries nothing." / "Loose leader: both ends are free, so it carries nothing."
+pub fn loose_leader_lines(profile: &Profile) -> Vec<String> {
+    let graph = FlowGraph::of(profile);
+    profile
+        .leaders
+        .iter()
+        .map(|leader| match (&leader.out, &leader.into) {
+            (OutEnd::Point { from, .. }, _) => format!(
+                "Loose leader from {}: its input end is free, so it carries nothing.",
+                named(profile, &graph, from)
+            ),
+            (OutEnd::Free(_), InEnd::Box(to)) => format!(
+                "Loose leader into {}: its output end is free, so it carries nothing.",
+                named(profile, &graph, to)
+            ),
+            (OutEnd::Free(_), InEnd::Free(_)) => {
+                "Loose leader: both ends are free, so it carries nothing.".to_owned()
+            }
+        })
+        .collect()
+}
+
+/// One line per unfinished box the file holds (to-do 271, L7 a), in the library's order:
+/// "Unfinished box: <box name> on <control> - <its first problem>", the first problem being the
+/// one its red mark on the chart shows ([`crate::profile_model::ActionRules::errors`]). A box
+/// several bindings reach names them all ("on X Axis (Default), Button 2 (Default)"); a box no
+/// binding reaches is named by the binding its lane came from, else by its lane's mode ("in
+/// Default"). None without the action rules.
+pub fn unfinished_box_lines(model: &ProfileModel) -> Vec<String> {
+    let Some(rules) = model.rules() else {
+        return Vec::new();
+    };
+    let profile = model.document();
+    let graph = FlowGraph::of(profile);
+    let held: HashSet<String> = graph.held().into_iter().collect();
+    profile
+        .library
+        .iter()
+        .filter(|a| a.attribute("id").is_some_and(|id| held.contains(id)))
+        .filter_map(|action| {
+            let errors = rules.errors(action);
+            let first = errors.first()?;
+            let id = action.attribute("id").unwrap_or_default();
+            let name = box_name_or(action, |kind| {
+                rules
+                    .name_of(kind)
+                    .map_or_else(|| kind.to_owned(), str::to_owned)
+            });
+            let mut controls: Vec<String> =
+                graph.starts_reaching(id).iter().map(control_of).collect();
+            let lane = graph.lane(id);
+            if controls.is_empty() {
+                let came_from = lane.and_then(|l| l.binding.as_deref()).and_then(|b| {
+                    graph
+                        .starts()
+                        .iter()
+                        .find(|s| s.start.eq_ignore_ascii_case(b))
+                });
+                controls.extend(came_from.map(control_of));
+            }
+            Some(match (controls.is_empty(), lane) {
+                (false, _) => format!(
+                    "Unfinished box: {name} on {} - {first}",
+                    controls.join(", ")
+                ),
+                (true, Some(lane)) => format!("Unfinished box: {name} in {} - {first}", lane.mode),
+                (true, None) => format!("Unfinished box: {name} - {first}"),
             })
         })
         .collect()

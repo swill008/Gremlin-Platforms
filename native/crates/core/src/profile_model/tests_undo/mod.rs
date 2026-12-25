@@ -73,6 +73,7 @@ fn a_start(id: &str, to: &[&str]) -> Binding {
             point: OUT.to_owned(),
             to: (*to).to_owned(),
             order,
+            look: crate::flow::LeaderLook::default(),
         })
         .collect();
     Binding {

@@ -210,6 +210,7 @@ mod tests {
                     point: "out".into(),
                     to: root.into(),
                     order: 1,
+                    look: crate::flow::LeaderLook::default(),
                 }],
             }],
             action_name: String::new(),

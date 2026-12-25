@@ -281,6 +281,8 @@ impl SavedFlow {
                         }),
                     );
                 }
+                // Leaders (to-do 272): the spines keep their places among the boxes.
+                crate::flow::shift_spines(b, -min_x, -min_y);
             }
         }
         // 4. Programs and profiles wait to be linked, with nothing of the user in them.

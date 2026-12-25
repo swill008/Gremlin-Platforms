@@ -63,6 +63,7 @@ fn faulty_profile() -> Profile {
                 point: "out".to_owned(),
                 to: "m1".to_owned(),
                 order: 1,
+                look: gremlin_core::flow::LeaderLook::default(),
             }],
         }],
         action_name: String::new(),

@@ -573,6 +573,7 @@ fn push_binding(
                 point: gremlin_core::flow::OUT.to_owned(),
                 to: action_id.clone(),
                 order: 1,
+                look: gremlin_core::flow::LeaderLook::default(),
             }],
             id: format!("{action_id}:start"),
             behavior: input_type.name().to_owned(),

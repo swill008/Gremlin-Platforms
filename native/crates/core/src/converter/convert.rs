@@ -379,6 +379,7 @@ impl<'a, 'n> Walk<'a, 'n> {
                 point: OUT.to_owned(),
                 to: to.to_owned(),
                 order,
+                look: crate::flow::LeaderLook::default(),
             });
         } else if let Some(&at) = self.at.get(&source.from) {
             flow::add_connection(&mut self.boxes[at], &id, &source.point, to, None);

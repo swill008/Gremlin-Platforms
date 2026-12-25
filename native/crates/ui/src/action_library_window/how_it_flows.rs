@@ -57,6 +57,7 @@ pub fn how_it_flows(flow: &SavedFlow, facts: &dyn UsageFacts) -> Value {
                 point: "out".to_owned(),
                 to: end.to.clone(),
                 order: 1,
+                look: gremlin_core::flow::LeaderLook::default(),
             };
             (start, vec![connection])
         })

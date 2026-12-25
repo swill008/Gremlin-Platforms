@@ -55,6 +55,7 @@ fn bind(profile: &mut Profile, mode: &str, input_id: &str, to: &[&str]) {
             point: "out".to_owned(),
             to: (*id).to_owned(),
             order,
+            look: crate::flow::LeaderLook::default(),
         })
         .collect();
     profile.inputs.push(Input {
@@ -235,4 +236,97 @@ fn a_label_is_carried_to_the_finding() {
 fn a_clean_profile_has_no_findings() {
     assert!(unreachable_modes(&Profile::default()).is_empty());
     assert!(actions_without_target(&Profile::default()).is_empty());
+}
+
+/// Leaders and unfinished boxes (to-do 271, 272; L7 a: "the Health list names them"). Fail on the
+/// old code: Health had no line for either (there were no loose leaders, and an unfinished box
+/// was only named by Save's question).
+mod leaders_and_unfinished {
+    use std::sync::Arc;
+
+    use super::super::*;
+    use crate::profile_model::{ActionRules, LoadContext, ProfileModel};
+
+    const TEXT: &str = r#"<?xml version="1.0" ?>
+<profile version="17">
+    <inputs>
+        <input>
+            <device-id>{4DCB3090-97EC-11EB-8003-444553540000}</device-id>
+            <input-type>button</input-type>
+            <input-id>2</input-id>
+            <mode>Default</mode>
+            <binding id="s1">
+                <behavior>button</behavior>
+                <connect id="c1" to="a1"/>
+            </binding>
+        </input>
+    </inputs>
+    <settings>
+        <startup-mode>Last Active</startup-mode>
+        <macro-default-delay>0.05</macro-default-delay>
+        <macro-delay-source>options</macro-delay-source>
+    </settings>
+    <library>
+        <action id="a1" type="play-sound"><property type="string"><name>filename</name><value></value></property></action>
+        <action id="a2" type="play-sound"><property type="string"><name>action-label</name><value>Alarm</value></property><property type="string"><name>filename</name><value></value></property><lane mode="Default"/></action>
+    </library>
+    <modes><mode>Default</mode></modes>
+    <leaders>
+        <leader id="c9" from="s1" point="out" in-x="610" in-y="350"/>
+        <leader id="c8" out-x="5" out-y="6" to="a2"/>
+        <leader id="c7" out-x="5" out-y="6" in-x="9" in-y="9"/>
+    </leaders>
+    <scripts/>
+    <devices/>
+</profile>
+"#;
+
+    fn model() -> ProfileModel {
+        let mut rules = ActionRules::new();
+        rules.register("play-sound", "Play Sound", |a| {
+            let blank = a
+                .elements()
+                .filter(|e| e.tag == "property")
+                .find(|p| p.child("name").and_then(Element::text).as_deref() == Some("filename"))
+                .and_then(|p| p.child("value").and_then(Element::text))
+                .is_none_or(|t| t.trim().is_empty());
+            if blank {
+                vec![
+                    "Choose a sound file.".to_owned(),
+                    "A second problem.".to_owned(),
+                ]
+            } else {
+                Vec::new()
+            }
+        });
+        let ctx = LoadContext {
+            rules: Some(Arc::new(rules)),
+            ..LoadContext::default()
+        };
+        ProfileModel::load(TEXT, None, &ctx).unwrap()
+    }
+
+    #[test]
+    fn each_unfinished_box_is_one_line_with_its_first_problem() {
+        assert_eq!(
+            unfinished_box_lines(&model()),
+            [
+                "Unfinished box: Play Sound on Button 2 (Default) - Choose a sound file.",
+                "Unfinished box: Alarm in Default - Choose a sound file.",
+            ]
+        );
+    }
+
+    #[test]
+    fn each_loose_leader_is_one_line() {
+        let m = model();
+        assert_eq!(
+            loose_leader_lines(m.document()),
+            [
+                "Loose leader from Button 2 (Default): its input end is free, so it carries nothing.",
+                "Loose leader into Alarm: its output end is free, so it carries nothing.",
+                "Loose leader: both ends are free, so it carries nothing.",
+            ]
+        );
+    }
 }

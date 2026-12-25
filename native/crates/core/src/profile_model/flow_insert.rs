@@ -322,6 +322,14 @@ impl ProfileModel {
                 flow::set_place(b, Some(place));
             }
         }
+        // Leaders (to-do 272): the spines inside the flow move with its boxes.
+        let (dx, dy) = (anchor.x - from.x, anchor.y - from.y);
+        for b in self.doc.library.iter_mut().filter(|b| {
+            b.attribute("id")
+                .is_some_and(|id| saved.iter().any(|(s, _)| s == id))
+        }) {
+            flow::shift_spines(b, dx, dy);
+        }
     }
 
     /// The saved place the layout gives box `id` as the profile is now (its unplaced boxes laid

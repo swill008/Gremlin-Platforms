@@ -3,7 +3,7 @@
 //! Items that come from another profile (16 S97; 08 S148; D-16-WORLD-CANVAS, D-16-NO-BANDS): the
 //! places they bring are points on that profile's world plane, so before they are added they
 //! move as one block onto this profile's world ([`flow_layout::arrival_shift`], the one owner of
-//! where).
+//! where); their leaders' spines move with them (to-do 272).
 
 use super::*;
 use crate::flow::{self, FreeControl, Place};
@@ -113,6 +113,21 @@ impl ProfileModel {
                 }
                 Slot::Free(n) => free[*n].place = moved,
                 Slot::Gate => {}
+            }
+        }
+        // Leaders (to-do 272): their spines move with the block, as the boxes they join do.
+        if moves {
+            for (els, changed) in [
+                (&mut input_els, &mut changed_inputs),
+                (&mut action_els, &mut changed_actions),
+            ] {
+                for (n, element) in els.iter_mut().enumerate() {
+                    let before = element.clone();
+                    flow::shift_spines(element, by.x, by.y);
+                    if *element != before {
+                        changed.insert(n);
+                    }
+                }
             }
         }
         let texts = |texts: &[String], els: &[Element], changed: &HashSet<usize>| {

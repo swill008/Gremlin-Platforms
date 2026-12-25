@@ -7,7 +7,8 @@
 use std::collections::HashSet;
 
 use crate::flow::xml::{
-    add_connection, free_control_element, lane_of, lane_place_element, set_gate_places, set_place,
+    add_connection, free_control_element, lane_of, lane_place_element, set_gate_places, set_look,
+    set_place,
 };
 use crate::flow::{FlowGraph, OUT};
 
@@ -79,6 +80,8 @@ pub fn write(profile: &Profile) -> String {
     // FRAMES (pf9/frames, D-16-FRAMES): the labelled frames, after the modes, only when there is
     // one (a profile with none is written as it was).
     let frames = crate::flow::frames::frames_element(&profile.frames);
+    // Leaders (to-do 272): the loose leaders, after the frames, only when there is one.
+    let leaders = crate::flow::leader::leaders_element(&profile.leaders);
     let mut devices = Element::new("devices");
     for device in &profile.devices {
         let mut node = Element::new("device");
@@ -92,6 +95,7 @@ pub fn write(profile: &Profile) -> String {
         Some(library),
         Some(modes),
         frames,
+        leaders,
         Some(profile.scripts.clone()),
         Some(devices),
     ]
@@ -149,12 +153,25 @@ impl<'a> Written<'a> {
             .filter_map(lane_of)
             .filter_map(|lane| lane.binding)
             .collect();
+        // A start a loose leader leaves is written too (to-do 272): it has no connection.
+        let leaving: HashSet<&str> = profile
+            .leaders
+            .iter()
+            .filter_map(|l| match &l.out {
+                crate::flow::OutEnd::Point { from, .. } => Some(from.as_str()),
+                crate::flow::OutEnd::Free(_) => None,
+            })
+            .collect();
         // A start with no connection and no box placed for it is not written (04 S68).
         let starts = profile
             .inputs
             .iter()
             .flat_map(|i| &i.bindings)
-            .filter(|b| !b.connections.is_empty() || named.contains(&b.id))
+            .filter(|b| {
+                !b.connections.is_empty()
+                    || named.contains(&b.id)
+                    || leaving.contains(b.id.as_str())
+            })
             .map(|b| b.id.as_str())
             .collect();
         Self { starts, boxes }
@@ -296,6 +313,7 @@ fn binding_element(binding: &Binding) -> Element {
     set_gate_places(&mut entry, binding.gate_places);
     for connection in &binding.connections {
         add_connection(&mut entry, &connection.id, OUT, &connection.to, None);
+        set_look(&mut entry, &connection.id, &connection.look);
     }
     entry
 }

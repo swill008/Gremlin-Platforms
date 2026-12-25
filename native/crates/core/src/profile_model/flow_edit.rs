@@ -19,8 +19,8 @@ use super::{CreateEnv, InputKey, ProfileModel};
 use crate::action_registry;
 use crate::event::InputType;
 use crate::flow::{
-    self, BoxConnection, BoxId, ConnectionId, FlowGraph, FreeControl, Holder, Item, Lane, Place,
-    OUT,
+    self, BoxConnection, BoxId, ConnectionId, FlowGraph, FreeControl, Holder, Item, Lane,
+    LeaderLook, Place, OUT,
 };
 use crate::flow_layout;
 use crate::profile_xml::{Binding, Element, Input, Profile};
@@ -84,6 +84,8 @@ impl ProfileModel {
         let boxes = self.owned_boxes(&graph, &gone, None);
         self.input_at_mut(at).bindings.remove(at.index);
         self.remove_boxes(&boxes);
+        // Leaders (to-do 272): a loose leader leaving the start goes with it.
+        self.doc.leaders.retain(|l| !l.touches(start));
         self.edited();
         Ok(())
     }
@@ -702,7 +704,8 @@ impl ProfileModel {
             .collect()
     }
 
-    /// Takes these boxes out of the library with every connection into them.
+    /// Takes these boxes out of the library with every connection into them, and every loose
+    /// leader with an end on one of them (to-do 272, 16 S9).
     pub(super) fn remove_boxes(&mut self, doomed: &HashSet<String>) {
         if doomed.is_empty() {
             return;
@@ -710,6 +713,9 @@ impl ProfileModel {
         self.doc
             .library
             .retain(|a| a.attribute("id").is_none_or(|id| !doomed.contains(id)));
+        self.doc
+            .leaders
+            .retain(|leader| !doomed.iter().any(|id| leader.touches(id)));
         for (_, items) in &mut self.groups {
             for binding in items.iter_mut().flat_map(|i| i.bindings.iter_mut()) {
                 let before = binding.connections.len();
@@ -734,7 +740,7 @@ impl ProfileModel {
     /// that reached it there, or, when nothing did, the lane it had there (a connection made
     /// into a parked box from what only that box reaches). A box nothing connects into is laned
     /// first, so a box after it, which it reaches, needs none.
-    fn lane_unreached(&mut self, before: &FlowGraph, ids: &[String]) {
+    pub(super) fn lane_unreached(&mut self, before: &FlowGraph, ids: &[String]) {
         self.sync();
         let mut left: Vec<String> = Vec::new();
         for id in ids {
@@ -798,12 +804,12 @@ impl ProfileModel {
 
     // ---- helpers ----------------------------------------------------------------------
 
-    fn refuse_running(&self) -> Result<(), Refusal> {
+    pub(super) fn refuse_running(&self) -> Result<(), Refusal> {
         self.lock_refusal(false).map_or(Ok(()), Err)
     }
 
     /// One edit made: noted, and the document kept in step with the inputs.
-    fn edited(&mut self) {
+    pub(super) fn edited(&mut self) {
         self.note_edit();
         self.sync();
     }
@@ -840,7 +846,7 @@ impl ProfileModel {
         &mut self.input_at_mut(at).bindings[at.index]
     }
 
-    fn box_index(&self, id: &str) -> Option<usize> {
+    pub(super) fn box_index(&self, id: &str) -> Option<usize> {
         self.doc
             .library
             .iter()
@@ -869,7 +875,7 @@ impl ProfileModel {
 
     /// A point the box `from` doesn't have (a start has one, `out`; a kind this program
     /// doesn't know keeps whatever points its connections name, 16 S5).
-    fn point_problem(&self, from: &str, point: &str) -> Option<Refusal> {
+    pub(super) fn point_problem(&self, from: &str, point: &str) -> Option<Refusal> {
         let action = self.doc.action(from)?;
         let kind = action.attribute("type").unwrap_or_default();
         let known = action_registry::get(kind).is_some();
@@ -899,6 +905,20 @@ impl ProfileModel {
         to: &str,
         order: Option<u32>,
     ) -> Result<ConnectionId, Refusal> {
+        self.connect_leader(from, point, to, order, None, LeaderLook::default())
+    }
+
+    /// [`connect_numbered`](Self::connect_numbered) with the leader's id (a loose leader whose
+    /// last free end is attached keeps its id, to-do 272; None: a new one) and its look.
+    pub(super) fn connect_leader(
+        &mut self,
+        from: &str,
+        point: &str,
+        to: &str,
+        order: Option<u32>,
+        id: Option<ConnectionId>,
+        look: LeaderLook,
+    ) -> Result<ConnectionId, Refusal> {
         self.refuse_running()?;
         self.check_connection(from, point, to)?;
         let before = self.flow_graph();
@@ -910,12 +930,13 @@ impl ProfileModel {
             .into_iter()
             .filter(|id| before.lane(id).is_some())
             .collect();
-        let id = (self.new_id)();
+        let id = id.unwrap_or_else(|| (self.new_id)());
         let inputs = self
             .groups
             .iter_mut()
             .flat_map(|(_, items)| items.iter_mut());
-        insert_connection(inputs, &mut self.doc.library, &id, (from, point, to), order);
+        let library = &mut self.doc.library;
+        insert_connection(inputs, library, &id, (from, point, to), order, look);
         if !laned.is_empty() {
             // A lane goes only when a start or another lane still reaches the box (04 S14): a
             // connection back into a parked box from what only that box reaches (a loop through
@@ -933,11 +954,17 @@ impl ProfileModel {
 
     /// Takes the connection `id` out of the start or box it leaves; the box it led to.
     fn take_connection(&mut self, id: &str) -> Option<String> {
+        self.take_leader(id).map(|connection| connection.to)
+    }
+
+    /// Takes the connection `id` out of the start or box it leaves: the connection, its
+    /// leader's look with it (to-do 272).
+    pub(super) fn take_leader(&mut self, id: &str) -> Option<BoxConnection> {
         let mut from_start = None;
         'find: for (_, items) in &mut self.groups {
             for binding in items.iter_mut().flat_map(|i| i.bindings.iter_mut()) {
                 if let Some(k) = binding.connections.iter().position(|c| c.id == id) {
-                    from_start = Some(binding.connections.remove(k).to);
+                    from_start = Some(binding.connections.remove(k));
                     renumber(binding);
                     break 'find;
                 }
@@ -953,7 +980,7 @@ impl ProfileModel {
                 .find(|c| c.id == id);
             if let Some(connection) = found {
                 flow::remove_connection(action, id);
-                return Some(connection.to);
+                return Some(connection);
             }
         }
         None
@@ -998,6 +1025,7 @@ impl ProfileModel {
             "",
             (from, point, to),
             None,
+            LeaderLook::default(),
         );
         let graph = FlowGraph::of(&after);
         let old = Types::new(self, &self.doc, before);
@@ -1103,6 +1131,7 @@ fn insert_connection<'a>(
     id: &str,
     (from, point, to): (&str, &str, &str),
     at: Option<u32>,
+    look: LeaderLook,
 ) {
     for input in inputs {
         if let Some(binding) = input.bindings.iter_mut().find(|b| b.id == from) {
@@ -1116,6 +1145,7 @@ fn insert_connection<'a>(
                     point: OUT.to_owned(),
                     to: to.to_owned(),
                     order: 0,
+                    look,
                 },
             );
             renumber(binding);
@@ -1124,6 +1154,7 @@ fn insert_connection<'a>(
     }
     if let Some(action) = library.iter_mut().find(|a| a.attribute("id") == Some(from)) {
         flow::add_connection(action, id, point, to, at);
+        flow::set_look(action, id, &look);
     }
 }
 

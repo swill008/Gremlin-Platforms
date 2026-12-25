@@ -190,6 +190,30 @@ fn read_root(root: &Element, version: u32, mend: bool) -> Result<(Profile, Fresh
         .collect();
     // FRAMES (pf9/frames, D-16-FRAMES): the labelled frames.
     let frames = crate::flow::frames::frames_of(sections(crate::flow::frames::SECTION));
+    // Leaders (to-do 272): the loose leaders, their ids canonical as every id is; one whose
+    // attached end names no start or box of the profile is left out.
+    let mut leader_sections: Vec<Element> =
+        sections(crate::flow::leader::SECTION).cloned().collect();
+    leader_sections.iter_mut().for_each(canonical_ids);
+    let mut leaders = crate::flow::leader::leaders_of(leader_sections.iter());
+    leaders.retain(|leader| {
+        let known = |id: &str| {
+            library.iter().any(|a| a.attribute("id") == Some(id))
+                || inputs
+                    .iter()
+                    .flat_map(|i: &Input| &i.bindings)
+                    .any(|b| b.id == id)
+        };
+        let out_ok = match &leader.out {
+            crate::flow::OutEnd::Point { from, .. } => known(from),
+            crate::flow::OutEnd::Free(_) => true,
+        };
+        let in_ok = match &leader.into {
+            crate::flow::InEnd::Box(to) => library.iter().any(|a| a.attribute("id") == Some(to)),
+            crate::flow::InEnd::Free(_) => true,
+        };
+        out_ok && in_ok
+    });
     let devices = sections("devices")
         .flat_map(|s| s.elements().filter(|e| e.tag == "device"))
         .map(|d| {
@@ -211,6 +235,7 @@ fn read_root(root: &Element, version: u32, mend: bool) -> Result<(Profile, Fresh
         lane_places,
         free_controls,
         frames,
+        leaders,
         // GRID hook (D-16-NO-BANDS): the ruler guides' layout entries in `<inputs>`.
         guides: crate::flow::grid::guides_of(sections("inputs").flat_map(|s| s.elements())),
         scripts: root
