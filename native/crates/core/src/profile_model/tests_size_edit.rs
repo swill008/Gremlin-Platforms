@@ -104,6 +104,31 @@ fn a_gate_sized_at_home_keeps_its_place() {
     assert_eq!(sizes.get("s1/mode"), Some(&wide(200)));
 }
 
+/// 2.2: a sized gate dragged away and back to its home keeps its place there, so its size
+/// stays with it; an unsized gate back at home keeps no place. Old code: `move_boxes` dropped
+/// every gate's place at its home.
+#[test]
+fn a_sized_gate_moved_back_home_keeps_its_place() {
+    let mut m = model();
+    let home = crate::flow_layout::gate_home(
+        crate::flow::Gate::Mode,
+        crate::flow_layout::BOX.w,
+        crate::flow_layout::BOX.w,
+    );
+    step(&mut m, "Resize Mode gate", |m| {
+        m.resize_item("s1/mode", AT, SavedSize { w: None, h: Some(90) })
+    })
+    .unwrap();
+    m.move_boxes(&[("s1/mode", home)]).unwrap();
+    let binding = &m.document().inputs[0].bindings[0];
+    assert_eq!(binding.gate_places.mode, Some(home));
+    assert_eq!(binding.gate_sizes.mode.h, Some(90));
+    m.move_boxes(&[("s1/claim", AT)]).unwrap();
+    let claim_home = crate::flow_layout::gate_home_of(&m.document().inputs[0].bindings[0], crate::flow::Gate::Claim);
+    m.move_boxes(&[("s1/claim", claim_home)]).unwrap();
+    assert_eq!(m.document().inputs[0].bindings[0].gate_places.claim, None);
+}
+
 /// 33 a: Reset Size and Reset All Sizes put items back to their normal size and keep their
 /// places; nothing left to reset answers 0 and makes no change.
 #[test]

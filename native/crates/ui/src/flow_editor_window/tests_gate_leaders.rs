@@ -9,8 +9,8 @@
 use gremlin_core::flow::{FlowGraph, Gate};
 use serde_json::{json, Value};
 
-use super::gate_leaders::{HAS_LEADER, INTO_CLAIM, INTO_MODE, PAST_GATES};
-use super::tests::{editor, fake, parsed, set_running, Fake};
+use super::gate_leaders::{HAS_LEADER, INTO_CLAIM, INTO_MODE, NO_CLAIM, PAST_GATES};
+use super::tests::{editor, fake, fake_on, parsed, set_running, Fake, PROFILE};
 use super::tests_leaders::{draw, last_gate};
 use super::FlowEditor;
 
@@ -171,6 +171,29 @@ fn a_gate_leader_is_deleted_and_drawn_again() {
     assert!(leader(&chart(&ed), "s1/into-claim").is_some());
     assert_eq!(cut_of(&env, "s1"), None);
     assert_eq!(draw(&mut ed, "s1/mode", "", "s1/claim"), HAS_LEADER);
+}
+
+/// 40 a, 16 S71: a path whose every output is an Xbox output has no Claim gate, so the chart
+/// lists no leader into one and a draw of it is refused with the sentence, making no step.
+/// Fails on the old code: a Claim gate leader was drawn on any path.
+#[test]
+fn a_path_with_no_claim_gate_draws_no_leader_into_one() {
+    let xbox = PROFILE
+        .replace(r#"<connect id="c1" to="t1"/>"#, r#"<connect id="c1" to="xb1"/>"#)
+        .replace(
+            "<library>",
+            r#"<library>
+        <action id="xb1" type="map-to-xbox">
+            <property type="int"><name>xbox-pad</name><value>1</value></property>
+        </action>"#,
+        );
+    let env = fake_on(&xbox, Vec::new(), None);
+    let mut ed = editor(&env);
+    assert!(leader(&chart(&ed), "s1/into-mode").is_some());
+    assert!(leader(&chart(&ed), "s1/into-claim").is_none());
+    let before = undo_label(&env);
+    assert_eq!(draw(&mut ed, "s1/mode", "", "s1/claim"), NO_CLAIM);
+    assert_eq!(undo_label(&env), before, "a refused draw makes no step");
 }
 
 /// 37 a: a path goes through its gates. A draw from the control to the Claim gate or to a box, or
