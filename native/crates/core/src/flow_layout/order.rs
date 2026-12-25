@@ -105,7 +105,7 @@ pub(super) fn plan(input: &LayoutInput, modes: &[ShownMode]) -> Plan {
         });
     }
     if input.shown == Shown::Everything && !plans.is_empty() {
-        for id in heads.into_iter().chain(graph.boxes()) {
+        for id in heads.iter().copied().chain(graph.boxes()) {
             if walk.drawn.contains(id) {
                 continue;
             }
