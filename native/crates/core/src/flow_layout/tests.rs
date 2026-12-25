@@ -461,7 +461,8 @@ fn a_box_two_modes_reach_is_drawn_once_with_the_first_modes_binding() {
 /// 04 S14, 16 S69: a box nothing reaches lives in the mode its `<lane mode>` names: with its
 /// binding when it names one, else in the rows after the mode's bindings (D-16-NO-BANDS: the
 /// next free row below what is drawn, after the mode's inherited chip); a view of one control
-/// draws only the ones that belong to it.
+/// draws the ones that belong to it and the ones in no binding (16 S63: a box put in that view
+/// stays drawn until it is connected or deleted), never one that is another control's.
 #[test]
 fn a_box_nothing_reaches_is_drawn_in_its_mode_and_with_its_binding() {
     let chart = Chart::new(profile(
@@ -490,7 +491,38 @@ fn a_box_nothing_reaches_is_drawn_in_its_mode_and_with_its_binding() {
         control: "button 1".to_owned(),
     }));
     assert!(one.places.contains_key("after"));
-    assert!(!one.places.contains_key("spare"));
+    assert!(
+        one.places.contains_key("spare"),
+        "a box in no binding is shown"
+    );
+    assert_eq!(
+        one.places["spare"], laid.places["spare"],
+        "where it was put"
+    );
+}
+
+/// 16 S63 (the one-control view's shown boxes): a box in no binding that a connection reaches
+/// (here from another control's path) is that path's, so the view of one control leaves it out;
+/// one nothing reaches is drawn there. Fails on ff881a065, which drew neither.
+#[test]
+fn the_view_of_one_control_shows_a_box_in_no_binding_nothing_reaches() {
+    let chart = Chart::new(profile(
+        &[
+            button(1, "Default", &[("s1", &[])]),
+            button(2, "Default", &[("s2", &["theirs"])]),
+        ],
+        &[
+            r#"<action id="theirs" type="map-to-vjoy"><lane mode="Default"/></action>"#.to_owned(),
+            lone("mine", "map-to-vjoy", "Default", None),
+        ],
+        TWO_MODES,
+    ));
+    let one = lay_out(&chart.input(Shown::Control {
+        device: DEV.to_owned(),
+        control: "button 1".to_owned(),
+    }));
+    assert!(one.places.contains_key("mine"));
+    assert!(!one.places.contains_key("theirs"));
 }
 
 /// 04 S14, 16 S24, S69, S121: a box keeps its `<lane>` when a connection from what

@@ -937,7 +937,10 @@ impl FlowEditor {
     /// (`free/…`) are named by their ids (D-16-MOVE-ANY, D-16-FREE-CONTROL). Pure.
     pub fn box_named(&self, name: &str) -> String {
         if !matches!(flow::item_of(name), flow::Item::Box(_)) {
-            let drawn = self.with_chart(|c| c.drawn.contains(name)).unwrap_or(false);
+            // A gate joined into a central box is drawn once with it and has no item of its own,
+            // but it is still a box by its id: the move gives its own refusal (16 S70).
+            let drawn = self.with_chart(|c| c.drawn.contains(name)).unwrap_or(false)
+                || self.joined_gate(name);
             return if drawn {
                 json!({"box": name})
             } else {

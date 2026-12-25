@@ -404,3 +404,61 @@ fn a_joined_gate_has_no_per_path_item() {
         .unwrap();
     assert_eq!(items, ([false; 3], true), "the drawn items");
 }
+
+/// 16 S70: a gate joined into a central box has no item of its own but is still a box by its id,
+/// so `box_named` finds it (it answered `not_found`, the move died before its own refusal) and
+/// the move that follows gives the refusal's words. Fails on ff881a065: `box_named("s1/mode")`
+/// answered `not_found` because the id is not among the chart's drawn items.
+#[test]
+fn box_named_finds_a_joined_gate_and_the_move_is_refused_in_its_words() {
+    let env = env_with(&eight(), "Default", &mode_only());
+    let mut ed = editor(&env);
+    let named: serde_json::Value = serde_json::from_str(&ed.box_named("s1/mode")).expect("JSON");
+    assert_eq!(named, serde_json::json!({"box": "s1/mode"}));
+    assert_eq!(
+        ed.move_box("s1/mode", 230, 20),
+        "That gate is part of a central box."
+    );
+}
+
+/// 16 S63 (the one-control view's shown boxes; the user, 2026-12-24: "im looking for a drag/drop
+/// and the item to just sit on the map"): a box put at a point while one control is shown is
+/// drawn there, in no binding, until it is connected or deleted; deleted, it is gone. Fails on
+/// ff881a065: the view of one control walked only the shown starts' paths, so the made box
+/// (a lane box with no binding) was left out of the chart.
+#[test]
+fn a_box_placed_in_one_controls_view_is_drawn_where_it_was_put() {
+    let env = env_with(&eight(), "Default", &mode_only());
+    let mut ed = editor(&env);
+    ed.view = super::View::Control {
+        device: STICK.to_owned(),
+        control: "button 1".to_owned(),
+    };
+    ed.refresh();
+    let made: serde_json::Value = serde_json::from_str::<Value>(&ed.add_box(
+        "map-to-keyboard",
+        Some(Place { x: 200, y: 100 }),
+        "",
+    ))
+    .expect("JSON");
+    let id = made["box"]
+        .as_str()
+        .unwrap_or_else(|| panic!("{made}"))
+        .to_owned();
+    ed.refresh();
+    let shown = chart_of(&ed);
+    let drawn = shown["boxes"]
+        .as_array()
+        .and_then(|boxes| boxes.iter().find(|b| b["id"] == id.as_str()))
+        .unwrap_or_else(|| panic!("the placed box is not drawn: {shown}"));
+    assert_eq!(drawn["place"], serde_json::json!({"x": 200, "y": 100}));
+    assert!(ed.with_chart(|c| c.drawn.contains(&id)).unwrap());
+    assert_eq!(ed.delete_box(&id), "");
+    ed.refresh();
+    assert!(
+        chart_of(&ed)["boxes"]
+            .as_array()
+            .is_some_and(|boxes| boxes.iter().all(|b| b["id"] != id.as_str())),
+        "deleted, it is gone"
+    );
+}
