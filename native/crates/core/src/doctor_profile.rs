@@ -17,7 +17,7 @@
 
 use std::collections::HashSet;
 
-use crate::flow::{FlowGraph, InEnd, OutEnd, StartRef};
+use crate::flow::{FlowGraph, InEnd, LooseLeader, OutEnd, StartRef};
 use crate::profile_model::{box_name_or, ProfileModel};
 use crate::profile_xml::{Element, Profile};
 
@@ -200,20 +200,26 @@ pub fn loose_leader_lines(profile: &Profile) -> Vec<String> {
     profile
         .leaders
         .iter()
-        .map(|leader| match (&leader.out, &leader.into) {
-            (OutEnd::Point { from, .. }, _) => format!(
-                "Loose leader from {}: its input end is free, so it carries nothing.",
-                named(profile, &graph, from)
-            ),
-            (OutEnd::Free(_), InEnd::Box(to)) => format!(
-                "Loose leader into {}: its output end is free, so it carries nothing.",
-                named(profile, &graph, to)
-            ),
-            (OutEnd::Free(_), InEnd::Free(_)) => {
-                "Loose leader: both ends are free, so it carries nothing.".to_owned()
-            }
-        })
+        .map(|leader| loose_leader_line(profile, &graph, leader))
         .collect()
+}
+
+/// One loose leader's line ([`loose_leader_lines`]; Health's "Unfinished and loose parts" line
+/// on its box's row reads it too, `health::boxes`).
+pub fn loose_leader_line(profile: &Profile, graph: &FlowGraph, leader: &LooseLeader) -> String {
+    match (&leader.out, &leader.into) {
+        (OutEnd::Point { from, .. }, _) => format!(
+            "Loose leader from {}: its input end is free, so it carries nothing.",
+            named(profile, graph, from)
+        ),
+        (OutEnd::Free(_), InEnd::Box(to)) => format!(
+            "Loose leader into {}: its output end is free, so it carries nothing.",
+            named(profile, graph, to)
+        ),
+        (OutEnd::Free(_), InEnd::Free(_)) => {
+            "Loose leader: both ends are free, so it carries nothing.".to_owned()
+        }
+    }
 }
 
 /// One line per unfinished box the file holds (to-do 271, L7 a), in the library's order:

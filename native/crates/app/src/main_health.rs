@@ -29,14 +29,15 @@ use serde_json::{json, Value};
 /// The checks Health's toolbar number counts: a binding whose output isn't found, a binding
 /// whose boxes loop without a Wait box (01 S197, S270), a binding that reaches a box whose
 /// settings can't be read (16 S5) and one that reaches a Change Mode with no mode or with a
-/// mode the profile doesn't have (04 S46).
+/// mode the profile doesn't have (04 S46), and one that reaches an unfinished or loose part (L7 a).
 /// "Not linked" is no fault.
-const COUNTED: [&str; 5] = [
+const COUNTED: [&str; 6] = [
     "notFound",
     gremlin_core::health::loops::CHECK,
     gremlin_core::health::boxes::UNREADABLE,
     gremlin_core::health::boxes::NO_MODE,
     gremlin_core::health::boxes::MISSING_MODE,
+    gremlin_core::health::boxes::UNFINISHED,
 ];
 
 /// A profile's box lines (16 S5, 04 S46) with these rules: the one owner the Health window, the

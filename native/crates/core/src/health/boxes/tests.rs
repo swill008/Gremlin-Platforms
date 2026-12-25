@@ -81,7 +81,15 @@ fn an_unfinished_box_is_not_listed_as_unreadable() {
 fn the_box_checks_have_their_labels_and_fixes() {
     assert_eq!(
         &crate::health::CHECKS[5..],
-        ["loop", UNREADABLE, NO_MODE, MISSING_MODE]
+        ["loop", UNREADABLE, NO_MODE, MISSING_MODE, UNFINISHED]
+    );
+    assert_eq!(
+        crate::health::label(UNFINISHED),
+        "Unfinished and loose parts"
+    );
+    assert_eq!(
+        crate::health::fix(UNFINISHED),
+        "Open it in the Binding Flow Editor"
     );
     assert_eq!(crate::health::label(MISSING_MODE), MISSING_MODE_LABEL);
     assert_eq!(crate::health::fix(MISSING_MODE), MISSING_MODE_FIX);
@@ -138,4 +146,45 @@ fn a_change_mode_naming_missing_modes_is_one_line_with_its_sentence() {
             tail.replace("{}", "them")
         )
     );
+}
+
+const DESCRIPTION: &str = "aaaaaaaa-0000-4000-8000-000000000003";
+
+/// L7 a (2026-12-25, "approved. lets build that.": "the Health list names them"): an unfinished
+/// box is one "Unfinished and loose parts" line on the row of the binding that reaches it, with
+/// its first problem; a loose leader one on the row of the box it is attached to. Fails on the
+/// old code: no such check, so Health named neither.
+#[test]
+fn unfinished_boxes_and_loose_leaders_are_lines_on_their_bindings_rows() {
+    let file = FILE.replace(
+        "</profile>",
+        &format!(
+            r#"<leaders><leader id="c9" from="{DESCRIPTION}" point="out" in-x="610" in-y="350"/></leaders></profile>"#
+        ),
+    );
+    let ctx = LoadContext {
+        rules: Some(rules(|_| vec!["Choose a vJoy device.".to_owned()])),
+        ..LoadContext::default()
+    };
+    let model = ProfileModel::load(&file, None, &ctx).unwrap();
+    let lines: Vec<BoxLine> =
+        box_lines_of(model.document(), model.rules(), &|_| false, &|_| Vec::new())
+            .into_iter()
+            .filter(|l| l.check == UNFINISHED)
+            .collect();
+    assert_eq!(lines.len(), 2, "{lines:?}");
+    assert_eq!(lines[0].start.input_id, "1");
+    assert_eq!(lines[0].boxes, [VJOY]);
+    assert_eq!(
+        lines[0].words,
+        ["Unfinished box: Map to vJoy - Choose a vJoy device."]
+    );
+    assert_eq!(lines[1].start.input_id, "3");
+    assert!(
+        lines[1].words[0].starts_with("Loose leader from "),
+        "{lines:?}"
+    );
+    let found = crate::health::box_findings(&lines);
+    assert!(found[1].why.contains("leader"), "{found:?}");
+    assert_eq!(found[1].fix, UNFINISHED_FIX);
 }

@@ -26,7 +26,7 @@ use used_twice::used_twice;
 
 /// The checks, in the order they are shown (`CHECKS`). "notLinked" is no fault: it is not in
 /// the toolbar's number and the window's top line counts it by itself (01 S208).
-pub const CHECKS: [&str; 9] = [
+pub const CHECKS: [&str; 10] = [
     "notFound",
     "usedTwice",
     "noBindings",
@@ -36,6 +36,7 @@ pub const CHECKS: [&str; 9] = [
     boxes::UNREADABLE,
     boxes::NO_MODE,
     boxes::MISSING_MODE,
+    boxes::UNFINISHED,
 ];
 
 /// A check's label (`LABELS`).
@@ -50,6 +51,7 @@ pub fn label(check: &str) -> &'static str {
         boxes::UNREADABLE => boxes::UNREADABLE_LABEL,
         boxes::NO_MODE => boxes::NO_MODE_LABEL,
         boxes::MISSING_MODE => boxes::MISSING_MODE_LABEL,
+        boxes::UNFINISHED => boxes::UNFINISHED_LABEL,
         _ => "",
     }
 }
@@ -72,6 +74,7 @@ pub fn fix(check: &str) -> &'static str {
         boxes::UNREADABLE => boxes::UNREADABLE_FIX,
         boxes::NO_MODE => boxes::NO_MODE_FIX,
         boxes::MISSING_MODE => boxes::MISSING_MODE_FIX,
+        boxes::UNFINISHED => boxes::UNFINISHED_FIX,
         _ => "",
     }
 }
@@ -1049,6 +1052,7 @@ pub fn box_findings(lines: &[boxes::BoxLine]) -> Vec<Finding> {
             let why = match line.check {
                 boxes::UNREADABLE => boxes::UNREADABLE_WHY.to_owned(),
                 boxes::MISSING_MODE => boxes::missing_modes_text(&line.missing),
+                boxes::UNFINISHED => line.words.join(" "),
                 _ => boxes::NO_MODE_WHY.to_owned(),
             };
             Finding {

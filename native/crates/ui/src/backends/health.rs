@@ -56,8 +56,9 @@ pub trait DeviceChanges: Send + Sync {
 pub trait LoopSource: Send + Sync {
     /// The open profile's bindings whose boxes loop without a Wait box (none: no profile).
     fn lines(&self) -> Vec<LoopLine>;
-    /// The open profile's bindings that reach a box whose settings can't be read or a Change
-    /// Mode with no mode (16 S5, 04 S46; none: no profile). Placed on rows as the loop lines.
+    /// The open profile's bindings that reach a box whose settings can't be read, a Change
+    /// Mode with no mode (16 S5, 04 S46) or an unfinished or loose part (L7 a; none: no
+    /// profile). Placed on rows as the loop lines.
     fn box_lines(&self) -> Vec<BoxLine> {
         Vec::new()
     }
@@ -451,6 +452,7 @@ impl HealthBackend for RustHealthBackend {
                             boxes::UNREADABLE,
                             boxes::NO_MODE,
                             boxes::MISSING_MODE,
+                            boxes::UNFINISHED,
                         ]
                         .contains(&f.check)
                         {

@@ -11,7 +11,7 @@
 use std::collections::{HashMap, HashSet};
 
 use crate::action_registry;
-use crate::flow::{BoxId, FlowGraph, StartRef};
+use crate::flow::{BoxId, FlowGraph, InEnd, OutEnd, StartRef};
 use crate::keys::Key;
 use crate::profile_model::{ActionRules, ProfileModel, WriteCtx, WriteEnv};
 use crate::profile_xml::{Element, Profile};
@@ -43,6 +43,15 @@ pub const MISSING_MODE_LABEL: &str = "Change Mode names a mode the profile doesn
 /// What can be done (the sentence's second half is the box warning's, see [`missing_modes_text`]).
 pub const MISSING_MODE_FIX: &str =
     "Make the mode in Manage Modes, or open the box's settings and pick another mode.";
+
+/// The unfinished and loose parts check's key in [`super::CHECKS`] (to-dos 271, 272; L7 a: "the
+/// Health list names them"): a binding that reaches an unfinished box (its first problem, the
+/// one its red mark shows) or a box a loose leader is attached to.
+pub const UNFINISHED: &str = "unfinishedParts";
+/// Its label.
+pub const UNFINISHED_LABEL: &str = "Unfinished and loose parts";
+/// What can be done.
+pub const UNFINISHED_FIX: &str = "Open it in the Binding Flow Editor";
 
 /// "a, b and c".
 fn and_list(parts: &[String]) -> String {
@@ -86,6 +95,10 @@ pub struct BoxLine {
     /// For [`MISSING_MODE`]: the modes the flagged boxes name that the profile hasn't, each
     /// once, in the order the boxes are reached. Empty for the other checks.
     pub missing: Vec<String>,
+    /// For [`UNFINISHED`]: one sentence per unfinished box and loose leader on the binding's
+    /// row ("Unfinished box: Map to vJoy - …", "Loose leader from Tempo: …"). Empty for the
+    /// other checks.
+    pub words: Vec<String>,
 }
 
 /// Every binding that reaches one of `flagged`, one line each, in the graph's start order. A
@@ -113,6 +126,7 @@ pub fn box_lines(graph: &FlowGraph, check: &'static str, flagged: &HashSet<BoxId
                 boxes,
                 names,
                 missing: Vec::new(),
+                words: Vec::new(),
             })
         })
         .collect()
@@ -186,7 +200,72 @@ pub fn box_lines_of(
         .collect();
     lines.extend(box_lines(&graph, NO_MODE, &empty));
     lines.extend(missing_mode_lines(profile, &graph, missing_modes));
+    lines.extend(unfinished_lines(profile, &graph, rules));
     lines
+}
+
+/// The [`UNFINISHED`] lines (L7 a): each binding that reaches an unfinished box (none without
+/// `rules`) or whose start or reached boxes a loose leader is attached to, one line, the
+/// unfinished boxes first in the order a press reaches them, then the loose leaders in the
+/// profile's order. A part no binding reaches has no row to sit on and is not listed.
+fn unfinished_lines(
+    profile: &Profile,
+    graph: &FlowGraph,
+    rules: Option<&ActionRules>,
+) -> Vec<BoxLine> {
+    if profile.leaders.is_empty() && rules.is_none() {
+        return Vec::new();
+    }
+    let first_problem = |id: &str| {
+        let rules = rules?;
+        let action = profile.action(id)?;
+        let first = rules.errors(action).into_iter().next()?;
+        let name = crate::profile_model::box_name_or(action, |kind| {
+            rules
+                .name_of(kind)
+                .map_or_else(|| kind.to_owned(), str::to_owned)
+        });
+        Some((name, first))
+    };
+    graph
+        .starts()
+        .iter()
+        .filter_map(|start| {
+            let reached = graph.reach(&[start.start.as_str()]);
+            let mut boxes = Vec::new();
+            let mut names = Vec::new();
+            let mut words = Vec::new();
+            for id in &reached {
+                if let Some((name, first)) = first_problem(id) {
+                    words.push(format!("Unfinished box: {name} - {first}"));
+                    names.push(name);
+                    boxes.push(id.clone());
+                }
+            }
+            let carries = |id: &str| id == start.start || reached.iter().any(|r| r == id);
+            for leader in &profile.leaders {
+                let at = match (&leader.out, &leader.into) {
+                    (OutEnd::Point { from, .. }, _) => Some(from.as_str()),
+                    (_, InEnd::Box(to)) => Some(to.as_str()),
+                    _ => None,
+                };
+                if at.is_some_and(carries) {
+                    words.push(crate::doctor_profile::loose_leader_line(
+                        profile, graph, leader,
+                    ));
+                    names.push(format!("loose leader {}", leader.id));
+                }
+            }
+            (!words.is_empty()).then(|| BoxLine {
+                check: UNFINISHED,
+                start: start.clone(),
+                boxes,
+                names,
+                missing: Vec::new(),
+                words,
+            })
+        })
+        .collect()
 }
 
 /// The [`WriteEnv`] Health and the Binding Flow Editor read a box's settings with: every key a

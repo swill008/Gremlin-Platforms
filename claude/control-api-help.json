@@ -1019,7 +1019,8 @@
      "loop",
      "unreadableBox",
      "noModeChosen",
-     "modeNotInProfile"
+     "modeNotInProfile",
+     "unfinishedParts"
     ],
     "help": "Only this check.",
     "max": null,
@@ -2375,14 +2376,6 @@
     "min": null,
     "required": true,
     "type": "str"
-   },
-   "without_unfinished": {
-    "choices": null,
-    "help": "true: write the copy without the unfinished boxes, as a Save does (the answer's left_out names them); otherwise unfinished boxes make the call busy and nothing is written.",
-    "max": null,
-    "min": null,
-    "required": false,
-    "type": "bool"
    }
   },
   "name": "profile.export",
@@ -2390,14 +2383,6 @@
  },
  {
   "args": {
-   "keep_unfinished": {
-    "choices": null,
-    "help": "xml: keep unfinished actions (default false).",
-    "max": null,
-    "min": null,
-    "required": false,
-    "type": "bool"
-   },
    "part": {
     "choices": [
      "summary",
@@ -2471,14 +2456,6 @@
     "min": null,
     "required": false,
     "type": "bool"
-   },
-   "without_unfinished": {
-    "choices": null,
-    "help": "true: save without the unfinished boxes, as the window's \"Save without them\" does (the answer's left_out names them). On program.exit, and on program.restart and qml.debug.start without now, only with save: true (not with discard), else bad_args; qml.debug.start with now: true takes none of save, discard, without_unfinished.",
-    "max": null,
-    "min": null,
-    "required": false,
-    "type": "bool"
    }
   },
   "name": "profile.save",
@@ -2534,14 +2511,6 @@
     "min": null,
     "required": false,
     "type": "bool"
-   },
-   "without_unfinished": {
-    "choices": null,
-    "help": "true: save without the unfinished boxes, as the window's \"Save without them\" does (the answer's left_out names them). On program.exit, and on program.restart and qml.debug.start without now, only with save: true (not with discard), else bad_args; qml.debug.start with now: true takes none of save, discard, without_unfinished.",
-    "max": null,
-    "min": null,
-    "required": false,
-    "type": "bool"
    }
   },
   "name": "program.exit",
@@ -2587,14 +2556,6 @@
    "save": {
     "choices": null,
     "help": "true: save the open profile's changes first.",
-    "max": null,
-    "min": null,
-    "required": false,
-    "type": "bool"
-   },
-   "without_unfinished": {
-    "choices": null,
-    "help": "true: save without the unfinished boxes, as the window's \"Save without them\" does (the answer's left_out names them). On program.exit, and on program.restart and qml.debug.start without now, only with save: true (not with discard), else bad_args; qml.debug.start with now: true takes none of save, discard, without_unfinished.",
     "max": null,
     "min": null,
     "required": false,
@@ -2663,14 +2624,6 @@
     "min": null,
     "required": false,
     "type": "str"
-   },
-   "without_unfinished": {
-    "choices": null,
-    "help": "true: save without the unfinished boxes, as the window's \"Save without them\" does (the answer's left_out names them). On program.exit, and on program.restart and qml.debug.start without now, only with save: true (not with discard), else bad_args; qml.debug.start with now: true takes none of save, discard, without_unfinished.",
-    "max": null,
-    "min": null,
-    "required": false,
-    "type": "bool"
    }
   },
   "name": "qml.debug.start",
