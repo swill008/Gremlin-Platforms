@@ -179,3 +179,4 @@
 - 2026-12-24-trial9-gripe-pass.md - the one build plan for the trial 9 gripes G1-G6 (causes, split, effort, questions 65-67)
 - 2026-12-25-leaders-contract.md - leaders (to-do 272) split contract: file owners for CORE, EDITOR, CANVAS, MENUS, TESTS, SPEC; shapes, calls, ids, saved form
 - 2026-12-25-leaders-gripes.md - the user's gripe list from testing the installed leaders build (LG1: gates moved apart still run)
+- 2026-12-25-gates-as-boxes-study.md - LG1 study: what making the Mode and Claim gates real boxes with leaders entails (why it still ran, design, Run, 11 questions, 8-writer split)
