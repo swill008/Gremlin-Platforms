@@ -155,3 +155,7 @@ ANSWERED (~15:33 PC clock): "approved as recommended" = 4 a, 5 a, 18 a, 19 a. Bu
     ANSWERED ~18:38, the user: "lets leave the current program as it is and update the spec to match it. Agreed to use the current program. I will change it later anyway after i test it. so for now lets match the current program. thoughts?"
     = 47: keep the program's rule, spec reworded to it; 48: the standard is the current program's screens (lead: from the trial 9 build, accepted after the live check); 49 b (no Use in Flow Editor in the window; spec: docked panel + drag); 51 a (code stays; S99 gains the first-place line). 50 still OPEN.
 52. Width of the "match the program" spec update: a) (rec) only the differences found (S164, S189, 13 S179, S194, S99, S209 note, a decision line retiring the drawings), each tagged with the user's words and listed in one to-do / b) sweep the whole spec. OPEN.
+    (~19:05, the user: "I want to change this: ... I want the box to save profiles with errors etc. any that work, work. thoese that dont, dont. suggestons? thoughts?" then "lets discuss it, dont just change it or code it.")
+53. An unfinished box while the profile runs: a) (rec) does nothing and the path stops there / b) skipped, the press passes on. OPEN.
+54. Seeing unfinished boxes: a) (rec) the red error mark + its first problem in the tip + Health; Save says nothing / b) the same + a status bar note when the Run starts. OPEN.
+55. When: a) (rec) first job after the trial 9 build / b) in trial 9 (60-90 min rough guess, the build moves back as much). OPEN.
