@@ -103,7 +103,7 @@ impl FlowEditor {
             return self.with_chart(f);
         }
         let known = self.known();
-        self.read(|m| f(&chart::build_with(m, &known, &View::Everything, "", None)))
+        self.read(|m| f(&chart::build_with(m, &known, &View::Everything, "", None, "")))
     }
 
     /// The frame's label for a step name; "" when there is none.

@@ -41,6 +41,7 @@ pub mod qobject {
         #[qproperty(bool, can_redo, READ = get_can_redo, NOTIFY = changed)]
         #[qproperty(bool, follow_presses, READ = get_follow_presses, NOTIFY = changed)]
         #[qproperty(bool, fade_highlights, READ = get_fade_highlights, NOTIFY = changed)]
+        #[qproperty(QString, mode_focus, READ = get_mode_focus, NOTIFY = changed)]
         #[qproperty(QString, undo_text, READ = get_undo_text, NOTIFY = changed)]
         #[qproperty(QString, redo_text, READ = get_redo_text, NOTIFY = changed)]
         #[qproperty(i32, zoom_percent, READ = get_zoom_percent, NOTIFY = changed)]
@@ -65,6 +66,7 @@ pub mod qobject {
         fn get_can_redo(self: &FlowEditor) -> bool;
         fn get_follow_presses(self: &FlowEditor) -> bool;
         fn get_fade_highlights(self: &FlowEditor) -> bool;
+        fn get_mode_focus(self: &FlowEditor) -> QString;
         fn get_undo_text(self: &FlowEditor) -> QString;
         fn get_redo_text(self: &FlowEditor) -> QString;
         fn get_zoom_percent(self: &FlowEditor) -> i32;
@@ -310,6 +312,8 @@ pub mod qobject {
         fn set_follow_presses(self: Pin<&mut FlowEditor>, on: bool) -> QString;
         #[qinvokable]
         fn set_fade_highlights(self: Pin<&mut FlowEditor>, on: bool) -> QString;
+        #[qinvokable]
+        fn set_mode_focus(self: Pin<&mut FlowEditor>, mode: &QString) -> QString;
         #[qinvokable]
         fn panel_state(self: &FlowEditor, panel: &QString) -> QString;
         #[qinvokable]
@@ -669,6 +673,10 @@ impl qobject::FlowEditor {
 
     fn get_fade_highlights(&self) -> bool {
         self.read(Rules::fade_highlights)
+    }
+
+    fn get_mode_focus(&self) -> QString {
+        qs(&self.read(Rules::mode_focus))
     }
 
     fn get_undo_text(&self) -> QString {
@@ -1042,6 +1050,11 @@ impl qobject::FlowEditor {
 
     fn set_fade_highlights(self: Pin<&mut Self>, on: bool) -> QString {
         self.step(|r| r.set_fade_highlights(on))
+    }
+
+    fn set_mode_focus(self: Pin<&mut Self>, mode: &QString) -> QString {
+        let mode = mode.to_string();
+        self.step(|r| r.set_mode_focus(&mode))
     }
 
     fn panel_state(&self, panel: &QString) -> QString {
