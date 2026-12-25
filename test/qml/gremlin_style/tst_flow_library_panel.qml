@@ -202,15 +202,53 @@ TestCase {
 
     function test_show_and_level_rows_run_the_filter_and_show_the_choice() {
         win.editor.libraryJson = _library(true, "flows", "simple")
-        compare(findChild(win.contentItem, "flowLibraryShow_flows").highlighted, true)
-        compare(findChild(win.contentItem, "flowLibraryShow_all").highlighted, false)
-        compare(findChild(win.contentItem, "flowLibraryLevel_simple").highlighted, true)
+        compare(findChild(win.contentItem, "flowLibraryShow_flows").checked, true)
+        compare(findChild(win.contentItem, "flowLibraryShow_all").checked, false)
+        compare(findChild(win.contentItem, "flowLibraryLevel_simple").checked, true)
         mouseClick(findChild(win.contentItem, "flowLibraryShow_actions"))
         mouseClick(findChild(win.contentItem, "flowLibraryLevel_advanced"))
         var filters = acts("library.filter")
         compare(filters.length, 2)
         compare(filters[0].args, { show: "actions" })
         compare(filters[1].args, { level: "advanced" })
+    }
+
+    // G9: Show and Level share one row at the width the panel gives itself, with Fits under them.
+    function test_show_and_level_share_one_row_at_the_default_width() {
+        win.width = Math.ceil(win.panel.defaultWidth)
+        waitForRendering(win.contentItem)
+        var show = findChild(win.contentItem, "flowLibraryShowGroup")
+        var level = findChild(win.contentItem, "flowLibraryLevelGroup")
+        var fits = findChild(win.contentItem, "flowLibraryFits")
+        var find = findChild(win.contentItem, "flowLibraryFind")
+        compare(show.mapToItem(win.contentItem, 0, 0).y, level.mapToItem(win.contentItem, 0, 0).y)
+        verify(level.mapToItem(win.contentItem, level.width, 0).x <= win.width)
+        verify(fits.mapToItem(win.contentItem, 0, 0).y > level.mapToItem(win.contentItem, 0, 0).y)
+        compare(fits.mapToItem(win.contentItem, fits.width, 0).x, find.mapToItem(win.contentItem, find.width, 0).x)
+    }
+
+    // G9: dragged narrower than the row, Level goes under Show and is fully visible.
+    function test_level_wraps_under_show_when_the_panel_is_narrow() {
+        win.width = Math.floor(win.panel.defaultWidth) - Math.round(win.panel.defaultWidth * 0.25)
+        waitForRendering(win.contentItem)
+        var show = findChild(win.contentItem, "flowLibraryShowGroup")
+        var level = findChild(win.contentItem, "flowLibraryLevelGroup")
+        verify(level.mapToItem(win.contentItem, 0, 0).y >= show.mapToItem(win.contentItem, 0, show.height).y)
+        verify(level.mapToItem(win.contentItem, level.width, 0).x <= win.width)
+        verify(level.mapToItem(win.contentItem, 0, 0).x >= 0)
+    }
+
+    // G8: the list's scroll bar has a strip of its own; the rows end before it.
+    function test_the_rows_end_before_the_scroll_bar() {
+        var list = findChild(win.contentItem, "flowLibraryList")
+        var bar = findChild(win.contentItem, "flowLibraryScroll")
+        verify(bar)
+        var line = lineItem("Map to vJoy")
+        verify(line)
+        var rowRight = line.mapToItem(win.contentItem, line.width, 0).x
+        var barLeft = bar.mapToItem(win.contentItem, 0, 0).x
+        verify(rowRight <= barLeft, "row ends at " + rowRight + ", bar starts at " + barLeft)
+        verify(bar.mapToItem(win.contentItem, bar.width, 0).x <= win.width)
     }
 
     function test_every_flow_row_has_an_info_button_that_opens_the_library_on_it() {
