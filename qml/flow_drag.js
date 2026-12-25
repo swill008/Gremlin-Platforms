@@ -257,11 +257,10 @@ function finishSpine(state) {
 }
 
 // A resize of item `id` by its handle `handle` (16 S-resize, G2; flow_hit.js handleAt()): `rect`
-// the item as drawn {x, y, w, h}, `min` its smallest size (flow_values.js minSize()), `origin`
-// a gate's control box's drawn place (its saved place counts from it, as a move's).
-function startResize(id, handle, rect, min, origin, x, y, scale) {
+// the item as drawn {x, y, w, h}, `min` its smallest size (flow_values.js minSize()).
+function startResize(id, handle, rect, min, x, y, scale) {
     return { kind: "resize", id: id, handle: handle, rect0: rect, rect: rect, min: min,
-             origin: origin || { x: 0, y: 0 }, x0: x, y0: y, x: x, y: y, started: false, scale: scale || 1 }
+             x0: x, y0: y, x: x, y: y, started: false, scale: scale || 1 }
 }
 
 // The pointer at (x, y) during a resize: an edge changes one side, a corner both; the left and
@@ -285,20 +284,19 @@ function resizeTo(state, x, y) {
     return s
 }
 
-// The one `box.resize` a handle drag runs, at release (one Undo step, 31 a): the drawn place
-// (a gate's less its control box's, as box.move), the sides the handle changed, `selection`
-// (the selected items of its type take the same new size, LG10 60 a) and `invert` (Alt was held
-// as it was let go, LG8 58 a); a click runs none.
+// The one `box.resize` a handle drag runs, at release (one Undo step, 31 a): the drawn place on
+// the world plane (a gate's too: the editor makes it the saved place), the sides the handle
+// changed and `invert` (Alt was held as it was let go, LG8 58 a); when the item is selected the
+// editor gives the selected items of its type the same new size (LG10 60 a). A click runs none.
 function finishResize(state) {
     if (state.kind !== "resize" || !state.started)
         return null
     var r = state.rect
-    var args = { id: state.id, x: Math.round(r.x - state.origin.x), y: Math.round(r.y - state.origin.y) }
+    var args = { id: state.id, x: Math.round(r.x), y: Math.round(r.y) }
     if (state.handle.indexOf("e") >= 0 || state.handle.indexOf("w") >= 0)
         args.w = Math.round(r.w)
     if (state.handle.indexOf("n") >= 0 || state.handle.indexOf("s") >= 0)
         args.h = Math.round(r.h)
-    args.selection = true
     args.invert = !!state.invert
     return { id: "box.resize", args: args }
 }
@@ -459,7 +457,7 @@ function handsOver(state, selected, outside) {
 // starts a band. `modes` are chart_json's.
 function press(hit, running, selection, modes, add, wx, wy, scale) {
     if (hit.kind === "handle")
-        return { drag: startResize(hit.id, hit.handle, hit.rect, hit.min, hit.origin, wx, wy, scale), call: null }
+        return { drag: startResize(hit.id, hit.handle, hit.rect, hit.min, wx, wy, scale), call: null }
     if (hit.kind === "point") {
         if (running)
             return { drag: idle(), call: null }

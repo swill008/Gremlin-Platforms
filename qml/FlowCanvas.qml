@@ -529,10 +529,9 @@ Item {
 
     // ---- resize handles (16 S-resize, G2; contract 2.8) ----
     // The selected items as drawn, each with what a handle drag needs: [{id, rect {x, y, w, h},
-    // min (flow_values.js minSize(): its title on one line), origin (a gate's control box's
-    // place)}]; none at the chip zoom (a chip is not resized). Each shows its handles, and a drag
-    // on one resizes every selected item of its type (LG10, 60 a, 61 a: the editor's box.resize
-    // with `selection`).
+    // min (flow_values.js minSize(): its title on one line)}]; none at the chip zoom (a chip is
+    // not resized). Each shows its handles, and a drag on one resizes every selected item of its
+    // type (LG10, 60 a, 61 a: the editor's box.resize of a selected item).
     readonly property var resizables: _resizablesOf(selection.boxIds, chips, made)
     function _resizablesOf(ids, chipsNow, madeNow) {
         if (!layout || chipsNow || !ids)
@@ -550,33 +549,33 @@ Item {
         if (n && (n.kind !== "pending" || !!n.binding.free)) {
             var c = n.kind === "box" ? null : n.binding.control
             var title = n.kind === "box" ? n.box.name : c ? (c.label || c.control || "") : ""
-            return { id: id, origin: null, min: Values.minSize(title, layout, _measureValue, 0),
+            return { id: id, min: Values.minSize(title, layout, _measureValue, 0),
                      rect: { x: n.x, y: n.y, w: Values.widthOf(n, layout),
                              h: Values.drawnHeight(n, layout, _measureValue, ownOf(n)) } }
         }
         var g = Cull.endNode(nodes, id, layout)
         if (g && g.kind === "gate") {
             var gt = g.gate === "mode" ? qsTr("Mode: %1").arg(Cull.modeName(chart, g.mode)) : qsTr("Claim")
-            return { id: id, origin: g.binding.place || { x: 0, y: 0 }, min: Values.minSize(gt, layout, _measureValue, 0),
+            return { id: id, min: Values.minSize(gt, layout, _measureValue, 0),
                      rect: { x: g.x, y: g.y, w: g.w, h: g.h } }
         }
         for (var i = 0; i < madeNow.central.length; i++) {
             var cg = madeNow.central[i]
             if ("central/" + cg.id === id)
-                return { id: id, origin: null, min: Values.minSize(cg.title || "", layout, _measureValue, cg.rows.length),
+                return { id: id, min: Values.minSize(cg.title || "", layout, _measureValue, cg.rows.length),
                          rect: { x: cg.x, y: cg.y, w: cg.w, h: cg.h } }
         }
         return null
     }
 
     // The resize handle under a world point (a selected item's; first in the hit order, 2.8; the
-    // last drawn first): {kind: "handle", handle, id, rect, min, origin, x, y}, or null.
+    // last drawn first): {kind: "handle", handle, id, rect, min, x, y}, or null.
     function _handleHit(wx, wy) {
         for (var i = resizables.length - 1; i >= 0; i--) {
             var r = resizables[i]
             var h = Hit.handleAt(r.rect, wx, wy, 6 / zoom)
             if (h)
-                return { kind: "handle", handle: h, id: r.id, rect: r.rect, min: r.min, origin: r.origin, x: wx, y: wy }
+                return { kind: "handle", handle: h, id: r.id, rect: r.rect, min: r.min, x: wx, y: wy }
         }
         return null
     }

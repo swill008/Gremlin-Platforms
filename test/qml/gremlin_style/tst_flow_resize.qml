@@ -167,9 +167,8 @@ TestCase {
     }
 
     // LG10 (60 a, 61 a): with several items selected each shows its handles, and a drag on one is
-    // one box.resize for the selection (the editor gives the selected items of its type the same
-    // new size). Fails on the old code: two selected showed no handles at all, and the call had no
-    // `selection`.
+    // one box.resize of a selected item (the editor gives the selected items of its type the same
+    // new size). Fails on the old code: two selected showed no handles at all.
     function test_each_selected_item_shows_handles_and_a_drag_resizes_the_selection() {
         win.ed.selectionJson = JSON.stringify({ boxes: ["b1", "b2"], leaders: [], spine: null })
         wait(10)
@@ -179,7 +178,7 @@ TestCase {
         // b2's east handle (its right edge, the middle of its height).
         dragPath(664, 300, 704, 300, true)
         compare(callsOf("box.resize").length, 1)
-        compare(callsOf("box.resize")[0].args, { id: "b2", x: 424, y: 240, w: 280, selection: true, invert: false })
+        compare(callsOf("box.resize")[0].args, { id: "b2", x: 424, y: 240, w: 280, invert: false })
     }
 
     // LG8 (58 a): Alt held as the mouse is let go does the opposite of Options › Auto-Adjust Items
@@ -224,7 +223,7 @@ TestCase {
         mouseRelease(mouse(), 644, 80)
         compare(callsOf("box.move").length, 0)
         compare(callsOf("box.resize").length, 1)
-        compare(callsOf("box.resize")[0].args, { id: "b1", x: 424, y: 40, w: 220, selection: true, invert: false })
+        compare(callsOf("box.resize")[0].args, { id: "b1", x: 424, y: 40, w: 220, invert: false })
     }
 
     // The north-west corner changes both sides and moves the place; the drag stops at the title's
@@ -252,13 +251,17 @@ TestCase {
         compare(win.canvas.drag.kind, "")
     }
 
-    // A gate is resized too; its place is sent less its control box's, as box.move's. Fails on
-    // the old code: no handle.
+    // A gate is resized too; its drawn place is sent (the editor makes it the saved place), its
+    // left and top sides moving it as a box's do. Fails on the old code: no handle, and then the
+    // place was sent less its control box's, which the editor read as a drawn place.
     function test_a_gate_is_resized_by_its_handles() {
         selectBox("s1/mode")
         compare(find("flowResizeHandles:s1/mode").rect, { x: 224, y: 40, w: 160, h: 56 })
         dragPath(304, 96, 304, 136, true)
-        compare(callsOf("box.resize")[0].args, { id: "s1/mode", x: 200, y: 0, h: 96, selection: true, invert: false })
+        compare(callsOf("box.resize")[0].args, { id: "s1/mode", x: 224, y: 40, h: 96, invert: false })
+        win.calls = []
+        dragPath(224, 40, 204, 30, true)
+        compare(callsOf("box.resize")[0].args, { id: "s1/mode", x: 204, y: 30, w: 180, h: 66, invert: false })
     }
 
     // A box the person sized is drawn at its size, its points spread evenly along its edge and

@@ -42,12 +42,14 @@ function actions(w, arg, edit, answer, _withBox, _boxPoint) {
                   var sendTo = args.sendTo === undefined ? "" : String(args.sendTo)
                   return answer(w.editor.insertWith(item, pointText(at), onto, sendTo, create))
               }
-              return args.onto === undefined ? put("") : _withBox(w, args.onto, put)
+              // An empty or missing onto is no box: a drop on empty map (66 a, LG11).
+              var onto = args.onto === undefined || args.onto === null ? "" : String(args.onto)
+              return onto === "" ? put("") : _withBox(w, onto, put)
           },
           edit({ args: [ arg("item", "string", true, "A Plain action's or an Action Library item's shown name, or its key (plain:<tag>, builtIn:<n>, file:<file name>)."),
                          arg("x", "number", false, "Where it is dropped (a drawn place); left out, it is connected to the shown control (16 S189)."),
                          arg("y", "number", false, "Where it is dropped."),
-                         arg("onto", "string", false, "The box it is dropped on."),
+                         arg("onto", "string", false, "The box it is dropped on; empty or left out, none (a drop on empty map)."),
                          arg("sendTo", "string", false, "Where the flow's outputs go instead of the program's own pick: \"vJoy 4=vJoy 1\", several joined by commas."),
                          arg("create", "bool", false, "False: the modes the flow tests and the Logical Device and OSC items it names are not made (by default every one is).") ] })),
 

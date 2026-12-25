@@ -119,6 +119,37 @@ fn a_gate_resizes_by_its_id_and_while_running() {
     assert_eq!(s1["gates_fold"], false, "a sized gate is not folded (39 a)");
 }
 
+/// LG8, LG10 (the canvas sends a gate's drawn place, as a box's): a gate grown by its left and
+/// top sides is drawn at the place given, with Auto-Adjust on and off; its saved place counts
+/// from its control box, which the editor works out. Fails on a canvas that sent the place less
+/// its control box's: the gate was drawn up and left by its control box's place.
+#[test]
+fn a_gate_grown_by_its_left_and_top_sides_is_drawn_at_the_place_given() {
+    for invert in [false, true] {
+        let env = fake();
+        let mut ed = editor(&env);
+        let (at, size) = drawn(&ed, "s1/mode");
+        let to = Place {
+            x: at.x - 16,
+            y: at.y - 8,
+        };
+        assert_eq!(
+            ed.resize_item("s1/mode", to.x, to.y, size.w + 16, size.h + 8, invert),
+            ""
+        );
+        assert_eq!(
+            drawn(&ed, "s1/mode"),
+            (
+                to,
+                Size {
+                    w: size.w + 16,
+                    h: size.h + 8
+                }
+            )
+        );
+    }
+}
+
 /// The words: a call with no side, the inherited chip (not sizable), an item the chart doesn't
 /// draw.
 #[test]

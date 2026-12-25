@@ -155,11 +155,15 @@ function hasSizes(w) {
 function canResetSize(w, ids) {
     var saved = sizedIds(w)
     var named = ids.length > 0 ? ids : (_json(String(w.editor.selectionJson || "{}")) || {}).boxes || []
-    // A central box is `central/<id>` as an item and the bare `<id>` in the chart's `central` list.
-    return named.some(function(id) {
-        return saved[id] === true || saved["central/" + id] === true
-            || (id.indexOf("central/") === 0 && saved[id.substring(8)] === true)
-    })
+    // A central box is named by its item id, `central/<id>`, as sizedIds() keeps it.
+    return named.some(function(id) { return saved[id] === true })
+}
+// Options › Auto-Adjust Items While Resizing (LG8 59 a): the editor's `optionsJson` key; on
+// when it isn't there.
+var AUTO_ADJUST = "flow-editor-auto-adjust"
+function autoAdjustOn(w) {
+    var o = _json(String(w.editor.optionsJson || "{}")) || {}
+    return o[AUTO_ADJUST] !== false
 }
 function _idList(text) {
     return String(text === undefined || text === null ? "" : text).split(",")
@@ -384,10 +388,11 @@ function list(w) {
           function(args) { return answer(w.editor.setFollowPresses(_on(args, w.editor.followPresses))) },
           { args: [ onArg ], checked: function() { return w.editor.followPresses } }),
         // On by default (LG8, 56-59 a): growing an item moves only what it would overlap, in the
-        // drag's direction; shrinking moves nothing back. The editor's `autoAdjust`.
+        // drag's direction; shrinking moves nothing back. The program's option, kept by the
+        // editor (`optionsJson`'s flow-editor-auto-adjust, `setOption`).
         a("option.autoAdjust", "Auto-Adjust Items While Resizing",
-          function(args) { return answer(w.editor.setAutoAdjust(_on(args, w.editor.autoAdjust))) },
-          { args: [ onArg ], checked: function() { return w.editor.autoAdjust } }),
+          function(args) { return answer(w.editor.setOption(AUTO_ADJUST, String(_on(args, autoAdjustOn(w))))) },
+          { args: [ onArg ], checked: function() { return autoAdjustOn(w) } }),
         a("option.textSize", "Text Size",
           function(args) {
               var k = Sizes.kind(String(args.kind))
@@ -472,8 +477,8 @@ function list(w) {
         a("tidy.selection", "Tidy Selection", function() { return answer(w.editor.tidySelection()) },
           { enabled: function() { return canTidySelection(w) }, reason: whyTidySelection }),
         // Resizing (16 S372-S374; one drag is one Undo step, a layout step that works while the
-        // profile is running). -1 is a side not given: the other stays as it was. `selection`
-        // (LG10, 60 a, 61 a): every selected item of the same type takes the same new size;
+        // profile is running). -1 is a side not given: the other stays as it was. A selected item
+        // takes the selected items of its type with it (LG10, 60 a, 61 a: the editor does it);
         // `invert` (LG8, 58 a): Alt was held, the opposite of Options › Auto-Adjust Items While
         // Resizing for this one resize.
         a("box.resize", "Resize a Box",
@@ -481,7 +486,7 @@ function list(w) {
               return _withBox(w, args.id, function(id) {
                   var side = function(v) { return v === undefined || v === null ? -1 : Math.round(Number(v)) }
                   return answer(w.editor.resizeItem(id, Math.round(Number(args.x)), Math.round(Number(args.y)),
-                                                    side(args.w), side(args.h), !!args.selection, !!args.invert))
+                                                    side(args.w), side(args.h), args.invert === true))
               })
           },
           { args: [ arg("id", "string", true, "The item's id: a box, a start, a gate as \"<start>/mode\" or \"<start>/claim\", a central box as \"central/<id>\" or a free control box."),
@@ -489,7 +494,6 @@ function list(w) {
                     arg("y", "number", true, "Its top as drawn after the resize."),
                     arg("w", "number", false, "Its width; left out, the width stays as it was."),
                     arg("h", "number", false, "Its height; left out, the height stays as it was."),
-                    arg("selection", "bool", false, "The selected items of its type take the same new size (as a handle drag does); left out, only this item."),
                     arg("invert", "bool", false, "The opposite of Options › Auto-Adjust Items While Resizing for this resize (Alt held during a drag).") ] }),
         a("box.resetSize", "Reset Size",
           function(args) { return answer(w.editor.resetSizes(String(args.ids || ""))) },

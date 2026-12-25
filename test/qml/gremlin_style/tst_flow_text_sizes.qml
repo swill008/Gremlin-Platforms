@@ -106,7 +106,6 @@ TestCase {
             property bool canRedo: false
             property string saveFlowReason: ""
             property bool followPresses: true
-            property bool autoAdjust: true
             property bool fadeHighlights: true
             property string modeFocus: ""
             function defaults() {
@@ -123,11 +122,6 @@ TestCase {
             function setFollowPresses(on) {
                 calls.push(["setFollowPresses", on])
                 followPresses = on
-                return ""
-            }
-            function setAutoAdjust(on) {
-                calls.push(["setAutoAdjust", on])
-                autoAdjust = on
                 return ""
             }
             function resetTextSizes() {
@@ -403,8 +397,9 @@ TestCase {
     }
 
     // LG8 (56-59 a): Options has "Auto-Adjust Items While Resizing" under Switch the Map, a check
-    // box read from the editor's `autoAdjust` (on by default) that runs
-    // flowEditor.option.autoAdjust. Fails on the old code: there was no such row or action.
+    // box read from the editor's `optionsJson` (flow-editor-auto-adjust, on when not there) that
+    // runs flowEditor.option.autoAdjust, the editor's setOption. Fails on the old code: there was
+    // no such row or action.
     function test_the_options_menu_has_auto_adjust_items_while_resizing() {
         win = createTemporaryObject(menuHarness, testCase, { editor: createTemporaryObject(editorComp, testCase) })
         verify(win !== null)
@@ -418,9 +413,9 @@ TestCase {
         auto.toggle()
         auto.triggered()
         compare(win.calls[0], { id: "option.autoAdjust", args: { on: false } })
-        compare(win.editor.calls[0], ["setAutoAdjust", false])
+        compare(win.editor.calls[0], ["setOption", "flow-editor-auto-adjust", "false"])
         verify(!auto.checked)
-        win.editor.autoAdjust = true
+        win.editor.setOption("flow-editor-auto-adjust", "true")
         verify(auto.checked)
     }
 }

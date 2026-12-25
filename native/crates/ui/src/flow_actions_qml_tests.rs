@@ -738,7 +738,7 @@ fn the_leader_actions_call_the_editor_and_read_the_selection() {
 }
 
 /// The size actions (16 S372-S374, D-16-GATES-RESIZE): a resize calls `resizeItem` with -1 for a
-/// side not given, Reset Size calls `resetSizes` with comma-joined ids and is greyed when none
+/// side not given and `invert` (Alt held, LG8 58 a) false unless the call says true, Reset Size calls `resetSizes` with comma-joined ids and is greyed when none
 /// of the named items (the selection when none are named) has a size the person gave, and Reset
 /// All Sizes is greyed when no item of the chart has one; all three work while the profile runs.
 fn sizes_qml() -> String {
@@ -759,7 +759,7 @@ Item {
         property string calls: ""
         function _rec(s) { calls += s + ";"; return "" }
         function boxNamed(name) { return JSON.stringify({ box: name }) }
-        function resizeItem(id, x, y, w, h) { return _rec("resize " + id + " " + x + " " + y + " " + w + " " + h) }
+        function resizeItem(id, x, y, w, h, invert) { return _rec("resize " + id + " " + x + " " + y + " " + w + " " + h + " " + invert) }
         function resetSizes(ids) { return _rec("reset " + ids) }
         function resetAllSizes() { return _rec("resetAll") }
     }
@@ -802,7 +802,7 @@ Item {
         lines.push("running " + listed(rows))
         _editor.running = false
         go("flowEditor.box.resize", { id: "b1", x: 100.4, y: 50, w: 240 })
-        go("flowEditor.box.resize", { id: "b2", x: 10, y: 20, w: 90, h: 70 })
+        go("flowEditor.box.resize", { id: "b2", x: 10, y: 20, w: 90, h: 70, invert: true })
         go("flowEditor.box.resetSize", { ids: "b1, b2" })
         go("flowEditor.size.resetAll", {})
         _editor.chartJson = '{"boxes":[{"id":"b1","size":{"saved":false}}],"bindings":[{"start":"s1","gate_sizes":{"claim":{"saved":true}}}]}'
@@ -839,8 +839,8 @@ fn the_size_actions_call_the_editor_and_read_the_charts_sizes() {
         "running box.resetSize=on size.resetAll=on",
         "gate size.resetAll=on",
         "auto size.resetAll=off:Every box already has its normal size.",
-        "resize b1 100 50 240 -1",
-        "resize b2 10 20 90 70",
+        "resize b1 100 50 240 -1 false",
+        "resize b2 10 20 90 70 true",
         "reset b1, b2",
         "resetAll",
     ]

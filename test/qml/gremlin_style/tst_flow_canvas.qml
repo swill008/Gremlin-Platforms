@@ -15,6 +15,7 @@ import "../../../qml"
 import "../../../qml/flow_cull.js" as Cull
 import "../../../qml/flow_zoom.js" as Zoom
 import "../../../qml/flow_find.js" as Find
+import "../../../qml/flow_actions.js" as FlowActions
 
 TestCase {
     id: testCase
@@ -693,6 +694,21 @@ TestCase {
     function test_a_drop_on_empty_chart_inserts_it_there() {
         verify(win.canvas.dropAt("Map to vJoy", 500, 300))
         compare(callsOf("flow.insert")[0].args, { item: "Map to vJoy", x: 420, y: 272, onto: "" })
+    }
+
+    // LG11 (66 a): that drop reaches the editor. Its call, run by the declared flow.insert
+    // (flow_actions.js, as the window's act runs it), inserts at the point with no box. Fails on
+    // the old code: onto "" was looked up as a box name (not_found) and nothing was inserted.
+    function test_a_drop_on_empty_chart_reaches_the_editor() {
+        verify(win.canvas.dropAt("Map to vJoy", 500, 300))
+        var inserted = []
+        var ed = { running: false,
+                   boxNamed: function(name) { return JSON.stringify(name === "" ? { error: "No box is named .", code: "not_found" } : { box: name }) },
+                   insertItem: function(item, at, onto) { inserted.push([item, at, onto]); return "" } }
+        var insert = FlowActions.list({ title: "Binding Flow Editor", editor: ed })
+            .filter(function(a) { return a.id === "flowEditor.flow.insert" })[0]
+        insert.run(callsOf("flow.insert")[0].args)
+        compare(inserted, [["Map to vJoy", JSON.stringify({ x: 420, y: 272 }), ""]])
     }
 
     function test_a_drop_on_a_control_box_inserts_and_connects() {
