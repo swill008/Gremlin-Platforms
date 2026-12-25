@@ -164,3 +164,4 @@ ANSWERED (~15:33 PC clock): "approved as recommended" = 4 a, 5 a, 18 a, 19 a. Bu
     a) (rec) one full suite per build folder, never two in one folder; prove it once on part 3's suites / b) keep one full suite at a time on the PC / c) a) plus a trace of the Elite tests for any shared temp path, with a test-only fix. ANSWERED ~19:12: "approved" = 56 a.
     (~19:26 the user: "let them finish" -> the build rehearsal resumed (wf_17eea42e-506) and the box's CHECKLIST restarted.)
 58. (19:22) Words round 3: claude/plans/2026-12-24-trial9-prep/WORDS-T9c.md (rows 27-98: Show Only a Mode, the Help fixes, 41 What's New lines; 37 a placeholder): a) (rec) approve as written / b) say which to change. OPEN.
+    ANSWERED ~20:00: "a" = 58 a (words round 3, claude/plans/2026-12-24-trial9-prep/WORDS-T9c.md, approved as written; the glossary rows go on box/gloss).
