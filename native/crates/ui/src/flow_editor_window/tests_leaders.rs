@@ -336,6 +336,9 @@ fn looks_change_while_running_and_connections_do_not() {
         ed.set_leader_style("c3", r#"{"weight": 17}"#),
         "Weight is one of 8, 11, 15, 20, 25, 30, 40."
     );
+    // A swap of two equal heads changes nothing (no step): give the end a head first.
+    assert_eq!(ed.set_leader_style("c3", r#"{"head_end": "solid"}"#), "");
+    assert_eq!(undo_label(&env).as_deref(), Some("Arrowheads"));
     assert_eq!(ed.swap_leader_heads("c3"), "");
     assert_eq!(undo_label(&env).as_deref(), Some("Swap heads"));
     assert_eq!(ed.set_leader_shape("c3", -1, "straight"), "");
@@ -365,8 +368,10 @@ fn copy_format_and_paste_format() {
     let style = r#"{"weight": 25, "outline": "dashed", "head_end": "solid"}"#;
     assert_eq!(ed.set_leader_style("c3", style), "");
     assert_eq!(undo_label(&env).as_deref(), Some("Leader style"));
-    assert_eq!(ed.set_leader_shape("c3", 0, "curved"), "");
+    // Add Spine gives both halves of the split segment its shape (contract 2.3), so the
+    // spine comes first and the first segment is made curved after it.
     assert_eq!(ed.add_spine("c3", 0, "straight", 280, 150), "");
+    assert_eq!(ed.set_leader_shape("c3", 0, "curved"), "");
     assert_eq!(ed.copy_leader_format("c3"), "");
     assert!(ed.leader_format_held());
     assert_eq!(ed.paste_leader_format("c4"), "");

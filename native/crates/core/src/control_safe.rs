@@ -40,7 +40,7 @@ pub const SAFE: &[(&str, &[&str])] = &[
     ("perf.memory", &["breakdown", "release", "windows"]),
     ("perf.response", &["after", "limit"]),
     ("plugins.dismiss", &["id"]),
-    ("profile.get", &["keep_unfinished", "part"]),
+    ("profile.get", &["part"]),
     ("profile.save", &["confirm", "wait"]),
     ("program.dump", &["confirm"]),
     ("program.exit", &["discard", "save"]),

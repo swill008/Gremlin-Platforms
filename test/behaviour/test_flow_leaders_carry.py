@@ -260,9 +260,8 @@ def test_inserting_the_saved_flow_gives_the_copy_the_look_and_moved_spines(
     ok(act(ui, "flow.save", name="Leader copy"))
     old_boxes = {b["id"]: b for b in chart(ui)["boxes"]}
     old_a = old_boxes[rig.a]["place"]
-    inserted = ok(act(ui, "flow.insert", item="Leader copy", x=1600, y=900))
-    if inserted.get("asked") or (inserted.get("result") or {}).get("asked"):
-        ok(act(ui, "insert.ok"))
+    # `create` answers the insert's question up front (flow_insert_actions.js: no dialog).
+    ok(act(ui, "flow.insert", item="Leader copy", x=1600, y=900, create=True))
     new_boxes = [b for b in chart(ui)["boxes"] if b["id"] not in old_boxes]
     new_tempo = next(b for b in new_boxes if b["kind"] == "tempo")
     new_ids = {b["id"] for b in new_boxes}

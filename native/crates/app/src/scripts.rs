@@ -284,8 +284,7 @@ pub fn load(profile: &Profile, with: &LoadWith) -> Loading {
             ..ScriptServices::default()
         };
         // A script that failed to load is tried again; one that fails again is skipped before
-        // its folder is added. Any other has its folder added even
-        // when its load then fails.
+        // its folder is added. Any other has its folder added even when its load then fails.
         let id = script_id(spec);
         if let Some(id) = id {
             let error = with.errors.load_error(id);

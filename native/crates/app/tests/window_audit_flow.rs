@@ -196,14 +196,7 @@ fn window_read_answers_the_flow_editor_chart_and_only_for_that_window() {
         );
         // The no-bands chart (16 S69, D-16-NO-BANDS; `chart::build`'s doc comment): no `lanes`.
         for key in [
-            "layout",
-            "bounds",
-            "modes",
-            "bindings",
-            "central",
-            "guides",
-            "boxes",
-            "leaders",
+            "layout", "bounds", "modes", "bindings", "central", "guides", "boxes", "leaders",
         ] {
             assert!(
                 chart.get(key).is_some(),

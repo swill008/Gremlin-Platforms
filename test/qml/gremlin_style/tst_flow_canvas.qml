@@ -338,7 +338,9 @@ TestCase {
 
     function test_the_connection_menu_offers_move_earlier_and_later() {
         var m = win.canvas.menu.modelFor({ kind: "leader", leader: "c2" })
-        compare(m.quick.map(function(r) { return r.text }), ["Move Earlier", "Move Later", "Delete"])
+        // L10, L11: Delete Leader is the Leader section's (the Mapping Editor's names), not a
+        // quick row.
+        compare(m.quick.map(function(r) { return r.text }), ["Move Earlier", "Move Later"])
         m.quick[0].run()
         m.quick[1].run()
         compare(callsOf("connection.moveEarlier")[0].args.connection, "c2")
@@ -1167,7 +1169,11 @@ TestCase {
         compare(win.canvas.menuAt(1180, 100, win.contentItem, 200, 200), false)
         compare(m.opened, false)
         compare(m.openFor({ kind: "chart", x: 1100, y: 100 }, win.contentItem, 200, 200), false)
-        compare(m.openFor({ kind: "leader", leader: "c2" }, win.contentItem, 200, 200), false)
+        // A leader's look works while running (16 S93), so its menu has rows and is not blank.
+        compare(m.openFor({ kind: "leader", leader: "c2" }, win.contentItem, 200, 200), true)
+        tryVerify(function() { return m.opened })
+        m.close()
+        tryVerify(function() { return !m.opened })
         var node = { binding: { mode: 0, control: { device: "d", control: "c", device_name: "T.16000M", label: "Button 3" } }, mode: 0 }
         compare(m.openFor({ kind: "pending", node: node }, win.contentItem, 200, 200), false)
         compare(m.opened, false)

@@ -31,7 +31,8 @@ const DISTRIBUTE: &str = "flow_actions_qml_tests::distribute_reads_the_menus_rul
 const MOVES: &str = "flow_actions_qml_tests::a_connection_already_first_or_last_cant_move";
 const ZOOM: &str = "flow_actions_qml_tests::zoom_to_selection_reads_the_menus_rule";
 const MISSING: &str = "flow_actions_qml_tests::a_run_names_every_missing_required_argument";
-const LEADERS: &str = "flow_actions_qml_tests::the_leader_actions_call_the_editor_and_read_the_selection";
+const LEADERS: &str =
+    "flow_actions_qml_tests::the_leader_actions_call_the_editor_and_read_the_selection";
 const CHILD: &str = "GREMLIN_FLOW_ACTIONS_CHILD";
 
 /// A folder of the repository (from its root).
