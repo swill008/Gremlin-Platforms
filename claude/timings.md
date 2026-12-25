@@ -3702,3 +3702,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-25 | V-FIX: View build post-build faults (3 program, many test, tick wording) incl. 3 release rebuilds (Opus, j3) | agent fix | 30-40 min | 50 min | 14:14-15:04 |
 | 2026-12-25 | SMALL3: 147 status words + 148 old-layout test + 149 dead FlowPlan fields (Sonnet, j3) | agent fix | 25-35 min | 10 min | 15:13-15:23 |
 | 2026-12-25 | ZL-STUDY: zoom-out drawing + layout commands (Opus, read-only, code only) | study | 20-30 min | 9 min | 15:31-15:40 |
+| 2026-12-25 | MERGE8: small3 + box/rename, 5 conflicts, all suites (Opus, j3) | merge | 30-45 min | 17 min | 15:37-15:54 |
