@@ -286,8 +286,9 @@ function resizeTo(state, x, y) {
 }
 
 // The one `box.resize` a handle drag runs, at release (one Undo step, 31 a): the drawn place
-// (a gate's less its control box's, as box.move) and the sides the handle changed; a click runs
-// none.
+// (a gate's less its control box's, as box.move), the sides the handle changed, `selection`
+// (the selected items of its type take the same new size, LG10 60 a) and `invert` (Alt was held
+// as it was let go, LG8 58 a); a click runs none.
 function finishResize(state) {
     if (state.kind !== "resize" || !state.started)
         return null
@@ -297,7 +298,21 @@ function finishResize(state) {
         args.w = Math.round(r.w)
     if (state.handle.indexOf("n") >= 0 || state.handle.indexOf("s") >= 0)
         args.h = Math.round(r.h)
+    args.selection = true
+    args.invert = !!state.invert
     return { id: "box.resize", args: args }
+}
+
+// A resize drag with Alt held as it is let go (`alt`): Auto-Adjust the other way for it (LG8,
+// 58 a). Any other drag as it is.
+function withInvert(state, alt) {
+    if (state.kind !== "resize")
+        return state
+    var out = {}
+    for (var k in state)
+        out[k] = state[k]
+    out.invert = !!alt
+    return out
 }
 
 // A move of `ids` (the selection, or the grabbed box alone) by the box

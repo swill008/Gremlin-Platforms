@@ -229,6 +229,38 @@ TestCase {
     // ---- the box: title, state, count, numbered points -----------------------
 
     // Fails on the old code: no flowCentralGate object is made from `central`.
+    Component {
+        id: oneCentral
+        FlowCentralGate {}
+    }
+
+    // LG7: a resized central box draws each path's points where chart_json's rows put them (the
+    // layout spreads them along its new height and puts the right ones on its new edge), the
+    // ones its lines start and end at, and a move drag carries them with the box. Fails on the
+    // old code: a point's height was counted from where the box is drawn, so while a drag moved
+    // the box its points stayed behind.
+    function test_a_resized_central_box_draws_its_points_from_the_chart() {
+        var g = Central.gatesOf([gateOf("mode", 0, 224, [1, 2], "active", "2 paths", {})], layout, false)[0]
+        g.w = 240
+        g.h = 300
+        g.rows = [{ start: "s1", number: 1, left: { x: 224, y: 232 }, right: { x: 464, y: 232 }, state: "active", label: "" },
+                  { start: "s2", number: 2, left: { x: 224, y: 332 }, right: { x: 464, y: 332 }, state: "active", label: "" }]
+        var item = createTemporaryObject(oneCentral, testCase, { gate: g, layout: layout })
+        verify(item !== null)
+        var at = function(name) {
+            var p = find(name, item)
+            return { x: item.x + p.parent.x + p.x + p.width / 2, y: item.y + p.parent.y + p.y + p.height / 2 }
+        }
+        compare(at("flowCentralPoint:s1:mode:left"), { x: 224, y: 232 })
+        compare(at("flowCentralPoint:s1:mode:right"), { x: 464, y: 232 })
+        compare(at("flowCentralPoint:s2:mode:right"), { x: 464, y: 332 })
+        // Moved by a drag (FlowItems draws it at the canvas's movedPlace): its points go with it.
+        item.x = 264
+        item.y = 172
+        compare(at("flowCentralPoint:s1:mode:left"), { x: 264, y: 272 })
+        compare(at("flowCentralPoint:s2:mode:right"), { x: 504, y: 372 })
+    }
+
     function test_one_central_box_holds_every_path_as_numbered_points() {
         win.chart = chartOf(false)
         var mode = find("flowCentralGate:0:mode:")

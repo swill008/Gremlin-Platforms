@@ -76,8 +76,10 @@ TestCase {
             var ctx = FlowDrag.menuContext({ kind: "gate", gate: gates[i] })
             compare(ctx.kind, "gate")
             var m = menu.modelFor(ctx)
-            compare(m.quick.length, 1)
-            var row = m.quick[0]
+            // Reset Size and its divider first (55 a, LG9: a gate can be resized), then its own row.
+            compare(m.quick.length, 3)
+            compare(m.quick[0].text, "Reset Size")
+            var row = m.quick[2]
             compare(row.text, "Make a Central Box")
             compare(row.actionId, "flowEditor.gate.joinCentral")
             compare(row.enabled, i === 0)
@@ -102,12 +104,13 @@ TestCase {
             var ctx = FlowDrag.menuContext(hits[i])
             compare(ctx.kind, "central")
             var m = menu.modelFor(ctx)
-            compare(m.quick.length, 1)
-            compare(m.quick[0].text, "Split into Gates")
-            compare(m.quick[0].actionId, "flowEditor.central.split")
-            verify(m.quick[0].enabled)
+            compare(m.quick.length, 3)
+            compare(m.quick[0].text, "Reset Size")
+            compare(m.quick[2].text, "Split into Gates")
+            compare(m.quick[2].actionId, "flowEditor.central.split")
+            verify(m.quick[2].enabled)
             ran = []
-            m.quick[0].run()
+            m.quick[2].run()
             compare(ran[0].id, "central.split")
             compare(ran[0].args.central, "j1")
         }
@@ -115,11 +118,22 @@ TestCase {
         compare(FlowDrag.menuContext({ kind: "central", gate: central("pause") }), null)
     }
 
+    // Reset Size on a central box (55 a, LG9) is on when it has a size the person gave: its item
+    // id is "central/<id>". Fails on the old code: the saved size was kept under the bare id and
+    // looked for under "central/central/<id>", so a resized central box's Reset Size was greyed.
+    function test_reset_size_of_a_resized_central_box_is_on() {
+        var w = { editor: { selectionJson: "{}", chartJson: JSON.stringify({
+            central: [{ id: "j1", size: { w: 240, h: 192, saved: true } }, { id: "j2", size: { saved: false } }] }) } }
+        verify(FlowActions.canResetSize(w, ["central/j1"]))
+        verify(!FlowActions.canResetSize(w, ["central/j2"]))
+        verify(!FlowActions.canResetSize(w, ["j1"]))
+    }
+
     function test_the_rows_run_while_the_profile_runs() {
         fakeCanvas.editor.running = true
         var gates = Cull.gatesOf(binding(["mode"]), "Default", layout, false)
-        verify(menu.modelFor(FlowDrag.menuContext({ kind: "gate", gate: gates[0] })).quick[0].enabled)
-        verify(menu.modelFor({ kind: "central", gate: central("mode") }).quick[0].enabled)
+        verify(menu.modelFor(FlowDrag.menuContext({ kind: "gate", gate: gates[0] })).quick[2].enabled)
+        verify(menu.modelFor({ kind: "central", gate: central("mode") }).quick[2].enabled)
         fakeCanvas.editor.running = false
     }
 

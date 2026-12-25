@@ -5,14 +5,19 @@ import QtQuick
 import QtQuick.Dialogs
 import Gremlin.Menus
 import "control_menu_insert.js" as InsertMenu
+import "flow_actions.js" as FlowActions
 import "flow_cull.js" as Cull
 import "flow_leader_menu.js" as LeaderMenu
 import "flow_leader_actions.js" as LeaderActions
 
 // The right-click menu of the Binding Flow Editor's chart, on the program's
 // shared ContextMenu. Each row runs a declared id through the canvas's `act`
-// (R2; 3.11 "need no new id"): a box's Reset Size (first row, then a divider; 16 S373), Edit Settings…, Duplicate, Delete and
-// Insert after its point; a control's box's Move Earlier, Move Later (16 S21)
+// (R2; 3.11 "need no new id"). The rows every item shares come from what it can do (55 a, LG9:
+// abilitiesOf()): an item that can be resized (a box, a control's box, a free control box, a path's
+// own Mode or Claim gate, a Mode or Claim central box) has Reset Size first, then a divider (16
+// S373); a box has Delete; a leader's Delete Leader, Copy Format and Paste Format are its Leader
+// section's (the menu bar's Leader menu has the same). The rest are a kind's own: a box's Edit
+// Settings…, Duplicate and Insert after its point; a control's box's Move Earlier, Move Later (16 S21)
 // and Insert; a leader's Move Earlier, Move Later (attached only, 16 S81) and the Leader, Leader
 // Ends, Outline and Arrowheads rows of flow_leader_menu.js (the menu bar's Leader menu has the
 // same); a box's Reconnect to This Box while a leader with a free end is selected (L14);
@@ -131,43 +136,87 @@ ContextMenu {
                                 { shownOff: true, tip: why, actionId: "flowEditor.flow.save" })
     }
 
-    // Reset Size (16 S373): the ids it acts on (the selection when the clicked box is in it, else
-    // that box) and whether any of them has a size the person gave (chart_json's `size.saved`).
+    // Reset Size (16 S373): the ids it acts on (the selection when the clicked item is in it, else
+    // that item); greyed unless one of them has a size the person gave (flow_actions.js
+    // canResetSize(), the declared action's own test).
     function _sizeTargets(id) {
         var picked = _selection().boxes || []
         return picked.length >= 2 && picked.indexOf(id) >= 0 ? picked : [id]
     }
-    function _anySaved(ids) {
-        var boxes = (canvas && canvas.chart && canvas.chart.boxes) || []
-        return boxes.some(function(x) { return ids.indexOf(x.id) >= 0 && !!x.size && !!x.size.saved })
-    }
     function _resetSizeRow(id) {
         var ids = _sizeTargets(id)
-        var saved = _anySaved(ids)
+        var saved = FlowActions.canResetSize(_host(), ids)
         return MenuModel.action(ids.length > 1 ? qsTr("Reset %1 Sizes").arg(ids.length) : qsTr("Reset Size"),
                                 _run("box.resetSize", { ids: ids.join(",") }), saved,
-                                { shownOff: true, tip: saved ? "" : qsTr("That box already has its normal size."),
+                                { shownOff: true, tip: saved ? "" : FlowActions.whyResetSize(),
                                   actionId: "flowEditor.box.resetSize" })
+    }
+
+    // What the right-clicked item can do (55 a, LG9; the Binding Flow Editor only): {resize, remove}.
+    // `resize` the item id Reset Size acts on, "" for an item that is never resized (a leader, a
+    // picked control, a Pause gate, empty chart); `remove` the call Delete runs, null for an item
+    // deleted another way (a leader's Delete Leader is in its Leader section; a central box splits
+    // back into gates). A new kind of item says here what it can do; the guard test
+    // (tst_flow_canvas_menu.qml) checks that each one's menu shows those rows.
+    function abilitiesOf(ctx) {
+        var none = { resize: "", remove: null }
+        if (!ctx)
+            return none
+        if (ctx.kind === "box")
+            return { resize: ctx.node.box.id, remove: { id: "box.delete", args: { box: ctx.node.box.id } } }
+        if (ctx.kind === "start")
+            return { resize: ctx.node.binding.start, remove: null }
+        if (ctx.kind === "pending")
+            return { resize: ctx.node.binding.free ? String(ctx.node.id) : "", remove: null }
+        if (ctx.kind === "gate")
+            return { resize: String(ctx.gate.id || ""), remove: null }
+        if (ctx.kind === "central")
+            return { resize: "central/" + ctx.gate.id, remove: null }
+        return none
+    }
+
+    // The shared rows on top: Reset Size, then a divider, for an item that can be resized (16 S373).
+    function _topRows(can) {
+        return can.resize ? [_resetSizeRow(can.resize), MenuModel.separator()] : []
+    }
+    // The shared Delete row, or null.
+    function _deleteRow(can) {
+        if (!can.remove)
+            return null
+        return MenuModel.action(qsTr("Delete"), _run(can.remove.id, can.remove.args), _editing(),
+                                { danger: true, hint: "Delete", actionId: "flowEditor." + can.remove.id })
+    }
+    // A kind's menu: the shared rows round its own (`own` before Delete, `after` after it: a box's
+    // Reconnect to This Box and Insert); null when it has no row at all.
+    function _menuOf(kind, title, can, own, after, sections) {
+        var keep = function(r) { return r !== null && r !== undefined }
+        var rows = _topRows(can).concat(own.filter(keep))
+        var del = _deleteRow(can)
+        if (del)
+            rows.push(del)
+        rows = rows.concat((after || []).filter(keep))
+        return rows.length || (sections || []).length ? MenuModel.menu(kind, title, rows, sections || []) : null
     }
 
     function modelFor(ctx) {
         if (!ctx)
             return null
         var on = _editing()
+        var can = abilitiesOf(ctx)
         // The person's central boxes are layout: like a move, they run while the profile runs (16 S70).
         if (ctx.kind === "gate") {
             var g = ctx.gate
             var why = g.joinable ? "" : qsTr("No other path in this mode passes this gate.")
-            return MenuModel.menu("flow-gate", "", [
+            return _menuOf("flow-gate", "", can, [
                 MenuModel.action(qsTr("Make a Central Box"), _run("gate.joinCentral", { start: g.start, gate: g.gate }),
                                  !!g.joinable, { shownOff: true, tip: why, actionId: "flowEditor.gate.joinCentral" })
-            ], [])
+            ])
         }
         if (ctx.kind === "central") {
-            return MenuModel.menu("flow-central", "", [
+            return _menuOf("flow-central", "", can, [
                 MenuModel.action(qsTr("Split into Gates"), _run("central.split", { central: ctx.gate.id }), true,
                                  { actionId: "flowEditor.central.split" })
-            ], [])
+            ])
         }
         if (ctx.kind === "leader") {
             var c = String(ctx.leader)
@@ -194,7 +243,7 @@ ContextMenu {
                     _colorDlg.open()
                 }
             })
-            return MenuModel.menu("flow-leader", "", rows, built.sections)
+            return _menuOf("flow-leader", "", can, rows, [], built.sections)
         }
         if (ctx.kind === "box") {
             var b = ctx.node.box
@@ -204,10 +253,7 @@ ContextMenu {
             var picked = _selection().boxes || []
             // With 2 or more boxes selected, their one settings window first (16 S83; 3.9).
             var several = picked.length >= 2 && picked.indexOf(b.id) >= 0
-            // Reset Size is the first row, then a divider (16 S373).
-            var rows = [
-                _resetSizeRow(b.id),
-                MenuModel.separator(),
+            return _menuOf("flow-box", b.name, can, [
                 several ? MenuModel.action(qsTr("Edit Settings of %1 Boxes…").arg(picked.length),
                                            _run("boxes.edit", {}), on,
                                            { actionId: "flowEditor.boxes.edit" })
@@ -215,23 +261,19 @@ ContextMenu {
                                            { hint: "Enter", actionId: "flowEditor.box.edit" }),
                 MenuModel.action(qsTr("Duplicate"), _run("box.duplicate", { box: b.id }), on,
                                  { hint: "Ctrl+D", actionId: "flowEditor.box.duplicate" }),
-                MenuModel.action(qsTr("Delete"), _run("box.delete", { box: b.id }), on,
-                                 { danger: true, hint: "Delete", actionId: "flowEditor.box.delete" })
-            ]
-            // On a selected box only (16 S177).
-            if ((_selection().boxes || []).indexOf(b.id) >= 0)
-                rows.splice(4, 0, _saveFlowRow())
-            rows.push(_reconnectRow(b.id, ctx))
-            if (point !== null)
-                rows.push(insertRows(b.id, point, function(tag) {
+                // On a selected box only (16 S177).
+                picked.indexOf(b.id) >= 0 ? _saveFlowRow() : null
+            ], [
+                _reconnectRow(b.id, ctx),
+                point !== null ? insertRows(b.id, point, function(tag) {
                     return { id: "box.add", args: { kind: tag, after: { box: b.id, point: point } } }
-                }))
-            return MenuModel.menu("flow-box", b.name, rows, [])
+                }) : null
+            ])
         }
         if (ctx.kind === "start") {
             var s = ctx.node.binding
             var title = s.control.device_name + " · " + s.control.label
-            return MenuModel.menu("flow-start", title, [
+            return _menuOf("flow-start", title, can, [
                 MenuModel.action(qsTr("Edit Settings…"), _run("box.edit", { box: s.start }), true,
                                  { hint: "Enter", actionId: "flowEditor.box.edit" }),
                 MenuModel.action(qsTr("Move Earlier"), _run("binding.moveEarlier", { binding: s.start }),
@@ -246,7 +288,7 @@ ContextMenu {
                 insertRows(s.start, "", function(tag) {
                     return { id: "box.add", args: { kind: tag, after: { box: s.start } } }
                 })
-            ], [])
+            ])
         }
         if (ctx.kind === "pending") {
             var p = ctx.node.binding
@@ -255,14 +297,13 @@ ContextMenu {
                 return { id: "binding.add", args: { device: p.control.device, control: p.control.control,
                                                     mode: mode, kind: tag } }
             })
-            return ins ? MenuModel.menu("flow-pending", p.control.device_name + " · " + p.control.label, [ins], []) : null
+            return _menuOf("flow-pending", p.control.device_name + " · " + p.control.label, can, [ins])
         }
         if (ctx.kind === "chart") {
             var at = insertRows("", "", function(tag) {
                 return { id: "box.add", args: { kind: tag, x: Math.round(ctx.x), y: Math.round(ctx.y) } }
             })
-            var chartRows = [at, _saveFlowRow()].filter(function(r) { return r !== null })
-            return chartRows.length ? MenuModel.menu("flow-chart", "", chartRows, []) : null
+            return _menuOf("flow-chart", "", can, [at, _saveFlowRow()])
         }
         return null
     }

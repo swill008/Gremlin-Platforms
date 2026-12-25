@@ -31,6 +31,7 @@ function intersects(a, b) {
 function outPoints(node, layout) {
     if (!node || !layout)
         return []
+    var left = Values.leftOf(node, layout)
     var w = Values.widthOf(node, layout)
     var h = Values.pointsHeight(node, layout)
     var list = node.kind === "box" ? (node.box.points || [])
@@ -42,7 +43,7 @@ function outPoints(node, layout) {
             name: list[i].name || "",
             label: list[i].label || "",
             numberShown: !!list[i].number_shown,
-            x: node.x + w,
+            x: left + w,
             y: node.y + h * (i + 1) / (list.length + 1)
         })
     }
@@ -50,9 +51,10 @@ function outPoints(node, layout) {
 }
 
 // Where connections come in: the middle of the left edge (boxes and gates; a start
-// takes none), of its drawn height when the person sized it.
+// takes none; a chip's left edge below the chip zoom, LG6), of its drawn height when the person
+// sized it.
 function inPoint(node, layout) {
-    return { x: node.x, y: node.y + Values.pointsHeight(node, layout) / 2 }
+    return { x: Values.leftOf(node, layout), y: node.y + Values.pointsHeight(node, layout) / 2 }
 }
 
 // The gate points under (px, py) among flow_cull.js gate nodes (a path's own Mode and Claim

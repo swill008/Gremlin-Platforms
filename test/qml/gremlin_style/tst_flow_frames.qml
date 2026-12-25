@@ -81,6 +81,8 @@ TestCase {
                 property bool canRedo: false
                 // Options › Switch the Map to the Control You Move reads it.
                 property bool followPresses: false
+                // Options › Auto-Adjust Items While Resizing reads it (LG8).
+                property bool autoAdjust: true
                 // What FlowMenuBar.qml reads since the split menus (Save as Flow…, Fade Highlights).
                 property string saveFlowReason: ""
                 property bool fadeHighlights: false
