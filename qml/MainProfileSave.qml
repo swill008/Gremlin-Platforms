@@ -32,6 +32,14 @@ QtObject {
         }
     }
 
+    // File > Save Profile and then action, for another window's question (the Binding Flow
+    // Editor's close): the same save as the save question's Save button, so a profile with no
+    // file yet opens Save As first and a failed save shows its reason and runs nothing.
+    function saveProfileThen(action) {
+        if (backend && typeof action === "function")
+            _dialogs.saveBeforeContinueDialog.saveThen(action, false)
+    }
+
     // File > Save As: never carries a follow-up left from an earlier quit.
     function openSaveAs() {
         _dialogs.saveProfileFileDialog.afterSave = null

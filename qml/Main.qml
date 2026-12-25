@@ -554,6 +554,8 @@ ApplicationWindow {
 
     function openSaveAs() { return _mainSave.openSaveAs() }
 
+    function saveProfileThen(action) { return _mainSave.saveProfileThen(action) }
+
     function saveProfileChecked(path, then, onCancel) {
         return _mainSave.saveProfileChecked(path, then, onCancel)
     }

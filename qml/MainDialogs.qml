@@ -44,11 +44,15 @@ Item {
             var action = takeAction()
             if (!backend || !action)
                 return
+            saveThen(action, quitting)
+        }
+        // File > Save Profile, then action: the save question's Save button, and the Binding Flow
+        // Editor's close question (saveProfileThen).
+        function saveThen(action, wasQuitting) {
             var fpath = backend.profilePath()
-            var wasQuitting = quitting
             if (fpath === "") {
                 _saveProfileFileDialog.afterSave = action
-                _saveProfileFileDialog.afterSaveQuitting = wasQuitting
+                _saveProfileFileDialog.afterSaveQuitting = !!wasQuitting
                 _saveProfileFileDialog.open()
             } else {
                 mainWindow.saveProfileChecked(fpath, function(ok) {

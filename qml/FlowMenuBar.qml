@@ -66,6 +66,13 @@ ThemedMenuBar {
         objectName: "flowMenuFile"
         title: "File"
         compact: false
+        // The main window's own File › Save Profile (16 S394): renames are saved with it.
+        ThemedMenuItem {
+            actionId: "flowEditor.profile.save"
+            text: "Save Profile"
+            hint: "Ctrl+S"
+            onTriggered: _win.act("profile.save", {}, "menu-item")
+        }
         ThemedMenuItem {
             actionId: "flowEditor.flow.save"
             text: "Save as Flow…"
