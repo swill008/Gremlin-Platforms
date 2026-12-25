@@ -79,14 +79,14 @@ Item {
 
     // The three lines on top (D-7): title, the state most paths have, the count.
     // Below 60% the title is laid out once at 10 px and its own scale draws it 10 px on screen
-    // (L20): a zoom step lays it out again only while it is cut short at the gate's edge.
+    // (L20), whole on one line however narrow the box is drawn (47 a: a chip is never cut).
     Text {
         id: _title
         objectName: "flowCentralTitle"
         readonly property real unzoom: _gate.chip ? Math.max(0.01, _gate.zoom) : 1
         x: 10
         y: 6
-        width: _gate.chip ? Math.min(implicitWidth, (parent.width - 20) * unzoom) : parent.width - 20
+        width: _gate.chip ? implicitWidth : parent.width - 20
         scale: 1 / unzoom
         transformOrigin: Item.TopLeft
         text: _gate.chip ? _gate.shortTitle : (_gate.gate ? _gate.gate.title : "")
@@ -94,7 +94,7 @@ Item {
         font.bold: true
         font.pixelSize: _gate.chip ? 10 : Sizes.size(_gate.layout, "title")
         renderType: Text.QtRendering
-        elide: Text.ElideRight
+        elide: _gate.chip ? Text.ElideNone : Text.ElideRight
     }
 
     // The state ("claimed: VKBsim Gladiator EVO R") and the count are small notes (G10: the

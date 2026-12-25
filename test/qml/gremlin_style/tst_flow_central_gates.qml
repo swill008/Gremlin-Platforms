@@ -495,6 +495,18 @@ TestCase {
         verify(title.font.pixelSize * title.scale * 0.35 >= 9)
     }
 
+    // 47 a: a central box's chip title is never cut, however far out the chart is zoomed. Fails
+    // on the old code: the title was cut at the box's edge ("Cl...") below about 20%.
+    function test_a_central_chip_title_is_never_cut() {
+        win.chart = chartOf(false)
+        win.zoom = 0.12
+        win.chips = true
+        var title = find("flowCentralTitle", find("flowCentralGate:0:claim:dev"))
+        compare(title.text, "Claim")
+        verify(!title.truncated)
+        compare(title.width, title.implicitWidth)
+    }
+
     // ---- paused (2.9, D-8) ---------------------------------------------------------
 
     // While paused a device's two or more paths get one Pause box after their

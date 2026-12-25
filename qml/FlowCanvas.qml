@@ -528,6 +528,22 @@ Item {
 
     // The path under the pointer (16 S102, S109): its start lights in the selection colour.
     property string hoverStart: ""
+    // The resize handle under the pointer (flow_hit.js HANDLES), or "": the pointer shows the
+    // side it changes, as it does while that handle is dragged (2.8). Read by the view's own
+    // HoverHandler: a box under the pointer takes the hover from the chart's MouseArea.
+    property string hoverHandle: ""
+    readonly property int handleCursor: {
+        var h = drag.kind === "resize" ? drag.handle : hoverHandle
+        if (h === "n" || h === "s")
+            return Qt.SizeVerCursor
+        if (h === "e" || h === "w")
+            return Qt.SizeHorCursor
+        if (h === "nw" || h === "se")
+            return Qt.SizeFDiagCursor
+        if (h === "ne" || h === "sw")
+            return Qt.SizeBDiagCursor
+        return Qt.ArrowCursor
+    }
     // A hit's path and tip: a central gate's point or a path's piece names its start (and the
     // row's tip), a control's box whose path runs through central gates names its own, a central
     // gate its tip only.
@@ -1004,6 +1020,15 @@ Item {
             onWheel: function(wheel) { _canvas._wheel(wheel) }
         }
 
+        HoverHandler {
+            objectName: "flowCanvasHandleHover"
+            onPointChanged: {
+                var w = _canvas._toWorld(point.position.x, point.position.y)
+                var h = hovered ? _canvas._handleHit(w.x, w.y) : null
+                _canvas.hoverHandle = h ? h.handle : ""
+            }
+            onHoveredChanged: if (!hovered) _canvas.hoverHandle = ""
+        }
         Item {
             id: _world
             objectName: "flowCanvasWorld"
@@ -1142,7 +1167,7 @@ Item {
         anchors.fill: _view
         acceptedButtons: _canvas.spaceHeld || pressed ? (Qt.LeftButton | Qt.MiddleButton) : Qt.MiddleButton
         preventStealing: true
-        cursorShape: pressed ? Qt.ClosedHandCursor : (_canvas.spaceHeld ? Qt.OpenHandCursor : Qt.ArrowCursor)
+        cursorShape: pressed ? Qt.ClosedHandCursor : (_canvas.spaceHeld ? Qt.OpenHandCursor : _canvas.handleCursor)
         property real grabX: 0
         property real grabY: 0
         property real startX: 0

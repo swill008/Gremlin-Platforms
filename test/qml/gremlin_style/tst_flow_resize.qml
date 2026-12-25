@@ -169,6 +169,23 @@ TestCase {
         verify(!find("flowResizeHandles").visible)
     }
 
+    // The pointer over a handle shows the side it changes (2.8): a corner the diagonal, an edge
+    // across or down, the arrow elsewhere. Fails on the old code: the pointer was always the arrow.
+    function test_the_pointer_over_a_handle_shows_its_side() {
+        selectBox("b1")
+        var pan = find("flowCanvasPan")
+        mouseMove(mouse(), 584, 68)
+        compare(pan.cursorShape, Qt.SizeHorCursor)
+        mouseMove(mouse(), 424, 40)
+        compare(pan.cursorShape, Qt.SizeFDiagCursor)
+        mouseMove(mouse(), 584, 40)
+        compare(pan.cursorShape, Qt.SizeBDiagCursor)
+        mouseMove(mouse(), 504, 96)
+        compare(pan.cursorShape, Qt.SizeVerCursor)
+        mouseMove(mouse(), 504, 68)
+        compare(pan.cursorShape, Qt.ArrowCursor)
+    }
+
     // One drag of the east handle is one box.resize at release, the width only (31 a: one Undo
     // step); nothing runs while it is dragged, the outline shows the new size. Fails on the old
     // code: the press on the edge moved the box (box.move).
