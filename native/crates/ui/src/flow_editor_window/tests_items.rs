@@ -226,7 +226,8 @@ fn a_control_dropped_on_empty_chart_is_a_free_box_until_its_first_connection() {
     use super::tests::STICK;
     let env = fake();
     let mut ed = editor(&env);
-    let lane_top = ed.with_chart(|c| c.laid.lanes[0].top).unwrap();
+    // Any empty point of the map (D-16-NO-BANDS): the box takes the status bar's mode, Default.
+    let lane_top = 0;
     let at = Place {
         x: 1500,
         y: lane_top + 50,
@@ -289,64 +290,56 @@ fn a_control_dropped_on_empty_chart_is_a_free_box_until_its_first_connection() {
         .all(|i| i.bindings.iter().all(|b| b.id != start)));
 }
 
-/// 16 S69 (16 S104 removed), D-16-WORLD-CANVAS: the chart JSON gives every band its title and
-/// its world rectangle and no lane count or scroll field, and every item its world point: a box
-/// moved below the last band is drawn there, still in its own mode's band (`lane`), inside the
-/// chart's `bounds`. Fails on the old code: the chart had `size`, each lane `total`, `top`,
-/// `height` and `rest_top`, each item an `origin`, and the moved box was drawn its band's top
-/// lower.
+/// 16 S69, S104 (D-16-WORLD-CANVAS, D-16-NO-BANDS; new test 4): the chart JSON has no bands: no
+/// `lanes`, and its `modes` have no `title`, `rect`, `active`, `bindings` or `central`; the
+/// bindings are one top-level list, each with its mode (an index into `modes`) and the mode's
+/// `tag` ("Combat") on every control box and on the inherited chip; the gates drawn once are one
+/// top-level `central` list; a box keeps its `mode` wherever it is moved (here far down), inside
+/// `bounds`; with one mode every tag is "". Fails on d30865f7a: the chart had `lanes` with
+/// `rect` and `title`, per-lane `bindings`, `boxes[].lane` and no `tag`.
 #[test]
-fn the_chart_json_has_bands_with_world_rects_and_every_item_a_world_point() {
+fn the_chart_json_has_no_bands_and_tags_each_control_box_with_its_mode() {
+    use super::tests::fake_on;
     let env = fake();
     let mut ed = editor(&env);
-    let combat_bottom = ed
-        .with_chart(|c| c.laid.lanes[1].top + c.laid.lanes[1].height)
-        .unwrap();
-    let below = Place {
-        x: 900,
-        y: combat_bottom + 300,
-    };
+    let below = Place { x: 900, y: 2000 };
     assert_eq!(ed.move_box("k1", below.x, below.y), "");
     let chart = parsed(&ed.chart_json());
-    assert!(chart.get("size").is_none(), "{chart}");
-    let bounds = chart["bounds"].clone();
-    let drawn = ed.with_chart(|c| c.laid.places.clone()).unwrap();
-    let lanes = chart["lanes"].as_array().unwrap();
-    assert_eq!(lanes.len(), 2);
-    for lane in lanes {
-        for gone in [
-            "total",
-            "top",
-            "height",
-            "rest_top",
-            "inherited_top",
-            "maxScroll",
-        ] {
-            assert!(lane.get(gone).is_none(), "{gone} in {lane}");
-        }
-        assert!(lane["title"].is_string(), "{lane}");
-        let rect = &lane["rect"];
-        assert_eq!(
-            (&rect["x"], &rect["w"]),
-            (&bounds["x"], &bounds["w"]),
-            "{lane}"
-        );
-        assert!(
-            rect["y"].is_i64() && rect["h"].as_i64().unwrap() > 0,
-            "{lane}"
-        );
-        assert!(lane["inherited"].get("origin").is_none(), "{lane}");
-        for binding in lane["bindings"].as_array().unwrap() {
-            assert!(binding.get("origin").is_none(), "{binding}");
-            if let Some(start) = binding["start"].as_str().filter(|s| !s.is_empty()) {
-                let at = drawn[start];
-                assert_eq!(binding["place"], json!({"x": at.x, "y": at.y}), "{start}");
-            }
+    assert!(chart.get("lanes").is_none(), "{chart}");
+    let modes = chart["modes"].as_array().unwrap();
+    let names: Vec<&str> = modes.iter().map(|m| m["mode"].as_str().unwrap()).collect();
+    assert_eq!(names, ["Default", "Combat"]);
+    for mode in modes {
+        for gone in ["title", "rect", "active", "bindings", "central"] {
+            assert!(mode.get(gone).is_none(), "{gone} in {mode}");
         }
     }
+    assert_eq!(modes[1]["parent"], "Default");
+    assert_eq!(modes[1]["inherited"]["tag"], "Combat", "{}", modes[1]);
+    assert!(chart["central"].is_array(), "{chart}");
+    let drawn = ed.with_chart(|c| c.laid.places.clone()).unwrap();
+    let bindings = chart["bindings"].as_array().unwrap();
+    let mut seen: Vec<(&str, i64, &str)> = Vec::new();
+    for binding in bindings {
+        let start = binding["start"].as_str().unwrap();
+        let mode = binding["mode"].as_i64().unwrap();
+        let tag = binding["tag"].as_str().unwrap();
+        assert_eq!(tag, names[usize::try_from(mode).unwrap()], "{binding}");
+        let at = drawn[start];
+        assert_eq!(binding["place"], json!({"x": at.x, "y": at.y}), "{start}");
+        seen.push((start, mode, tag));
+    }
+    assert_eq!(
+        seen,
+        [
+            ("s1", 0, "Default"),
+            ("s2", 0, "Default"),
+            ("s3", 1, "Combat")
+        ]
+    );
     let boxes = chart["boxes"].as_array().unwrap();
     for b in boxes {
-        assert!(b.get("origin").is_none(), "{b}");
+        assert!(b.get("lane").is_none(), "{b}");
         let id = b["id"].as_str().unwrap();
         assert_eq!(
             b["place"],
@@ -356,21 +349,33 @@ fn the_chart_json_has_bands_with_world_rects_and_every_item_a_world_point() {
     }
     let k1 = boxes.iter().find(|b| b["id"] == "k1").unwrap();
     assert_eq!(k1["place"], json!({"x": below.x, "y": below.y}));
-    assert_eq!(k1["lane"], 0, "it still lives in Default's band");
+    assert_eq!(k1["mode"], 0, "it still lives in Default");
+    let bounds = &chart["bounds"];
     let bottom = bounds["y"].as_i64().unwrap() + bounds["h"].as_i64().unwrap();
     assert!(
         bottom >= i64::from(below.y + gremlin_core::flow_layout::BOX.h),
         "{bounds}"
     );
+    // One mode: no tag.
+    let one = super::tests::PROFILE
+        .replace("<mode>Combat</mode>", "<mode>Default</mode>")
+        .replace("<mode parent=\"Default\">Combat</mode>\n", "");
+    let env = fake_on(&one, Vec::new(), None);
+    let ed = editor(&env);
+    let chart = parsed(&ed.chart_json());
+    assert_eq!(chart["modes"].as_array().unwrap().len(), 1, "{chart}");
+    for binding in chart["bindings"].as_array().unwrap() {
+        assert_eq!(binding["tag"], "", "{binding}");
+    }
 }
 
-/// 16 S99, S100: Tidy Everything after the first binding of a band is deleted puts the next
-/// binding back on its band's first row. The model still keeps the deleted binding's first
+/// 16 S99, S100 (D-16-NO-BANDS): Tidy Everything after the first binding is deleted puts the next
+/// binding at the top left of the map, where the deleted one was. The model still keeps the deleted binding's first
 /// places, so its Undo brings it back where it was, but a place kept for an item the profile no
 /// longer has covers nothing. Fails on the old code: the deleted binding's kept places covered
 /// Default's first rows, so Tidy laid X Axis's binding below them.
 #[test]
-fn tidy_everything_after_deleting_a_bands_first_binding_uses_its_first_row() {
+fn tidy_everything_after_deleting_the_first_binding_uses_the_top_left() {
     let env = fake();
     let mut ed = editor(&env);
     let first = drawn(&ed, &["s1"])["s1"];
@@ -390,20 +395,17 @@ fn tidy_everything_after_deleting_a_bands_first_binding_uses_its_first_row() {
         .find(|b| b.id == "s2")
         .unwrap()
         .place;
-    assert_eq!(
-        s2,
-        Some(first),
-        "X Axis's binding is on Default's first row"
-    );
+    assert_eq!(s2, Some(first), "X Axis's binding is on the first row");
+    assert_eq!(first, Place { x: 24, y: 24 }, "the top left");
 }
 
 /// 16 S96, S99 (an inherited chip is an item: laid out once, it stays): Combat's chip, never
-/// moved, keeps the place it was first drawn at when Default's band gains a row (a new binding
-/// of Button 3), so it is not drawn over Combat's Button 2, which keeps its place too; the
-/// chip's place is written with Combat's lane at the next save. Fails on the old code: a chip
+/// moved, keeps the place it was first drawn at when a binding is added (Button 3 in Default,
+/// laid out below everything, D-16-NO-BANDS), so it is not drawn over Combat's Button 2, which
+/// keeps its place too; the chip's place is written with Combat's mode at the next save. Fails on the old code: a chip
 /// had no first place and followed its band's row, a row lower, onto Button 2's control box.
 #[test]
-fn an_unmoved_inherited_chip_stays_when_a_band_above_gains_a_row() {
+fn an_unmoved_inherited_chip_stays_when_a_binding_is_added() {
     use gremlin_core::flow_layout::{BOX, CHIP};
     let env = fake();
     let mut ed = editor(&env);
@@ -432,54 +434,34 @@ fn an_unmoved_inherited_chip_stays_when_a_band_above_gains_a_row() {
     );
 }
 
-/// 16 S104 (D-16-WORLD-CANVAS: the per-lane counts and scrolling removed): a band shows all its
-/// bindings. With 40 bindings in Default and 5 in Combat, each is in its lane's `bindings`, and
-/// each title is the band's own words with no count. Fails on the old code: each lane had a
-/// `total` for the count the canvas put in its title, and the lane scrolled.
+/// 16 S99 (the user, question 51 a: "lets match the current program"): an item gets its first
+/// place when any view first lays it out, shown or not. Opened on one control (Button 1), the
+/// chart keeps first places for the items it leaves out too (Combat's Button 2 and its Smart
+/// Toggle), the save text holds them, and a binding added in that view moves none of them.
+/// Fails without the chart's keeping of the unshown items' first places (chart.rs, the view of
+/// everything's `fresh`): they had none, so the added binding laid them out again lower.
 #[test]
-fn a_band_lists_every_binding_and_its_title_has_no_count() {
-    use super::tests::{fake_on, STICK};
-    let input = |n: u32| {
-        let mode = if n <= 40 { "Default" } else { "Combat" };
-        format!(
-            "<input><device-id>{STICK}</device-id><input-type>button</input-type>\
-             <mode>{mode}</mode><input-id>{n}</input-id><binding id=\"s{n}\">\
-             <behavior>button</behavior><connect id=\"c{n}\" to=\"b{n}\"/></binding></input>"
-        )
-    };
-    let action = |n: u32| {
-        format!(
-            "<action id=\"b{n}\" type=\"smart-toggle\"><property type=\"activation-mode\">\
-             <name>activation-mode</name><value>both</value></property></action>"
-        )
-    };
-    let text = format!(
-        "<?xml version=\"1.0\" ?><profile version=\"17\"><inputs>{}</inputs><settings>\
-         <startup-mode>Last Active</startup-mode><macro-default-delay>0.05</macro-default-delay>\
-         <macro-delay-source>options</macro-delay-source></settings><library>{}</library>\
-         <modes><mode>Default</mode><mode parent=\"Default\">Combat</mode></modes></profile>",
-        (1..=45).map(input).collect::<String>(),
-        (1..=45).map(action).collect::<String>()
-    );
-    let env = fake_on(&text, Vec::new(), None);
-    let ed = editor(&env);
-    let chart = parsed(&ed.chart_json());
-    let lanes = chart["lanes"].as_array().unwrap();
-    assert_eq!(lanes.len(), 2);
-    for (lane, (mode, count, title)) in lanes.iter().zip([
-        ("Default", 40, "Mode Default"),
-        ("Combat", 5, "Mode Combat · inherits from Default"),
-    ]) {
-        assert_eq!(lane["mode"], mode);
-        assert_eq!(lane["title"], title, "{mode}");
-        assert!(lane.get("total").is_none(), "{mode}");
-        let starts: Vec<&str> = lane["bindings"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .filter_map(|b| b["start"].as_str())
-            .filter(|start| !start.is_empty())
-            .collect();
-        assert_eq!(starts.len(), count, "{mode}: {starts:?}");
+fn a_view_of_one_control_gives_the_items_it_leaves_out_their_first_places() {
+    use super::tests::STICK;
+    let env = fake();
+    let mut ed = editor(&env);
+    assert_eq!(ed.show_control(STICK, "button 1", ""), "");
+    let _ = ed.chart_json();
+    let first = ed.read(|m| m.first_places().clone()).unwrap();
+    for id in ["s3", "st1"] {
+        assert!(first.contains_key(id), "{id} has no first place: {first:?}");
     }
+    let saved = gremlin_core::profile_xml::read(&ed.read(|m| m.xml_text()).unwrap()).unwrap();
+    let st1 = saved.action("st1").unwrap();
+    assert_eq!(
+        flow::place_of(st1),
+        first.get("st1").copied(),
+        "the save holds it"
+    );
+    let made = parsed(&ed.add_binding(STICK, "button 9", "Default", "", "map-to-keyboard"));
+    assert!(made["binding"].is_string(), "{made}");
+    assert_eq!(ed.show_everything(), "");
+    let after = drawn(&ed, &["s3", "st1"]);
+    assert_eq!(after["s3"], first["s3"], "Button 2 moved");
+    assert_eq!(after["st1"], first["st1"], "its Smart Toggle moved");
 }

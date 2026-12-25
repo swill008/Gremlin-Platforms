@@ -194,13 +194,29 @@ fn window_read_answers_the_flow_editor_chart_and_only_for_that_window() {
             chart.is_object(),
             "details {details}: flowEditor is not an object: {read}"
         );
-        for key in ["layout", "bounds", "lanes", "boxes", "connections"] {
+        // The no-bands chart (16 S69, D-16-NO-BANDS; `chart::build`'s doc comment): no `lanes`.
+        for key in [
+            "layout",
+            "bounds",
+            "modes",
+            "bindings",
+            "central",
+            "guides",
+            "boxes",
+            "connections",
+        ] {
             assert!(
                 chart.get(key).is_some(),
                 "details {details}: no {key} in the chart"
             );
         }
-        assert!(chart["lanes"].is_array());
+        assert!(
+            chart.get("lanes").is_none(),
+            "details {details}: a lanes key"
+        );
+        for list in ["modes", "bindings", "central"] {
+            assert!(chart[list].is_array(), "details {details}: {list}");
+        }
     }
     // The key works as the window name too, and reads the same chart.
     let by_key = a

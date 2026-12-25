@@ -176,7 +176,15 @@ impl<'a> PackImport<'a> {
             let moves = output_moves(&loaded.outputs, &selection.outputs, &|n| {
                 self.store.folder_name_for(n)
             });
-            let done = self.apply_wires(plan, &tree, guid, target, &moves, false, Some(&mut copy));
+            let done = self.apply_wires(
+                plan,
+                &tree,
+                guid,
+                target,
+                &moves,
+                (false, selection.keep_places),
+                Some(&mut copy),
+            );
             // An id here is taken by a box, start or connection that stays: a new id each time.
             if done.undo.is_none()
                 || !done.moved.is_empty()

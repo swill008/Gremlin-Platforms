@@ -54,9 +54,9 @@ fn connection<'c>(chart: &'c Value, id: &str) -> &'c Value {
         .unwrap_or_else(|| panic!("no connection {id}: {chart}"))
 }
 
-/// 16 S63, S79, map gap BF-W1-25 (a): the view of everything walks Button 1 first, so w2 -> w1
-/// is drawn going back and marked; Button 2's view walks only Button 2, which enters at w2, so
-/// there w1 -> w2 is drawn going back and marked, and w2 -> w1 is plain.
+/// 16 S63, S79, map gap BF-W1-25 (a), D-16-NO-BANDS: the view of everything walks Button 1 first,
+/// so w2 -> w1 is drawn going back and marked; Button 2's view is that layout with the rest left
+/// out, so it draws the loop at the same places and w2 -> w1 is its mark too.
 #[test]
 fn the_loop_mark_is_on_the_connection_the_shown_view_draws_going_back() {
     gremlin_actions::registry::install();
@@ -72,7 +72,7 @@ fn the_loop_mark_is_on_the_connection_the_shown_view_draws_going_back() {
     };
     for (view, back, on) in [
         (View::Everything, "w2-w1", "w1-w2"),
-        (button2, "w1-w2", "w2-w1"),
+        (button2, "w2-w1", "w1-w2"),
     ] {
         let chart = build(&model, &known, &view, "").json;
         let (_, laid) = lay_out(&model, &view);

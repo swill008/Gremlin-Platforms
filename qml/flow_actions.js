@@ -372,7 +372,7 @@ function list(w) {
                   return answer(w.editor.moveBox(id, Math.round(Number(args.x)), Math.round(Number(args.y))))
               })
           },
-          { args: [ itemArg, arg("x", "number", true, "Its left, as bindings.get gives its place (a saved place)."),
+          { args: [ itemArg, arg("x", "number", true, "Its left as drawn on the world plane (a gate's less its control box's); a box this view doesn't draw takes it as its saved place."),
                     arg("y", "number", true, "Its top.") ] }),
         a("align", "Align", function(args) { return answer(w.editor.align(String(args.how))) },
           { args: [ arg("how", "choice", true, "Which edge or middle.", ["left", "center", "right", "top", "middle", "bottom"]) ],

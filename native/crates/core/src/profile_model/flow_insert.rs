@@ -325,7 +325,7 @@ impl ProfileModel {
     }
 
     /// The saved place the layout gives box `id` as the profile is now (its unplaced boxes laid
-    /// out, 16 S99): on the view of everything, measured from the top of its band.
+    /// out, 16 S99): on the view of everything, a point on the world plane.
     fn laid_place(&mut self, id: &str) -> Option<Place> {
         self.sync();
         let graph = self.flow_graph();
@@ -339,6 +339,8 @@ impl ProfileModel {
             placed: &placed,
             lanes: &lanes,
             heights: &Default::default(),
+            central: &flow_layout::central::joined_rects(&graph, &self.doc),
+            grid: self.new_item_grid(),
         });
         let drawn = *laid.places.get(id)?;
         laid.saved_place(id, drawn)

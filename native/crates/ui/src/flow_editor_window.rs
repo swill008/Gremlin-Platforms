@@ -385,6 +385,8 @@ impl FlowEditor {
                 // Laid out once (16 S99): what was drawn for the first time stays there, kept by
                 // the profile's model whether or not this window stays open.
                 m.keep_first_places(&chart.fresh);
+                // 16 S97, S324: what comes from another profile lands below the boxes as drawn.
+                m.keep_drawn_heights(&chart.heights);
                 chart
             });
             *self.chart.borrow_mut() = built;
@@ -764,11 +766,10 @@ impl FlowEditor {
     /// drawn for the start.
     pub fn gate_device(&self, start: &str) -> String {
         self.with_chart(|chart| {
-            chart.json["lanes"]
+            chart.json["bindings"]
                 .as_array()
                 .into_iter()
                 .flatten()
-                .flat_map(|lane| lane["bindings"].as_array().into_iter().flatten())
                 .find(|b| b["start"] == start && b["gates"].get("claim").is_some())
                 .and_then(|b| b["control"]["device"].as_str().map(str::to_owned))
         })

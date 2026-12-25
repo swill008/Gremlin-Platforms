@@ -1,33 +1,37 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The gates drawn once for several paths of a lane (16 S70-S72, S75, S99), and the Pause
-//! column while paused. A path is one drawn binding's start (its control box) in its lane.
+//! The gates drawn once for several paths of a mode (16 S70-S72, S75, S99), and the Pause
+//! column while paused. A path is one drawn binding's start (its control box) in its mode,
+//! wherever it is drawn (D-16-NO-BANDS: a mode's gate drawn once joins every drawn path of that
+//! mode, LEAD ADDENDUM 3 answer 4 a).
 //!
 //! Gates stay one per path, as in Stage 1, until the person joins one (the user, 2026-12-24:
 //! "make a central box only when I choose it"; [`super::joined`]); nothing combines on its own.
 //!
-//! - A joined Mode gate is drawn once for its lane's paths, a joined Claim gate once for the
-//!   lane's paths of its device that have a Claim gate; each only while two or more such paths
+//! - A joined Mode gate is drawn once for its mode's paths, a joined Claim gate once for the
+//!   mode's paths of its device that have a Claim gate; each only while two or more such paths
 //!   are drawn, else every path keeps its own gate ([`Laid::gates`]). A path that ends only at
 //!   an Xbox pad has no Claim gate (16 S71) and no point on one: its place there stays empty.
-//! - While paused, every lane gets a third gate column: a Claim gate drawn once gets a Pause
+//! - While paused, every mode gets a third gate column: a Claim gate drawn once gets a Pause
 //!   gate drawn once right after it for the same paths (the user, 2026-12-24: "yes, add the
 //!   Pause central box after the Claim box"); every other path gets an ordinary Pause gate after
 //!   its own Claim gate ([`Laid::pause_gates`]), and every action box is drawn one column
 //!   further right. That is a drawn offset ([`Laid::shift_x`]): nothing saved moves.
 //!
-//! A path's number is its place among its lane's drawn paths, 1 at the top, the same on every
-//! gate of the lane. A gate drawn once is a box's width wide and `HEAD + POINT_GAP * n + FOOT`
+//! A path's number is its place among its mode's drawn paths by its control box's drawn y, 1 at
+//! the top (the profile's order for equal heights), the same on every gate of the mode. A gate drawn once is a box's width wide and `HEAD + POINT_GAP * n + FOOT`
 //! tall, n counting the places from its first path's number to its last, so a path that skips
 //! the gate keeps its place. Its points are on its left and right edges, `POINT_GAP` apart, the
 //! first `HEAD + POINT_GAP / 2` below its top. A joined gate stands at its saved place; one with
 //! none (Make a Central Box asks for it) is placed by the rules: a Mode gate's points centred on
 //! its paths' control boxes' out points, a Claim gate's at the same paths' heights on the Mode
 //! gate drawn once before it (else centred as a Mode gate), so the lines between gates are
-//! straight. In a lane that draws a gate once, the gates of one column placed by the rules (and
-//! the paths' own gates there) are placed in the order of their first path, each kept `CLEAR`
-//! below the one above it and never past its lane's last row, so the lane never grows; a lane
-//! that draws none keeps Stage 1's gates as they are.
+//! straight; an unsaved gate's top is never above its first path's control box (answer 3 a), a
+//! saved one goes anywhere. In a mode that draws a gate once, the gates of one column placed by
+//! the rules (and the paths' own gates there) are placed in the order of their first path, each
+//! kept `CLEAR` below the one above it; a mode that draws none keeps Stage 1's gates as they
+//! are. A gate across far-apart paths is as tall as they are far apart (answer 5 a: it can be
+//! moved, and Tidy lines the paths up).
 //!
 //! The numbers and places are drawn, never saved (16 S72); only the person's choice and the
 //! box's place are ([`super::joined`]). Same input, same output: nothing here reads the order
@@ -36,8 +40,8 @@
 use std::collections::HashMap;
 
 use super::joined::Joined;
-use super::{Laid, Size, BOX, COLUMN, LANE_FOOT};
-use crate::flow::{BoxId, Place};
+use super::{Laid, Size, BOX, COLUMN};
+use crate::flow::{BoxId, FlowGraph, Place};
 use crate::profile_model::normalize_uuid;
 
 /// Which gate (16 S70, S71, S75). The order is the drawing order left to right.
@@ -49,7 +53,7 @@ pub enum GateKind {
     Pause,
 }
 
-/// What the places need to know of one drawn path, in its lane's drawing order.
+/// What the places need to know of one drawn path, in its mode's drawing order.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct GateRow {
     pub start: BoxId,
@@ -59,14 +63,14 @@ pub struct GateRow {
     pub claim: bool,
 }
 
-/// A gate drawn once for several paths of one lane: never saved (16 S72).
+/// A gate drawn once for several paths of one mode: never saved (16 S72).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CentralGate {
     /// The joined gate's id ([`Joined::id`]); a Pause gate drawn once has its Claim gate's.
     pub id: String,
     pub kind: GateKind,
-    /// An index into `Laid::lanes`.
-    pub lane: usize,
+    /// The mode whose paths it joins: an index into `Laid::modes`.
+    pub mode: usize,
     /// The device of a Claim or Pause gate; None for Mode.
     pub device: Option<String>,
     pub place: Place,
@@ -78,7 +82,7 @@ pub struct CentralGate {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CentralRow {
     pub start: BoxId,
-    /// The path's place among the lane's drawn paths, 1 at the top (2.2); drawn only.
+    /// The path's place among the mode's drawn paths, 1 at the top (2.2); drawn only.
     pub number: u32,
     /// Its point on the gate's left edge (in) and right edge (out), drawn places.
     pub left: Place,
@@ -97,7 +101,7 @@ const FIRST_POINT: i32 = HEAD + POINT_GAP / 2;
 const CLEAR: i32 = 8;
 
 /// 2.1-2.3 and 2.9: the gates drawn once of a laid-out chart, from its drawn paths (`rows`, in
-/// each lane's drawing order) and the gates the person joined (`joined`, the profile's
+/// each mode's drawing order) and the gates the person joined (`joined`, the profile's
 /// [`super::joined::joined_of`]), and while `paused` the Pause column: every action box's drawn
 /// place in `laid.places` moves one column right (recorded in `laid.shift_x`, so
 /// `Laid::saved_place` takes it off) and the Pause gate place of each path not in a Claim gate
@@ -105,9 +109,9 @@ const CLEAR: i32 = 8;
 /// above it in its column moves down in `laid.gates` (2.3). Writes `laid.central`. Same input,
 /// same output.
 ///
-/// The paths are numbered in each lane by their band's top (the drawing order), `rows`' order
-/// kept for equal tops; a row whose start the chart doesn't draw is left out. A joined gate
-/// names its lane by its mode; one whose mode has no lane here is drawn as nothing. Made for a
+/// The paths are numbered in each mode by their control box's drawn y (the drawing order),
+/// `rows`' order kept for equal heights; a row whose start the chart doesn't draw is left out. A
+/// joined gate names its mode; one whose mode the chart doesn't have is drawn as nothing. Made for a
 /// chart fresh from `lay_out`; a second call on its answer gives the same answer again.
 pub fn gather(laid: &mut Laid, rows: &[GateRow], joined: &[Joined], paused: bool) {
     laid.central.clear();
@@ -126,8 +130,8 @@ pub fn gather(laid: &mut Laid, rows: &[GateRow], joined: &[Joined], paused: bool
             }
         }
     }
-    let lane_count = laid.lanes.len();
-    let mut lanes: Vec<Vec<Path>> = (0..lane_count).map(|_| Vec::new()).collect();
+    let mode_count = laid.modes.len();
+    let mut modes: Vec<Vec<Path>> = (0..mode_count).map(|_| Vec::new()).collect();
     for row in rows {
         let (Some(member), Some(control)) =
             (laid.members.get(&row.start), laid.places.get(&row.start))
@@ -137,40 +141,39 @@ pub fn gather(laid: &mut Laid, rows: &[GateRow], joined: &[Joined], paused: bool
         if !laid.gates.contains_key(&row.start) {
             continue;
         }
-        if let Some(paths) = lanes.get_mut(member.lane) {
+        if let Some(paths) = modes.get_mut(member.mode) {
             paths.push(Path {
                 start: row.start.clone(),
                 device: normalize_uuid(&row.device),
                 claim: row.claim,
                 number: 0,
-                band_top: member.band_top,
                 control: *control,
             });
         }
     }
-    for (lane, mut paths) in lanes.into_iter().enumerate() {
-        paths.sort_by_key(|path| path.band_top);
+    for (index, mut paths) in modes.into_iter().enumerate() {
+        // A stable sort: two paths at one height keep `rows`' order.
+        paths.sort_by_key(|path| path.control.y);
         for (path, number) in paths.iter_mut().zip(1u32..) {
             path.number = number;
         }
-        let mode = laid.lanes[lane].mode.clone();
+        let mode = laid.modes[index].mode.clone();
         let chosen: Vec<&Joined> = joined.iter().filter(|j| j.mode == mode).collect();
-        lay_lane(laid, lane, &paths, &chosen, paused);
+        lay_mode(laid, index, &paths, &chosen, paused);
     }
 }
 
-/// One drawn path of a lane.
+/// One drawn path of a mode.
 struct Path {
     start: BoxId,
     device: String,
     claim: bool,
     number: u32,
-    band_top: i32,
     /// Its control box's drawn place.
     control: Place,
 }
 
-/// A gate already placed in a lane, for the column rule.
+/// A gate already placed in a mode, for the column rule.
 #[derive(Clone, Copy)]
 struct Rect {
     x: i32,
@@ -179,8 +182,8 @@ struct Rect {
     h: i32,
 }
 
-/// The gates of one lane.
-fn lay_lane(laid: &mut Laid, lane: usize, paths: &[Path], chosen: &[&Joined], paused: bool) {
+/// The gates of one mode.
+fn lay_mode(laid: &mut Laid, mode: usize, paths: &[Path], chosen: &[&Joined], paused: bool) {
     let devices = by_device(paths);
     let mode_joined = chosen
         .iter()
@@ -204,17 +207,11 @@ fn lay_lane(laid: &mut Laid, lane: usize, paths: &[Path], chosen: &[&Joined], pa
         // Stage 1's gates: nothing drawn once, nothing moved.
         if paused {
             for path in paths {
-                own_pause(laid, path, &mut Vec::new(), i32::MAX);
+                own_pause(laid, path, &mut Vec::new());
             }
         }
         return;
     }
-    let limit = laid.lanes.get(lane).map_or(i32::MAX, |lane_box| {
-        lane_box
-            .top
-            .saturating_add(lane_box.height)
-            .saturating_sub(LANE_FOOT)
-    });
     let left_x = paths.iter().map(|path| path.control.x).max().unwrap_or(0);
     let mode_x = left_x.saturating_add(COLUMN);
     let claim_x = mode_x.saturating_add(COLUMN);
@@ -228,10 +225,10 @@ fn lay_lane(laid: &mut Laid, lane: usize, paths: &[Path], chosen: &[&Joined], pa
             x: mode_x,
             y: centred_top(&all),
         };
-        let at = put(joined, natural, gate_height(&all), &mut placed, limit);
-        let mode = gate(GateKind::Mode, lane, joined, None, at, &all);
-        mode_y.extend(mode.rows.iter().map(|row| (row.number, row.left.y)));
-        laid.central.push(mode);
+        let at = put(joined, natural, gate_height(&all), &mut placed);
+        let gate = gate(GateKind::Mode, mode, joined, None, at, &all);
+        mode_y.extend(gate.rows.iter().map(|row| (row.number, row.left.y)));
+        laid.central.push(gate);
     }
 
     // Claim: a joined device's gate drawn once, at the Mode gate's points' heights; in a column
@@ -260,9 +257,9 @@ fn lay_lane(laid: &mut Laid, lane: usize, paths: &[Path], chosen: &[&Joined], pa
                         .get(&first)
                         .map_or_else(|| centred_top(group), |y| y.saturating_sub(FIRST_POINT));
                     let natural = Place { x: claim_x, y };
-                    let at = put(joined, natural, gate_height(group), &mut placed, limit);
+                    let at = put(joined, natural, gate_height(group), &mut placed);
                     claim_places.push((index, at));
-                    let claim = gate(GateKind::Claim, lane, joined, Some(&path.device), at, group);
+                    let claim = gate(GateKind::Claim, mode, joined, Some(&path.device), at, group);
                     laid.central.push(claim);
                 }
                 None => {
@@ -275,7 +272,6 @@ fn lay_lane(laid: &mut Laid, lane: usize, paths: &[Path], chosen: &[&Joined], pa
                                 h: BOX.h,
                             },
                             &mut placed,
-                            limit,
                         );
                         if let Some(gates) = laid.gates.get_mut(&path.start) {
                             gates.1.y = y;
@@ -310,7 +306,7 @@ fn lay_lane(laid: &mut Laid, lane: usize, paths: &[Path], chosen: &[&Joined], pa
         in_pause.extend(group.iter().map(|path| path.start.as_str()));
         let pause = gate(
             GateKind::Pause,
-            lane,
+            mode,
             joined,
             Some(&group[0].device),
             at,
@@ -324,15 +320,16 @@ fn lay_lane(laid: &mut Laid, lane: usize, paths: &[Path], chosen: &[&Joined], pa
         .filter(|p| !in_pause.contains(&p.start.as_str()))
     {
         if keep_clear {
-            own_pause(laid, path, &mut placed, limit);
+            own_pause(laid, path, &mut placed);
         } else {
-            own_pause(laid, path, &mut Vec::new(), i32::MAX);
+            own_pause(laid, path, &mut Vec::new());
         }
     }
 }
 
 /// The top of a gate drawn once for `paths` whose points' block is centred on the middle of
-/// their control boxes' out points, kept no higher than the first path's band.
+/// their control boxes' out points, kept no higher than the first path's control box (answer
+/// 3 a).
 fn centred_top(paths: &[&Path]) -> i32 {
     let outs = paths
         .iter()
@@ -345,13 +342,13 @@ fn centred_top(paths: &[&Path]) -> i32 {
     middle
         .saturating_sub(FIRST_POINT)
         .saturating_sub(span / 2)
-        .max(paths.first().map_or(i32::MIN, |path| path.band_top))
+        .max(paths.first().map_or(i32::MIN, |path| path.control.y))
 }
 
 /// Where a joined gate is drawn: its saved place, a world point drawn as it is
 /// (D-16-WORLD-CANVAS), which the column rule never moves; with none, `natural` kept clear of the
 /// gates placed before it in its column (`settle`).
-fn put(joined: &Joined, natural: Place, h: i32, placed: &mut Vec<Rect>, limit: i32) -> Place {
+fn put(joined: &Joined, natural: Place, h: i32, placed: &mut Vec<Rect>) -> Place {
     match joined.place {
         Some(at) => {
             placed.push(Rect {
@@ -371,7 +368,6 @@ fn put(joined: &Joined, natural: Place, h: i32, placed: &mut Vec<Rect>, limit: i
                     h,
                 },
                 placed,
-                limit,
             );
             Place { x: natural.x, y }
         }
@@ -379,7 +375,7 @@ fn put(joined: &Joined, natural: Place, h: i32, placed: &mut Vec<Rect>, limit: i
 }
 
 /// A path's own Pause gate, one column after its own Claim gate's place.
-fn own_pause(laid: &mut Laid, path: &Path, placed: &mut Vec<Rect>, limit: i32) {
+fn own_pause(laid: &mut Laid, path: &Path, placed: &mut Vec<Rect>) {
     let Some((_, claim)) = laid.gates.get(&path.start).copied() else {
         return;
     };
@@ -392,12 +388,11 @@ fn own_pause(laid: &mut Laid, path: &Path, placed: &mut Vec<Rect>, limit: i32) {
             h: BOX.h,
         },
         placed,
-        limit,
     );
     laid.pause_gates.insert(path.start.clone(), Place { x, y });
 }
 
-/// The lane's paths by device: the devices in the order of their first path, each one's paths in order.
+/// The mode's paths by device: the devices in the order of their first path, each one's paths in order.
 fn by_device(paths: &[Path]) -> Vec<Vec<&Path>> {
     let mut groups: Vec<Vec<&Path>> = Vec::new();
     for path in paths {
@@ -416,17 +411,56 @@ fn by_device(paths: &[Path]) -> Vec<Vec<&Path>> {
 fn gate_height(paths: &[&Path]) -> i32 {
     let first = paths.first().map_or(0, |path| path.number);
     let last = paths.last().map_or(0, |path| path.number);
-    let places = i32::try_from(last.saturating_sub(first))
-        .unwrap_or(i32::MAX - 1)
-        .saturating_add(1);
+    height_of_places(last.saturating_sub(first).saturating_add(1))
+}
+
+/// A gate drawn once that has `places` path places: `HEAD + POINT_GAP * places + FOOT`.
+fn height_of_places(places: u32) -> i32 {
+    let places = i32::try_from(places).unwrap_or(i32::MAX);
     HEAD.saturating_add(POINT_GAP.saturating_mul(places))
         .saturating_add(FOOT)
+}
+
+/// The place and size of each central box the person joined that has a saved place (LEAD
+/// ADDENDUM 3 answer 2 a, [`super::LayoutInput::central`]): so new items, Tidy and imports keep
+/// off it before the chart's paths are known. Its height is the most it can be drawn at: every
+/// start of its mode (a Claim box's: of its mode and device) a path of it. A Pause box drawn
+/// once while paused is not counted (it follows its Claim box one column right).
+pub fn joined_rects(
+    graph: &FlowGraph,
+    profile: &crate::profile_xml::Profile,
+) -> Vec<(Place, Size)> {
+    super::joined::joined_of(profile)
+        .into_iter()
+        .filter_map(|joined| {
+            let place = joined.place?;
+            let paths = graph
+                .starts()
+                .iter()
+                .filter(|start| start.mode == joined.mode)
+                .filter(|start| {
+                    joined
+                        .device
+                        .as_deref()
+                        .is_none_or(|device| normalize_uuid(&start.device) == device)
+                })
+                .count();
+            let paths = u32::try_from(paths.max(1)).unwrap_or(u32::MAX);
+            Some((
+                place,
+                Size {
+                    w: BOX.w,
+                    h: height_of_places(paths),
+                },
+            ))
+        })
+        .collect()
 }
 
 /// A gate drawn once at `place` for `paths` (in number order): each path's points by its number.
 fn gate(
     kind: GateKind,
-    lane: usize,
+    mode: usize,
     joined: &Joined,
     device: Option<&str>,
     place: Place,
@@ -455,7 +489,7 @@ fn gate(
     CentralGate {
         id: joined.id.clone(),
         kind,
-        lane,
+        mode,
         device: device.map(str::to_owned),
         place,
         size: Size {
@@ -466,9 +500,9 @@ fn gate(
     }
 }
 
-/// The column rule: `rect` moves down until it is `CLEAR` below every gate placed before it that it stands beside,
-/// then up as far as needed to end at the lane's last row (`limit`). Answers its top and records it.
-fn settle(rect: Rect, placed: &mut Vec<Rect>, limit: i32) -> i32 {
+/// The column rule: `rect` moves down until it is `CLEAR` below every gate placed before it that
+/// it stands beside. Answers its top and records it.
+fn settle(rect: Rect, placed: &mut Vec<Rect>) -> i32 {
     let mut y = rect.y;
     loop {
         let below = placed.iter().find(|other| {
@@ -482,7 +516,6 @@ fn settle(rect: Rect, placed: &mut Vec<Rect>, limit: i32) -> i32 {
             None => break,
         }
     }
-    let y = y.min(limit.saturating_sub(rect.h));
     placed.push(Rect { y, ..rect });
     y
 }

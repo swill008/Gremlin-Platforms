@@ -68,9 +68,10 @@ fn a_guide_that_is_not_there_is_refused_with_no_step() {
     assert!(env.with_model(|m| m.guides().is_empty()));
 }
 
-/// The pending box of a picked control with no binding (16 S63; its place is the next free row
-/// until D-16-NO-BANDS's `next_row`) lands on the grid while Snap to Grid is on, and back where
-/// it was once it is off.
+/// The pending box of a picked control with no binding (16 S63; its place is the next free row,
+/// D-16-NO-BANDS's `Laid::next_row`) lands on the grid while Snap to Grid is on, rounded UP to
+/// the grid's next line as every first place is (`flow::grid::snap_up`; a drop rounds to the
+/// nearest), and back where it was once it is off.
 #[test]
 fn a_picked_control_with_no_binding_lands_on_the_grid_while_snap_is_on() {
     let env = fake();
@@ -78,11 +79,10 @@ fn a_picked_control_with_no_binding_lands_on_the_grid_while_snap_is_on() {
     ed.show_control(STICK, "button 3", "Default");
     let pending = |ed: &super::FlowEditor| {
         let chart = parsed(&ed.chart_json());
-        chart["lanes"]
+        chart["bindings"]
             .as_array()
             .unwrap()
             .iter()
-            .flat_map(|l| l["bindings"].as_array().unwrap().clone())
             .find(|b| b["pending"] == true)
             .map(|b| b["place"].clone())
             .unwrap()
@@ -96,7 +96,7 @@ fn a_picked_control_with_no_binding_lands_on_the_grid_while_snap_is_on() {
     assert_eq!(ed.set_snap_grid(400), "");
     assert_eq!(ed.snap_grid(), Some(400));
     let on = pending(&ed);
-    let snap = |v: i64| (v as f64 / 400.0 + 0.5).floor() as i64 * 400;
+    let snap = |v: i64| (v + 399).div_euclid(400) * 400;
     assert_eq!(on, json!({"x": snap(x), "y": snap(y)}));
     assert_eq!(env.with_model(|m| m.new_item_grid()), Some(400));
     assert_eq!(ed.set_snap_grid(0), "");

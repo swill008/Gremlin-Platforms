@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Places that come from another profile (16 S97; 08 S148; D-16-WORLD-CANVAS, "2a, 3a" question
-//! 2 a)): a Device Pack's and a Device Library configuration's boxes, starts and free control
-//! boxes keep their shape and move as one block onto the first free row of their own mode's
-//! band here, never over an item with a place. A restore and a pack's Restore Import keep every
+//! 2 a) restated by D-16-NO-BANDS): a Device Pack's and a Device Library configuration's boxes,
+//! starts and free control boxes keep their shape and land as one block on the first free rows
+//! below everything here, its left on the left edge, never over an item with a place. A restore and a pack's Restore Import keep every
 //! point as it was saved. A child of `tests`, for its rig.
 
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "test code")]
@@ -11,14 +11,16 @@
 use super::*;
 use crate::flow::xml::place_of;
 use crate::flow::Place;
-use crate::flow_layout::{lanes_of, lay_out, places_of, LayoutInput, Shown, LANE_HEAD, ROW};
+use crate::flow_layout::{
+    lanes_of, lay_out, places_of, LayoutInput, Shown, BOX, LEFT, TOP, UNDER_ROW,
+};
 use crate::library_copy::{Choices, Onto, PackPort};
 use std::fs;
 
 const OTHER: &str = "22222222-2222-2222-2222-222222222222";
 
-/// A profile with Default and Combat whose Combat band already has a start (Button 5 of another
-/// stick, no place: laid out on the band's first row) and nothing placed anywhere.
+/// A profile with Default and Combat whose Combat mode already has a start (Button 5 of another
+/// stick, no place: laid out on the map's first row) and nothing placed anywhere.
 fn target() -> ProfileModel {
     ProfileModel::load(
         &format!(
@@ -36,8 +38,8 @@ fn target() -> ProfileModel {
     .unwrap_or_else(|e| panic!("{e}"))
 }
 
-/// The y of the first row of `mode`'s band in the view of everything.
-fn first_row(profile: &ProfileModel, mode: &str) -> i32 {
+/// The y of the next free row below everything in the view of everything (`Laid::next_row`).
+fn next_free_row(profile: &ProfileModel) -> i32 {
     let doc = profile.document();
     let graph = crate::flow::FlowGraph::of(doc);
     let placed = places_of(doc);
@@ -49,12 +51,14 @@ fn first_row(profile: &ProfileModel, mode: &str) -> i32 {
         placed: &placed,
         lanes: &lanes,
         heights: &Default::default(),
+        central: &[],
+        grid: None,
     });
-    laid.lanes.iter().find(|l| l.mode == mode).unwrap().top + LANE_HEAD
+    laid.next_row(None).y
 }
 
 /// The wires of one Combat control: its start leads to a Smart Toggle at (40, 2000) and on to a
-/// Map to vJoy at (400, 1940), far below where this profile's Combat band is; `free` is a free
+/// Map to vJoy at (400, 1940), far below this profile's items; `free` is a free
 /// control box of the stick (button 3) at that point.
 fn combat_wires(free: Option<(i64, i64)>) -> String {
     let toggle = WIRE_ACTION.replace(
@@ -88,16 +92,17 @@ fn box_place(profile: &ProfileModel, kind: &str) -> Place {
     found[0]
 }
 
-/// 16 S97, 08 S148 (question 2 a): a Device Pack's boxes arrive as one block, with the same
-/// offsets between them, on the first free row of their own mode's band here, though the file
-/// had them far below it. The first row is taken by the start already there, so the block
-/// lands on the next. Fails on 8c688a1c9: the boxes keep the file's points (the toggle at
-/// y 2000, the vJoy box at y 1940), nowhere near the Combat band.
+/// 16 S97, 08 S148 (question 2 a, D-16-NO-BANDS): a Device Pack's boxes arrive as one block,
+/// with the same offsets between them, its left on the left edge and its top on the next free
+/// row below everything here (the Combat start already on the first row), though the file had
+/// them far below. Fails on d30865f7a: the block went to the first free row of Combat's band
+/// and kept the file's x.
 #[test]
-fn a_device_pack_lands_its_block_on_the_first_free_row_of_its_own_band() {
+fn a_device_pack_lands_its_block_below_everything_from_the_left_edge() {
     let pack = simple_pack(SIMPLE_MODULE, &combat_wires(None));
     let mut profile = target();
-    let first = first_row(&profile, "Combat");
+    assert_eq!(next_free_row(&profile), TOP + BOX.h + UNDER_ROW);
+    let top = next_free_row(&profile);
     let dir = Dir::new();
     let store = FakeStore::new(&dir.0);
     let out = PackImport::new(&store, &NoWorld).apply_zip(
@@ -111,15 +116,9 @@ fn a_device_pack_lands_its_block_on_the_first_free_row_of_its_own_band() {
     assert!(out.ok, "{}", out.error);
     let toggle = box_place(&profile, "smart-toggle");
     let vjoy = box_place(&profile, "map-to-vjoy");
-    // The first row's cells are the existing start's, so the block's top is on the second row.
-    assert_eq!(
-        vjoy,
-        Place {
-            x: 400,
-            y: first + ROW
-        },
-        "{toggle:?} {vjoy:?}"
-    );
+    // The vJoy box is the block's top, the toggle its left.
+    assert_eq!(toggle.x, LEFT, "{toggle:?} {vjoy:?}");
+    assert_eq!(vjoy.y, top, "{toggle:?} {vjoy:?}");
     // The same offsets as in the file: the toggle 60 below and 360 to the left of the vJoy box.
     assert_eq!(
         (toggle.x - vjoy.x, toggle.y - vjoy.y),
@@ -128,11 +127,10 @@ fn a_device_pack_lands_its_block_on_the_first_free_row_of_its_own_band() {
     );
 }
 
-/// 16 S97, 08 S148 (question 2 a): a Device Library configuration (the Library's port) lands the
-/// same way, and its free control box moves with the block: the free box is the block's top
-/// here (y 1900), so the block goes onto the second row (its vJoy box would meet the existing
-/// start on the first) and every offset is kept. Fails on 8c688a1c9: the free box and the boxes
-/// keep the file's points.
+/// 16 S97, 08 S148 (question 2 a, D-16-NO-BANDS): a Device Library configuration (the Library's
+/// port) lands the same way, and its free control box moves with the block: the free box is the
+/// block's top here (y 1900), the toggle its left, and every offset is kept. Fails on
+/// d30865f7a: the block went to Combat's band's second row with the file's x.
 #[test]
 fn a_library_configuration_lands_its_boxes_and_free_control_box_as_one_block() {
     let dir = Dir::new();
@@ -145,12 +143,13 @@ fn a_library_configuration_lands_its_boxes_and_free_control_box_as_one_block() {
     )
     .unwrap();
     let mut profile = target();
-    let first = first_row(&profile, "Combat");
+    let top = next_free_row(&profile);
     let choices = Choices::default();
     let onto = Onto {
         guid: RIGHT,
         choices: &choices,
         keep_links: true,
+        keep_places: false,
     };
     let port: &dyn PackPort = &imp;
     let applied = port.apply(
@@ -164,27 +163,122 @@ fn a_library_configuration_lands_its_boxes_and_free_control_box_as_one_block() {
     assert!(applied.ok, "{}", applied.error);
     let free = &profile.document().free_controls;
     assert_eq!(free.len(), 1, "{}", profile.xml_text());
-    let top = first + ROW;
-    assert_eq!(free[0].place, Place { x: 700, y: top }, "{free:?}");
+    let dx = LEFT - 40;
+    assert_eq!(
+        free[0].place,
+        Place {
+            x: 700 + dx,
+            y: top
+        },
+        "{free:?}"
+    );
     assert_eq!(
         box_place(&profile, "map-to-vjoy"),
         Place {
-            x: 400,
+            x: 400 + dx,
             y: top + 40
         }
     );
     assert_eq!(
         box_place(&profile, "smart-toggle"),
         Place {
-            x: 40,
+            x: LEFT,
             y: top + 100
         }
     );
 }
 
+/// The `<input>` text of Button `n` of the other stick in `mode`, its binding placed at (x, y).
+fn placed_input(n: u32, mode: &str, start: &str, x: i32, y: i32) -> String {
+    format!(
+        "<input><device-id>{OTHER}</device-id><input-type>button</input-type><mode>{mode}</mode>\
+         <input-id>{n}</input-id><binding id=\"{start}\"><behavior>button</behavior>\
+         <place x=\"{x}\" y=\"{y}\"/></binding></input>"
+    )
+}
+
+/// 16 S97, 08 S148 (D-16-NO-BANDS, Q4): items from another profile of two modes keep their
+/// shape together, Default's and Combat's offsets as they came, and land as one block, its top
+/// on the next free row below everything here and its left on the left edge. Fails on
+/// d30865f7a (pf9/world2's rule): each mode's items moved separately into their own band's first
+/// free row, so the offset between them changed.
+#[test]
+fn items_from_another_profile_land_as_one_block_below_everything() {
+    let profile = target();
+    let top = next_free_row(&profile);
+    let inputs = [
+        placed_input(
+            7,
+            "Default",
+            "aaaaaaaa-0000-4000-8000-0000000000a7",
+            300,
+            3000,
+        ),
+        placed_input(
+            8,
+            "Combat",
+            "aaaaaaaa-0000-4000-8000-0000000000a8",
+            100,
+            3200,
+        ),
+    ];
+    let (moved, _) = profile.place_arrivals(&inputs, &[], &mut []).unwrap();
+    let at = |text: &str| {
+        let el = crate::profile_xml::parse_element(text).unwrap();
+        let binding = el.elements().find(|e| e.tag == "binding").unwrap();
+        place_of(binding).unwrap()
+    };
+    let (default, combat) = (at(&moved[0]), at(&moved[1]));
+    assert_eq!(
+        combat,
+        Place {
+            x: LEFT,
+            y: top + 200
+        },
+        "{default:?} {combat:?}"
+    );
+    assert_eq!(
+        default,
+        Place {
+            x: LEFT + 200,
+            y: top
+        },
+        "{default:?} {combat:?}"
+    );
+}
+
+/// 16 S340 (LEAD ADDENDUM 1, Q1 a): while Snap to Grid is on, the block's top left lands on the
+/// grid, rounded up to its next line, so it never meets the row above. Fails to build on
+/// d30865f7a: the profile has no `new_item_grid`.
+#[test]
+fn an_import_block_lands_on_the_grid_while_snap_to_grid_is_on() {
+    let mut profile = target();
+    let top = next_free_row(&profile);
+    profile.set_new_item_grid(Some(16));
+    let inputs = [placed_input(
+        7,
+        "Default",
+        "aaaaaaaa-0000-4000-8000-0000000000a7",
+        300,
+        3000,
+    )];
+    let (moved, _) = profile.place_arrivals(&inputs, &[], &mut []).unwrap();
+    let el = crate::profile_xml::parse_element(&moved[0]).unwrap();
+    let at = place_of(el.elements().find(|e| e.tag == "binding").unwrap()).unwrap();
+    let up = |v: i32| (v + 15).div_euclid(16) * 16;
+    assert_eq!(
+        at,
+        Place {
+            x: up(LEFT),
+            y: up(top)
+        }
+    );
+    assert_ne!((at.x, at.y), (LEFT, top), "the case is off the grid");
+}
+
 /// 16 S97 (question 2 a: "Restore and a whole-profile import keep their points unchanged"): an
 /// input put back from its snapshot (what a History restore and an Undo do) keeps every point as
-/// it was saved, though the band has the room the shift looks for. It passes on 8c688a1c9 too:
+/// it was saved, though there is room the shift would use. It passes on 8c688a1c9 too:
 /// it pins that the shift is for arrivals only.
 #[test]
 fn a_restore_keeps_the_points_as_they_were_saved() {
@@ -216,4 +310,38 @@ fn a_restore_keeps_the_points_as_they_were_saved() {
     profile.put_input(&key, Some(&snapshot), false).unwrap();
     assert_eq!(box_place(&profile, "smart-toggle"), toggle);
     assert_eq!(box_place(&profile, "map-to-vjoy"), vjoy);
+}
+
+/// 16 S97, 10 S87 (the user, question 36 a: "the Swap's automatic backup puts its boxes back
+/// where they were, like a restore"): an import asked to keep its places (Make Active of the
+/// program's own autosave, `Selection::keep_places`) puts every box back at the point it was
+/// saved at, though the block would land elsewhere. Fails to build on d30865f7a: there is no
+/// `keep_places`; the library_store tests (app) are the ones red there.
+#[test]
+fn make_active_of_an_autosave_keeps_the_saved_places() {
+    let pack = simple_pack(SIMPLE_MODULE, &combat_wires(None));
+    let mut profile = target();
+    let dir = Dir::new();
+    let store = FakeStore::new(&dir.0);
+    let keep = Selection {
+        keep_places: true,
+        ..selection(&["wire:Combat"])
+    };
+    let out = PackImport::new(&store, &NoWorld).apply_zip(
+        &pack,
+        "Right stick",
+        &keep,
+        Some(&mut profile),
+        false,
+        RIGHT,
+    );
+    assert!(out.ok, "{}", out.error);
+    assert_eq!(
+        box_place(&profile, "smart-toggle"),
+        Place { x: 40, y: 2000 }
+    );
+    assert_eq!(
+        box_place(&profile, "map-to-vjoy"),
+        Place { x: 400, y: 1940 }
+    );
 }

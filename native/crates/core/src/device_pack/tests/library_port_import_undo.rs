@@ -200,6 +200,7 @@ fn onto(choices: &Choices) -> Onto<'_> {
         guid: RIGHT,
         choices,
         keep_links: false,
+        keep_places: false,
     }
 }
 

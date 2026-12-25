@@ -35,6 +35,7 @@ fn the_library_port_reads_a_pack_file() {
         guid: RIGHT,
         choices: &choices,
         keep_links: true,
+        keep_places: false,
     };
     let plan = port
         .plan_wires(

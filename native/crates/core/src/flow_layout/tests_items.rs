@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The chart's items that are not boxes (D-16-MOVE-ANY; 16 S72, S74, S96, S99, S100): a start's
-//! Mode and Claim gates and a mode lane's inherited chip, with saved places of their own (a
+//! Mode and Claim gates and a mode's inherited chip, with saved places of their own (a
 //! gate's from its start, a chip's a point on the world plane, D-16-WORLD-CANVAS). Old code:
 //! gates were fixed in the two columns after their start and the chip had no place, so every
 //! test here fails on it (`gate_home`, `drawn_place` and `inherited_place` did not exist; a
@@ -47,6 +47,8 @@ impl Chart {
             placed: &self.placed,
             lanes: &self.lanes,
             heights: &self.heights,
+            central: &[],
+            grid: None,
         }
     }
 }
@@ -70,9 +72,9 @@ fn a_gate_and_a_chip_are_drawn_at_their_saved_places() {
     assert_eq!(claim, place(start.x + 2 * COLUMN, start.y));
     assert_eq!(laid.drawn_place("s1/mode"), Some(mode));
     assert_eq!(laid.saved_place("s1/mode", mode), Some(place(200, 108)));
-    let combat = laid.lanes.iter().find(|l| l.mode == "Combat").unwrap();
-    let row = combat.inherited_top.unwrap();
+    let combat = laid.modes.iter().find(|m| m.mode == "Combat").unwrap();
     assert_eq!(combat.inherited_place, Some(place(300, 6)));
+    let row = 6;
     assert_eq!(laid.drawn_place("inherited/Combat"), combat.inherited_place);
     assert_eq!(
         laid.saved_place("inherited/Combat", place(310, row + 20)),
@@ -117,24 +119,25 @@ fn saved_places_of_items_moved_together_keep_a_gate_with_its_start() {
     assert_eq!(alone, [("s1/mode".to_owned(), place(250, 118))]);
 }
 
-/// 16 S100 (D-16-MOVE-ANY): Tidy Everything puts every shown gate back home and the inherited
-/// chip at the left of its row in its band, as a point on the world plane; Tidy Selection only
-/// the named ones.
+/// 16 S100 (D-16-MOVE-ANY, D-16-NO-BANDS): Tidy Everything puts every shown gate back home and
+/// the inherited chip first in its mode's rows, at the left (after Default's row and one empty
+/// row between the modes), as a point on the world plane; Tidy Selection only the named ones,
+/// from where they are now (answer 15 a), clear of the items it keeps.
 #[test]
 fn tidy_puts_gates_and_chips_back_home() {
     let chart = Chart::new();
-    let laid = lay_out(&chart.input());
-    let row = laid
-        .lanes
-        .iter()
-        .find(|l| l.mode == "Combat")
-        .and_then(|l| l.inherited_top)
-        .unwrap();
     let everything: HashMap<String, Place> = tidy(&chart.input(), None).into_iter().collect();
+    assert_eq!(everything["s1"], place(LEFT, TOP));
     assert_eq!(everything["s1/mode"], gate_home(Gate::Mode));
     assert_eq!(everything["s1/claim"], gate_home(Gate::Claim));
     assert_eq!(everything["s2/mode"], gate_home(Gate::Mode));
-    assert_eq!(everything["inherited/Combat"], place(LEFT, row));
+    assert_eq!(everything["inherited/Combat"], place(LEFT, TOP + 2 * ROW));
+    assert_eq!(everything["s2"], place(LEFT, TOP + 3 * ROW));
     let chosen = tidy(&chart.input(), Some(&["inherited/Combat"][..]));
-    assert_eq!(chosen, [("inherited/Combat".to_owned(), place(LEFT, row))]);
+    // From its own top left (300, 6), down past what it keeps where it is drawn: Button 1, its
+    // moved Mode gate and Tempo, and Combat's Button 2 below them.
+    assert_eq!(
+        chosen,
+        [("inherited/Combat".to_owned(), place(300, 6 + 3 * ROW))]
+    );
 }

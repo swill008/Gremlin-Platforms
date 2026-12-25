@@ -540,6 +540,8 @@ impl Copier<'_> {
             guid: &dev.guid,
             choices,
             keep_links: keeps_links(setup),
+            // A plan (Make Active's preview): no place is written.
+            keep_places: false,
         };
         let got = match self.gather(
             &setup.key,
@@ -592,6 +594,8 @@ impl Copier<'_> {
             choices: choices.clone(),
             keep_links: keeps_links(setup),
             others_stay: true,
+            // Its own profiles, as the setup holds them (`narrowed` holds where they go).
+            keep_places: super::plan::backup_places(setup),
             ..PutBack::default()
         };
         let mut out = self.restore_one(dev, &narrowed, &how);

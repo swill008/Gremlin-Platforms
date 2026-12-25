@@ -556,6 +556,8 @@ pub struct Onto<'a> {
     pub choices: &'a Choices,
     /// The user's own setup: its programs and profiles stay linked (08 S137).
     pub keep_links: bool,
+    /// Make Active of an autosave: the bindings keep their places ([`Selection::keep_places`]).
+    pub keep_places: bool,
 }
 
 impl Onto<'_> {
@@ -566,6 +568,7 @@ impl Onto<'_> {
             items: items.to_vec(),
             create_logical: self.choices.create_logical,
             links: self.choices.links.clone(),
+            keep_places: self.keep_places,
             keep_links: self.keep_links,
             ..Selection::default()
         }

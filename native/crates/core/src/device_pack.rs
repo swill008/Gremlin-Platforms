@@ -138,6 +138,10 @@ pub struct Selection {
     pub links: BTreeMap<String, String>,
     /// A setup the user saved here: its programs and profiles stay linked as they are.
     pub keep_links: bool,
+    /// Make Active of the program's own automatic backup (an autosave, the Swap's among them):
+    /// the wires keep the places they were saved at, like a restore (16 S97, 10 S87; the user,
+    /// question 36 a). Every other import lands as one block below everything.
+    pub keep_places: bool,
 }
 
 /// `apply_zip`'s answer, with what Restore Import needs.

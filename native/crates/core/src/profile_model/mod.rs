@@ -18,7 +18,7 @@ mod central_boxes;
 mod devices;
 mod flow_edit;
 mod flow_insert;
-// GRID hook (D-16-NO-BANDS): the Flow Editor's ruler guides.
+// GRID hook (D-16-NO-BANDS): the Flow Editor's ruler guides, the grid new items land on.
 mod guides;
 mod inputs;
 mod library;
@@ -532,6 +532,10 @@ pub struct ProfileModel {
     /// GRID hook (D-16-NO-BANDS, 16 S340): the grid new items land on (the Flow Editor's
     /// program-wide Snap to Grid and Size, told by the editor); None: off. Not saved.
     new_item_grid: Option<i32>,
+    /// The height the Binding Flow Editor's chart last drew each box and control box at (16
+    /// S324: value lines), by id, told by the chart as it is made: items that come from another
+    /// profile land below the boxes as tall as they are drawn (`place_arrivals`). Not saved.
+    drawn_heights: HashMap<String, i32>,
 }
 
 impl Default for ProfileModel {

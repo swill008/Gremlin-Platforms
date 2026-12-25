@@ -2,7 +2,8 @@
 
 //! The person's central boxes (16 S70; the user, 2026-12-24: "Right-clicking a Mode or Claim
 //! gate offers Make a Central Box, which joins every path in that lane that passes the same
-//! gate. Right-clicking the central box offers Split into Gates, which puts them back. Your
+//! gate." The lane is now the mode, D-16-NO-BANDS: every drawn path of that mode, LEAD ADDENDUM
+//! 3 answer 4 a. Right-clicking the central box offers Split into Gates, which puts them back. Your
 //! choice is saved with the profile's layout, and nothing combines on its own."):
 //! `flowEditor.gate.joinCentral {start, gate}`, `flowEditor.central.split {central}` and
 //! `flowEditor.central.move {central, x, y}`, each one named step on the one Undo list. They
@@ -26,7 +27,7 @@ const ASKED: &str = "\u{0}new";
 
 impl FlowEditor {
     /// Make a Central Box on the Mode or Claim gate of the path `start` (`gate`: "mode",
-    /// "claim"): every drawn path of its lane that passes the same gate is drawn through one box.
+    /// "claim"): every drawn path of its mode that passes the same gate is drawn through one box.
     /// Answers `{central}` (its id), else the sentence.
     pub fn join_central(&mut self, start: &str, gate: &str) -> String {
         let kind = match gate {
@@ -35,17 +36,16 @@ impl FlowEditor {
             _ => return self.refuse(format!("No {gate} gate makes a central box.")),
         };
         let found = self.with_chart(|chart| {
-            let binding = chart.json["lanes"]
+            let binding = chart.json["bindings"]
                 .as_array()
                 .into_iter()
                 .flatten()
-                .flat_map(|lane| lane["bindings"].as_array().into_iter().flatten())
                 .find(|b| b["start"] == start)?;
             let joinable = binding["joinable"]
                 .as_array()
                 .is_some_and(|kinds| kinds.iter().any(|k| k == gate));
-            let lane = chart.laid.members.get(start)?.lane;
-            let mode = chart.laid.lanes.get(lane)?.mode.clone();
+            let mode = chart.laid.members.get(start)?.mode;
+            let mode = chart.laid.modes.get(mode)?.mode.clone();
             let device = binding["control"]["device"].as_str().map(normalize_uuid);
             Some((joinable, mode, device, chart.laid.clone()))
         });

@@ -640,3 +640,146 @@ fn a_configuration_in_the_old_layout_is_not_made_active() {
     assert_eq!(copied.error, sentence);
     assert!(rig.packs.applied().is_empty());
 }
+
+/// What each put of bindings into a profile was told about places (the fake pack's record).
+fn kept_places(rig: &Rig<'_>) -> Vec<bool> {
+    rig.packs
+        .applied()
+        .into_iter()
+        .filter(|call| call.profile)
+        .map(|call| call.keep_places)
+        .collect()
+}
+
+/// 16 S97, 10 S87 (the user, question 36 a: "the Swap's automatic backup puts its boxes back
+/// where they were, like a restore. Configurations from another profile still land as one
+/// block"): Make Active of the program's own backup (origin "autosave", not the user's own)
+/// keeps its places only in a profile it was saved from; into another profile its bindings land
+/// as one block below everything; an autosave the user kept for good (its own) and a user's
+/// configuration never keep them. Through the real setups and Make Active, not the flag. Fails
+/// on 7954723e5: an autosave kept its places in any profile, a kept-for-good one too.
+#[test]
+fn make_active_of_an_autosave_keeps_places_only_in_its_own_profile() {
+    let dir = Dir::new();
+    let lib = library(&dir, &[]);
+    let mut rig = own_stick(&lib);
+    rig.packs.plan.modes = parts(&["Default"]);
+    rig.build.stick_is("m1", "b1");
+    let there = write(&dir, "there.xml", XML.as_bytes());
+    let profiles = opened(&dir);
+    let open = profiles.open.clone().unwrap();
+    let none = Choices::default();
+    for (path, how, name, kept) in [
+        (
+            there.as_str(),
+            (true, false),
+            "Autosave: before a Swap (there)",
+            false,
+        ),
+        (
+            open.as_str(),
+            (true, false),
+            "Autosave: before a Swap (open)",
+            true,
+        ),
+        (
+            open.as_str(),
+            (true, true),
+            "Autosave: kept for good",
+            false,
+        ),
+        (open.as_str(), (false, true), "Evening", false),
+    ] {
+        let key = keep_as(
+            &lib,
+            "Stick A",
+            A,
+            name,
+            how,
+            &["setup", "bindings"],
+            None,
+            "",
+            &[path.to_owned()],
+        );
+        let before = kept_places(&rig).len();
+        let r = rig.copier_over(&profiles).make_active(&key, &none, "drop");
+        assert!(r.ok, "{name}: {}", r.error);
+        assert_eq!(&kept_places(&rig)[before..], [kept], "{name}");
+    }
+}
+
+/// 16 S97, 10 S87 (question 36 a; the Opus check's B2): the same on a built-in input (its own
+/// put-back path): an autosave of the open profile keeps its places, one of another profile
+/// doesn't. Fails on 1b01602e2: a built-in input's Make Active never kept them.
+#[test]
+fn make_active_of_a_built_in_inputs_autosave_keeps_places_in_its_own_profile() {
+    let dir = Dir::new();
+    let lib = library(&dir, &[BUILT_IN_GUID]);
+    let mut rig = Rig::new(&lib);
+    rig.packs.plan.modes = parts(&["Default"]);
+    // The pack's own modes: what the put-back brings in (`restore_one`).
+    rig.packs.ids.modes = parts(&["Default"]);
+    rig.build.stick_is("m1", "b1");
+    let there = write(&dir, "there.xml", XML.as_bytes());
+    let profiles = opened(&dir);
+    let open = profiles.open.clone().unwrap();
+    for (path, name, kept) in [
+        (open.as_str(), "Autosave: before a change (open)", true),
+        (there.as_str(), "Autosave: before a change (there)", false),
+    ] {
+        let key = keep_as(
+            &lib,
+            "Keyboard",
+            BUILT_IN_GUID,
+            name,
+            (true, false),
+            &["setup", "bindings"],
+            None,
+            "",
+            &[path.to_owned()],
+        );
+        let before = kept_places(&rig).len();
+        let r = rig
+            .copier_over(&profiles)
+            .make_active(&key, &Choices::default(), "drop");
+        assert!(r.ok, "{name}: {}", r.error);
+        assert_eq!(&kept_places(&rig)[before..], [kept], "{name}");
+    }
+}
+
+/// 16 S97 ("Restore ... keep their points"; the Opus check's S1): Undo of a Make Active puts the
+/// bindings back from its autosave where they were, like a restore, not as a block below
+/// everything. Fails on 1b01602e2: the Undo's put-back landed them as one block.
+#[test]
+fn undo_of_a_make_active_keeps_the_places() {
+    let dir = Dir::new();
+    let lib = library(&dir, &[]);
+    let mut rig = own_stick(&lib);
+    rig.packs.plan.modes = parts(&["Default"]);
+    rig.build.stick_is("m1", "b1");
+    let profiles = opened(&dir);
+    let open = profiles.open.clone().unwrap();
+    let key = keep(
+        &lib,
+        "Stick A",
+        A,
+        "Evening",
+        false,
+        &["setup", "bindings"],
+        None,
+        "",
+        std::slice::from_ref(&open),
+    );
+    let copier = rig.copier_over(&profiles);
+    assert!(copier.make_active(&key, &Choices::default(), "").ok);
+    assert_eq!(
+        kept_places(&rig),
+        [false],
+        "a user's configuration lands as a block"
+    );
+    let undone = copier.undo_last();
+    assert!(undone.ok, "{}", undone.error);
+    let puts = kept_places(&rig);
+    assert!(puts.len() > 1, "the Undo put bindings back: {puts:?}");
+    assert!(puts[1..].iter().all(|kept| *kept), "{puts:?}");
+}

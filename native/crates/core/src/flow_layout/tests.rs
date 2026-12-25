@@ -93,6 +93,8 @@ impl Chart {
             placed: &self.placed,
             lanes: &self.lanes,
             heights: &self.heights,
+            central: &[],
+            grid: None,
         }
     }
 
@@ -110,6 +112,14 @@ fn at(laid: &Laid, id: &str) -> Place {
 
 fn place(x: i32, y: i32) -> Place {
     Place { x, y }
+}
+
+/// The places `laid` drew its boxes and starts at, as saved (the model's first places).
+fn first_places(laid: &Laid) -> HashMap<BoxId, Place> {
+    laid.places
+        .iter()
+        .map(|(id, drawn)| (id.clone(), laid.saved_place(id, *drawn).unwrap()))
+        .collect()
 }
 
 /// Button 1: its start s1 into a Tempo; Tempo's short way to a Smart Toggle and on to Map to
@@ -157,12 +167,13 @@ fn the_same_profile_laid_out_twice_gives_equal_places() {
     assert_eq!(first.laid().places.len(), 8);
 }
 
-/// 16 S99: left to right inside the lane: the control, its two gates, then each box by its
-/// depth from the control (16 S70: the gates come before the boxes).
+/// 16 S99: left to right from the top left of the map (D-16-NO-BANDS: no title row): the
+/// control, its two gates, then each box by its depth from the control (16 S70: the gates come
+/// before the boxes).
 #[test]
 fn boxes_go_left_to_right_by_depth_from_the_control() {
     let laid = tempo_chart().laid();
-    let top = LANE_HEAD;
+    let top = TOP;
     assert_eq!(at(&laid, "s1"), place(LEFT, top));
     assert_eq!(
         laid.gates.get("s1"),
@@ -171,9 +182,8 @@ fn boxes_go_left_to_right_by_depth_from_the_control() {
     assert_eq!(at(&laid, "t"), place(LEFT + 3 * COLUMN, top));
     assert_eq!(at(&laid, "st"), place(LEFT + 4 * COLUMN, top));
     assert_eq!(at(&laid, "vj"), place(LEFT + 5 * COLUMN, top));
-    assert_eq!(laid.lanes.len(), 1);
-    assert_eq!(laid.lanes[0].mode, "Default");
-    assert_eq!(laid.lanes[0].top, 0);
+    assert_eq!(laid.modes.len(), 1);
+    assert_eq!(laid.modes[0].mode, "Default");
 }
 
 /// 16 S99 "ordered so that connections cross as little as possible": a box's first way out
@@ -182,9 +192,11 @@ fn boxes_go_left_to_right_by_depth_from_the_control() {
 fn the_first_way_out_goes_straight_on_and_the_next_starts_a_row_below() {
     let laid = tempo_chart().laid();
     assert_eq!(at(&laid, "st").y, at(&laid, "t").y);
-    assert_eq!(at(&laid, "w"), place(LEFT + 4 * COLUMN, LANE_HEAD + ROW));
-    let lane = &laid.lanes[0];
-    assert_eq!(lane.height, LANE_HEAD + 2 * ROW + LANE_FOOT);
+    assert_eq!(at(&laid, "w"), place(LEFT + 4 * COLUMN, TOP + ROW));
+    assert_eq!(
+        laid.next_row(None),
+        place(LEFT, TOP + ROW + BOX.h + UNDER_ROW)
+    );
 }
 
 /// 16 S79, S24-S26: a Wait loop's return doesn't count for depth (the Tempo stays in the first
@@ -207,11 +219,12 @@ fn a_loop_neither_hangs_the_layout_nor_pushes_its_first_box_right() {
     let laid = without_wait.laid();
     assert_eq!(at(&laid, "a").x, LEFT + 3 * COLUMN);
     assert_eq!(at(&laid, "b").x, LEFT + 4 * COLUMN);
-    // c and d loop with nothing reaching them: drawn once each, below the binding.
+    // c and d loop with nothing reaching them: drawn once each, on the next row below the
+    // binding.
     assert_eq!(at(&laid, "c").x, LEFT + 3 * COLUMN);
     assert_eq!(at(&laid, "d").x, LEFT + 4 * COLUMN);
     assert_eq!(laid.members.get("c").unwrap().binding, None);
-    assert_eq!(at(&laid, "c").y, laid.lanes[0].rest_top);
+    assert_eq!(at(&laid, "c").y, TOP + ROW);
 }
 
 /// 16 S99, S121, S79 (D-3): a loop through a Wait box (w -> sm -> w, and sm on to vj) is drawn
@@ -255,7 +268,7 @@ fn a_wait_loop_is_drawn_whole_wherever_its_binding_enters_it() {
                     .get(id)
                     .unwrap_or_else(|| panic!("{id} is not drawn (entered at {entry}, {shown:?})"));
                 assert_eq!(
-                    (member.lane, member.binding.as_deref()),
+                    (member.mode, member.binding.as_deref()),
                     (0, Some("s1")),
                     "{id}, entered at {entry}, {shown:?}"
                 );
@@ -270,11 +283,13 @@ fn a_wait_loop_is_drawn_whole_wherever_its_binding_enters_it() {
 }
 
 /// 16 S96, S99: a box with a saved place keeps it, and the boxes laid out round it stay where
-/// they were.
+/// they were first laid out (their first places, which the profile's model keeps; D-16-NO-BANDS:
+/// a block with no place at all goes below the lowest item).
 #[test]
 fn a_placed_box_keeps_its_place_and_the_others_stay() {
     let mut chart = tempo_chart();
     let before = chart.laid();
+    chart.placed = first_places(&before);
     let dropped = place(at(&before, "st").x + 40, at(&before, "st").y + 10);
     let saved = before.saved_place("st", dropped).unwrap();
     chart.placed.insert("st".to_owned(), saved);
@@ -283,9 +298,11 @@ fn a_placed_box_keeps_its_place_and_the_others_stay() {
     for id in ["s1", "t", "vj", "w"] {
         assert_eq!(at(&after, id), at(&before, id), "{id} moved");
     }
-    // Dropped where the Wait box was, it takes that place, and no box is laid over it.
+    // Dropped where the Wait box was (the Wait box with no place of its own), it takes that
+    // place, and no box is laid over it.
     let onto = before.saved_place("st", at(&before, "w")).unwrap();
     chart.placed.insert("st".to_owned(), onto);
+    chart.placed.remove("w");
     let over = chart.laid();
     assert_eq!(at(&over, "st"), at(&before, "w"));
     for id in ["s1", "t", "vj", "w"] {
@@ -340,11 +357,12 @@ fn a_moved_box_keeps_its_place_beside_its_control_when_a_binding_above_grows() {
 }
 
 /// 16 S100: Tidy Selection answers places for the selected boxes only; the other moved box
-/// keeps its saved place.
+/// keeps its saved place, and the selected box goes back beside its control.
 #[test]
 fn tidy_selection_moves_only_the_selected() {
     let mut chart = tempo_chart();
     let fresh = chart.laid();
+    chart.placed = first_places(&fresh);
     chart.placed.insert("st".to_owned(), place(3000, 900));
     chart.placed.insert("vj".to_owned(), place(3400, 1200));
     let tidied = tidy(&chart.input(Shown::Everything), Some(&["st"][..]));
@@ -370,12 +388,12 @@ fn tidy_everything_saves_places_that_draw_the_automatic_layout() {
     assert_eq!(tidied[1].1, gate_home(Gate::Mode));
     chart.placed = tidied.into_iter().collect();
     assert_eq!(chart.laid().places, automatic.places);
-    assert_eq!(chart.laid().lanes, automatic.lanes);
+    assert_eq!(chart.laid().modes, automatic.modes);
 }
 
-/// 16 S121: a row's hover picture (`Shown::Binding`) lays out one binding's boxes only, in its
-/// own mode's lane, with its gates, each where the view of everything draws it (one world,
-/// D-16-WORLD-CANVAS; it was its own bands, its lane at 0).
+/// 16 S121: a row's hover picture (`Shown::Binding`) draws one binding's boxes only, with its
+/// gates, each where the view of everything draws it (one world, D-16-WORLD-CANVAS; one layout,
+/// D-16-NO-BANDS: the view of everything with the rest left out).
 #[test]
 fn a_hover_picture_lays_out_one_bindings_boxes_only() {
     let chart = Chart::new(profile(
@@ -398,11 +416,10 @@ fn a_hover_picture_lays_out_one_bindings_boxes_only() {
     ids.sort_unstable();
     assert_eq!(ids, ["kept", "s2", "vj"]);
     let world = chart.laid();
-    assert_eq!(laid.lanes.len(), 1);
-    assert_eq!(laid.lanes[0].mode, "Combat");
-    assert_eq!(laid.lanes[0].top, world.lanes[1].top);
-    assert!(laid.lanes[0].inherited.is_empty());
-    assert_eq!(laid.lanes[0].inherited_top, None);
+    let modes: Vec<&str> = laid.modes.iter().map(|m| m.mode.as_str()).collect();
+    assert_eq!(modes, ["Default", "Combat"]);
+    assert!(laid.modes.iter().all(|m| m.inherited.is_empty()));
+    assert!(laid.modes.iter().all(|m| m.inherited_place.is_none()));
     for id in ["s2", "vj", "kept"] {
         assert_eq!(at(&laid, id), at(&world, id), "{id}");
     }
@@ -410,13 +427,14 @@ fn a_hover_picture_lays_out_one_bindings_boxes_only() {
     let none = lay_out(&chart.input(Shown::Binding {
         start: "missing".to_owned(),
     }));
-    assert_eq!(none, Laid::default());
+    assert!(none.places.is_empty() && none.gates.is_empty() && none.members.is_empty());
+    assert!(none.modes.iter().all(|m| m.inherited_place.is_none()));
 }
 
-/// 16 S69 (answer 17): a box bindings of two modes reach is drawn once, in the lane of the
-/// first binding that reaches it in Manage Modes' order.
+/// 16 S69 (answer 17): a box bindings of two modes reach is drawn once, with the first binding
+/// that reaches it in Manage Modes' order (D-16-NO-BANDS: on its row, in its mode).
 #[test]
-fn a_box_two_modes_reach_is_drawn_once_in_the_first_modes_lane() {
+fn a_box_two_modes_reach_is_drawn_once_with_the_first_modes_binding() {
     let make = |modes: &str| {
         Chart::new(profile(
             &[
@@ -428,22 +446,24 @@ fn a_box_two_modes_reach_is_drawn_once_in_the_first_modes_lane() {
         ))
     };
     let laid = make(TWO_MODES).laid();
-    let names: Vec<&str> = laid.lanes.iter().map(|lane| lane.mode.as_str()).collect();
+    let names: Vec<&str> = laid.modes.iter().map(|m| m.mode.as_str()).collect();
     assert_eq!(names, ["Default", "Combat"]);
     let x = laid.members.get("x").unwrap();
-    assert_eq!((x.lane, x.binding.as_deref()), (0, Some("s1")));
-    assert!(at(&laid, "x").y < laid.lanes[1].top);
+    assert_eq!((x.mode, x.binding.as_deref()), (0, Some("s1")));
+    assert_eq!(at(&laid, "x").y, at(&laid, "s1").y);
+    assert!(at(&laid, "x").y < at(&laid, "s2").y);
     let laid = make("<mode>Combat</mode><mode>Default</mode>").laid();
     let x = laid.members.get("x").unwrap();
-    assert_eq!(laid.lanes[x.lane].mode, "Combat");
+    assert_eq!(laid.modes[x.mode].mode, "Combat");
     assert_eq!(x.binding.as_deref(), Some("s2"));
 }
 
-/// 04 S14, 16 S69: a box nothing reaches is drawn in the lane its `<lane mode>` names: with its
-/// binding when it names one, else in the rows below the lane's bindings; a view of one control
+/// 04 S14, 16 S69: a box nothing reaches lives in the mode its `<lane mode>` names: with its
+/// binding when it names one, else in the rows after the mode's bindings (D-16-NO-BANDS: the
+/// next free row below what is drawn, after the mode's inherited chip); a view of one control
 /// draws only the ones that belong to it.
 #[test]
-fn a_box_nothing_reaches_is_drawn_in_its_lane_and_with_its_binding() {
+fn a_box_nothing_reaches_is_drawn_in_its_mode_and_with_its_binding() {
     let chart = Chart::new(profile(
         &[button(1, "Default", &[("s1", &["vj"])])],
         &[
@@ -455,15 +475,16 @@ fn a_box_nothing_reaches_is_drawn_in_its_lane_and_with_its_binding() {
     ));
     let laid = chart.laid();
     let after = laid.members.get("after").unwrap();
-    assert_eq!((after.lane, after.binding.as_deref()), (0, Some("s1")));
-    assert_eq!(
-        at(&laid, "after"),
-        place(LEFT + 3 * COLUMN, LANE_HEAD + ROW)
-    );
+    assert_eq!((after.mode, after.binding.as_deref()), (0, Some("s1")));
+    assert_eq!(at(&laid, "after"), place(LEFT + 3 * COLUMN, TOP + ROW));
     let spare = laid.members.get("spare").unwrap();
-    assert_eq!((spare.lane, spare.binding.as_deref()), (1, None));
-    assert_eq!(at(&laid, "spare").y, laid.lanes[1].rest_top);
-    assert_eq!(spare.band_top, laid.lanes[1].rest_top);
+    assert_eq!((spare.mode, spare.binding.as_deref()), (1, None));
+    // Combat runs Default's Button 1: its chip first, then its loose box.
+    assert_eq!(
+        laid.modes[1].inherited_place,
+        Some(place(LEFT, TOP + 2 * ROW))
+    );
+    assert_eq!(at(&laid, "spare"), place(LEFT + 3 * COLUMN, TOP + 3 * ROW));
     let one = lay_out(&chart.input(Shown::Control {
         device: DEV.to_owned(),
         control: "button 1".to_owned(),
@@ -500,20 +521,16 @@ fn a_lane_box_a_connection_reaches_still_heads_its_part_of_the_chart() {
     for id in ["w", "c"] {
         let member = everything.members.get(id).unwrap();
         assert_eq!(
-            (member.lane, member.binding.as_deref()),
+            (member.mode, member.binding.as_deref()),
             (0, Some("s1")),
             "{id}"
         );
     }
-    let names: Vec<&str> = everything
-        .lanes
-        .iter()
-        .map(|lane| lane.mode.as_str())
-        .collect();
+    let names: Vec<&str> = everything.modes.iter().map(|m| m.mode.as_str()).collect();
     assert_eq!(names, ["Default", "Combat", "Landing"]);
     for id in ["w2", "c2"] {
         let member = everything.members.get(id).unwrap();
-        assert_eq!((member.lane, member.binding.as_deref()), (2, None), "{id}");
+        assert_eq!((member.mode, member.binding.as_deref()), (2, None), "{id}");
     }
     let views = [
         Shown::Control {
@@ -532,11 +549,9 @@ fn a_lane_box_a_connection_reaches_still_heads_its_part_of_the_chart() {
     }
 }
 
-/// 16 S63, S69 (D-16-WORLD-CANVAS): the view of one control draws a band for every mode, with
-/// only that control's bindings, each where the view of everything draws it, in the same bands
-/// (one world plane, the rest left out); "" shows the whole device, never another device's.
-/// Fails on the old code for the places: the view of one control laid its bindings out from
-/// its lanes' first rows, so Button 2's control was drawn where Button 1's is.
+/// 16 S63, S69 (D-16-WORLD-CANVAS, D-16-NO-BANDS): the view of one control has every mode, with
+/// only that control's bindings, each where the view of everything draws it (one world plane,
+/// the rest left out); "" shows the whole device, never another device's.
 #[test]
 fn the_view_of_one_control_draws_every_mode_with_that_controls_bindings() {
     let chart = Chart::new(profile(
@@ -553,8 +568,8 @@ fn the_view_of_one_control_draws_every_mode_with_that_controls_bindings() {
         device: DEV.to_owned(),
         control: "button 2".to_owned(),
     }));
-    let lanes: Vec<&str> = laid.lanes.iter().map(|lane| lane.mode.as_str()).collect();
-    assert_eq!(lanes, ["Default", "Combat"]);
+    let modes: Vec<&str> = laid.modes.iter().map(|m| m.mode.as_str()).collect();
+    assert_eq!(modes, ["Default", "Combat"]);
     let mut ids: Vec<&str> = laid.places.keys().map(String::as_str).collect();
     ids.sort_unstable();
     assert_eq!(ids, ["s2", "s2b", "s3"]);
@@ -562,13 +577,6 @@ fn the_view_of_one_control_draws_every_mode_with_that_controls_bindings() {
     for id in ids {
         assert_eq!(at(&laid, id), at(&world, id), "{id}");
     }
-    let rows = |laid: &Laid| -> Vec<(i32, i32, i32)> {
-        laid.lanes
-            .iter()
-            .map(|lane| (lane.top, lane.height, lane.rest_top))
-            .collect()
-    };
-    assert_eq!(rows(&laid), rows(&world));
     let device = lay_out(&chart.input(Shown::Control {
         device: DEV.to_owned(),
         control: String::new(),
@@ -577,11 +585,11 @@ fn the_view_of_one_control_draws_every_mode_with_that_controls_bindings() {
     assert!(!device.places.contains_key("s4"));
 }
 
-/// 16 S69, S73, S74: a child mode's lane holds a row for the chip of the bindings it inherits
-/// (the parent's, for the controls it has none of its own for) above its own bindings; a mode
-/// with no bindings still gets its lane.
+/// 16 S69, S73, S74 (D-16-NO-BANDS, answer 14 a): a child mode's chip of the bindings it
+/// inherits (the parent's, for the controls it has none of its own for) is laid out first in its
+/// mode's rows, at the left, before its own bindings; a mode with no bindings is still a mode.
 #[test]
-fn a_child_lane_keeps_a_row_for_what_it_inherits() {
+fn a_child_modes_chip_is_laid_out_first_in_its_modes_rows() {
     let chart = Chart::new(profile(
         &[
             button(1, "Default", &[("s1", &[])]),
@@ -592,17 +600,16 @@ fn a_child_lane_keeps_a_row_for_what_it_inherits() {
         r#"<mode>Default</mode><mode parent="Default">Combat</mode><mode>Spare</mode>"#,
     ));
     let laid = chart.laid();
-    let names: Vec<&str> = laid.lanes.iter().map(|lane| lane.mode.as_str()).collect();
+    let names: Vec<&str> = laid.modes.iter().map(|m| m.mode.as_str()).collect();
     assert_eq!(names, ["Default", "Combat", "Spare"]);
-    let combat = &laid.lanes[1];
+    let combat = &laid.modes[1];
     let inherited: Vec<&str> = combat.inherited.iter().map(|s| s.start.as_str()).collect();
     assert_eq!(inherited, ["s1"]);
-    assert_eq!(combat.inherited_top, Some(combat.top + LANE_HEAD));
-    assert_eq!(at(&laid, "s3").y, combat.top + LANE_HEAD + ROW);
-    assert_eq!(laid.lanes[0].inherited_top, None);
-    let spare = &laid.lanes[2];
-    assert_eq!(spare.height, LANE_HEAD + ROW + LANE_FOOT);
-    assert_eq!(spare.top, combat.top + combat.height + LANE_GAP);
+    assert_eq!(at(&laid, "s2").y, TOP + ROW);
+    assert_eq!(combat.inherited_place, Some(place(LEFT, TOP + 2 * ROW)));
+    assert_eq!(at(&laid, "s3"), place(LEFT, TOP + 3 * ROW));
+    assert_eq!(laid.modes[0].inherited_place, None);
+    assert_eq!(laid.modes[2].inherited_place, None);
 }
 
 /// 16 S101 (07 S118, S134): Align and Distribute work as the Device Mapping Editor's
@@ -723,7 +730,7 @@ fn five_hundred_bindings_lay_out_within_the_proposed_figure() {
     let laid = lay_out(&input);
     let took = SystemClock.monotonic().saturating_sub(began).as_millis();
     assert_eq!(laid.places.len(), 2500);
-    let modes: Vec<&str> = laid.lanes.iter().map(|lane| lane.mode.as_str()).collect();
+    let modes: Vec<&str> = laid.modes.iter().map(|m| m.mode.as_str()).collect();
     assert_eq!(modes, ["Default", "Combat"]);
     assert!(
         took <= LAYOUT_500_BINDINGS_MS,
@@ -733,10 +740,10 @@ fn five_hundred_bindings_lay_out_within_the_proposed_figure() {
 
 // ---- a box's own height (16 S324, C-4: a box shows its value lines; edit-on-chart contract 2.2) ----
 
-/// C-4: a box drawn 88 tall (two more value lines) makes its band's rows 32 taller, so the next
-/// row of its band and every band below it move down; the boxes on its own row stay. Boxes with
-/// no height of their own (or `BOX.h`) keep today's places. Fails on the old code: `LayoutInput`
-/// has no `heights`.
+/// C-4: a box drawn 88 tall (two more value lines) makes its block's rows 32 taller, so the next
+/// row of its block moves down, and the next block starts on the next free row below the lowest
+/// box (D-16-NO-BANDS); the boxes on its own row stay. Boxes with no height of their own (or
+/// `BOX.h`) keep today's places.
 #[test]
 fn a_taller_box_moves_the_rows_below_it_down() {
     let chart = || {
@@ -770,11 +777,11 @@ fn a_taller_box_moves_the_rows_below_it_down() {
     assert_eq!(at(&laid, "w").y - at(&laid, "t").y, 88 + ROW - BOX.h);
     assert_eq!(
         at(&laid, "s2").y,
-        at(&today, "s2").y + 2 * 32,
-        "the band below"
+        at(&laid, "w").y + BOX.h + UNDER_ROW,
+        "the next block, below the lowest box"
     );
+    assert_eq!(at(&laid, "s2").y, at(&today, "s2").y + 32);
     assert_eq!(at(&laid, "vj2").y, at(&laid, "s2").y);
-    assert_eq!(laid.lanes[0].height, today.lanes[0].height + 2 * 32);
     let mut same = chart();
     for id in ["s1", "t", "st", "vj", "w", "s2", "vj2"] {
         same.heights.insert(id.to_owned(), BOX.h);
@@ -836,8 +843,7 @@ fn saved_places_and_tidy_keep_their_rule() {
 
 /// 16 S103 on the path a chart opened again takes (D-16-WORLD-CANVAS): every item of the 500
 /// bindings has its place but the last binding's (just added), so the view of everything lays
-/// out its bands with no places, then the items in them, the last binding's round every placed
-/// item; and the view of one control does the same. Each within the proposed figure, every
+/// out the last binding below every placed item; and the view of one control does the same. Each within the proposed figure, every
 /// item drawn where it was. The figure was only measured with no places before (one pass).
 #[test]
 fn five_hundred_placed_bindings_lay_out_within_the_proposed_figure() {

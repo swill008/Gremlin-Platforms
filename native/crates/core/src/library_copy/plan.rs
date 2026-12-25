@@ -4,6 +4,10 @@
 
 use super::*;
 
+/// The `origin` of a setup the program saved by itself (an autosave: before a Swap, a Copy, a
+/// Make Active ...), as `support.rs` writes it.
+pub(super) const AUTOSAVE: &str = "autosave";
+
 // ---- Copy to Another Stick --------------------------------------------------------
 
 /// What the bindings of a plan do, over every profile they go into.
@@ -137,6 +141,48 @@ pub(super) struct PutBack<'a> {
     pub(super) modes: Vec<(String, Vec<String>)>,
     /// The device's bindings in modes the setup doesn't have stay (Make Active).
     pub(super) others_stay: bool,
+    /// Where the bindings keep the places they were saved at (16 S97, question 36 a); else they
+    /// land as one block below everything.
+    pub(super) keep_places: KeepPlaces,
+}
+
+/// Where a put-back's bindings keep their saved places.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(super) enum KeepPlaces {
+    /// Nowhere: they land as one block below everything (a configuration from another profile).
+    #[default]
+    Nowhere,
+    /// In every profile they go into (an Undo or Redo: it restores).
+    Everywhere,
+    /// In these profiles only (Make Active of the program's own backup: the profiles it was
+    /// saved from).
+    In(Vec<String>),
+}
+
+impl KeepPlaces {
+    /// True when the bindings put into `profile` keep their places.
+    pub(super) fn in_profile(&self, profile: &ProfileModel) -> bool {
+        match self {
+            KeepPlaces::Nowhere => false,
+            KeepPlaces::Everywhere => true,
+            KeepPlaces::In(paths) => {
+                let at = path_of(profile);
+                paths.iter().any(|saved| same_file(saved, &at))
+            }
+        }
+    }
+}
+
+/// The profiles a setup's bindings keep their places in when it is made active: for the
+/// program's own backup (an autosave the user didn't keep as their own, `origin` "autosave" and
+/// not `own`, the Library's own test) the profiles it was saved from; for any other setup none
+/// (16 S97, 10 S87; the user, question 36 a).
+pub(super) fn backup_places(setup: &SetupRow) -> KeepPlaces {
+    if setup.origin == AUTOSAVE && !setup.own {
+        KeepPlaces::In(setup.profiles.iter().filter_map(row_path).collect())
+    } else {
+        KeepPlaces::Nowhere
+    }
 }
 
 impl Default for PutBack<'_> {
@@ -149,6 +195,7 @@ impl Default for PutBack<'_> {
             keep_links: true,
             modes: Vec::new(),
             others_stay: false,
+            keep_places: KeepPlaces::Nowhere,
         }
     }
 }
@@ -159,6 +206,7 @@ impl PutBack<'_> {
             guid,
             choices: &self.choices,
             keep_links: self.keep_links,
+            keep_places: false,
         }
     }
 }
@@ -500,6 +548,7 @@ impl Copier<'_> {
             guid: target_guid,
             choices,
             keep_links: keeps_links(&checked.setup),
+            keep_places: false,
         };
         let got = match self.gather(
             setup_key,
@@ -656,6 +705,8 @@ impl Copier<'_> {
             guid: target_guid,
             choices,
             keep_links: keeps_links(&checked.setup),
+            // Each target profile decides for itself (`keeps_places` below).
+            keep_places: false,
         };
         let (reason, label) = if active.is_some() {
             let title = setup_title(&checked.setup);
@@ -701,9 +752,22 @@ impl Copier<'_> {
                 format!("Copy to {target}")
             };
             let mut made = Made::default();
+            // Make Active of the program's own backup puts its places back, like a restore, in
+            // the profiles it was saved from only; into any other profile it lands as one block
+            // below everything (question 36 a: "Configurations from another profile still land
+            // as one block").
+            let keep = if active.is_some() {
+                backup_places(&checked.setup)
+            } else {
+                KeepPlaces::Nowhere
+            };
             let done = self
                 .profiles
                 .batch(profiles, &batch, &mut |profile, _open| {
+                    let onto = Onto {
+                        keep_places: keep.in_profile(profile),
+                        ..onto
+                    };
                     let (source, these) = if current {
                         match self.current_wires(setup_key, Some(profile), &mut scratch) {
                             Ok((path, pack_modes)) => {

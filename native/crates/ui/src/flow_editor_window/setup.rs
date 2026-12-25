@@ -350,7 +350,7 @@ pub fn setup_json(
             json!({
                 "id": format!("mode/{}", m.name),
                 "name": m.name,
-                "label": super::chart::lane_heading(model, &m.name),
+                "label": mode_heading(model, &m.name),
             })
         })
         .collect();
@@ -461,5 +461,14 @@ pub fn find_control(
                 texts.join(", ")
             ))
         }
+    }
+}
+
+/// A mode row's label in the Setup tree (16 S69's words): "Mode <name>", or "Mode <name> ·
+/// inherits from <parent>".
+pub fn mode_heading(model: &ProfileModel, mode: &str) -> String {
+    match super::chart::mode_parent(model, mode) {
+        Some(parent) => format!("Mode {mode} · inherits from {parent}"),
+        None => format!("Mode {mode}"),
     }
 }

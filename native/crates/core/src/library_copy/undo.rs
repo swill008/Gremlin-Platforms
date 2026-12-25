@@ -201,7 +201,10 @@ impl Copier<'_> {
                         profile.drop_inputs(&uid, &doomed);
                     }
                     if !wires.is_empty() {
-                        let onto = how.onto(&guid);
+                        let onto = Onto {
+                            keep_places: how.keep_places.in_profile(profile),
+                            ..how.onto(&guid)
+                        };
                         let got = self.packs.apply(
                             &pack,
                             &own,
@@ -625,6 +628,8 @@ impl Copier<'_> {
                         ..Choices::default()
                     },
                     modes: made_modes.clone(),
+                    // An Undo (or its Redo) restores: the bindings keep their places (16 S97).
+                    keep_places: KeepPlaces::Everywhere,
                     ..PutBack::default()
                 };
                 let answer = self.restore_one(dev, setup, &how);

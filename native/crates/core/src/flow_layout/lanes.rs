@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Which lanes a view draws and which bindings live in each (16 S63, S69, S121), and the
-//! bindings a lane runs from its parent modes (16 S73, S74).
+//! Which modes a view walks and which bindings live in each (16 S63, S69, S121), and the
+//! bindings a mode runs from its parent modes (16 S73, S74).
 
 use std::collections::{HashMap, HashSet};
 
@@ -10,8 +10,8 @@ use crate::flow::StartRef;
 use crate::profile_model::normalize_uuid;
 use crate::profile_xml::Mode;
 
-/// One lane a view draws.
-pub(super) struct ShownLane {
+/// One mode a view walks.
+pub(super) struct ShownMode {
     pub(super) mode: String,
     /// The shown bindings that live in the mode, grouped by device (16 S99; the central gates
     /// contract 2.2): the devices in the order of their first binding in the profile, each
@@ -21,15 +21,15 @@ pub(super) struct ShownLane {
     pub(super) inherited: Vec<StartRef>,
 }
 
-/// The lanes `input.shown` draws, in Manage Modes' order (16 S69). The views of everything and
-/// of one control draw every mode (16 S63); a row's hover picture draws only its binding's
-/// lane (16 S121). A mode a shown binding lives in that the mode list doesn't name gets a lane
-/// after the listed ones, as does, in the view of everything, the `<lane mode>` of a lane box
-/// (a box with a `<lane>`, reached by a connection or not). Each lane's bindings are grouped by
-/// device, the devices in the order of their first binding in the profile (lead's call L1), so
-/// a gate drawn once for a device's paths holds them together; a lane whose bindings already
-/// come device by device keeps the profile's order.
-pub(super) fn shown_lanes(input: &LayoutInput) -> Vec<ShownLane> {
+/// The modes `input.shown` walks, in Manage Modes' order (16 S69): every mode, in every view
+/// (each view is the view of everything with the rest left out, `keep_shown`). A mode a shown
+/// binding lives in that the mode list doesn't name comes after the listed ones, as does, in the
+/// view of everything, the `<lane mode>` of a lane box (a box with a `<lane>`, reached by a
+/// connection or not). Each mode's bindings are grouped by device, the devices in the order of
+/// their first binding in the profile (lead's call L1), so a gate drawn once for a device's
+/// paths holds them together; a mode whose bindings already come device by device keeps the
+/// profile's order.
+pub(super) fn shown_modes(input: &LayoutInput) -> Vec<ShownMode> {
     let mut first_of: HashMap<String, usize> = HashMap::new();
     for (index, start) in input.graph.starts().iter().enumerate() {
         first_of
@@ -45,11 +45,8 @@ pub(super) fn shown_lanes(input: &LayoutInput) -> Vec<ShownLane> {
         .collect();
     starts.sort_by_key(|start| first_of.get(&normalize_uuid(&start.device)).copied());
     let mut modes: Vec<String> = Vec::new();
-    let hover = matches!(input.shown, Shown::Binding { .. });
-    if !hover {
-        for mode in input.modes {
-            add_mode(&mut modes, &mode.name);
-        }
+    for mode in input.modes {
+        add_mode(&mut modes, &mode.name);
     }
     for start in &starts {
         add_mode(&mut modes, &start.mode);
@@ -63,17 +60,13 @@ pub(super) fn shown_lanes(input: &LayoutInput) -> Vec<ShownLane> {
     }
     modes
         .into_iter()
-        .map(|mode| ShownLane {
+        .map(|mode| ShownMode {
             starts: starts
                 .iter()
                 .filter(|start| start.mode == mode)
                 .cloned()
                 .collect(),
-            inherited: if hover {
-                Vec::new()
-            } else {
-                inherited(input, &mode)
-            },
+            inherited: inherited(input, &mode),
             mode,
         })
         .collect()

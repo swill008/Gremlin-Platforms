@@ -170,7 +170,8 @@ def gremlin_window_read(
     gremlin_window_type to find the names; with details, before
     gremlin_window_click, gremlin_window_drag or gremlin_window_set. No such
     window is not_found. On the Binding Flow Editor the answer also has
-    flowEditor, the editor's chart (lanes, boxes, connections) as an object."""
+    flowEditor, the editor's chart (modes, bindings, central, guides, boxes,
+    connections) as an object."""
     if details:
         return _call("window.read", window=window, details=True)
     return _call("window.read", window=window)

@@ -91,12 +91,12 @@ struct Shape {
 }
 
 fn shape(text: &str) -> Shape {
-    shape_moved(text, 0)
+    shape_moved(text, 0, 0)
 }
 
 /// [`shape`] with every place `dy` lower: the shape an incoming flow has once it lands `dy` lower
 /// (16 S97: the block keeps its shape and moves as one).
-fn shape_moved(text: &str, dy: i32) -> Shape {
+fn shape_moved(text: &str, dx: i32, dy: i32) -> Shape {
     let profile = read(text).unwrap_or_else(|e| panic!("{e}"));
     let graph = FlowGraph::of(&profile);
     let mut label: HashMap<String, String> = HashMap::new();
@@ -106,8 +106,10 @@ fn shape_moved(text: &str, dy: i32) -> Shape {
         }
     }
     for element in &profile.library {
-        let place = place_of(element)
-            .map_or_else(|| "@none".to_owned(), |p| format!("@{},{}", p.x, p.y + dy));
+        let place = place_of(element).map_or_else(
+            || "@none".to_owned(),
+            |p| format!("@{},{}", p.x + dx, p.y + dy),
+        );
         label.insert(
             element.attribute("id").unwrap_or_default().to_owned(),
             format!("{}{place}", element.attribute("type").unwrap_or_default()),
@@ -457,21 +459,29 @@ fn export_and_import_carry_the_flow() {
         json!({"path": path.display().to_string()}),
     );
     assert_eq!(added["added"], 2, "{added}");
-    // The file's places are its profile's world points (16 S97): the flow moves as one block onto
-    // a first free row of the Default band (its first row is y 40, below the title; the stick's
-    // start is laid out there), so every box is the same number of rows lower than it was.
-    let top = read(&other.xml())
-        .unwrap()
-        .library
-        .iter()
-        .filter_map(place_of)
-        .map(|p| p.y)
-        .min()
-        .unwrap();
-    let down = top - 60;
-    assert_eq!((down + 20) % gremlin_core::flow_layout::ROW, 0, "{down}");
-    assert!(top >= 40, "{top}");
-    assert_eq!(shape(&other.xml()), shape_moved(&source, down));
+    // The file's places are its profile's world points (16 S97, D-16-NO-BANDS): the flow moves as
+    // one block below everything here (the stick's start is laid out on the first row) from the
+    // left edge, so every box moves by the same amount.
+    let corner = |text: &str| {
+        let places: Vec<Place> = read(text)
+            .unwrap()
+            .library
+            .iter()
+            .filter_map(place_of)
+            .collect();
+        (
+            places.iter().map(|p| p.x).min().unwrap(),
+            places.iter().map(|p| p.y).min().unwrap(),
+        )
+    };
+    let (was, now) = (corner(&source), corner(&other.xml()));
+    use gremlin_core::flow_layout::{BOX, LEFT, TOP, UNDER_ROW};
+    assert!(now.1 >= TOP + BOX.h + UNDER_ROW, "{now:?}");
+    assert!(now.0 >= LEFT, "{now:?}");
+    assert_eq!(
+        shape(&other.xml()),
+        shape_moved(&source, now.0 - was.0, now.1 - was.1)
+    );
     // Undo takes the whole import back in one step.
     other.ok("undo", json!({}));
     assert_eq!(other.ok("bindings.list", json!({}))["count"], before);
