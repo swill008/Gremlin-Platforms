@@ -184,7 +184,10 @@ fn a_dim_central_box_is_left_out_of_every_selection() {
 
     assert_eq!(ed.set_mode_focus("Combat"), "");
     let kept = ed.selection().boxes.clone();
-    assert!(!kept.contains(&default_mode), "what turns dim leaves the selection: {kept:?}");
+    assert!(
+        !kept.contains(&default_mode),
+        "what turns dim leaves the selection: {kept:?}"
+    );
     assert!(kept.contains(&combat_mode), "{kept:?}");
 
     assert_eq!(ed.select_all(), "");
@@ -196,7 +199,10 @@ fn a_dim_central_box_is_left_out_of_every_selection() {
     assert_eq!(gate["dim"], true, "{gate}");
     let at = central::place(&gate["place"]);
     let size = |k: &str| i32::try_from(gate["size"][k].as_i64().expect("a size")).unwrap();
-    assert_eq!(ed.select_area(at.x - 2, at.y - 2, size("w") + 4, size("h") + 4), "");
+    assert_eq!(
+        ed.select_area(at.x - 2, at.y - 2, size("w") + 4, size("h") + 4),
+        ""
+    );
     let area = ed.selection().boxes.clone();
     assert!(!area.contains(&default_mode), "{area:?}");
 }
