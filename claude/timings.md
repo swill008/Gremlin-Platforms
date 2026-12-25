@@ -3665,3 +3665,34 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-24 | CSEL: 37 a central box selectable (Opus) + Opus check + Opus apply | design writer + check + apply | 25-45 min | 45 min wall (20 + 10 + 15) | 18:54-19:39 |
 | 2026-12-24 | FINALM2: final merge part 2 (Opus) + Opus check + Opus apply | multi-branch merge + compile + check + apply | 45-75 min | 43 min wall (27 + 11 + 4) | 19:00-19:43 |
 | 2026-12-24 | FINALM3: final merge part 3 (Opus) + Sonnet check + Sonnet apply | multi-branch merge + compile + check + apply | 45-75 min | 24 min wall (merge 23, check ~1, apply 0) | 19:43-20:07 |
+| 2026-12-24 | Trial 9 triage TRACE-UI (Opus) + TRACE-TESTS (Sonnet) + Sonnet check | read-only study | rough 30-50 min | 21 min wall | 21:03-21:24 |
+| 2026-12-24 | Gripe pass round 1: six writers CANVAS/INSERT (Opus), DRAWN/LIBRARY/BOXTEXT/TESTS (Sonnet), no cargo | parallel writers | 20-30 min | 23 min wall | 21:31-21:54 |
+| 2026-12-24 | Gripe pass round 1 SPEC (Sonnet) + Opus CHECK | spec + check | 10-20 min | 11 min | 21:54-22:05 |
+| 2026-12-24 | FIXA (Sonnet): 2 of 3 check faults | agent fix, no cargo | 10-15 min | ~1 min | 22:05 |
+| 2026-12-24 | Gripe pass round 2: FOLLOW/FONTS (Opus), PANEL (Sonnet) + SPEC2/CHECK2 (Sonnet) | parallel writers + check | 25-40 min | 22 min wall | 21:57-22:19 |
+| 2026-12-24 | MERGE (Opus, cargo j3): 8 branches, check fixes, dead code | multi-branch merge + compile | 45-75 min | 29 min | 22:21-22:50 |
+| 2026-12-24 | Suites (3 folders) + release build + installer (script) | full suites + release | 15-25 min | 8 min | 22:51-22:59 |
+| 2026-12-24 | Backup + silent install | install | 5-8 min | 1 min | 23:00 |
+| 2026-12-24 | Post-build steps 1-8 on the deploy | post-build | ~20 min | 20 min | 23:00-23:20 |
+| 2026-12-24 | FIXB (Sonnet): 9 of 11 overnight faults + rebuild | fix round | 30-45 min | 20 min | 23:21-23:41 |
+| 2026-12-25 | SAVE (Opus, cargo j3b): saving with breaks (to-do 271) | feature writer with cargo | 40-60 min | 37 min | 05:02-05:39 |
+| 2026-12-25 | CONTRACT (Opus, read-only): leaders split contract | contract | 10-15 min | 9 min | 05:18-05:27 |
+| 2026-12-25 | Leaders PC writers CORE/EDITOR/CANVAS (Opus, cargo each) | parallel writers with cargo | 25-40 min | 27 min wall (20-27 each) | 05:41-06:08 |
+| 2026-12-25 | MERGE2 (Opus, cargo j3): 6 branches + 4 extras + Health | multi-branch merge + compile | 60-90 min | 46 min | 06:10-06:56 |
+| 2026-12-25 | Leaders suites (3 folders) + release + installer (script) | full suites + release | 15-25 min | 13 min | 06:51-07:04 |
+| 2026-12-25 | Post-build steps 1-6,8 (no pictures) | post-build | ~18 min | 17 min | 07:08-07:25 |
+| 2026-12-25 | GATES-STUDY (Opus, read-only) | study | 15-25 min | 9 min | 07:18-07:27 |
+| 2026-12-25 | WRAP (Opus, cargo j3b): box wrap + Health rows | feature writer with cargo | 30-45 min | 43 min | 07:03-07:46 |
+| 2026-12-25 | LEADFIX (Opus, own release build): 10 leader test failures | fix round with build | 30-45 min | 22 min | 07:26-07:48 |
+| 2026-12-25 | ZOOM (Opus, cargo j3 + offscreen measure): every per-notch cost | audit + fix + measure | 45-60 min | 27 min | 07:24-07:51 |
+| 2026-12-25 | MERGE3 (Opus, cargo j3): wrap + fix + zoom + Swap decision | multi-branch merge + compile | 25-40 min | 20 min | 07:52-08:12 |
+| 2026-12-25 | CONTRACT2 (Opus, read-only): gates contract | contract | 15-20 min | 8 min | 08:02-08:10 |
+| 2026-12-25 | Gates PC writers CORE-DATA/CORE-LAYOUT/QML (Opus, cargo each) | parallel writers with cargo | 30-45 min | 27 min wall | 08:13-08:40 |
+| 2026-12-25 | MERGE4 (Opus, cargo j3): 6 branches + leftovers | multi-branch merge + compile | 60-90 min | 29 min | 08:41-09:10 |
+| 2026-12-25 | PC suites (app, qt_tools, QML) on gates2 | suites | ~10 min | 5 min | 09:11-09:16 |
+| 2026-12-25 | CHIPS (Sonnet, cargo j3): chip short names | small fix with cargo | 10-20 min | 5 min | 09:17-09:22 |
+| 2026-12-25 | Gates release + installer + post-build (no pictures) | release + post-build | ~30 min | 22 min | 09:22-09:44 |
+| 2026-12-25 | Fix pass PC writers F-RUST/F-QML (Opus, cargo each) | parallel writers with cargo | 30-45 min | 22 min wall | 10:22-10:44 |
+| 2026-12-25 | STUDY-NEXT (Opus, read-only): LG11-LG13 root causes | study | 20-30 min | 10 min | 10:40-10:50 |
+| 2026-12-25 | CONTRACT3 (Opus, read-only): next batch contract | contract | 15 min | 9 min | 11:13-11:22 |
+**Recheck 2026-12-25 (the rows above):** Opus writers with their own cargo folder: 20-43 min (median ~25) against 25-45 guesses; Opus merges with compile and fixes: 20-46 min (median 29) against 25-90 guesses, so quote 20-45 min; read-only Opus studies and contracts: 8-10 min against 10-30 guesses, so quote 8-12 min; warm release + installer: 3-5 min; post-build without pictures: 17-20 min; the box's Sonnet writers (no cargo): about 15-25 min per batch of three.

@@ -98,3 +98,7 @@ Standing rule (user, 2026-10-12): every audit, plan, scout finding and crash pos
 - `2026-12-24-trial8-what-to-check.md` — trial 8b's what-to-check list with every result (four checkers on the user's program and two test copies, each verified).
 - `2026-12-24-no-bands-pictures/` — the two approved mock-ups (no bands with the grid and a mode tag; a labelled frame), drawn on a real screenshot, with the script that drew them.
 - 2026-12-24-trial9-picture-compare/ - the four differences between the approved Stage 2 pictures 09 and 11 and the program (t9g build), drawn side by side by the box's graphics kit for the user to compare
+- 2026-12-24-trial9-gripes/ - the user's trial 9 gripe pictures (G5, G6, G8, G9 panel/window layouts) and the triage reports TRIAGE-UI.md, TRIAGE-TESTS.md
+- 2026-12-25-leaders/ - leaders pictures (L1-L5, sheets) and the user's gripe pictures LG1-LG4
+- 2026-12-25-gates/ - gates design pass pictures (G1-G4, G1 v2 at 100%) and gripe pictures LG6, LG7, LG9
+- 2026-12-25-layout/ - layout preset pictures (L1 presets, L2 Setup menu, L3 map/Arrange/Options menus)
