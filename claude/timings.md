@@ -3645,3 +3645,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-24 | trial9-parallel-prep-3 (NBDRY dry merge+compile+tests, MAPDOCS, WHATSNEW, 2 checks) | merge+compile / docs | 15-25 / 2-4 min | 17 min wall (NBDRY 16, docs 2-5) | 17:40-17:57 |
 | 2026-12-24 | modefilter-qml-and-help: MODEQML (Opus) + HELP9 (Sonnet) + 2 checks | design writer / docs | 30-50 / 2-4 min | 40 min wall (MODEQML 39, HELP9 ~15) | 17:21-18:01 |
 | 2026-12-24 | trial9-parallel-prep-4: RELG release (2m51s) + behaviour (2m18s) + grid e2e; 3 scouts | release build / scout | 6-17 / 1-6 min | 7 min wall (RELG 7, scouts 1-3) | 17:56-18:03 |
+| 2026-12-24 | CTLMERGE2: 5 branches onto pf9/t9d + compile + targeted tests (Opus) + Sonnet check | merge+compile | 20-40 min | 29 min wall (merge 22) | 17:43-18:12 |
