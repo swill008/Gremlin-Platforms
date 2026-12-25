@@ -387,7 +387,11 @@ fn the_note_names_the_open_ends_and_the_connections_not_kept() {
 fn a_flow_with_no_open_end_says_so() {
     let env = world();
     let mut ed = editor(&env);
-    let added = parsed(&ed.add_box("tempo", 40, 40, ""));
+    let added = parsed(&ed.add_box(
+        "tempo",
+        Some(gremlin_core::flow::Place { x: 40, y: 40 }),
+        "",
+    ));
     let id = added["box"].as_str().expect("the box").to_owned();
     select(&mut ed, &[&id]);
     let note = parsed(&ed.save_flow_form())["note"].clone();

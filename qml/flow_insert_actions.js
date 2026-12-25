@@ -15,7 +15,13 @@
 // required, about) one argument; edit(o) greys a run while the profile is running ("The profile is running.");
 // answer(text) turns an invokable's answer into the run's (R3); _withBox(w, name, f) resolves a
 // box argument through the editor's boxNamed (13 S170); _boxPoint(args) is the drop point [x, y]
-// (-1, -1 when both are left out; one of the two left out is bad_args, 13 S174).
+// (null when both are left out: "no point"; one of the two left out is bad_args, 13 S174).
+
+// What the editor is given for a point (flow_editor_model.rs `place_of`): "" for no point (null), else
+// the pair [x, y] as JSON, so a negative pair is a point and nothing but "" means none.
+function pointText(at) {
+    return at === null ? "" : JSON.stringify({ x: at[0], y: at[1] })
+}
 
 function a(id, text, run, o) {
     var s = { id: "flowEditor." + id, text: text, run: run }
@@ -29,12 +35,12 @@ function actions(w, arg, edit, answer, _withBox, _boxPoint) {
         a("flow.insert", "Insert",
           function(args) {
               function put(onto) {
-                  var at = _boxPoint(args), x = at[0], y = at[1], item = String(args.item)
+                  var at = _boxPoint(args), item = String(args.item)
                   if (args.sendTo === undefined && args.create === undefined)
-                      return answer(w.editor.insertItem(item, x, y, onto))
+                      return answer(w.editor.insertItem(item, pointText(at), onto))
                   var create = args.create === undefined ? -1 : (args.create ? 1 : 0)
                   var sendTo = args.sendTo === undefined ? "" : String(args.sendTo)
-                  return answer(w.editor.insertWith(item, x, y, onto, sendTo, create))
+                  return answer(w.editor.insertWith(item, pointText(at), onto, sendTo, create))
               }
               return args.onto === undefined ? put("") : _withBox(w, args.onto, put)
           },

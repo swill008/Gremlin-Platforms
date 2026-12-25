@@ -11,7 +11,7 @@ use std::time::{Duration, UNIX_EPOCH};
 
 use gremlin_core::clock::{Clock, VirtualClock};
 use gremlin_core::event::InputType;
-use gremlin_core::flow::{self, FlowGraph, Lane};
+use gremlin_core::flow::{self, FlowGraph, Lane, Place};
 use gremlin_core::modules::{Claim, Direction, GateSources, InputGate, Module};
 use gremlin_core::notices::{Delivery, Handler, Notice, NoticeHub, Origin, SubscriptionId, Topic};
 use gremlin_core::profile_model::{LoadContext, ProfileModel};
@@ -897,7 +897,14 @@ fn a_box_dropped_on_empty_canvas_is_in_the_current_mode_with_no_binding() {
     let env = fake();
     let mut ed = editor(&env);
     let band_top = ed.with_chart(|c| c.laid.places["s3"].y).unwrap();
-    let made = parsed(&ed.insert_item("Map to Keyboard", 700, band_top + 10, ""));
+    let made = parsed(&ed.insert_item(
+        "Map to Keyboard",
+        Some(Place {
+            x: 700,
+            y: band_top + 10,
+        }),
+        "",
+    ));
     let id = made["box"]
         .as_str()
         .unwrap_or_else(|| panic!("{made}"))
@@ -927,7 +934,7 @@ fn a_box_dropped_on_empty_canvas_is_in_the_current_mode_with_no_binding() {
     // While the profile is running nothing is inserted (16 S199).
     env.running.store(true, Ordering::SeqCst);
     assert_eq!(
-        parsed(&ed.insert_item("Map to Keyboard", 700, 20, "")),
+        parsed(&ed.insert_item("Map to Keyboard", Some(Place { x: 700, y: 20 }), "")),
         json!({"refused": "The profile is running."})
     );
     // An item that doesn't fit (16 S190).
@@ -941,7 +948,7 @@ fn a_box_dropped_on_empty_canvas_is_in_the_current_mode_with_no_binding() {
 
 /// 13 S174 (D-16-NO-BANDS: "a point is any world point"): `flowEditor.box.add {x, y}` at a given
 /// point, left of the origin or above it too, makes the box there, in the status bar's mode and in
-/// no binding, connected to nothing; no point (-1, -1) still lays the box out after the shown
+/// no binding, connected to nothing; no point (None) still lays the box out after the shown
 /// control's first binding. Replaces the refusal "That point isn't on the chart." (no such point
 /// now). Fails on d30865f7a: the two points were refused.
 #[test]
@@ -950,7 +957,7 @@ fn a_box_added_at_any_world_point_is_placed_there() {
     let mut ed = editor(&env);
     ed.show_control(STICK, "button 1", "");
     for (x, y) in [(-40, 100), (200, -10)] {
-        let made = parsed(&ed.add_box("map-to-keyboard", x, y, ""));
+        let made = parsed(&ed.add_box("map-to-keyboard", Some(Place { x, y }), ""));
         let id = made["box"]
             .as_str()
             .unwrap_or_else(|| panic!("({x}, {y}): {made}"));
@@ -967,7 +974,7 @@ fn a_box_added_at_any_world_point_is_placed_there() {
         assert!(FlowGraph::of(model.document()).ins(id).is_empty());
     }
     // No point: laid out after the shown control's first binding (wave 2 question 12 a).
-    let made = parsed(&ed.add_box("map-to-keyboard", -1, -1, ""));
+    let made = parsed(&ed.add_box("map-to-keyboard", None, ""));
     let id = made["box"].as_str().unwrap_or_else(|| panic!("{made}"));
     let model = env.model.lock().unwrap();
     let ins = FlowGraph::of(model.document()).ins(id).to_vec();
@@ -1532,4 +1539,39 @@ fn a_box_whose_settings_cant_be_read_is_marked() {
         }))
     );
     assert_eq!(mark("k1"), None);
+}
+
+/// NOBANDS-NEG-DROP (13 S174; the user, 2026-12-24 19:50: "A box dropped above or left of the
+/// map's start goes to the next free row instead of where you dropped it. Everything else lands
+/// where you drop it."): a point with both coordinates below 0 is a point like any other, kept
+/// where it was dropped, from a drop (`insert_item`) and from `box.add`; only no point (`None`)
+/// is laid out. Fails on 0013c4124: both coordinates below 0 meant "no point" (the kept (-1, -1)
+/// convention), so the box went to the next free row.
+#[test]
+fn a_point_above_and_left_of_the_start_is_kept_not_laid_out() {
+    let env = fake();
+    let mut ed = editor(&env);
+    for (name, at) in [
+        ("drop", Place { x: -120, y: -80 }),
+        ("an explicit (-1, -1)", Place { x: -1, y: -1 }),
+    ] {
+        let made = parsed(&ed.insert_item("Map to Keyboard", Some(at), ""));
+        let id = made["box"]
+            .as_str()
+            .unwrap_or_else(|| panic!("{name}: {made}"))
+            .to_owned();
+        let model = env.model.lock().unwrap();
+        assert_eq!(
+            flow::place_of(model.document().action(&id).unwrap()),
+            Some(at),
+            "{name}"
+        );
+    }
+    let made = parsed(&ed.add_box("map-to-keyboard", Some(Place { x: -120, y: -80 }), ""));
+    let id = made["box"].as_str().unwrap_or_else(|| panic!("{made}"));
+    let model = env.model.lock().unwrap();
+    assert_eq!(
+        flow::place_of(model.document().action(id).unwrap()),
+        Some(Place { x: -120, y: -80 })
+    );
 }

@@ -49,19 +49,15 @@ function answer(text) {
     return Menus.Commands.refused(t)
 }
 
-// A whole-number or number argument left out: -1, "no place" for the editor (16 S99).
-function _place(v) {
-    return v === undefined || v === null ? -1 : Math.round(Number(v))
-}
-
-// box.add's point (13 S174): both left out is -1, -1 ("no point": laid out); only an explicit -1 means
-// that too. One of the two left out is bad_args naming it, never a quiet -1.
+// box.add's point (13 S174): both left out (absent or null) is null, "no point": laid out on the next
+// free row (16 S99); any given pair, a negative one too, is [x, y], a world point. One of the two
+// left out is bad_args naming it.
 function _boxPoint(args) {
     var noX = args.x === undefined || args.x === null
     var noY = args.y === undefined || args.y === null
     if (noX !== noY)
         throw Menus.Commands.fail("bad_args", (noX ? "x" : "y") + " is missing: give both x and y, or neither.")
-    return [_place(args.x), _place(args.y)]
+    return noX ? null : [Math.round(Number(args.x)), Math.round(Number(args.y))]
 }
 
 // A box named by its id, a start's id or a label exactly one box has (13 S170, S172): f(id)'s
@@ -478,8 +474,8 @@ function list(w) {
           function(args) {
               function add(after) {
                   // With "after" the box is connected, so x and y are not used and not asked.
-                  var at = after === "" ? _boxPoint(args) : [-1, -1]
-                  return _pointAnswer(w.editor.addBox(String(args.kind), at[0], at[1], after))
+                  var at = after === "" ? _boxPoint(args) : null
+                  return _pointAnswer(w.editor.addBox(String(args.kind), InsertActions.pointText(at), after))
               }
               if (args.after === undefined || args.after === null)
                   return add("")

@@ -151,8 +151,7 @@ fn adding_a_box_or_a_connection_moves_none_of_the_shown_ones() {
     );
     let made = parsed(&ed.add_box(
         "map-to-keyboard",
-        -1,
-        -1,
+        None,
         r#"{"box": "t1", "point": "short"}"#,
     ));
     let new = made["box"]

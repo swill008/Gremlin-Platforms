@@ -202,14 +202,15 @@ function finishControlDrop(row, hit, x, y) {
 
 // The id a drop runs: `flow.insert` on a target, nothing elsewhere (16 S200).
 // (x, y) is where the dropped box's top left goes on empty chart (16 S99); its
-// mode is the one the status bar shows (answer 13 a, Rust's). Kept at 0 or more:
-// (-1, -1) asks Rust to lay the box out (13 S174).
+// mode is the one the status bar shows (answer 13 a, Rust's). Every real point is kept, a
+// negative one too (NOBANDS-NEG-DROP); a drop onto a control's box sends no x and y: "no point"
+// (13 S174).
 function finishDrop(name, target, x, y) {
     if (!target || !target.ok)
         return null
     if (target.onto)
-        return { id: "flow.insert", args: { item: name, x: -1, y: -1, onto: target.onto } }
-    return { id: "flow.insert", args: { item: name, x: Math.max(0, Math.round(x)), y: Math.max(0, Math.round(y)), onto: "" } }
+        return { id: "flow.insert", args: { item: name, onto: target.onto } }
+    return { id: "flow.insert", args: { item: name, x: Math.round(x), y: Math.round(y), onto: "" } }
 }
 
 // A Setup control over the chart (16 S200, S204; D-Q7 a): a target only on a box's way in (an

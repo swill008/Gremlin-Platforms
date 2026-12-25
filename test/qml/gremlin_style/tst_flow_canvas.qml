@@ -675,7 +675,8 @@ TestCase {
 
     function test_a_drop_on_a_control_box_inserts_and_connects() {
         verify(win.canvas.dropAt("Map to vJoy", 104, 68))
-        compare(callsOf("flow.insert")[0].args, { item: "Map to vJoy", x: -1, y: -1, onto: "s1" })
+        compare(callsOf("flow.insert")[0].args, { item: "Map to vJoy", onto: "s1" })
+        verify(callsOf("flow.insert")[0].args.x === undefined && callsOf("flow.insert")[0].args.y === undefined)
     }
 
     function test_a_drop_anywhere_else_does_nothing() {
