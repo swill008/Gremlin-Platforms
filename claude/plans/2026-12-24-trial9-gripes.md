@@ -20,3 +20,21 @@ Nothing is fixed until the user decides (discussion first; the user's rule of th
 - G1: no single proven cause. Proven: only two handle presses reached the program (20:54); later tries did not start on the row's handle (the dots); Qt's ignore-list trap: a refused first entry refuses the whole chart for that drag (fix: accept DragEnter for our payload, judge point by point). The user's one-minute look tells the three candidates apart.
 - G2: proven clamps (flow_world.js span/clampPlace, flow_zoom.js around Math.max(0), FlowCanvas _zoomTo/_scrollTo, the Flickable's own fixup). Fix: copy the Mapping Editor's pan/zoom (VkbRigFace.qml zoomAt/clampPan), which changes 16 S101, S104, S338 and 07 S159 (spec change needs the user's word).
 - G4: 1 program fault (a gate joined into a central box cannot be moved: flow_editor_window.rs:936 box_named not_found); 1 spec gap kept (frame drag, to-do 270); 1 expected (J3 gate); 1 environment (the picture compare stopped because the user's real data changed while it ran, 20:54); the other 15 are test faults.
+
+## Overnight test faults (post-build of the installed gripe pass, pf9/t9gripe fd87f67de, 23:00-23:20)
+Suites before it: workspace 7415/1, ui 2021/1 (the same History timing test; passes alone 3/3; load), app 1832/0, qt_tools 9/0, QML 55/0.
+| # | Test | Result | First read (to be confirmed by the fix round) |
+|---|---|---|---|
+| F1 | gremlin_ctl e2e every_window_the_menu_reaches_opens_and_reads_clean (7/1) | FAILED | Qt warning in the editor: "Overwriting binding on SidePanel::panelWidth at FlowPanelState.qml:48" (the merge's panelWidth binding vs the saved panel state) |
+| F2 | behaviour test_flow_frames::test_insert_frame_works_while_the_profile_runs | FAILED | was a test fault (menu text); still failing |
+| F3 | behaviour test_flow_mode_filter::test_a_frame_drag_carries_only_the_normal_boxes | FAILED | EXPECTED (kept as the program is, to-do 270 item 6) |
+| F4 | behaviour test_flow_mode_filter::test_a_mode_the_profile_lacks_is_not_found_and_changes_nothing | FAILED | was a test fault (call error vs result); still failing |
+| F5 | behaviour test_library_panel::test_the_panel_has_four_groups_and_the_new_rows | FAILED | NEW: the side panel changed (G8/G9) |
+| F6 | behaviour test_library_swap_backup_places::test_a_swap_backup_made_under_another_profile_lands_as_one_block | FAILED | row 10, cause unproven ("No control button 1 on Test Stick") |
+| F7 | picture stage1 test_s2_09_insert_flow | FAILED | EXPECTED change: the Before you insert box is gone (G3); the shot needs a new subject |
+| F8 | parity test_vjoy_viewer_complaint (11 setup errors) | ERROR | old-layout fixture (row 16) still refused |
+| F9 | parity test_diagnostics::test_the_files_and_the_privacy_check_sit_as_the_picture | FAILED | NEW, unread |
+| F10 | parity test_flow_canvas_gestures::test_a_box_drag_is_one_move_step | FAILED | NEW: likely the new pan/zoom model (G2) |
+| F11 | unit test_spec_test_tags::test_every_test_tag_names_a_test_that_exists | FAILED | a spec tag names a test that no longer exists (spec/map edits) |
+| F12 | unit test_temporary_code::test_j3_gate_no_row_is_open | FAILED | EXPECTED (TMP-1243, 1244, 1254 open) |
+Pictures: tour NEW-STANDARD (16 candidate shots for the user's accept/reject, 80 a); stage1 41 shots ok, 1 failure (F7), 54 new candidates.
