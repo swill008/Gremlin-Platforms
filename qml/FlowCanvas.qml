@@ -117,7 +117,11 @@ Item {
     // spine being dragged at the pointer. What the hits, a point's name (G6), the chart's reach and
     // a segment's middle read; FlowItems.qml draws each made leader with lineOf().
     readonly property var _leaderRound: Leaders.rounder(chart, layout, chips)
-    readonly property var leaderLines: Leaders.lines(made.leaders, nodes, layout, _leaderRound, movedPlace, drag)
+    readonly property var leaderLines: Leaders.lines(made.leaders, nodes, lineLayout, _leaderRound, movedPlace, drag)
+    // The layout the leaders and the snap targets are drawn with: below the chip zoom each end on
+    // a chip is at the chip's drawn edge (LG6, flow_values.js withChips()); a zoom step there
+    // moves the ends only, nothing is made again.
+    readonly property var lineLayout: chips && layout ? Values.withChips(layout, _chipsAt(zoom)) : layout
     // The leader under the pointer (L15), drawn brighter; MENUS reads it too. QML-only state.
     property string hoverLeader: ""
     // The view in chart units of the world: what a Shape is clipped to
@@ -299,7 +303,8 @@ Item {
     }
 
     function _measureReach() {
-        _setReach = Cull.chartRight(chart, made, wordRects, foundPaths, layout, leaderLines)
+        // The lines' layout: a loop's uprights are moved as FlowItems draws them (LG6).
+        _setReach = Cull.chartRight(chart, made, wordRects, foundPaths, lineLayout, leaderLines)
     }
 
     // The view may go past every edge of the chart, but not so far that the chart is lost: the
@@ -352,7 +357,7 @@ Item {
     // FRAMES hook (pf9/frames): a frame's drag carries what is inside it (16 S342).
     function movedPlace(id, x, y) { return _frames.movedPlace(id, x, y) || FlowDrag.movedPlace(drag, id, x, y) }
     // One leader of chart_json's as drawn now (flow_leaders.js lineOf()), or null.
-    function lineOf(l) { return Leaders.lineOf(l, nodes, layout, movedPlace, _leaderRound, drag) }
+    function lineOf(l) { return Leaders.lineOf(l, nodes, lineLayout, movedPlace, _leaderRound, drag) }
     function isLeaderSelected(id) { return Select.hasLeader(selection, id) }
     function selectedSpine(id) { return Select.spineOf(selection, id) }
     // The middle of segment `segment` of leader `id` as drawn (a world point), or null: where
@@ -387,6 +392,68 @@ Item {
     }
     function _measureValue(text) {
         return Math.ceil(_valueFont.advanceWidth(text)) + 1
+    }
+
+    // ---- chips (16 S102, 47 a; LG6) ----
+    // A chip's words are 10 px on screen, a box's bold (FlowBox.qml, FlowGate.qml).
+    FontMetrics {
+        id: _chipBold
+        font.pixelSize: 10
+        font.bold: true
+    }
+    FontMetrics {
+        id: _chipPlain
+        font.pixelSize: 10
+    }
+    // The drawn chip of a box, a control box or a path's own gate at zoom `z`: {x, w} in chart
+    // units, or null. The one owner of a chip's width: FlowBox and FlowGate draw at it
+    // (chipWidthOf()) and the lines end at its edges (lineLayout). A box's chip keeps the box's
+    // left edge, its padding at least its rounded end's (FlowBox.qml); a gate's keeps the
+    // gate's; the folded "Mode · Claim" chip starts at its first gate and both its gates' ends
+    // are on its edges, so the gate leader between them is under it.
+    // The words' width as a Text lays them out (its implicitWidth: the advance, rounded up, and
+    // one pixel), so a chip is as wide as FlowBox and FlowGate would make it.
+    function _chipText(metrics, words) {
+        return Math.ceil(metrics.advanceWidth(words)) + 1
+    }
+    function _chipsAt(z) {
+        return function(node) { return _chipRect(node, z) }
+    }
+    function _chipRect(node, z) {
+        if (!node || !layout)
+            return null
+        if (node.kind === "gate") {
+            var gs = Cull.gatesOf(node.binding, Cull.modeName(chart, node.binding.mode), layout, true)
+            for (var i = 0; i < gs.length; i++) {
+                if (gs[i].gate === "folded" || gs[i].id === node.id)
+                    return { x: gs[i].x, w: Values.chipWidth(_chipText(_chipPlain, Values.gateChipWords(gs[i])), z, 0) }
+            }
+            return null
+        }
+        if (node.kind !== "box" && node.kind !== "start" && node.kind !== "pending")
+            return null
+        var h = Math.min(Values.drawnHeight(node, layout, _measureValue, ownOf(node)), layout.box.h)
+        return { x: node.x, w: Values.chipWidth(_chipText(_chipBold, Values.chipWords(node)), z, h / 2 * 0.6) }
+    }
+    // A row piece's points as drawn (flow_central.js rowPieces()): below the chip zoom the piece
+    // leaving a control's box starts at its chip's edge (LG6).
+    function piecePts(piece) {
+        var n = chips && piece.prev === "" && piece.pts.length ? nodes[piece.start] : null
+        var o = n ? Hit.outPoints(n, lineLayout)[0] : null
+        if (!o)
+            return piece.pts
+        var out = piece.pts.slice()
+        out[0] = { x: o.x, y: piece.pts[0].y }
+        return out
+    }
+    // The width a box's or control box's chip is drawn at now (0: not a chip).
+    function chipWidthOf(node) {
+        var r = chips ? _chipRect(node, zoom) : null
+        return r ? r.w : 0
+    }
+    // The width a gate's chip is drawn at now (0: not a chip): `g` a made gates entry.
+    function gateChipWidthOf(g) {
+        return chips && g ? Values.chipWidth(_chipText(_chipPlain, Values.gateChipWords(g)), zoom, 0) : 0
     }
     // A control box's own words after its device (FlowItems' ownLineOf: "<mode>'s own").
     function ownOf(n) {
@@ -461,14 +528,24 @@ Item {
     }
 
     // ---- resize handles (16 S-resize, G2; contract 2.8) ----
-    // The one selected item as drawn, with what a handle drag needs: {id, rect {x, y, w, h},
+    // The selected items as drawn, each with what a handle drag needs: [{id, rect {x, y, w, h},
     // min (flow_values.js minSize(): its title on one line), origin (a gate's control box's
-    // place)}, or null: none or several selected, or the chip zoom (a chip is not resized).
-    readonly property var resizable: _resizableOf(selection.boxIds, chips, made)
-    function _resizableOf(ids, chipsNow, madeNow) {
-        if (!layout || chipsNow || !ids || ids.length !== 1)
-            return null
-        var id = ids[0]
+    // place)}]; none at the chip zoom (a chip is not resized). Each shows its handles, and a drag
+    // on one resizes every selected item of its type (LG10, 60 a, 61 a: the editor's box.resize
+    // with `selection`).
+    readonly property var resizables: _resizablesOf(selection.boxIds, chips, made)
+    function _resizablesOf(ids, chipsNow, madeNow) {
+        if (!layout || chipsNow || !ids)
+            return []
+        var out = []
+        for (var i = 0; i < ids.length; i++) {
+            var r = _resizableOf(ids[i], madeNow)
+            if (r)
+                out.push(r)
+        }
+        return out
+    }
+    function _resizableOf(id, madeNow) {
         var n = nodes[id]
         if (n && (n.kind !== "pending" || !!n.binding.free)) {
             var c = n.kind === "box" ? null : n.binding.control
@@ -492,13 +569,16 @@ Item {
         return null
     }
 
-    // The resize handle under a world point (the selected item's only; first in the hit order,
-    // 2.8): {kind: "handle", handle, id, rect, min, origin, x, y}, or null.
+    // The resize handle under a world point (a selected item's; first in the hit order, 2.8; the
+    // last drawn first): {kind: "handle", handle, id, rect, min, origin, x, y}, or null.
     function _handleHit(wx, wy) {
-        var r = resizable
-        var h = r ? Hit.handleAt(r.rect, wx, wy, 6 / zoom) : ""
-        return h ? { kind: "handle", handle: h, id: r.id, rect: r.rect, min: r.min, origin: r.origin, x: wx, y: wy }
-                 : null
+        for (var i = resizables.length - 1; i >= 0; i--) {
+            var r = resizables[i]
+            var h = Hit.handleAt(r.rect, wx, wy, 6 / zoom)
+            if (h)
+                return { kind: "handle", handle: h, id: r.id, rect: r.rect, min: r.min, origin: r.origin, x: wx, y: wy }
+        }
+        return null
     }
 
     // The value part under a world point (wx, wy), or null: {box, key, rect}.
@@ -611,7 +691,7 @@ Item {
     // their points and the other spines' x and y with Snap to Entities, and on a ruler guide; Ctrl
     // held skips it (07 S142).
     function _snapLeader(wx, wy, leader) {
-        return Snap.snapPlace({ x: wx, y: wy }, Leaders.snapTargets(made.nodes, leaderLines, layout, leader),
+        return Snap.snapPlace({ x: wx, y: wy }, Leaders.snapTargets(made.nodes, leaderLines, lineLayout, leader),
                               gridSize, snapOn, snapEntOn, _guides.offHeld, Snap.REACH_PX / zoom, _guides.shown)
     }
 
@@ -668,9 +748,11 @@ Item {
         }
     }
 
-    function release() {
+    // `alt`: Alt is held as the mouse is let go; a resize then does the opposite of Options ›
+    // Auto-Adjust Items While Resizing (LG8, 58 a).
+    function release(alt) {
         // GRID hook (D-16-NO-BANDS): on the guide line it showed, before FlowDrag.finishMove.
-        var d = _guides.finishMove(drag)
+        var d = FlowDrag.withInvert(_guides.finishMove(drag), !!alt)
         _setDrag = FlowDrag.idle()
         var top = d.kind === "band" ? { x: Math.min(d.x0, d.x), y: Math.min(d.y0, d.y) } : null
         var bottom = d.kind === "band" ? { x: Math.max(d.x0, d.x), y: Math.max(d.y0, d.y) } : null
@@ -1010,7 +1092,7 @@ Item {
             }
             onReleased: function(mouse) {
                 if (mouse.button === Qt.LeftButton)
-                    _canvas.release()
+                    _canvas.release((mouse.modifiers & Qt.AltModifier) !== 0)
             }
             onDoubleClicked: function(mouse) {
                 var w = _canvas._toWorld(mouse.x, mouse.y)
@@ -1075,11 +1157,18 @@ Item {
                 window: _canvas.viewRect
             }
 
-            // The selected item's resize handles (16 S-resize, G2), hidden while it is moved.
-            FlowResizeHandles {
-                rect: _canvas.drag.kind === "move" && _canvas.drag.started ? null : _canvas.resizable ? _canvas.resizable.rect : null
-                dragRect: _canvas.drag.kind === "resize" && _canvas.drag.started ? _canvas.drag.rect : null
-                zoom: _canvas.zoom
+            // Each selected item's resize handles (16 S-resize, G2; LG10), hidden while they are
+            // moved; the dragged one draws its new size.
+            Repeater {
+                model: _canvas.drag.kind === "move" && _canvas.drag.started ? [] : _canvas.resizables
+                delegate: FlowResizeHandles {
+                    required property var modelData
+                    itemId: modelData.id
+                    rect: modelData.rect
+                    dragRect: _canvas.drag.kind === "resize" && _canvas.drag.started && _canvas.drag.id === modelData.id
+                              ? _canvas.drag.rect : null
+                    zoom: _canvas.zoom
+                }
             }
 
             // The line a draw drag shows (16 S78, L5), red over a refused target (16 S79).

@@ -35,6 +35,8 @@ TestCase {
             property string modeFocus: ""
             // Options › Switch the Map to the Control You Move reads it.
             property bool followPresses: false
+            // Options › Auto-Adjust Items While Resizing reads it (LG8).
+            property bool autoAdjust: true
             property bool fadeHighlights: true
             property string setupJson: "{\"filter\":\"all\"}"
             property bool running: false

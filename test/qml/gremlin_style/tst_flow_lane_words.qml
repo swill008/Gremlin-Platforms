@@ -654,8 +654,13 @@ TestCase {
         atEveryZoomAndFont(function(where) {
             verify(find("flowBoxNoteFrame", find("flowBox:w")).visible, where)
             var loop = find("flowConnection:loop")
-            verify(loop.pts[1].x > JSON.parse(win.ed.chartJson).bounds.w, where + ": the upright at "
-                   + loop.pts[1].x + " is not past the chart's last box")
+            // Past the stop words' right edge (chart units; below the chip zoom the loop leaves the
+            // chip's edge, LG6, so it is no longer always past the full box).
+            var box = find("flowBox:w")
+            var note = find("flowBoxNoteFrame", box)
+            var wordsRight = box.x + box.mapFromItem(note, note.width, 0).x
+            verify(loop.pts[1].x > wordsRight, where + ": the upright at "
+                   + loop.pts[1].x + " is not past the stop words (" + wordsRight + ")")
             insideTheChart(where)
             noOverlappingLabels(where)
         })
@@ -863,6 +868,9 @@ TestCase {
         compare(find("flowGateText", chip).text, "Mode · Claim · Pause")
         // It keeps its first gate's left edge and is just wide enough for its words (47 a).
         compare(chip.x, 224)
-        compare(chip.width, find("flowGateText", chip).implicitWidth / 0.35 + 2 * 8 / 0.35)
+        // The canvas's width (LG6: its lines end at its edges), within a pixel on screen of its
+        // words as laid out and the padding.
+        compare(chip.width, win.canvas.gateChipWidthOf(chip.gate))
+        verify(Math.abs(chip.width - (find("flowGateText", chip).implicitWidth / 0.35 + 2 * 8 / 0.35)) <= 1 / 0.35 + 1e-6)
     }
 }

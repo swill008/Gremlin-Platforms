@@ -364,13 +364,14 @@ TestCase {
         compare(c.quick[0].tip, "It is already the first connection.")
         compare(c.quick[1].text, "Move Later")
         compare(c.quick[1].enabled, true)
+        // After Reset Size and its divider (55 a, LG9: a control's box can be resized).
         var s = win.canvas.menu.modelFor({ kind: "start", node: win.canvas.nodes["s1"] })
-        compare(s.quick[1].text, "Move Earlier")
-        compare(s.quick[1].enabled, true)
-        compare(s.quick[2].text, "Move Later")
-        compare(s.quick[2].enabled, false)
-        compare(s.quick[2].shownOff, true)
-        compare(s.quick[2].tip, "It is already the last binding.")
+        compare(s.quick[3].text, "Move Earlier")
+        compare(s.quick[3].enabled, true)
+        compare(s.quick[4].text, "Move Later")
+        compare(s.quick[4].enabled, false)
+        compare(s.quick[4].shownOff, true)
+        compare(s.quick[4].tip, "It is already the last binding.")
     }
 
     // Insert is the row menu's submenu, from the one OfferedKinds converter
@@ -388,7 +389,7 @@ TestCase {
         insert.quick[0].run()
         compare(callsOf("box.add")[0].args, { kind: "map-to-vjoy", x: 300, y: 250 })
         var start = win.canvas.menu.modelFor({ kind: "start", node: win.canvas.nodes["s1"] })
-        start.quick[3].sections[0].items[0].run()
+        start.quick[5].sections[0].items[0].run()
         compare(callsOf("box.add")[1].args, { kind: "tempo", after: { box: "s1" } })
     }
 

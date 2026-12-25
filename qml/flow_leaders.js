@@ -5,6 +5,7 @@
 .import "flow_hit.js" as Hit
 .import "flow_central.js" as Central
 .import "flow_cull.js" as Cull
+.import "flow_values.js" as Values
 
 // The leaders of the Binding Flow Editor's chart (16 S68, S78-S80; to-do 272 L1-L5, L12, L15):
 // the one owner of a leader's drawn path, its hit tests and the middle of a segment. Pure:
@@ -380,7 +381,8 @@ function snapTargets(nodes, lines, layout, skip) {
         var n = nodes[i]
         if (Cull.dimOf(n))
             continue
-        out.push({ x: n.x, y: n.y, w: layout.box.w, h: layout.box.h })
+        // Its drawn edges: a sized box's, a chip's below the chip zoom (LG6, Values.widthOf()).
+        out.push({ x: Values.leftOf(n, layout), y: n.y, w: Values.widthOf(n, layout), h: layout.box.h })
         var pts = Hit.outPoints(n, layout)
         for (var j = 0; j < pts.length; j++)
             out.push({ x: pts[j].x, y: pts[j].y, w: 0, h: 0 })

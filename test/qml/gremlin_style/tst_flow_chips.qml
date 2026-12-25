@@ -9,6 +9,7 @@ import QtQuick.Controls
 import QtTest
 import Gremlin.Style
 import "../../../qml"
+import "../../../qml/flow_leaders.js" as Leaders
 
 TestCase {
     id: testCase
@@ -160,12 +161,61 @@ TestCase {
             compare(words.lineCount, 1, cases[i][0] + " on one line")
             var body = find("flowBoxBody", box)
             compare(body.x, 0, cases[i][0] + " keeps its left edge")
-            fuzzyCompare(body.width, words.implicitWidth / 0.4 + 2 * body.chipPad, 1e-6)
+            // The canvas's chip width (LG6: the one its lines end at): its words and the padding,
+            // within a pixel on screen of the words as laid out.
+            compare(body.width, win.canvas.chipWidthOf(win.canvas.nodes[cases[i][0]]))
+            verify(Math.abs(body.width - (words.implicitWidth / 0.4 + 2 * body.chipPad)) <= 1 / 0.4 + 1e-6, cases[i][0])
             // The words end inside the chip.
             verify(words.x + words.implicitWidth / 0.4 <= body.width + 1e-6, cases[i][0])
         }
         verify(find("flowBoxBody", find("flowBox:b2")).width > 160, "a long chip is wider than its box")
         verify(find("flowBoxBody", find("flowBox:b1")).width < 160 / 0.4, "a short one is not stretched")
+    }
+
+    // LG6: zoomed out, the lines end at the chips' drawn edges, not the full boxes' points: a
+    // leader leaves a chip at its right edge and comes in at its left one, and a path's folded
+    // "Mode · Claim" chip takes its gate leader in at its left edge and lets the control's
+    // connection out at its right one (the Claim gate's out point is on the chip's edge); the
+    // snap targets are the chips' edges too. Fails on the old code: every end was at the full
+    // box's point (x + 160), so a gap showed between a short chip and its line.
+    function test_the_lines_end_at_the_chips_edges() {
+        var c = JSON.parse(chart())
+        c.bindings.push({ mode: 0, tag: "", start: "s2", n: 1, placed: true, chip: "Button 1",
+                          control: { device: "dev", device_name: "T.16000M", control: "button 1", label: "Button 1" },
+                          place: { x: 24, y: 340 },
+                          gates: { mode: { text: "active", state: "active" }, claim: { text: "claimed", state: "active" } },
+                          gate_places: { mode: { x: 224, y: 340 }, claim: { x: 424, y: 340 } }, gates_fold: true })
+        c.boxes.push({ id: "b3", kind: "map-to-vjoy", name: "Map to vJoy", line: "vJoy 1 · Button 1", mode: 0,
+                       chip: "Map · B1", place: { x: 624, y: 340 }, placed: true,
+                       keeps_running_while_paused: false, points: [] })
+        c.leaders = [
+            { id: "c1", from: { box: "s1", point: "" }, to: { box: "b1" }, loose: false, order: 0, loop_back: false },
+            { id: "g1", from: { box: "s2", point: "" }, to: { box: "s2/mode" }, gate: true, loose: false, order: 0, loop_back: false },
+            { id: "g2", from: { box: "s2/mode", point: "out" }, to: { box: "s2/claim" }, gate: true, loose: false, order: 0, loop_back: false },
+            { id: "c3", from: { box: "s2", point: "" }, to: { box: "b3" }, loose: false, order: 0, loop_back: false }
+        ]
+        win.ed.chartJson = JSON.stringify(c)
+        wait(20)
+        var s1 = find("flowBoxBody", find("flowBox:s1"))
+        var b1 = find("flowBox:b1")
+        compare(lineOf("c1").a.x, 24 + s1.width)
+        verify(s1.width < 160, "a short chip: " + s1.width)
+        compare(lineOf("c1").b.x, b1.x)
+        var s2 = find("flowBoxBody", find("flowBox:s2"))
+        var folded = find("flowGate:s2/folded")
+        verify(folded !== null)
+        compare(lineOf("g1").a.x, 24 + s2.width)
+        compare(lineOf("g1").b.x, folded.x)
+        // The gate leader between the folded gates runs under the chip.
+        verify(lineOf("g2").a.x <= folded.x + folded.width + 1e-6)
+        verify(lineOf("g2").b.x >= folded.x - 1e-6)
+        // The control's connection leaves the folded chip's right edge.
+        compare(lineOf("c3").a.x, folded.x + folded.width)
+        verify(folded.width < 424 + 160 - 224, "the folded chip is narrower than its gates' columns")
+        // A leader's spine snaps to a chip's right edge (Snap to Entities, the drawn width).
+        var targets = win.canvas.lineLayout ? Leaders.snapTargets(win.canvas.made.nodes, win.canvas.leaderLines,
+                                                                  win.canvas.lineLayout, "") : []
+        verify(targets.some(function(t) { return t.w > 0 && t.x === 24 && t.w === s1.width }), "s1's chip edges")
     }
 
     // A zoom step below 60% changes the chip's width and scale only: its words keep their one

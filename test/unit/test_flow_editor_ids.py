@@ -114,7 +114,9 @@ LEADER_IDS = {
         "select.leader leader.copyFormat leader.pasteFormat option.leaderDefault option.resetLeaderDefaults"
     ).split()
 }
-OPTIONS_IDS = {"flowEditor.option.followSwitch", "flowEditor.option.textSize", "flowEditor.option.resetTextSizes"}
+# Options (G7, G10; Auto-Adjust Items While Resizing, LG8 59 a).
+OPTIONS_IDS = {"flowEditor.option.followSwitch", "flowEditor.option.autoAdjust", "flowEditor.option.textSize",
+               "flowEditor.option.resetTextSizes"}
 
 # The docked Action Library's stage 2 ids (13 S176; contract B 4.2, B-Q6 a), declared in
 # qml/flow_library_actions.js beside the two Stage 1 ids it holds.
@@ -170,10 +172,11 @@ MENUS: dict[str, list[tuple[str, str | None, str]]] = {
         ("flowEditor.zoomToSelection", "Zoom to Selection", "Ctrl+2"),
         ("flowEditor.zoomFit", "Zoom to Fit", "Ctrl+1"),
     ],
-    # The Options menu: Switch the Map, Text Size's size rows (their words are made), Reset Text
-    # Sizes; no keys.
+    # The Options menu: Switch the Map, Auto-Adjust Items While Resizing (LG8, 59 a), Text Size's
+    # size rows (their words are made), Reset Text Sizes; no keys.
     "flowMenuOptions": [
         ("flowEditor.option.followSwitch", "Switch the Map to the Control You Move", ""),
+        ("flowEditor.option.autoAdjust", "Auto-Adjust Items While Resizing", ""),
         ("flowEditor.option.textSize", None, ""),
         ("flowEditor.option.resetTextSizes", "Reset Text Sizes", ""),
         # Leader Defaults (L4): Shape and Weight rows, Color…, Outline, Arrowheads Start and End rows

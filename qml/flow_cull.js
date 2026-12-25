@@ -711,14 +711,15 @@ function _uprightOut(x, end, low, dir, words, made, layout) {
 }
 
 // Whether an upright at `x` (from `top` to `bottom`), or its run in from
-// `end`, meets a made box or gate.
+// `end`, meets a made box or gate: a box as drawn (its size; its chip below the chip zoom with
+// the lines' layout, LG6).
 function _wayBlocked(x, end, top, bottom, made, layout) {
     var bh = layout.box.h
     var up = { x: x - LINE_W / 2, y: top, w: LINE_W, h: bottom - top }
     var run = { x: Math.min(x, end.x) + 1, y: end.y - LINE_W / 2, w: Math.abs(x - end.x) - 2, h: LINE_W }
     var parts = []
     for (var i = 0; made && i < made.nodes.length; i++)
-        parts.push({ x: made.nodes[i].x, y: made.nodes[i].y, w: layout.box.w, h: bh })
+        parts.push({ x: Values.leftOf(made.nodes[i], layout), y: made.nodes[i].y, w: Values.widthOf(made.nodes[i], layout), h: bh })
     for (var k = 0; made && k < made.gates.length; k++)
         parts.push({ x: made.gates[k].x, y: made.gates[k].y, w: made.gates[k].w, h: bh })
     for (var j = 0; j < parts.length; j++) {

@@ -78,7 +78,7 @@ Item {
             zoom: _items.canvas.zoom
             // A loop's uprights keep clear of the live words (flow_cull.js).
             pts: !line ? []
-                 : line.loopBack ? Cull.loopClearOf(line.pts, _items.canvas.wordRects, _items.made, _items.layout)
+                 : line.loopBack ? Cull.loopClearOf(line.pts, _items.canvas.wordRects, _items.made, _items.canvas.lineLayout)
                  : line.pts
             selected: _items.canvas.isLeaderSelected(modelData.id)
             spine: _items.canvas.selectedSpine(modelData.id)
@@ -99,13 +99,13 @@ Item {
             objectName: "flowRowLine:" + modelData.start + ":" + modelData.index
             layout: _items.layout
             opacity: World.opacityOf(modelData.dim)
-            pts: modelData.pts
+            pts: _items.canvas.piecePts(modelData)
             // A piece into a gate the path is cut at is drawn as a loose leader (G3, 2.8).
             outline: modelData.cut ? "dashed" : ""
             selected: _items.canvas.hoverStart === modelData.start
             lit: modelData.prev === "" ? _items.canvas.boxLight(modelData.start) !== ""
                                        : _items.canvas.centralLit(modelData.start, modelData.prev)
-            shown: Cull.meets(_items.window, Cull.lineBounds(modelData.pts))
+            shown: Cull.meets(_items.window, Cull.lineBounds(pts))
             chip: _items.chips
         }
     }
@@ -180,6 +180,8 @@ Item {
             selected: modelData.ids.some(function(id) { return _items.canvas.isBoxSelected(id) })
             lit: _items.canvas.gateLit(modelData.start, modelData.gate)
             note: _items.canvas.gateNote(modelData.start, modelData.gate)
+            // A chip's width, the canvas's: its lines end at its edges (LG6).
+            chipWidth: _items.canvas.gateChipWidthOf(modelData)
             onWordsWidthChanged: _items.canvas.setWords(modelData.start + "/" + modelData.gate, wordsWidth)
             Component.onCompleted: _items.canvas.setWords(modelData.start + "/" + modelData.gate, wordsWidth)
         }
@@ -196,6 +198,8 @@ Item {
             // The drawn leaders: a point's name keeps off the line leaving it (G6).
             connections: _items.canvas.leaderLines
             chip: _items.chips
+            // A chip's width, the canvas's: its lines end at its edges (LG6).
+            chipWidth: _items.canvas.chipWidthOf(modelData)
             paused: _items.canvas.paused
             // FRAMES hook (pf9/frames, 16 S342): the canvas's movedPlace, so a frame's drag
             // carries the box on screen too, as it does the gates and the chips.
