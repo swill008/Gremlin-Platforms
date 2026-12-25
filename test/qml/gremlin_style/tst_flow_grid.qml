@@ -11,6 +11,7 @@ import QtQuick.Controls
 import QtTest
 import Gremlin.Style
 import "../../../qml"
+import "../../../qml/flow_world.js" as Wld
 
 TestCase {
     id: testCase
@@ -280,6 +281,77 @@ TestCase {
         mouseClick(drag, 500, 300)
         compare(callsOf("select.none").length, 1)
         compare(win.calls.filter(function(c) { return c.id.indexOf("guide.") === 0 }).length, 0)
+    }
+
+    // ---- left of and above the origin (16 S104, S339; GRID-ORIGIN) ------------------------------
+
+    // chart() with its bounds' top left at (-400, -300) (an item moved there), the view scrolled
+    // to that top left: the view's (0, 0) is world (-400, -300).
+    function leftChart(guides) {
+        var c = JSON.parse(chart(guides))
+        c.bounds = { x: -400, y: -300, w: 1600, h: 700 }
+        win.ed.chartJson = JSON.stringify(c)
+        win.canvas._scrollTo(0, 0)
+        wait(50)
+        compare(find("flowCanvasView").contentX, 0)
+        compare(find("flowCanvasView").contentY, 0)
+    }
+
+    // A guide dragged out of a ruler is added at the world place it is let go at. Fails on
+    // 922f6a6d0: FlowGuides read the place as (view + scroll) / zoom, with no content start, so
+    // it added the guide 300 lower (400 right).
+    function test_a_guide_out_of_a_ruler_left_of_and_above_the_origin_is_at_its_world_place() {
+        leftChart()
+        var top = find("flowGuideRulerTop")
+        mousePress(top, 300, 9)
+        mouseMove(top, 300, 60, 0, Qt.LeftButton)
+        mouseMove(top, 300, 18 + 200, 0, Qt.LeftButton)
+        mouseRelease(top, 300, 18 + 200)
+        compare(callsOf("guide.add")[0].args, { axis: "y", at: -100 })
+        var left = find("flowGuideRulerLeft")
+        mousePress(left, 13, 100)
+        mouseMove(left, 26 + 150, 100, 0, Qt.LeftButton)
+        mouseRelease(left, 26 + 150, 100)
+        compare(callsOf("guide.add")[1].args, { axis: "x", at: -250 })
+    }
+
+    // A guide left of the origin is picked up where it is drawn and moved to the world place
+    // it is let go at. Fails on 922f6a6d0: the press read world x 300, found no guide and went
+    // to the chart.
+    function test_a_guide_left_of_the_origin_is_picked_up_where_it_is_drawn() {
+        leftChart({ xs: [-100], ys: [] })
+        win.canvas.guidesOn = true
+        var drag = find("flowGuideDrag")
+        mousePress(drag, 300, 300)
+        mouseMove(drag, 330, 300, 0, Qt.LeftButton)
+        mouseRelease(drag, 341, 300)
+        var moves = callsOf("guide.move")
+        compare(moves.length, 1)
+        compare(moves[0].args, { axis: "x", index: 0, at: -59 })
+    }
+
+    // The guide lines across the view and their marks on the rulers are drawn at the guides'
+    // world places. Fails on 922f6a6d0: they were drawn 400 left and 300 up, outside the view.
+    function test_guides_left_of_and_above_the_origin_are_drawn_at_their_places() {
+        leftChart({ xs: [-100], ys: [-200] })
+        win.canvas.guidesOn = true
+        wait(100)
+        var img = grabImage(win.contentItem)
+        // x -100 is view x 300 (window 26 + 300); y -200 is view y 100 (window 18 + 100).
+        var accent = Style.accent
+        verify(Qt.colorEqual(img.pixel(326, 18 + 400), accent), "the vertical line: " + img.pixel(326, 418))
+        verify(Qt.colorEqual(img.pixel(700, 118), accent), "the horizontal line: " + img.pixel(700, 118))
+        verify(Qt.colorEqual(img.pixel(326, 9), accent), "its mark on the top ruler: " + img.pixel(326, 9))
+        verify(Qt.colorEqual(img.pixel(13, 118), accent), "its mark on the left ruler: " + img.pixel(13, 118))
+    }
+
+    // The one world <-> view mapping the rulers and guides read (flow_world.js). Fails on
+    // 922f6a6d0: it had no view places.
+    function test_world_and_view_places_map_back_with_the_content_start() {
+        compare(Wld.toView(-100, -400, 1, 0), 300)
+        compare(Wld.toView(-100, -400, 2, 50), 550)
+        compare(Wld.fromView(550, -400, 2, 50), -100)
+        compare(Wld.fromView(Wld.toView(37, 0, 1.25, 20), 0, 1.25, 20), 37)
     }
 
     function test_the_grid_is_drawn_only_while_show_grid_is_on() {

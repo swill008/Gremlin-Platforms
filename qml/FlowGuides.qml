@@ -4,6 +4,7 @@
 import QtQuick
 import Gremlin.Style
 import "flow_snap.js" as Snap
+import "flow_world.js" as Wld
 
 // Copied from the Device Mapping Editor's RigGuides.qml, rig_rulers.js and the guide gestures of
 // VkbRigFace.qml and RigPointerArea.qml by the user's choice, 2026-12-24 (D-16-NO-BANDS): not
@@ -35,6 +36,10 @@ Item {
     property var held: null
 
     readonly property real zoom: canvas ? canvas.zoom : 1
+    // Where the content starts on the world (FlowCanvas.qml originX, originY: the bounds' top
+    // left, 16 S104): every world <-> view place goes through flow_world.js with it.
+    readonly property real originX: canvas ? canvas.originX : 0
+    readonly property real originY: canvas ? canvas.originY : 0
     // The saved guides (chart_json's), and those drawn and snapped to: none while Show Guides is
     // off (the map editor's rulerGuideLines). Their marks on the rulers stay.
     readonly property var saved: canvas && canvas.chart && canvas.chart.guides
@@ -129,8 +134,8 @@ Item {
     }
 
     // View pixels (the view's own: 0, 0 its top left) to world.
-    function _worldX(vx) { return (vx + view.contentX) / zoom }
-    function _worldY(vy) { return (vy + view.contentY) / zoom }
+    function _worldX(vx) { return Wld.fromView(vx, originX, zoom, view.contentX) }
+    function _worldY(vy) { return Wld.fromView(vy, originY, zoom, view.contentY) }
 
     // A declared id, run as the canvas runs its own (its `act`, R2).
     function _run(id, args) {
@@ -174,6 +179,8 @@ Item {
             if (!v)
                 return
             var z = _guides.zoom
+            var ox = _guides.originX
+            var oy = _guides.originY
             var vx0 = v.x
             var vy0 = v.y
             ctx.save()
@@ -187,14 +194,14 @@ Item {
             ctx.setLineDash([])
             var i
             for (i = 0; i < l.xs.length; i++) {
-                var gx = Math.round(l.xs[i] * z - v.contentX + vx0) + 0.5
+                var gx = Math.round(Wld.toView(l.xs[i], ox, z, v.contentX) + vx0) + 0.5
                 ctx.beginPath()
                 ctx.moveTo(gx, vy0)
                 ctx.lineTo(gx, vy0 + v.height)
                 ctx.stroke()
             }
             for (i = 0; i < l.ys.length; i++) {
-                var gy = Math.round(l.ys[i] * z - v.contentY + vy0) + 0.5
+                var gy = Math.round(Wld.toView(l.ys[i], oy, z, v.contentY) + vy0) + 0.5
                 ctx.beginPath()
                 ctx.moveTo(vx0, gy)
                 ctx.lineTo(vx0 + v.width, gy)
@@ -206,14 +213,14 @@ Item {
                 ctx.strokeStyle = "#22C55E"
                 ctx.setLineDash([5, 4])
                 if (m.x !== null) {
-                    var mx = Math.round(m.x * z - v.contentX + vx0) + 0.5
+                    var mx = Math.round(Wld.toView(m.x, ox, z, v.contentX) + vx0) + 0.5
                     ctx.beginPath()
                     ctx.moveTo(mx, vy0)
                     ctx.lineTo(mx, vy0 + v.height)
                     ctx.stroke()
                 }
                 if (m.y !== null) {
-                    var my = Math.round(m.y * z - v.contentY + vy0) + 0.5
+                    var my = Math.round(Wld.toView(m.y, oy, z, v.contentY) + vy0) + 0.5
                     ctx.beginPath()
                     ctx.moveTo(vx0, my)
                     ctx.lineTo(vx0 + v.width, my)
@@ -225,12 +232,12 @@ Item {
             ctx.fillStyle = String(Style.accent)
             l = _guides.marks
             for (i = 0; i < l.xs.length; i++) {
-                var rx = l.xs[i] * z - v.contentX + vx0
+                var rx = Wld.toView(l.xs[i], ox, z, v.contentX) + vx0
                 if (rx >= vx0 && rx <= vx0 + v.width)
                     ctx.fillRect(Math.round(rx) - 1, 0, 3, vy0)
             }
             for (i = 0; i < l.ys.length; i++) {
-                var ry = l.ys[i] * z - v.contentY + vy0
+                var ry = Wld.toView(l.ys[i], oy, z, v.contentY) + vy0
                 if (ry >= vy0 && ry <= vy0 + v.height)
                     ctx.fillRect(0, Math.round(ry) - 1, vx0, 3)
             }
@@ -242,6 +249,8 @@ Item {
     onMoveLinesChanged: _paint.requestPaint()
     onMovingChanged: _paint.requestPaint()
     onZoomChanged: _paint.requestPaint()
+    onOriginXChanged: _paint.requestPaint()
+    onOriginYChanged: _paint.requestPaint()
     onWidthChanged: _paint.requestPaint()
     onHeightChanged: _paint.requestPaint()
     Connections {

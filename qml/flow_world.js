@@ -35,6 +35,16 @@ function toContent(worldPlace, from, zoom) {
     return (worldPlace - from) * zoom
 }
 
+// The same in the view's own pixels (0 its top left edge), the view scrolled to `scroll` (its
+// contentX or contentY): what is drawn over the view and the rulers (FlowGuides.qml).
+function toView(worldPlace, from, zoom, scroll) {
+    return toContent(worldPlace, from, zoom) - scroll
+}
+
+function fromView(viewPlace, from, zoom, scroll) {
+    return toWorld(viewPlace + scroll, from, zoom)
+}
+
 // The room past the outermost item, chart units: a tenth of the extent drawn
 // (07 S159: 1.2 times the map, 10% each side) and at least two boxes.
 function margin(extent, unit) {
