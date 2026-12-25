@@ -523,6 +523,7 @@ flowEditor.panel.fold
 flowEditor.panel.pin
 flowEditor.panel.reset
 flowEditor.paste
+flowEditor.profile.save
 flowEditor.redo
 flowEditor.select.all
 flowEditor.select.area

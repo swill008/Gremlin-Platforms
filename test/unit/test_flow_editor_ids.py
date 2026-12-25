@@ -128,6 +128,8 @@ NEXT_IDS = {
 # The views (LG18, the user 2026-12-25, "approved all", 89 a-99 a; the view contract 2.7; 13 S169):
 # open, switch to and close a view, and tick a part of the Overview (qml/flow_view_actions.js).
 VIEW_IDS = {"flowEditor." + i for i in "view.open view.switch view.close overview.tick".split()}
+# File › Save Profile (Ctrl+S), the main window's own save (16 S366; qml/flow_save_actions.js).
+SAVE_IDS = {"flowEditor.profile.save"}
 
 # The right-click rows (LG17, the user 2026-12-25, answers 78 a, 79 a; 13 S194): Cut, Copy, Paste
 # Here, a box's Copy and Paste Format and Copy and Paste Settings, Select Same Kind, Show in Setup,
@@ -155,6 +157,7 @@ LIBRARY_IDS = {
 # The menus (16 S58-S60, S101): (action id, text or None when the text is the editor's, key).
 MENUS: dict[str, list[tuple[str, str | None, str]]] = {
     "flowMenuFile": [
+        ("flowEditor.profile.save", "Save Profile", "Ctrl+S"),
         ("flowEditor.flow.save", "Save as Flow…", ""),
         ("flowEditor.window.close", "Close", "Ctrl+W"),
     ],
@@ -283,6 +286,7 @@ def test_the_actions_are_the_stage_1_ids_once_each() -> None:
     declared = _declared()
     wanted = STAGE1_IDS | INSERT_IDS | LIBRARY_IDS | MAKE_IDS | VALUE_IDS | CENTRAL_IDS | GRID_IDS
     wanted |= MODE_IDS | OPTIONS_IDS | LEADER_IDS | SIZE_IDS | NEXT_IDS | MENU_ROW_IDS | VIEW_IDS
+    wanted |= SAVE_IDS
     assert len(declared) == len(set(declared)), [i for i in declared if declared.count(i) > 1]
     assert set(declared) == wanted, (
         f"missing: {sorted(wanted - set(declared))}, not in 3.11 or contract D 4: "
