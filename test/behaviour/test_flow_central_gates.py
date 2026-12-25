@@ -36,6 +36,7 @@ Pause gates are drawn once per path as `flowGate:<start>/<gate>`.
 
 from __future__ import annotations
 
+import json
 import shutil
 import time
 import xml.etree.ElementTree as ElementTree
@@ -531,3 +532,69 @@ def test_nothing_of_the_box_is_saved_diffed_or_put_in_history(
     assert history_count(program) == entries, (
         "opening, pausing or switching wrote History"
     )
+
+
+# -- gate leaders and the chip (GATES: 16 S102, S109, S376) -----------------------------------
+
+
+def _chart(ui: Ui, title: str) -> dict[str, Any]:
+    data = ui.call("window.read", window=title)["flowEditor"]
+    return dict(json.loads(data) if isinstance(data, str) else data)
+
+
+def test_the_gates_fold_into_one_chip_only_while_both_leaders_are_whole(
+    ui: Ui, rig: Rig
+) -> None:
+    """16 S102 (47 a, 39 a): a path's gates fold into the one "Mode · Claim" chip only while both
+    are at home, unsized, not joined and both gate leaders whole: after Split into Gates the
+    chart says `gates_fold` for every path; a cut Claim leader unfolds that path alone, and
+    the rejoin folds it again. Fails on the old build: no `gates_fold` in the chart."""
+    title = open_editor(ui)
+    for central in _chart(ui, title)["central"]:
+        ui.act(title, "flowEditor.central.split", central=str(central["id"]))
+    deadline = time.monotonic() + WAIT_S
+    while _chart(ui, title)["central"]:
+        assert time.monotonic() < deadline, "the central boxes stay after Split into Gates"
+        time.sleep(POLL_S)
+
+    def folds() -> dict[str, bool]:
+        c = _chart(ui, title)
+        entries = c["bindings"] if "bindings" in c else [b for m in c["lanes"] for b in m["bindings"]]
+        return {str(b["start"]): bool(b["gates_fold"]) for b in entries}
+
+    assert all(folds().values()), folds()
+    cut = rig.stick(2)
+    answer = ui.act(title, "flowEditor.leader.detach", id=f"{cut}/into-claim", end="input")
+    assert answer["ran"] is True, answer
+    now = folds()
+    assert now[cut] is False and all(v for s, v in now.items() if s != cut), now
+    answer = ui.act(
+        title, "flowEditor.leader.reconnect", id=f"{cut}/into-claim", end="input",
+        box=f"{cut}/claim",
+    )
+    assert answer["ran"] is True, answer
+    assert all(folds().values()), folds()
+
+
+def test_a_cut_path_reads_not_connected_in_the_central_box(ui: Ui, rig: Rig) -> None:
+    """16 S70, S72 (38 a, 43 a): a path whose Mode leader is detached reads "3 · not connected"
+    on the Mode box (its row's `cut` says "mode"), and no other row does; the rejoin takes the
+    words away. Fails on the old build: a gate's leader can't be detached."""
+    title = open_editor(ui)
+    cut = rig.stick(3)
+    answer = ui.act(title, "flowEditor.leader.detach", id=f"{cut}/into-mode", end="input")
+    assert answer["ran"] is True, answer
+
+    def rows() -> dict[str, dict[str, Any]]:
+        box = next(g for g in _chart(ui, title)["central"] if g["kind"] == "mode")
+        return {str(r["start"]): dict(r) for r in box["rows"]}
+
+    got = rows()
+    assert got[cut]["cut"] == "mode" and got[cut]["label"] == "3 · not connected", got[cut]
+    assert all(r["cut"] is None for s, r in got.items() if s != cut), got
+    answer = ui.act(
+        title, "flowEditor.leader.reconnect", id=f"{cut}/into-mode", end="input",
+        box=f"{cut}/mode",
+    )
+    assert answer["ran"] is True, answer
+    assert rows()[cut]["cut"] is None

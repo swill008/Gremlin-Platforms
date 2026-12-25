@@ -434,6 +434,8 @@ flowEditor.box.duplicate
 flowEditor.box.edit
 flowEditor.box.move
 flowEditor.box.ok
+flowEditor.box.resetSize
+flowEditor.box.resize
 flowEditor.box.set.activateOnPress
 flowEditor.box.set.activateOnRelease
 flowEditor.box.set.label
@@ -517,6 +519,7 @@ flowEditor.show.allModes
 flowEditor.show.control
 flowEditor.show.everything
 flowEditor.show.mode
+flowEditor.size.resetAll
 flowEditor.snap.entities
 flowEditor.snap.grid
 flowEditor.tidy.everything

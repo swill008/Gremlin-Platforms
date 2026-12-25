@@ -173,3 +173,18 @@ def test_the_menu_table_names_every_menu_row(qapp: QtCore.QCoreApplication) -> N
             if name not in _SUMMED and want not in cell.group(1):
                 missing.append(f"{menu}: {want}")
     assert not missing, missing
+
+
+def test_the_help_names_resizing_reset_size_and_the_gate_leaders(
+    qapp: QtCore.QCoreApplication,
+) -> None:
+    """16 S372-S374, S72, S376 (D-16-GATES-RESIZE, D-16-GATES-LEADERS): a topic says how to
+    resize, names Reset Size and Reset All Sizes, and the gates topic says the gates' leaders
+    are leaders (a cut one stops the path). Fails on the old Help, which called the gates
+    read-only."""
+    topics = {t["id"]: t["body"] for t in help_book.chapter_topics("binding-flow-editor")}
+    resize = topics["binding-flow-editor-resize"]
+    assert "Reset Size" in resize and "Reset All Sizes" in resize and "small squares" in resize
+    gates = topics["binding-flow-editor-lanes"]
+    assert "leaders like any other" in gates and "cut leader stops there" in gates
+    assert "read-only" not in gates

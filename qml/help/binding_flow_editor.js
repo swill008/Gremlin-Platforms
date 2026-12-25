@@ -79,7 +79,7 @@ function topics() {
                     ["<b>Edit</b>", "<b>Undo</b> (Ctrl+Z) and <b>Redo</b> (Ctrl+Y), each with the change's name; <b>Select All</b> (Ctrl+A); <b>Duplicate</b> (Ctrl+D); <b>Delete</b> (Delete)"],
                     ["<b>View</b>", "<b>Zoom In</b> (Ctrl+=), <b>Zoom Out</b> (Ctrl+-), <b>Reset View</b> (Ctrl+0); <b>Show Everything</b>, <b>Show Only the Picked Control</b>, <b>Show Only a Mode</b>, <b>Fade Highlights</b>. <b>Show Guides</b> (Ctrl+;), <b>Clear Guides</b>, <b>Grid</b> with <b>Show Grid</b> (Ctrl+') and <b>Size</b>, <b>Snap to Grid</b> (Ctrl+Shift+'), <b>Snap to Entities</b> (Ctrl+Shift+;). <b>Setup</b> (F6), <b>Action Library</b> (F7), <b>Reset Panels</b>"],
                     ["<b>Insert</b>", "<b>Action…</b>, <b>Frame</b>"],
-                    ["<b>Arrange</b>", "<b>Tidy Everything</b>, <b>Tidy Selection</b>, every Align and Distribute command, <b>Zoom to Selection</b> (Ctrl+2), <b>Zoom to Fit</b> (Ctrl+1)"],
+                    ["<b>Arrange</b>", "<b>Tidy Everything</b>, <b>Tidy Selection</b>, <b>Reset All Sizes</b>, every Align and Distribute command, <b>Zoom to Selection</b> (Ctrl+2), <b>Zoom to Fit</b> (Ctrl+1)"],
                     ["<b>Leader</b>", "<b>Leader Color…</b>, <b>Weight</b>, <b>Add Straight Spine</b>, <b>Add Curved Spine</b>, <b>This Segment</b>, <b>All Segments</b>, <b>Clear All Spines</b>, <b>Delete Spine</b>, <b>Delete Leader</b>. <b>Detach Output End</b>, <b>Detach Input End</b>, <b>Outline</b>, <b>Arrowheads</b> (<b>Start</b>, <b>End</b>, <b>Swap Heads</b>), <b>Copy Format</b> (Ctrl+Alt+C) and <b>Paste Format</b> (Ctrl+Alt+V). The same rows are in a leader's right-click menu, and <b>Leader Color…</b> opens the <b>Choose Color</b> box"],
                     ["<b>Options</b>", "<b>Switch the Map to the Control You Move</b> (a checkbox), <b>Text Size</b> and <b>Reset Text Sizes</b>. <b>Text Size</b> holds <b>Box Titles</b>, <b>Box Details</b>, <b>Point Labels</b> and <b>Small Notes</b>. <b>Leader Defaults</b> holds <b>Shape</b>, <b>Weight</b>, <b>Color…</b> (the <b>Choose Color</b> box), <b>Outline</b>, <b>Arrowheads</b> (<b>Start</b>, <b>End</b>) and <b>Reset Leader Defaults</b>"],
                     ["<b>Help</b>", "<b>Help</b> (F1), which opens this chapter, and <b>Keyboard Shortcuts…</b> (Ctrl+K), which opens the Keyboard Shortcuts window"]
@@ -323,14 +323,17 @@ function topics() {
             body: "<p>The chart is one blank map. Each binding starts as a row of boxes, and the rows go down from the top left in Manage Modes' order. You can move any box anywhere.</p>"
                 + _see([
                     "When the profile has more than one mode, each control box shows a small tag with its mode's name, for example \"Combat\". With one mode there is no tag.",
-                    "Every path starts with its control, then two dashed gates, then its boxes.",
+                    "Every path starts with its control, then two dashed gates, then its boxes. A leader joins the control to its <b>Mode</b> gate, and the <b>Mode</b> gate to its <b>Claim</b> gate.",
                     "The <b>Mode</b> gate says \"active\" when the path's mode is the current mode, and \"not active\" when it isn't. A path a child mode inherits reads \"active (inherited by &lt;child&gt;)\".",
                     "The <b>Claim</b> gate says \"claimed: &lt;device&gt;\" or \"not claimed\". Double-click it to open Module Setup for that device.",
                     "A child mode's own bindings are drawn as boxes. The bindings it inherits are one dashed chip, with the mode's tag, that names the controls. You can move the chip like a box.",
                     "While the profile is paused, a <b>Pause</b> gate is drawn on each path, and the boxes that keep running while paused are marked."
                 ])
                 + _good([
-                    "The gates are read-only. They aren't saved in the profile and they aren't Undo steps.",
+                    "The gates can't be deleted, and they aren't saved in the profile.",
+                    "Their leaders are leaders like any other. You can detach, reconnect, delete, style and spine them, one Undo step each.",
+                    "A path with a cut leader stops there, and Health names the leader.",
+                    "A cut <b>Claim</b> leader is not used while the path ends only at an Xbox pad.",
                     "A central box joins the paths that pass the same Mode or Claim gate. You can select it, and <b>Delete</b> splits it back into gates, as <b>Split into Gates</b> does. That is one Undo step.",
                     "A mode's own bindings for a control replace its parent's. For a control it has no bindings for, the parent's run.",
                     "Two modes may reach the same box. It is drawn once, with the first such mode in Manage Modes' order, and carries the \"shared\" mark.",
@@ -338,6 +341,31 @@ function topics() {
                     "Switching modes stays allowed while the profile is running. The status bar and the Mode gates follow the current mode."
                 ]),
             related: ["binding-flow-editor-setup", "modes-modes", "binding-flow-editor-running"]
+        },
+        {
+            // D-16-GATES-RESIZE, D-16-GATES-CENTRAL (16 S372-S374, S70); Reset Size and Reset All Sizes.
+            id: "binding-flow-editor-resize",
+            section: watch,
+            title: "Make a box bigger or smaller",
+            body: "<p>Any box, gate, central box or free control box can be given a size of your own. Its text wraps to the width you give it.</p>"
+                + _see([
+                    "Click an item. Eight small squares appear on its edges and corners.",
+                    "Drag an edge to change one side, or a corner to change both. Dragging the left or top side moves the item too.",
+                    "The drag stops where the item's title would no longer fit on one line. A central box also keeps room for each of its points.",
+                    "Press <b>Esc</b> while dragging to cancel the resize."
+                ])
+                + _good([
+                    "One drag is one Undo step, for example \"Resize Map to vJoy\".",
+                    "Right-click a box and choose <b>Reset Size</b>, the first row, to put it back to its normal size. With several boxes selected it resets them all.",
+                    "<b>Arrange › Reset All Sizes</b> puts every item back to its normal size, in one Undo step.",
+                    "<b>Tidy Everything</b> and <b>Tidy Selection</b> keep your sizes.",
+                    "A size is saved with the box's place. It travels with the binding and makes no History entry.",
+                    "A box's points spread evenly along its edge once you have sized it.",
+                    "A central box made with <b>Make a Central Box</b> is compact, with one point for each path, a little apart.",
+                    "Its leaders gather on one vertical line on each side. A height you give it spreads the points evenly.",
+                    "Resizing works while the profile is running."
+                ]),
+            related: ["binding-flow-editor-lanes", "binding-flow-editor-move-and-tidy", "binding-flow-editor-undo"]
         },
         {
             id: "binding-flow-editor-show-mode",
@@ -381,7 +409,9 @@ function topics() {
                     "A box's place is saved on the box in the profile. It travels with the binding in an export, a Device Library configuration, a restore and a Device Pack.",
                     "A move doesn't write a recovery copy by itself, and it makes no History entry. It is saved with your next ordinary save.",
                     "Tidy is one Undo step named \"Tidy Everything\" or \"Tidy Selection\", however many boxes move.",
-                    "Zoomed out below 60%, a box shrinks to a chip with its title only, and a path's two gates become one dashed \"Mode · Claim\" chip.",
+                    "Zoomed out below 60%, a box shrinks to a chip with its title only.",
+                    "A chip says the full name of its box or control on one line.",
+                    "A path's two gates become one dashed \"Mode · Claim\" chip while both are at home and both leaders are whole.",
                     "Items from another profile, such as a Device Pack or a Device Library configuration, keep their shape. They land together on the first free rows below everything.",
                     "Restore and importing a whole profile keep every box where it was saved.",
                     "The Swap's automatic backup puts everything back where it was, boxes included.",

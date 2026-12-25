@@ -33,6 +33,8 @@ const ZOOM: &str = "flow_actions_qml_tests::zoom_to_selection_reads_the_menus_ru
 const MISSING: &str = "flow_actions_qml_tests::a_run_names_every_missing_required_argument";
 const LEADERS: &str =
     "flow_actions_qml_tests::the_leader_actions_call_the_editor_and_read_the_selection";
+const SIZES: &str =
+    "flow_actions_qml_tests::the_size_actions_call_the_editor_and_read_the_charts_sizes";
 const CHILD: &str = "GREMLIN_FLOW_ACTIONS_CHILD";
 
 /// A folder of the repository (from its root).
@@ -566,6 +568,7 @@ fn the_menu_rows_bind_to_the_declared_rule() {
         ),
         ("flowEditor.align", "FlowActions.canAlign(_win)"),
         ("flowEditor.distribute", "FlowActions.canDistribute(_win)"),
+        ("flowEditor.size.resetAll", "FlowActions.hasSizes(_win)"),
         (
             "flowEditor.zoomToSelection",
             "FlowActions.canZoomToSelection(_win)",
@@ -588,6 +591,7 @@ fn the_menu_rows_bind_to_the_declared_rule() {
         ("a(\"tidy.selection\"", "canTidySelection(w)"),
         ("a(\"align\"", "canAlign(w)"),
         ("a(\"distribute\"", "canDistribute(w)"),
+        ("a(\"size.resetAll\"", "hasSizes(w)"),
         ("a(\"zoomToSelection\"", "canZoomToSelection(w)"),
     ] {
         let at = actions.find(id).unwrap_or_else(|| panic!("{id}"));
@@ -728,6 +732,117 @@ fn the_leader_actions_call_the_editor_and_read_the_selection() {
         "option flow-editor-leader-weight 20",
         r#"option flow-editor-leader-shape "straight""#,
         "reconnect c2 input a7 [] NaN NaN",
+    ]
+    .join("\n");
+    assert_eq!(got, want);
+}
+
+/// The size actions (16 S372-S374, D-16-GATES-RESIZE): a resize calls `resizeItem` with -1 for a
+/// side not given, Reset Size calls `resetSizes` with comma-joined ids and is greyed when none
+/// of the named items (the selection when none are named) has a size the person gave, and Reset
+/// All Sizes is greyed when no item of the chart has one; all three work while the profile runs.
+fn sizes_qml() -> String {
+    let tpl = r##"
+import QtQuick
+import Gremlin.Menus
+import "FLOW_ACTIONS" as FlowActions
+
+Item {
+    id: host
+    property string result: ""
+
+    QtObject {
+        id: _editor
+        property bool running: false
+        property string selectionJson: '{"boxes":[],"leaders":[]}'
+        property string chartJson: '{"boxes":[{"id":"b1","size":{"saved":false}},{"id":"b2","size":{"w":240,"h":56,"saved":true}}],"bindings":[{"start":"s1","gate_sizes":{"mode":{"saved":false},"claim":{"saved":false}}}],"central":[]}'
+        property string calls: ""
+        function _rec(s) { calls += s + ";"; return "" }
+        function boxNamed(name) { return JSON.stringify({ box: name }) }
+        function resizeItem(id, x, y, w, h) { return _rec("resize " + id + " " + x + " " + y + " " + w + " " + h) }
+        function resetSizes(ids) { return _rec("reset " + ids) }
+        function resetAllSizes() { return _rec("resetAll") }
+    }
+    QtObject {
+        id: _w
+        property string title: "Binding Flow Editor"
+        property bool visible: true
+        property var editor: _editor
+    }
+
+    Component.onCompleted: result = run()
+
+    function listed(ids, args) {
+        var l = Commands.listActions("Binding Flow Editor")
+        var out = []
+        for (var i = 0; i < ids.length; i++) {
+            var r = null
+            for (var j = 0; j < l.actions.length; j++)
+                if (l.actions[j].id === ids[i])
+                    r = l.actions[j]
+            out.push(ids[i].replace("flowEditor.", "") + "=" + (r === null ? "missing"
+                     : (r.enabled ? "on" : "off:" + r.reason)))
+        }
+        return out.join(" ")
+    }
+    function go(id, args) {
+        return JSON.stringify(Commands.runAction("Binding Flow Editor", id, args))
+    }
+    function run() {
+        var token = Commands.openWindow(_w, "flowEditor")
+        Commands.defineActions(token, FlowActions.list(_w))
+        var lines = []
+        var rows = ["flowEditor.box.resetSize", "flowEditor.size.resetAll"]
+        lines.push("none " + listed(rows))
+        _editor.selectionJson = '{"boxes":["b1"],"leaders":[]}'
+        lines.push("b1 " + listed(rows))
+        _editor.selectionJson = '{"boxes":["b1","b2"],"leaders":[]}'
+        lines.push("b1,b2 " + listed(rows))
+        _editor.running = true
+        lines.push("running " + listed(rows))
+        _editor.running = false
+        go("flowEditor.box.resize", { id: "b1", x: 100.4, y: 50, w: 240 })
+        go("flowEditor.box.resize", { id: "b2", x: 10, y: 20, w: 90, h: 70 })
+        go("flowEditor.box.resetSize", { ids: "b1, b2" })
+        go("flowEditor.size.resetAll", {})
+        _editor.chartJson = '{"boxes":[{"id":"b1","size":{"saved":false}}],"bindings":[{"start":"s1","gate_sizes":{"claim":{"saved":true}}}]}'
+        _editor.selectionJson = '{"boxes":[],"leaders":[]}'
+        lines.push("gate " + listed(["flowEditor.size.resetAll"]))
+        _editor.chartJson = '{"boxes":[{"id":"b1","size":{"saved":false}}]}'
+        lines.push("auto " + listed(["flowEditor.size.resetAll"]))
+        lines.push(_editor.calls.split(";").filter(function(s) { return s.length }).join("\n"))
+        Commands.closeWindow(token)
+        return lines.join("\n")
+    }
+}
+"##;
+    tpl.replace("FLOW_ACTIONS", &file_url("qml", "flow_actions.js"))
+}
+
+#[test]
+fn the_size_actions_call_the_editor_and_read_the_charts_sizes() {
+    if std::env::var_os(CHILD).is_none() {
+        in_own_process(SIZES);
+        return;
+    }
+    if app_shim::app_platform_name().is_empty() {
+        let args = vec!["gremlin_ui_flow_actions_test.exe".to_owned()];
+        assert_ne!(app_shim::app_create(&args, false, "offscreen"), 0);
+    }
+    assert_eq!(app_shim::app_platform_name(), "offscreen");
+
+    let got = qml_check(&sizes_qml(), &[]);
+    let want = [
+        "none box.resetSize=off:That box already has its normal size. size.resetAll=on",
+        "b1 box.resetSize=off:That box already has its normal size. size.resetAll=on",
+        "b1,b2 box.resetSize=on size.resetAll=on",
+        "running box.resetSize=on size.resetAll=on",
+        "gate size.resetAll=on",
+        "auto size.resetAll=off:Every box already has its normal size.",
+        "resize b1 100 50 240 -1",
+        "resize b2 10 20 90 70",
+        "reset b1, b2",
+        "resetAll",
     ]
     .join("\n");
     assert_eq!(got, want);

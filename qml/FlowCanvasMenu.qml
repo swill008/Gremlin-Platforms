@@ -11,7 +11,7 @@ import "flow_leader_actions.js" as LeaderActions
 
 // The right-click menu of the Binding Flow Editor's chart, on the program's
 // shared ContextMenu. Each row runs a declared id through the canvas's `act`
-// (R2; 3.11 "need no new id"): a box's Edit Settings…, Duplicate, Delete and
+// (R2; 3.11 "need no new id"): a box's Reset Size (first row, then a divider; 16 S373), Edit Settings…, Duplicate, Delete and
 // Insert after its point; a control's box's Move Earlier, Move Later (16 S21)
 // and Insert; a leader's Move Earlier, Move Later (attached only, 16 S81) and the Leader, Leader
 // Ends, Outline and Arrowheads rows of flow_leader_menu.js (the menu bar's Leader menu has the
@@ -131,6 +131,25 @@ ContextMenu {
                                 { shownOff: true, tip: why, actionId: "flowEditor.flow.save" })
     }
 
+    // Reset Size (16 S373): the ids it acts on (the selection when the clicked box is in it, else
+    // that box) and whether any of them has a size the person gave (chart_json's `size.saved`).
+    function _sizeTargets(id) {
+        var picked = _selection().boxes || []
+        return picked.length >= 2 && picked.indexOf(id) >= 0 ? picked : [id]
+    }
+    function _anySaved(ids) {
+        var boxes = (canvas && canvas.chart && canvas.chart.boxes) || []
+        return boxes.some(function(x) { return ids.indexOf(x.id) >= 0 && !!x.size && !!x.size.saved })
+    }
+    function _resetSizeRow(id) {
+        var ids = _sizeTargets(id)
+        var saved = _anySaved(ids)
+        return MenuModel.action(ids.length > 1 ? qsTr("Reset %1 Sizes").arg(ids.length) : qsTr("Reset Size"),
+                                _run("box.resetSize", { ids: ids.join(",") }), saved,
+                                { shownOff: true, tip: saved ? "" : qsTr("That box already has its normal size."),
+                                  actionId: "flowEditor.box.resetSize" })
+    }
+
     function modelFor(ctx) {
         if (!ctx)
             return null
@@ -185,7 +204,10 @@ ContextMenu {
             var picked = _selection().boxes || []
             // With 2 or more boxes selected, their one settings window first (16 S83; 3.9).
             var several = picked.length >= 2 && picked.indexOf(b.id) >= 0
+            // Reset Size is the first row, then a divider (16 S373).
             var rows = [
+                _resetSizeRow(b.id),
+                MenuModel.separator(),
                 several ? MenuModel.action(qsTr("Edit Settings of %1 Boxes…").arg(picked.length),
                                            _run("boxes.edit", {}), on,
                                            { actionId: "flowEditor.boxes.edit" })
@@ -198,7 +220,7 @@ ContextMenu {
             ]
             // On a selected box only (16 S177).
             if ((_selection().boxes || []).indexOf(b.id) >= 0)
-                rows.splice(2, 0, _saveFlowRow())
+                rows.splice(4, 0, _saveFlowRow())
             rows.push(_reconnectRow(b.id, ctx))
             if (point !== null)
                 rows.push(insertRows(b.id, point, function(tag) {
