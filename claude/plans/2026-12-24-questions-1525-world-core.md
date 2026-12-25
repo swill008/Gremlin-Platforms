@@ -138,3 +138,6 @@ ANSWERED (~15:33 PC clock): "approved as recommended" = 4 a, 5 a, 18 a, 19 a. Bu
     the central box's state, count and words (the box proved it: a 778 x 744 window, Button 3, View 100% -> 55%).
     a) (rec) zoom out to fit but never below 60%; if the paths still don't fit, show the control box and the start of its path / b) keep (down to 10%, chips). ANSWERED: "keep it as is for now." = 44 b (to-do 269 keeps a) for later).
     The box's test-side fix (open the test editor at 1600 x 1000) goes ahead either way.
+45. (chat 45, 18:22 PC clock) Dragging a box by its value line (e.g. "Output" on a Map to vJoy box) moves the box AND opens that value's
+    editor, which stays open after the move (found by the box's grid test). a) (rec) a press that turns into a drag only moves the box; a value
+    opens only on a click without moving / b) keep. OPEN.
